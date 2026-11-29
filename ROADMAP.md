@@ -511,7 +511,7 @@ The local economy rules (what stars and hearts are for, refills, the free top-up
 
 **Scope.**
 
-- **Observability.** OpenTelemetry end-to-end (frontend → backend → database), metrics exported to a local Prometheus, traces to a local Tempo/Jaeger, logs to Loki. Dashboards in the existing khe-homelab Grafana, logs through its Loki and Alloy.
+- **Observability.** OpenTelemetry end-to-end (frontend → backend → database), metrics exported to the Prometheus khe-homelab runs since 2026-11-29 (host metrics so far), traces to a local Tempo/Jaeger, logs to Loki. Dashboards in the existing khe-homelab Grafana, logs through its Loki and Alloy.
 - **Error tracking.** Self-hosted GlitchTip or similar. Route frontend + backend errors.
 - **Paywall activation.** Add one feature flag and actually gate it (e.g. `export_data`; multi-learner already ships ungated). Implement the gate end-to-end with a mock payment flow (no real Stripe charge). Document the full path in an ADR.
 - **Rate limiting + abuse protection.** Per-profile session caps, per-IP request rate limiting at the reverse proxy.
