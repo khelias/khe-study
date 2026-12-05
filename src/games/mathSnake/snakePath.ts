@@ -47,6 +47,8 @@ const SAMPLE_STEP = 0.05;
 /** A turn is drawn as a quarter circle this wide, so two turns in a row make an S. */
 const TURN_RADIUS = 0.5;
 const ARC_SAMPLES = 12;
+/** A turn narrower than this is drawn as a corner. */
+const MIN_TURN_RADIUS = 0.01;
 
 const turns = (a: Point, b: Point, c: Point): boolean =>
   (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) !== 0;
@@ -55,7 +57,11 @@ const turns = (a: Point, b: Point, c: Point): boolean =>
  * The line through the cells' centres, head first, as close samples with round
  * turns; a cell that repeats its neighbour is left out.
  */
-export const centreline = (line: readonly Point[]): Centreline => {
+export const centreline = (
+  line: readonly Point[],
+  /** The radius of the turn at a point (its index in the line once repeated cells are left out, and the last such index); the default is a full turn everywhere. */
+  radiusAt: (index: number, last: number) => number = () => TURN_RADIUS,
+): Centreline => {
   const points = line.filter((p, i) => {
     const before = line[i - 1];
     return !before || before[0] !== p[0] || before[1] !== p[1];
@@ -79,10 +85,10 @@ export const centreline = (line: readonly Point[]): Centreline => {
   for (let i = 1; i < points.length; i++) {
     const [before, here, after] = [points[i - 1], points[i], points[i + 1]];
     if (!before || !here) continue;
-    if (after && turns(before, here, after)) {
+    const r = after && turns(before, here, after) ? radiusAt(i, points.length - 1) : 0;
+    if (after && r > MIN_TURN_RADIUS) {
       const [inX, inY] = [here[0] - before[0], here[1] - before[1]];
       const [outX, outY] = [after[0] - here[0], after[1] - here[1]];
-      const r = TURN_RADIUS;
       const [cx, cy] = [here[0] + 0.5 - inX * r + outX * r, here[1] + 0.5 - inY * r + outY * r];
       lineTo(here[0] + 0.5 - inX * r, here[1] + 0.5 - inY * r);
       for (let k = 1; k <= ARC_SAMPLES; k++) {
@@ -130,6 +136,8 @@ const widthAt = (share: number): number => {
   return TIP + (NECK - TIP) * (1 - k * k * (3 - 2 * k));
 };
 const TAIL_CAP_SAMPLES = 6;
+/** The head faces the way the body ran this far behind it, so it turns over a turn instead of snapping. */
+const HEAD_LOOK = 0.6;
 const SPOT_FIRST = 0.75;
 const SPOT_EVERY = 0.58;
 
@@ -149,6 +157,10 @@ export const drawSnake = (samples: readonly Sample[], start: number, end: number
   const length = Math.max(end - start, 0.001);
   const at = walker(samples);
   const head = at(start);
+  const back = walker(samples)(Math.min(start + HEAD_LOOK, end));
+  const [faceX, faceY] = [head.x - back.x, head.y - back.y];
+  const facing =
+    Math.hypot(faceX, faceY) > 0.01 ? Math.atan2(faceY, faceX) : Math.atan2(-head.ty, -head.tx);
   const left: string[] = [];
   const right: string[] = [];
   const spots: string[] = [];
@@ -183,8 +195,25 @@ export const drawSnake = (samples: readonly Sample[], start: number, end: number
   return {
     outline: `M ${left.concat(cap, right.reverse()).join(' L ')} Z`,
     spots: spots.join(' '),
-    head: { x: head.x, y: head.y, angle: (Math.atan2(-head.ty, -head.tx) * 180) / Math.PI },
+    head: { x: head.x, y: head.y, angle: (facing * 180) / Math.PI },
   };
+};
+
+/**
+ * One frame of a step, `t` from 0 to 1. The turn the old head sits on grows from
+ * a point to its full curve as the head leaves it, and the turn next to the old
+ * tail shrinks to a point as the tail reaches it, so both ends keep to the
+ * straight stretch of the line and move exactly one cell a step. `line` runs
+ * from the new head to the cell the tail left, or to the tail itself when it
+ * did not move. It needs at least four distinct cells when the tail moves, so
+ * the two turns are different ones.
+ */
+export const crawlFrame = (line: readonly Point[], t: number, tailMoves: boolean): SnakeDrawing => {
+  const { samples, length } = centreline(line, (index, last) => {
+    if (index === 1) return TURN_RADIUS * t;
+    return tailMoves && index === last - 1 ? TURN_RADIUS * (1 - t) : TURN_RADIUS;
+  });
+  return drawSnake(samples, 1 - t, tailMoves ? length - t : length);
 };
 
 /** The offsets at which a copy of a line drawn across the board's edge still shows on the board. */

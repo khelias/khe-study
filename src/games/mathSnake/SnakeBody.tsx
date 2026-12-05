@@ -1,9 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { MathSnakeProblem, SnakeCell } from '../../types/game';
 import { sameCell } from '../../engine/mathSnake';
-import { centreline, drawSnake, unwrapCells, wrapOffsets } from './snakePath';
-
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
+import { centreline, crawlFrame, drawSnake, unwrapCells, wrapOffsets } from './snakePath';
 
 const Head: React.FC = () => (
   <>
@@ -31,8 +29,9 @@ const Head: React.FC = () => (
 /**
  * The snake, drawn as one body that thins to a tail, with a pattern down its
  * back and a head that turns with it. A step is animated here frame by frame:
- * the body slides along its own centre line, so the head, the turns and the
- * tail move together. A snake across the board's edge is drawn again on the
+ * the centre line is redrawn every frame with the turn behind the head growing
+ * and the turn at the tail shrinking, so the head, the turns and the tail move
+ * together. A snake across the board's edge is drawn again on the
  * other side.
  */
 export const SnakeBody: React.FC<{
@@ -55,23 +54,24 @@ export const SnakeBody: React.FC<{
 
   const plan = useMemo(() => {
     const tail = snake[snake.length - 1];
-    const line = unwrapCells(prevTail ? [...snake, prevTail] : snake, cols, rows);
-    const { samples, at, length } = centreline(line);
     // The tail stays where it was while the snake is still growing.
-    const settled = !prevTail || !tail || sameCell(tail, prevTail);
+    const tailMoves = prevTail !== null && tail !== undefined && !sameCell(tail, prevTail);
+    const line = unwrapCells(tailMoves ? [...snake, prevTail] : snake, cols, rows);
     return {
-      samples,
+      line,
+      tailMoves,
       animated: prevTail !== null,
-      from: prevTail ? { start: at[1] ?? 0, end: length } : { start: 0, end: length },
-      to: { start: 0, end: settled ? length : (at[at.length - 2] ?? length) },
+      still: prevTail === null ? centreline(line) : null,
       offsets: wrapOffsets(line, cols, rows),
     };
   }, [snake, prevTail, cols, rows]);
 
   useLayoutEffect(() => {
     const paint = (t: number): void => {
-      const { samples, from, to } = plan;
-      const drawing = drawSnake(samples, lerp(from.start, to.start, t), lerp(from.end, to.end, t));
+      const { still, line, tailMoves } = plan;
+      const drawing = still
+        ? drawSnake(still.samples, 0, still.length)
+        : crawlFrame(line, t, tailMoves);
       under.current?.setAttribute('d', drawing.outline);
       skin.current?.setAttribute('d', drawing.outline);
       spots.current?.setAttribute('d', drawing.spots);
