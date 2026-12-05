@@ -18,7 +18,9 @@ import {
   snakeFactorRange,
   snakeSpecPool,
   snakeValueRange,
+  scaleSnakeStepMs,
   stepSnake,
+  wrapCell,
   turn,
   type SnakeEvent,
 } from '../mathSnake';
@@ -64,11 +66,11 @@ describe('growth by level', () => {
     }
   });
 
-  it('starts gently: three apples, no walls, 700 ms, small sums, no missing numbers', () => {
+  it('starts gently: three apples, no walls, a slow step, small sums, no missing numbers', () => {
     expect(getSnakeGrowth(1)).toEqual({
       apples: 3,
       walls: 0,
-      stepMs: 700,
+      stepMs: 1400,
       bottomThird: true,
       missingNumbers: false,
     });
@@ -78,8 +80,8 @@ describe('growth by level', () => {
     expect(getSnakeGrowth(4).walls).toBe(0);
     expect(getSnakeGrowth(5).walls).toBe(1);
     expect(getSnakeGrowth(10).walls).toBe(2);
-    expect(getSnakeStepMs(0)).toBe(700);
-    expect(getSnakeStepMs(100)).toBe(450);
+    expect(getSnakeStepMs(0)).toBe(1400);
+    expect(getSnakeStepMs(100)).toBe(900);
   });
 
   it('cuts sums and factors to the bottom third of a range while the child is new', () => {
@@ -287,6 +289,20 @@ describe('turn', () => {
   });
 });
 
+describe('wrapCell and the speed pick', () => {
+  it('puts a cell past an edge on the other side', () => {
+    expect(wrapCell([-1, 4], 7, 10)).toEqual([6, 4]);
+    expect(wrapCell([7, 10], 7, 10)).toEqual([0, 0]);
+    expect(wrapCell([3, 4], 7, 10)).toEqual([3, 4]);
+  });
+
+  it('slows and quickens the step of the level', () => {
+    expect(scaleSnakeStepMs(1400, 'normal')).toBe(1400);
+    expect(scaleSnakeStepMs(1400, 'slow')).toBeGreaterThan(1400);
+    expect(scaleSnakeStepMs(1400, 'fast')).toBeLessThan(1000);
+  });
+});
+
 describe('stepSnake', () => {
   it('moves the head forward and the tail after it', () => {
     const problem = bareBoard();
@@ -296,6 +312,48 @@ describe('stepSnake', () => {
     expect(next.snake[0]).toEqual([3, 6]);
     expect(next.snake[next.snake.length - 1]).toEqual(problem.snake[1]);
     expect(next.started).toBe(true);
+  });
+
+  it('goes on to the other side at an edge, and eats an apple there', () => {
+    const at: SnakeCell = [3, 9];
+    const edge = bareBoard({
+      math: task,
+      apples: [{ cell: at, value: RIGHT_ANSWER }],
+      snake: [
+        [3, 0],
+        [3, 1],
+        [3, 2],
+      ],
+    });
+    const { problem: next, event } = stepSnake(edge);
+    expect(event).toBe('ateRight');
+    expect(next.snake[0]).toEqual(at);
+    expect(next.snake).toHaveLength(3);
+
+    const side = stepSnake(
+      bareBoard({
+        direction: 'LEFT',
+        snake: [
+          [0, 4],
+          [1, 4],
+          [2, 4],
+        ],
+      }),
+    );
+    expect(side.event).toBe('moved');
+    expect(side.problem.snake[0]).toEqual([6, 4]);
+  });
+
+  it('crashes on a wall just past the edge', () => {
+    const edge = bareBoard({
+      walls: [[3, 9]],
+      snake: [
+        [3, 0],
+        [3, 1],
+        [3, 2],
+      ],
+    });
+    expect(stepSnake(edge).event).toBe('crashed');
   });
 
   it('takes the queued turn on the step, and a turn into itself is dropped', () => {
@@ -320,21 +378,10 @@ describe('stepSnake', () => {
     expect(revealed.event).toBe('ateRevealed');
   });
 
-  it('crashes on a wall, the edge and its own body, and does not move', () => {
+  it('crashes on a wall and on its own body, and does not move', () => {
     const wall = stepSnake(bareBoard({ walls: [[3, 6]] }));
     expect(wall.event).toBe('crashed');
     expect(wall.problem.snake).toEqual(bareBoard().snake);
-
-    const edge = stepSnake(
-      bareBoard({
-        snake: [
-          [3, 0],
-          [3, 1],
-          [3, 2],
-        ],
-      }),
-    );
-    expect(edge.event).toBe('crashed');
 
     const body = stepSnake(
       bareBoard({

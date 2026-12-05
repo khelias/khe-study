@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Rabbit, Snail, Turtle } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { PaidHintButtons } from '../../components/shared';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -9,8 +9,14 @@ import {
   eliminateWrongApple,
   fitBoard,
   fitBoardSize,
+  scaleSnakeStepMs,
+  wrapCell,
+  type SnakeSpeed,
 } from '../../engine/mathSnake';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { useSnakeSpeedStore } from '../../stores/snakeSpeedStore';
+import { SnakeBody } from './SnakeBody';
+import { crawlOf } from './snakePath';
 import { GAME_CONFIG } from '../data';
 import type { Direction, MathSnakeProblem, SnakeCell } from '../../types/game';
 
@@ -99,7 +105,8 @@ const detectFx = (prev: MathSnakeProblem, next: MathSnakeProblem, id: number): F
   // A crash puts the snake back on its lane and holds it; a pause holds it where it is.
   if (headMoved && !prev.waiting && next.waiting) {
     const [dx, dy] = directionVectors[prev.queuedDirection ?? prev.direction];
-    return { id, kind: 'crash', x: prevHead[0] + 0.5 + dx * 0.5, y: prevHead[1] + 0.5 + dy * 0.5 };
+    const [hitX, hitY] = wrapCell([prevHead[0] + dx, prevHead[1] + dy], next.cols, next.rows);
+    return { id, kind: 'crash', x: hitX + 0.5, y: hitY + 0.5 };
   }
   if (next.snake.length > prev.snake.length) {
     return { id, kind: 'right', x: head[0] + 0.5, y: head[1] + 0.5 };
@@ -122,77 +129,6 @@ const appleFontSize = (value: number): number => {
   const digits = String(Math.abs(value)).length;
   if (digits >= 3) return 0.34;
   return digits === 2 ? 0.4 : 0.46;
-};
-
-const SnakeBody: React.FC<{ problem: MathSnakeProblem; glide: boolean }> = ({ problem, glide }) => {
-  const { snake, direction, stepMs } = problem;
-  const [fx, fy] = directionVectors[direction];
-  const px = -fy;
-  const py = fx;
-  const transition = glide ? `transform ${stepMs}ms linear` : 'none';
-  // Drawn from the tail so the head lies on top.
-  return (
-    <>
-      {snake
-        .map((cell, index) => ({ cell, index }))
-        .reverse()
-        .map(({ cell, index }) => {
-          const toward = snake[index - 1];
-          const isHead = index === 0;
-          const last = index === snake.length - 1;
-          return (
-            <g
-              key={index}
-              className="snake-seg"
-              style={{ transform: `translate(${cell[0]}px, ${cell[1]}px)`, transition }}
-              data-qa-seg={import.meta.env.DEV ? `${index}:${cell[0]},${cell[1]}` : undefined}
-            >
-              {toward && (
-                <line
-                  className="snake-tube"
-                  x1={0.5}
-                  y1={0.5}
-                  x2={0.5 + toward[0] - cell[0]}
-                  y2={0.5 + toward[1] - cell[1]}
-                  strokeWidth={0.62}
-                  strokeLinecap="round"
-                />
-              )}
-              {last && !isHead && <circle className="snake-band-a" cx={0.5} cy={0.5} r={0.31} />}
-              {!isHead && !last && (
-                <circle
-                  className={index % 2 === 0 ? 'snake-band-b' : 'snake-band-a'}
-                  cx={0.5}
-                  cy={0.5}
-                  r={0.36}
-                />
-              )}
-              {isHead && (
-                <>
-                  <circle className="snake-band-a" cx={0.5} cy={0.5} r={0.44} />
-                  {[-1, 1].map((side) => (
-                    <g key={side}>
-                      <circle
-                        className="snake-eye"
-                        cx={0.5 + fx * 0.17 + px * side * 0.2}
-                        cy={0.5 + fy * 0.17 + py * side * 0.2}
-                        r={0.12}
-                      />
-                      <circle
-                        className="snake-pupil"
-                        cx={0.5 + fx * 0.21 + px * side * 0.2}
-                        cy={0.5 + fy * 0.21 + py * side * 0.2}
-                        r={0.055}
-                      />
-                    </g>
-                  ))}
-                </>
-              )}
-            </g>
-          );
-        })}
-    </>
-  );
 };
 
 const Apple: React.FC<{ apple: MathSnakeProblem['apples'][number] }> = ({ apple }) => {
@@ -282,12 +218,17 @@ const PAD_KEYS: Array<{
   { dir: 'RIGHT', Icon: ArrowRight, label: 'right' },
 ];
 
-/** An inverted T of four keys; up sits over down, left and right beside it. */
-const Pad: React.FC<{ keySize: number; onMove?: (direction: Direction) => void }> = ({
-  keySize,
-  onMove,
-}) => {
+const SPEED_ICONS: Record<SnakeSpeed, typeof Snail> = { slow: Snail, normal: Turtle, fast: Rabbit };
+
+/** An inverted T of four keys, up over down with left and right beside it, and the speed key in the empty corner. */
+const Pad: React.FC<{
+  keySize: number;
+  onMove?: (direction: Direction) => void;
+  speed: SnakeSpeed;
+  onSpeed: () => void;
+}> = ({ keySize, onMove, speed, onSpeed }) => {
   const t = useTranslation();
+  const SpeedIcon = SPEED_ICONS[speed];
   return (
     <div className="snake-pad" style={{ '--snake-key': `${keySize}px` } as React.CSSProperties}>
       {PAD_KEYS.map(({ dir, Icon, label }) => (
@@ -302,6 +243,14 @@ const Pad: React.FC<{ keySize: number; onMove?: (direction: Direction) => void }
           <Icon size={Math.round(keySize * 0.45)} aria-hidden />
         </button>
       ))}
+      <button
+        type="button"
+        className="snake-key snake-speed"
+        aria-label={`${t.snakeSpeed.label}: ${t.snakeSpeed[speed]}`}
+        onClick={onSpeed}
+      >
+        <SpeedIcon size={Math.round(keySize * 0.45)} aria-hidden />
+      </button>
     </div>
   );
 };
@@ -361,8 +310,16 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
   const [prevProblem, setPrevProblem] = useState(problem);
   const [fx, setFx] = useState<Fx | null>(null);
   const [fxSeq, setFxSeq] = useState(0);
+  // A step slides the snake along itself; any other change of its cells (a new board, a restart) draws it still.
+  const [crawl, setCrawl] = useState<SnakeCell | null>(null);
   if (prevProblem !== problem) {
     setPrevProblem(problem);
+    if (prevProblem.snake !== problem.snake) {
+      const prevTail = crawlOf(prevProblem.snake, problem.snake, problem.cols, problem.rows);
+      setCrawl(prevTail);
+    }
+    // A pause must not leave the last step to be slid again when play resumes.
+    if (problem.waiting && !prevProblem.waiting) setCrawl(null);
     const next = detectFx(prevProblem, problem, fxSeq + 1);
     if (next) {
       setFxSeq(fxSeq + 1);
@@ -417,6 +374,8 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
   const equation = problem.math.equation.includes('=')
     ? problem.math.equation
     : `${problem.math.equation} = ?`;
+  const speed = useSnakeSpeedStore((state) => state.speed);
+  const cycleSpeed = useSnakeSpeedStore((state) => state.cycleSpeed);
   const glide = !reducedMotion && !problem.waiting;
   const showHand = roundStart && problem.waiting && !problem.started;
   const qa = import.meta.env.DEV;
@@ -510,7 +469,11 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
               {problem.apples.map((apple) => (
                 <Apple key={`${apple.cell[0]},${apple.cell[1]}`} apple={apple} />
               ))}
-              <SnakeBody problem={problem} glide={glide} />
+              <SnakeBody
+                problem={problem}
+                prevTail={glide ? crawl : null}
+                stepMs={scaleSnakeStepMs(problem.stepMs, speed)}
+              />
               {showHand && <Hand problem={problem} />}
               {fx?.kind === 'right' && (
                 <g key={fx.id} transform={`translate(${fx.x} ${fx.y})`} aria-hidden="true">
@@ -544,7 +507,7 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
             )}
           </div>
         </div>
-        <Pad keySize={sizes.key} onMove={onMove} />
+        <Pad keySize={sizes.key} onMove={onMove} speed={speed} onSpeed={cycleSpeed} />
       </div>
     </div>
   );

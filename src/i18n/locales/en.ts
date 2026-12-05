@@ -4,6 +4,12 @@
  */
 export const en = {
   // Common
+  snakeSpeed: {
+    label: 'Snake speed',
+    slow: 'slow',
+    normal: 'medium',
+    fast: 'fast',
+  },
   controlPad: {
     up: 'Up',
     down: 'Down',
@@ -558,7 +564,7 @@ export const en = {
         'Try it step by step!',
       ],
       addition_snake: [
-        'Think before you turn: hitting the wall or your own tail costs a life.',
+        'Think before you turn: hitting a stone or your own tail costs a life. An edge leads to the other side.',
         '6 + 7: make ten first. 6 + 4 = 10, then 3 more, 13 in all.',
         'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],

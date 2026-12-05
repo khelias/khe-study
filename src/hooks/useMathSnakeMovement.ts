@@ -5,6 +5,7 @@ import { useGameEngine } from './useGameEngine';
 import { useRoundFlow } from './useRoundFlow';
 import { playMoment } from '../engine/audio';
 import { isSnakeGameType, respawnMathSnake, stepSnake, turn } from '../engine/mathSnake';
+import { pickedStepMs } from '../stores/snakeSpeedStore';
 import type { RoundState } from '../engine/round';
 import type { AnswerOptions } from './useAnswerHandler';
 import type { Direction, RngFunction } from '../types/game';
@@ -37,7 +38,7 @@ const eatSound = (verdict: 'right' | 'wrong'): void => {
 };
 
 /**
- * One frame of the snake's own movement. The snake steps every `stepMs` while
+ * One frame of the snake's own movement. The snake steps every `stepMs` (scaled by the child's speed pick) while
  * the round plays; it holds still while it waits, a dialog is open or the tab
  * is hidden, and waits for the child again after any pause. An eat goes to the
  * answer path with the board as the step left it, a crash costs a life and the
@@ -61,7 +62,7 @@ export const advanceSnake = (dtMs: number, clock: SnakeClock, ctx: SnakeTickCont
   }
 
   clock.elapsed += Math.min(dtMs, MAX_FRAME_MS);
-  if (clock.elapsed < problem.stepMs) return;
+  if (clock.elapsed < pickedStepMs(problem.stepMs)) return;
   clock.elapsed = 0;
 
   const { problem: stepped, event } = stepSnake(problem);
@@ -164,7 +165,7 @@ export const useMathSnakeMovement = ({
     // The first input after a wait starts the snake at once, and the sum's answer time with it.
     session.setProblem({ ...turned, waiting: false });
     session.restartProblemTimer();
-    clock.current.elapsed = problem.stepMs;
+    clock.current.elapsed = pickedStepMs(problem.stepMs);
   }, []);
 
   return isSnake ? onMove : undefined;

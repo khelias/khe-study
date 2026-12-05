@@ -166,7 +166,7 @@ describe('rounds through the answer handler', () => {
     const atWall = {
       ...base,
       apples: [],
-      walls: [],
+      walls: [[0, headY]] as Array<[number, number]>,
       waiting: false,
       snake: [
         [headX, headY],

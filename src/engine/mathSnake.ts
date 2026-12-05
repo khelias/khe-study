@@ -48,9 +48,17 @@ export const SNAKE_START_LENGTH = 3;
 const SNAKE_COMFORT_CELL_PX = 44;
 
 /** Step time at level 1, the cut per level and the floor. */
-const STEP_MS_START = 700;
+const STEP_MS_START = 1400;
 const STEP_MS_PER_LEVEL = 25;
-const STEP_MS_FLOOR = 450;
+const STEP_MS_FLOOR = 900;
+
+/** The child's own pick of how fast the snake crawls, as a share of the level's step time. */
+export type SnakeSpeed = 'slow' | 'normal' | 'fast';
+export const SNAKE_SPEEDS: readonly SnakeSpeed[] = ['slow', 'normal', 'fast'];
+const SNAKE_SPEED_FACTOR: Record<SnakeSpeed, number> = { slow: 1.5, normal: 1, fast: 0.55 };
+
+export const scaleSnakeStepMs = (stepMs: number, speed: SnakeSpeed): number =>
+  Math.round(stepMs * SNAKE_SPEED_FACTOR[speed]);
 
 /** Levels below this keep sums to the bottom third of a pack and skip missing numbers. */
 const FULL_RANGE_LEVEL = 3;
@@ -332,7 +340,7 @@ const createTask = (
 // ---------------------------------------------------------------------------
 
 const cellKey = ([x, y]: SnakeCell): string => `${x},${y}`;
-const sameCell = (a: SnakeCell, b: SnakeCell): boolean => a[0] === b[0] && a[1] === b[1];
+export const sameCell = (a: SnakeCell, b: SnakeCell): boolean => a[0] === b[0] && a[1] === b[1];
 
 const isPortrait = (cols: number, rows: number): boolean => rows >= cols;
 
@@ -386,8 +394,11 @@ const roomAhead = (head: SnakeCell, direction: Direction, cols: number, rows: nu
   }
 };
 
-const inBounds = ([x, y]: SnakeCell, cols: number, rows: number): boolean =>
-  x >= 0 && x < cols && y >= 0 && y < rows;
+/** The board's edges are open: a cell past one is the cell on the other side. */
+export const wrapCell = ([x, y]: SnakeCell, cols: number, rows: number): SnakeCell => [
+  ((x % cols) + cols) % cols,
+  ((y % rows) + rows) % rows,
+];
 
 export const chebyshev = (a: SnakeCell, b: SnakeCell): number =>
   Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
@@ -648,9 +659,10 @@ export const turn = (problem: MathSnakeProblem, direction: Direction): MathSnake
 export type SnakeEvent = 'moved' | 'ateRight' | 'ateWrong' | 'ateRevealed' | 'crashed';
 
 /**
- * One step: the queued turn, then the head forward and the tail after it. Walls,
- * the edge and the snake itself crash it. On an apple the head only lands there
- * and the event says which kind; growing and the next sum are the answer path's.
+ * One step: the queued turn, then the head forward and the tail after it. The
+ * edge leads to the other side; walls and the snake itself crash it. On an
+ * apple the head only lands there and the event says which kind; growing and
+ * the next sum are the answer path's.
  */
 export const stepSnake = (
   problem: MathSnakeProblem,
@@ -661,14 +673,11 @@ export const stepSnake = (
       : problem.direction;
   const [dx, dy] = directionVectors[direction];
   const head = problem.snake[0] ?? [0, 0];
-  const nextHead: SnakeCell = [head[0] + dx, head[1] + dy];
+  const nextHead = wrapCell([head[0] + dx, head[1] + dy], problem.cols, problem.rows);
 
   // The tail moves away on the same step, so its cell is free to enter.
   const body = new Set(problem.snake.slice(0, -1).map(cellKey));
-  const crashed =
-    !inBounds(nextHead, problem.cols, problem.rows) ||
-    problem.walls.some((w) => sameCell(w, nextHead)) ||
-    body.has(cellKey(nextHead));
+  const crashed = problem.walls.some((w) => sameCell(w, nextHead)) || body.has(cellKey(nextHead));
   if (crashed) {
     return { problem: { ...problem, direction, queuedDirection: null }, event: 'crashed' };
   }

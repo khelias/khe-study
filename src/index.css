@@ -1271,7 +1271,8 @@ html {
   --snake-moss-b: #86b852; /* design-lint-allow palette: the board's moss, ADR-0007 */
   --snake-moss-edge: #5c8e3a; /* design-lint-allow palette: the board's paper edge, ADR-0007 */
   --snake-spruce: #1f5a45; /* design-lint-allow palette: the snake, ADR-0007 */
-  --snake-spruce-light: #2e7a5c; /* design-lint-allow palette: the snake's bands, ADR-0007 */
+  --snake-skin: #4cc07a; /* design-lint-allow palette: the snake's skin, ADR-0007 */
+  --snake-skin-dark: #23805a; /* design-lint-allow palette: the pattern down the snake's back, ADR-0007 */
   --snake-berry: #c8323f; /* design-lint-allow palette: an apple, ADR-0007 */
   --snake-leaf: #3f7f2a; /* design-lint-allow palette: an apple's leaf, ADR-0007 */
   --snake-sun: #f6c343; /* design-lint-allow palette: the marked apple and the sparks, ADR-0007 */
@@ -1383,20 +1384,52 @@ html {
 .snake-stone-top {
   fill: var(--snake-stone-top);
 }
-.snake-tube {
+.snake-art-under {
+  fill: var(--snake-ink);
+  opacity: 0.18;
+}
+.snake-art-skin {
+  fill: var(--snake-skin);
   stroke: var(--snake-spruce);
 }
-.snake-band-a {
+.snake-art-spots {
+  fill: var(--snake-skin-dark);
+  opacity: 0.85;
+}
+.snake-head-outline {
   fill: var(--snake-spruce);
 }
-.snake-band-b {
-  fill: var(--snake-spruce-light);
+.snake-head-skin {
+  fill: var(--snake-skin);
 }
-.snake-eye {
+.snake-tongue {
+  stroke: var(--snake-berry);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: snake-flick 1.6s ease-in-out infinite;
+}
+.snake-cheek {
+  fill: var(--snake-berry);
+  opacity: 0.4;
+}
+.snake-eye,
+.snake-glint {
   fill: var(--snake-card);
 }
-.snake-pupil {
+.snake-pupil,
+.snake-nostril {
   fill: var(--snake-ink);
+}
+@keyframes snake-flick {
+  0%,
+  70%,
+  100% {
+    transform: scaleX(0.35);
+  }
+  80%,
+  90% {
+    transform: scaleX(1);
+  }
 }
 .snake-apple {
   fill: var(--snake-berry);
@@ -1448,6 +1481,12 @@ html {
 .snake-key:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.snake-speed {
+  grid-column: 1;
+  grid-row: 1;
+  background: transparent;
+  box-shadow: inset 0 0 0 3px var(--snake-key-edge); /* design-lint-allow shadow: the speed key's outline, ADR-0007 */
 }
 .snake-key-up {
   grid-column: 2;
@@ -1537,10 +1576,8 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snake-hand-ring {
+  .snake-hand-ring,
+  .snake-tongue {
     animation: none;
-  }
-  .snake-seg {
-    transition: none !important;
   }
 }

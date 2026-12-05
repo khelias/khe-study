@@ -219,19 +219,20 @@ describe('the snake tick', () => {
   it('a crash costs a life, counts the length and leaves the snake short and waiting', () => {
     const hook = harness();
     const problem = running();
-    const atEdge: MathSnakeProblem = {
+    const atWall: MathSnakeProblem = {
       ...problem,
+      walls: [[3, 2]],
       snake: [
-        [3, 0],
-        [3, 1],
-        [3, 2],
         [3, 3],
+        [3, 4],
+        [3, 5],
+        [3, 6],
       ],
     };
-    act(() => session().setProblem(atEdge));
+    act(() => session().setProblem(atWall));
     const lives = session().round?.lives ?? 0;
 
-    tick(hook, { elapsed: atEdge.stepMs });
+    tick(hook, { elapsed: atWall.stepMs });
 
     expect(session().round?.lives).toBe(lives - 1);
     expect(snakeProblem().snake).toHaveLength(3);

@@ -238,20 +238,19 @@ test.describe('Liitmisuss', () => {
     await expect(page.getByTestId('round-goal')).toContainText('2/6');
   });
 
-  test('a crash costs a life and the snake waits at the start', async ({ page }) => {
+  test('the edge leads to the other side and costs nothing', async ({ page }) => {
     await openGame(page);
-    const start = (await readBoard(page)).snake;
+    const [head] = (await readBoard(page)).snake;
+    if (!head) throw new Error('No snake');
     await page.keyboard.press(KEYS.LEFT);
 
-    // Left from the lane runs into the wall within four steps.
-    for (let step = 0; step < 6; step++) await runOneStep(page);
+    // From the middle lane, left reaches the edge in `head[0]` steps and goes on through it.
+    for (let step = 0; step < head[0] + 1; step++) await runOneStep(page);
 
-    await lives(page, 2);
     const after = await readBoard(page);
-    expect(after.waiting).toBe(true);
-    expect(after.snake).toEqual(start);
-    await page.clock.runFor(STEP_MS * 3);
-    expect((await readBoard(page)).snake).toEqual(start);
+    expect(after.snake[0]).toEqual([after.cols - 1, head[1]]);
+    expect(after.waiting).toBe(false);
+    await lives(page, 3);
   });
 
   test('the settings menu and the shop each hold the snake still', async ({ page }) => {

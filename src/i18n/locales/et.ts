@@ -4,6 +4,12 @@
  */
 export const et = {
   // Common
+  snakeSpeed: {
+    label: 'Ussi kiirus',
+    slow: 'aeglane',
+    normal: 'keskmine',
+    fast: 'kiire',
+  },
   controlPad: {
     up: 'Üles',
     down: 'Alla',
@@ -556,7 +562,7 @@ export const et = {
         'Proovi sammhaaval!',
       ],
       addition_snake: [
-        'Mõtle enne, kuhu keerad: seina või oma saba vastu põrgates kaotad elu.',
+        'Mõtle enne, kuhu keerad: kivi või oma saba vastu põrgates kaotad elu. Serv viib teisele poole.',
         '6 + 7: tee enne kümme täis. 6 + 4 = 10, siis veel 3, kokku 13.',
         'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
