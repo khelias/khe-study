@@ -7,7 +7,7 @@ import { MATH_MULTIPLICATION_1_5_PACK } from '../../curriculum/packs/math/multip
 import { MATH_MULTIPLICATION_1_10_PACK } from '../../curriculum/packs/math/multiplication_1_10';
 import type { ArithmeticSpec } from '../../curriculum/packs/math/types';
 import { createMathSnakeProblem } from '../../engine/mathSnake';
-import type { MathSnakeProblem, RngFunction } from '../../types/game';
+import type { GeneratorContext, MathSnakeProblem, RngFunction } from '../../types/game';
 
 /**
  * Build a snake generator bound to a focused ArithmeticSpec pack. One mechanic
@@ -15,9 +15,16 @@ import type { MathSnakeProblem, RngFunction } from '../../types/game';
  * own pack at runtime.
  */
 function makeSnakeGenerator(packId: string) {
-  return (level: number, rng: RngFunction = Math.random): MathSnakeProblem => {
+  return (
+    level: number,
+    rng: RngFunction = Math.random,
+    context?: GeneratorContext,
+  ): MathSnakeProblem => {
     const specs = getPackItems<ArithmeticSpec>(packId);
-    return createMathSnakeProblem(specs, level, rng);
+    return createMathSnakeProblem(specs, level, rng, {
+      factsKnown: context?.skillChallenge?.factsKnown,
+      firstTask: context?.firstRound ?? false,
+    });
   };
 }
 

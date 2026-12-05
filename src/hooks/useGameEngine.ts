@@ -71,6 +71,10 @@ export function useGameEngine() {
       const skillId = LEGACY_GAME_SKILL_IDS[type]?.[0];
       const factsKnown = skillId ? learner.skillMastery[skillId]?.factsKnown : undefined;
       const skillChallenge = factsKnown ? { factsKnown } : undefined;
+      // A learner who has not tried this binding's skill yet (the snake's first, fail-proof task).
+      const firstRound = skillId
+        ? (learner.skillMastery[skillId]?.rollingStats.attempts ?? 0) === 0
+        : false;
 
       const keyOf = (problem: Problem): string =>
         gameEntry.problemKey?.(problem) ?? `${problem.type}:${problem.uid}`;
@@ -85,6 +89,7 @@ export function useGameEngine() {
           variant,
           ageHint,
           skillChallenge,
+          firstRound,
         });
         key = keyOf(prob);
         attempt++;

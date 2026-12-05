@@ -7,13 +7,12 @@
  */
 
 import { isSnakeGameType, resolveMathSnakeAnswer } from './mathSnake';
+import type { FactStats } from '../learner/types';
 import type { Problem, RngFunction } from '../types/game';
 
 export interface AnswerResult {
   shouldIncrementScore: boolean;
   updatedProblem: Problem | null;
-  /** The snake filled its board and has no room for an apple. */
-  gameOver: boolean;
   points: number;
 }
 
@@ -23,40 +22,29 @@ export interface AnswerHandlerContext {
   gameType: string;
   currentStreak: number;
   rng: RngFunction;
+  /** The level the next snake sum is drawn at. */
+  level?: number;
+  /** Per-fact history of a closed-set skill, for the snake's weak-fact pick. */
+  factsKnown?: Readonly<Record<string, FactStats>>;
 }
 
 /**
- * Processes an answer for math snake game type
+ * Processes an answer for math snake game type: the eat's effect on the board.
+ * A right eat grows the snake and lays the next sum; a wrong one takes the
+ * eaten apple away and marks the right one. Neither scores.
  */
 export function processMathSnakeAnswer(context: AnswerHandlerContext): AnswerResult {
-  const { isCorrect, problem, gameType, rng } = context;
+  const { isCorrect, problem, gameType, rng, level = 1, factsKnown } = context;
 
   if (!isSnakeGameType(gameType) || problem.type !== 'math_snake') {
     throw new Error('processMathSnakeAnswer called for non-snake game');
   }
 
-  // Points only come from eating apples, not from answering math questions
-  const points = 0;
-  if (isCorrect) {
-    // Resolve the math snake answer (updates snake, spawns new apple)
-    const resolution = resolveMathSnakeAnswer(problem, isCorrect, rng);
-    const updatedProblem = resolution.problem;
-    const gameOver = resolution.gameOver;
-
-    return {
-      shouldIncrementScore: false, // No points for answering math questions
-      updatedProblem,
-      gameOver,
-      points,
-    };
-  } else {
-    return {
-      shouldIncrementScore: false,
-      updatedProblem: null, // Will be updated by caller if needed
-      gameOver: false,
-      points: 0,
-    };
-  }
+  return {
+    shouldIncrementScore: false,
+    updatedProblem: resolveMathSnakeAnswer(problem, isCorrect, level, rng, factsKnown),
+    points: 0,
+  };
 }
 
 /**
@@ -71,14 +59,12 @@ export function processStandardAnswer(context: AnswerHandlerContext): AnswerResu
     return {
       shouldIncrementScore: true,
       updatedProblem: null, // Standard games generate new problem after correct answer
-      gameOver: false,
       points,
     };
   } else {
     return {
       shouldIncrementScore: false,
       updatedProblem: null,
-      gameOver: false,
       points: 0,
     };
   }
@@ -101,7 +87,6 @@ export function processFactDrillAnswer(context: AnswerHandlerContext): AnswerRes
   return {
     shouldIncrementScore: isCorrect,
     updatedProblem: null,
-    gameOver: false,
     points: isCorrect ? 1 : 0,
   };
 }
@@ -124,7 +109,6 @@ export function processWordCascadeAnswer(context: AnswerHandlerContext): AnswerR
     return {
       shouldIncrementScore: true,
       updatedProblem: null,
-      gameOver: false,
       points,
     };
   }
@@ -132,7 +116,6 @@ export function processWordCascadeAnswer(context: AnswerHandlerContext): AnswerR
   return {
     shouldIncrementScore: false,
     updatedProblem: null,
-    gameOver: false,
     points: 0,
   };
 }

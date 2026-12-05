@@ -1,81 +1,171 @@
+import { useCallback, useEffect, useRef } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { useGameEngine } from './useGameEngine';
 import { useRoundFlow } from './useRoundFlow';
-import { getSnakeMovePoints, moveMathSnake, respawnMathSnake } from '../engine/mathSnake';
-import { LEGACY_GAME_SKILL_IDS } from '../learner';
-import { isClosedSetSkill } from '../learner/skillClassification';
-import type { Direction } from '../types/game';
+import { playMoment } from '../engine/audio';
+import { isSnakeGameType, respawnMathSnake, stepSnake, turn } from '../engine/mathSnake';
+import type { RoundState } from '../engine/round';
+import type { AnswerOptions } from './useAnswerHandler';
+import type { Direction, RngFunction } from '../types/game';
+
+/** A frame longer than this counts as this long, so a stalled tab does not jump the snake. */
+const MAX_FRAME_MS = 100;
+/** The verdict note comes after the bite, which is two short notes long. */
+const EAT_VERDICT_DELAY_S = 0.12;
+
+interface SnakeClock {
+  /** Time banked toward the next step. */
+  elapsed: number;
+}
+
+interface SnakeTickContext {
+  /** A dialog of the game screen is open. */
+  paused: boolean;
+  /** The tab is not visible. */
+  hidden: boolean;
+  onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
+  failTask: () => RoundState | null;
+  rng: RngFunction;
+}
+
+/** Every eat bites; the right or wrong note follows it. */
+const eatSound = (verdict: 'right' | 'wrong'): void => {
+  const sound = useGameStore.getState().soundEnabled;
+  playMoment('munch', sound);
+  playMoment(verdict, sound, EAT_VERDICT_DELAY_S);
+};
 
 /**
- * Handles math-snake directional input: moves the snake and updates stats on
- * apple pickups. A crash costs a round life and the snake starts again short.
- * Returns undefined for non-snake games so the caller can pass the result
- * straight into GameRenderer's `onMove` prop.
+ * One frame of the snake's own movement. The snake steps every `stepMs` while
+ * the round plays; it holds still while it waits, a dialog is open or the tab
+ * is hidden, and waits for the child again after any pause. An eat goes to the
+ * answer path with the board as the step left it, a crash costs a life and the
+ * snake starts again short.
  */
-export const useMathSnakeMovement = (): ((direction: Direction) => void) | undefined => {
-  const { getRng } = useGameEngine();
-  const getLevelForGame = useGameStore((state) => state.getLevelForGame);
-  const updateStats = useGameStore((state) => state.updateStats);
-  const updateHighScore = useGameStore((state) => state.updateHighScore);
-  const { failTask } = useRoundFlow();
+export const advanceSnake = (dtMs: number, clock: SnakeClock, ctx: SnakeTickContext): void => {
+  const session = usePlaySessionStore.getState();
+  const problem = session.problem;
+  if (!problem || problem.type !== 'math_snake' || session.round?.status !== 'playing') {
+    clock.elapsed = 0;
+    return;
+  }
+  if (ctx.paused || ctx.hidden) {
+    clock.elapsed = 0;
+    if (!problem.waiting) session.setProblem({ ...problem, waiting: true });
+    return;
+  }
+  if (problem.waiting) {
+    clock.elapsed = 0;
+    return;
+  }
 
-  const gameType = usePlaySessionStore((state) => state.gameType);
-  const problem = usePlaySessionStore((state) => state.problem);
-  const score = usePlaySessionStore((state) => state.score);
-  const setProblem = usePlaySessionStore((state) => state.setProblem);
-  const addScore = usePlaySessionStore((state) => state.addScore);
-  const trackSnakeLength = usePlaySessionStore((state) => state.trackSnakeLength);
+  clock.elapsed += Math.min(dtMs, MAX_FRAME_MS);
+  if (clock.elapsed < problem.stepMs) return;
+  clock.elapsed = 0;
 
-  if (!gameType) return undefined;
-  // All snake-family games (addition_snake, multiplication_snake, …) share
-  // MathSnakeView + mathSnake engine. Treat any *_snake id as a snake game.
-  if (!gameType.endsWith('_snake')) return undefined;
-
-  return (direction: Direction): void => {
-    if (!problem || problem.type !== 'math_snake') return;
-    if (problem.math) return;
-    if (usePlaySessionStore.getState().round?.status !== 'playing') return;
-
-    const currentLevel = getLevelForGame(gameType);
-    const rng = getRng();
-
-    // Closed-set skills (multiplication 1-5, division 1-5, …) feed
-    // factsKnown into the snake engine so it can pick weak facts via spaced
-    // repetition. Open-set skills (addition within 100, …) leave it undefined.
-    const skillId = LEGACY_GAME_SKILL_IDS[gameType]?.[0];
-    const skillMastery = skillId
-      ? useGameStore.getState().activeLearnerProfile.skillMastery[skillId]
-      : undefined;
-    const factsKnown = skillId && isClosedSetSkill(skillId) ? skillMastery?.factsKnown : undefined;
-
-    const result = moveMathSnake(problem, direction, currentLevel, rng, factsKnown);
-
-    if (result.collision) {
-      const finalSnakeLength = problem.snake.length;
-      trackSnakeLength(finalSnakeLength);
-      updateStats((s) => ({
+  const { problem: stepped, event } = stepSnake(problem);
+  switch (event) {
+    case 'moved':
+      session.setProblem(stepped);
+      return;
+    case 'ateRight':
+      eatSound('right');
+      ctx.onAnswer(true, { problem: stepped });
+      return;
+    case 'ateWrong':
+      eatSound('wrong');
+      ctx.onAnswer(false, { problem: stepped });
+      return;
+    case 'ateRevealed':
+      eatSound('right');
+      ctx.onAnswer(true, { revealed: true, problem: stepped });
+      return;
+    case 'crashed': {
+      const length = problem.snake.length;
+      session.trackSnakeLength(length);
+      useGameStore.getState().updateStats((s) => ({
         ...s,
-        maxSnakeLength: Math.max(s.maxSnakeLength || 0, finalSnakeLength),
+        maxSnakeLength: Math.max(s.maxSnakeLength || 0, length),
       }));
-      const round = failTask();
-      if (round?.status === 'playing') setProblem(respawnMathSnake(problem, rng));
+      const round = ctx.failTask();
+      if (round?.status === 'playing') session.setProblem(respawnMathSnake(stepped, ctx.rng));
       return;
     }
+  }
+};
 
-    const currentSnakeLength = result.problem.snake.length;
-    trackSnakeLength(currentSnakeLength);
-    updateStats((s) => ({
-      ...s,
-      maxSnakeLength: Math.max(s.maxSnakeLength || 0, currentSnakeLength),
-    }));
+/**
+ * The snake's movement: its tick, and the input that turns it and ends its
+ * waiting (a swipe, the pad, a key or a tap). Returns undefined for non-snake
+ * games so the caller can pass the result straight into GameRenderer's `onMove`.
+ */
+export const useMathSnakeMovement = ({
+  paused,
+  onAnswer,
+}: {
+  paused: boolean;
+  onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
+}): ((direction: Direction) => void) | undefined => {
+  const { getRng } = useGameEngine();
+  const { failTask } = useRoundFlow();
+  const gameType = usePlaySessionStore((state) => state.gameType);
+  const isSnake = gameType !== null && isSnakeGameType(gameType);
 
-    const applePoints = getSnakeMovePoints(problem, result.problem);
-    if (applePoints > 0) {
-      addScore(applePoints);
-      updateHighScore(gameType, score + applePoints);
+  const clock = useRef<SnakeClock>({ elapsed: 0 });
+  const live = useRef({ paused, onAnswer, failTask, getRng });
+  useEffect(() => {
+    live.current = { paused, onAnswer, failTask, getRng };
+  });
+
+  useEffect(() => {
+    if (!isSnake) return undefined;
+    let frame = 0;
+    let last: number | null = null;
+    const loop = (now: number): void => {
+      frame = requestAnimationFrame(loop);
+      const dt = last === null ? 0 : now - last;
+      last = now;
+      const { paused: isPaused, onAnswer: answer, failTask: fail, getRng: rng } = live.current;
+      advanceSnake(dt, clock.current, {
+        paused: isPaused,
+        hidden: document.hidden,
+        onAnswer: answer,
+        failTask: fail,
+        rng: rng(),
+      });
+    };
+    // rAF stops in a hidden tab, so the pause is marked when the tab leaves.
+    const onVisibility = (): void => {
+      const { problem } = usePlaySessionStore.getState();
+      if (document.hidden && problem?.type === 'math_snake' && !problem.waiting) {
+        usePlaySessionStore.getState().setProblem({ ...problem, waiting: true });
+      }
+    };
+    frame = requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isSnake]);
+
+  const onMove = useCallback((direction: Direction): void => {
+    const session = usePlaySessionStore.getState();
+    const problem = session.problem;
+    if (!problem || problem.type !== 'math_snake') return;
+    if (session.round?.status !== 'playing' || live.current.paused) return;
+
+    const turned = turn(problem, direction);
+    if (!problem.waiting) {
+      if (turned !== problem) session.setProblem(turned);
+      return;
     }
+    // The first input after a wait starts the snake at once, and the sum's answer time with it.
+    session.setProblem({ ...turned, waiting: false });
+    session.restartProblemTimer();
+    clock.current.elapsed = problem.stepMs;
+  }, []);
 
-    setProblem(result.problem);
-  };
+  return isSnake ? onMove : undefined;
 };

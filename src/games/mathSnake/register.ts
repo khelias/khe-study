@@ -43,18 +43,21 @@ import { MathSnakeView } from './View';
 import type { MathSnakeProblem } from '../../types/game';
 
 const snakeProblemHooks = {
-  problemKey: (p: MathSnakeProblem) => {
-    const apple = p.apple;
-    const mathKey = p.math ? p.math.equation : 'none';
-    return `snake:${p.gridSize}:${apple?.kind ?? 'none'}:${apple ? apple.pos.join(',') : 'none'}:${mathKey}`;
-  },
+  // Two first sums that are the same read as a repeat; the board is not part of it.
+  problemKey: (p: MathSnakeProblem) => `snake:${p.math.equation}`,
   cloneProblem: (p: MathSnakeProblem) => ({
     ...p,
-    snake: p.snake.map((pos) => [...pos] as [number, number]),
+    snake: p.snake.map((cell) => [...cell] as [number, number]),
+    apples: p.apples.map((apple) => ({ ...apple, cell: [...apple.cell] as [number, number] })),
+    walls: p.walls.map((cell) => [...cell] as [number, number]),
   }),
-  // A snake keeps one uid for the whole session, so each math challenge
-  // restarts the response timer on its own.
-  questionKey: (p: MathSnakeProblem) => p.math?.equation ?? null,
+  // A snake keeps one uid for the whole round, so each sum restarts the
+  // response timer on its own, also when two sums are the same.
+  questionKey: (p: MathSnakeProblem) => p.taskId,
+  // The view stays mounted from sum to sum: the snake glides between them.
+  renderKey: () => 'snake',
+  // The key the weak-fact pick reads, so a missed fact comes back.
+  factKey: (p: MathSnakeProblem) => p.math.fact,
 };
 
 // Addition kuni 20

@@ -9,5 +9,5 @@ export const validateMathSnake: AnswerValidator = (
   userAnswer: unknown,
 ): boolean => {
   if (problem.type !== 'math_snake') return false;
-  return userAnswer === problem.math?.answer;
+  return userAnswer === problem.math.answer;
 };

@@ -62,4 +62,10 @@ describe('playMoment', () => {
     expect(started).toEqual([...started].sort((a, b) => a - b));
     expect(started).toHaveLength(3);
   });
+
+  it('plays a low two-note bite for a snake eat, apart from the verdict notes', async () => {
+    const { playMoment } = await import('../audio');
+    playMoment('munch');
+    expect(started).toEqual([196, 146.83]);
+  });
 });

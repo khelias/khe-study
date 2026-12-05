@@ -81,6 +81,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const entry = gameRegistry.get(gameType);
   const tipPlacement = entry?.config.tipPlacement ?? 'fixed';
   const immersive = entry?.config.stage === 'immersive';
+  const lightImmersive = immersive && entry?.config.lightStage === true;
   // The raft stays mounted from task to task, so it can glide between its marks.
   const problemRenderKey = !problem
     ? undefined
@@ -146,7 +147,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       {immersive ? (
         <div
           data-stage="immersive"
-          className="relative min-h-0 w-full flex-1 overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+          className={`relative min-h-0 w-full flex-1 overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${lightImmersive ? 'light-stage' : ''}`}
         >
           <StreakLine />
           {!problem ? (
@@ -154,7 +155,10 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
           ) : (
             <div key={problemRenderKey} className="absolute inset-0">
               {renderer}
-              <div data-tip className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div
+                data-tip
+                className={`absolute right-3 z-10 ${lightImmersive ? 'top-9' : 'top-6'}`}
+              >
                 {tip('inline')}
               </div>
             </div>

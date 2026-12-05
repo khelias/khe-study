@@ -41,34 +41,6 @@ export interface PaidHint {
 }
 
 /**
- * Per-game visual overrides. Opt-in, game-specific; a game without this
- * object uses its view's built-in defaults. It lets
- * two bindings sharing the same component (e.g. addition_snake + multiplication_snake
- * both use MathSnakeView) can diverge visually without the view having to know
- * the gameType at the API level.
- */
-/**
- * Snake-family color families. The MathSnakeView maps each to a Tailwind
- * gradient stack used for head, body and tail. Defaults to 'emerald' so a
- * snake binding without a palette stays visually identical to pre-theming
- * builds. Per-binding picks let the six snake cards (additsioon → roheline,
- * lahutamine → oranž, korrutus → kosmiline indigo / violet) feel distinct
- * even though they share one component.
- */
-export type SnakePalette = 'emerald' | 'teal' | 'orange' | 'pink' | 'indigo' | 'purple';
-
-export interface VisualTheme {
-  /** Emoji for regular (growth) apples / collectibles. Default per view. */
-  normalCollectibleEmoji?: string;
-  /** Emoji for special (challenge-triggering) apples / collectibles. */
-  challengeCollectibleEmoji?: string;
-  /** Background flavor; each view interprets which CSS it applies. */
-  background?: 'default' | 'cosmic';
-  /** Snake body / head / tail color family. Snake-family bindings only. */
-  snakePalette?: SnakePalette;
-}
-
-/**
  * Session mode controls how `useAnswerHandler` treats successive answers.
  *
  * - `'single'` (default): each answer ends the question; the handler generates
@@ -90,7 +62,6 @@ export interface GameConfig {
   difficulty: Difficulty;
   category: string;
   paidHints?: PaidHint[]; // Optional star-based hints
-  visualTheme?: VisualTheme; // Optional per-game visual overrides
   /**
    * Optional mechanic id this binding belongs to. Bindings sharing a mechanic
    * are collapsed into one menu card; tapping it opens a content-pack picker
@@ -130,6 +101,8 @@ export interface GameConfig {
    * game's name instead, and a reached round docks before its end screen.
    */
   stage?: 'boxed' | 'immersive' | 'raft';
+  /** An immersive stage on the light values in either theme, for a paper look (Numbrimadu). */
+  lightStage?: boolean;
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -323,15 +296,47 @@ export interface ArithmeticSpec {
 }
 
 // Math snake problem
+export type SnakeCell = [number, number];
+
+/** One answer lying on the board; `marked` is the right one after a wrong eat. */
+export interface SnakeApple {
+  cell: SnakeCell;
+  value: number;
+  marked?: boolean;
+}
+
+/** The sum on the board now, and the answers its apples carry. */
+export interface MathSnakeTask {
+  equation: string;
+  answer: number;
+  options: number[];
+  /** The fact this task practices, in the key the weak-fact pick reads. */
+  fact: string;
+}
+
 export interface MathSnakeProblem extends BaseProblem {
   type: 'math_snake';
-  gridSize: number;
-  snake: Array<[number, number]>;
+  cols: number;
+  rows: number;
+  /** Head first. */
+  snake: SnakeCell[];
   direction: Direction;
-  apple: { id: string; kind: 'normal' | 'math'; pos: [number, number] } | null;
-  applesUntilMath: number;
-  math: { equation: string; answer: number; options: number[] } | null;
-  /** Spec pool that drives `createMathChallenge`. Supplied at problem creation. */
+  /** One turn waits here until the next step. */
+  queuedDirection: Direction | null;
+  apples: SnakeApple[];
+  walls: SnakeCell[];
+  /** The snake holds still until the child's next input. */
+  waiting: boolean;
+  /** The round's first step has been made, so the board is no longer re-fitted. */
+  started: boolean;
+  /** Changes with every sum; the answer timer restarts on it. */
+  taskId: string;
+  /** The learner's very first task: one apple, the right one, straight ahead. */
+  firstTask: boolean;
+  /** Time of one step, from the level the board was made at. */
+  stepMs: number;
+  math: MathSnakeTask;
+  /** Spec pool that drives the sums. Supplied at problem creation. */
   specs: readonly ArithmeticSpec[];
 }
 
@@ -688,6 +693,8 @@ export interface GeneratorContext {
   skillChallenge?: {
     factsKnown?: Readonly<Record<string, FactStats>>;
   };
+  /** The learner has made no attempt at this binding's skill yet. */
+  firstRound?: boolean;
 }
 
 export type GeneratorFunction = (

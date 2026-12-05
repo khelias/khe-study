@@ -1,6 +1,6 @@
 # Shared Game UI Components
 
-Cookbook for the two cross-game UI primitives in `src/components/shared/`: `GameProblemModal` (pauses gameplay to show a multiple-choice question) and `GameStatsBar` (renders game-specific counters on top of the global `GameHeader`). `GameProblemModal` ships in BattleLearn and MathSnake; `GameStatsBar` has no consumer yet. Use them when a new game needs either pattern.
+Cookbook for the two cross-game UI primitives in `src/components/shared/`: `GameProblemModal` (pauses gameplay to show a multiple-choice question) and `GameStatsBar` (renders game-specific counters on top of the global `GameHeader`). `GameProblemModal` ships in BattleLearn; `GameStatsBar` has no consumer yet. Use them when a new game needs either pattern.
 
 ### 0. The family classes
 
@@ -39,7 +39,7 @@ theme back with `theme-shell` on its root; `AppModal` (and so `GameProblemModal`
 
 #### When to Use
 
-✅ Problem interrupts gameplay (BattleLearn, MathSnake)
+✅ Problem interrupts gameplay (BattleLearn)
 ✅ Player needs to focus on question
 ✅ Gameplay pauses for answer
 
@@ -155,73 +155,7 @@ interface GameStat {
 }
 ```
 
-### 3. Complete Example: MathSnake Migration
-
-#### BEFORE (Inline Problem Display)
-
-```tsx
-{
-  problem.math ? (
-    <div className="bg-gradient-to-br from-emerald-50 rounded-xl shadow-lg p-4">
-      <div className="text-center mb-3">
-        <div className="font-black text-slate-800 text-xl">{problem.math.equation} = ?</div>
-      </div>
-      <div className="flex gap-2 justify-center">
-        {problem.math.options.map((option) => (
-          <button onClick={() => handleAnswerClick(option)}>{option}</button>
-        ))}
-      </div>
-    </div>
-  ) : (
-    <div className="bg-gradient-to-br from-amber-50 rounded-xl p-4">
-      <div className="text-center">
-        <div className="text-xs text-amber-600">Next Math</div>
-        <div className="text-2xl font-black">{problem.applesUntilMath}</div>
-      </div>
-    </div>
-  );
-}
-```
-
-#### AFTER (Using New Components)
-
-```tsx
-// Stats for apples counter
-const stats: GameStat[] = [
-  {
-    id: 'apples',
-    icon: Apple,
-    label: t.gameScreen.mathSnake.nextMathLabel,
-    value: problem.applesUntilMath,
-    variant: problem.applesUntilMath === 0 ? 'warning' : 'info',
-  },
-];
-
-return (
-  <>
-    {/* Stats bar above board */}
-    <GameStatsBar stats={stats} className="mb-4" />
-
-    {/* Game board */}
-    <div className="game-board">{/* ... grid rendering ... */}</div>
-
-    {/* Problem modal (only when math problem exists) */}
-    <GameProblemModal
-      isOpen={Boolean(problem.math)}
-      title={t.gameScreen.mathSnake.problemTitle}
-      prompt={`${problem.math?.equation} = ?`}
-      options={problem.math?.options.map(String) || []}
-      correctIndex={problem.math?.options.indexOf(problem.math.answer) || 0}
-      selectedOption={selectedOption}
-      onOptionSelect={handleAnswerClick}
-      variant="compact"
-      icon={<Calculator size={20} aria-hidden />}
-    />
-  </>
-);
-```
-
-### 4. Styling Variants
+### 3. Styling Variants
 
 #### GameStatsBar Variants
 
@@ -256,7 +190,7 @@ a state colour (`src/index.css`, estate ADR-035):
 <GameProblemModal variant="compact" />
 ```
 
-### 5. Common Patterns
+### 4. Common Patterns
 
 #### Pattern 1: Conditional Stats
 
@@ -364,7 +298,7 @@ const handleOptionSelect = (index: number) => {
 />;
 ```
 
-### 6. Accessibility Checklist
+### 5. Accessibility Checklist
 
 When implementing these components:
 
@@ -376,7 +310,7 @@ When implementing these components:
 - [ ] Animations respect `prefers-reduced-motion`
 - [ ] Focus returns to trigger element when modal closes
 
-### 7. Testing Checklist
+### 6. Testing Checklist
 
 - [ ] Modal opens/closes smoothly
 - [ ] Feedback doesn't cause layout shift
@@ -387,7 +321,7 @@ When implementing these components:
 - [ ] Screen reader announces content correctly
 - [ ] Multiple rapid clicks don't break state
 
-### 8. Performance Tips
+### 7. Performance Tips
 
 #### Memoize Stats Array
 
@@ -411,7 +345,7 @@ import { lazy } from 'react';
 const Target = lazy(() => import('lucide-react').then((m) => ({ default: m.Target })));
 ```
 
-### 9. Common Mistakes to Avoid
+### 8. Common Mistakes to Avoid
 
 ❌ **Don't use modal for continuous problems**
 
@@ -444,9 +378,9 @@ const Target = lazy(() => import('lucide-react').then((m) => ({ default: m.Targe
 ❌ **Don't add a toast or a text message for right and wrong.** The modal's colours and tones
 are the feedback; an answer-option view marks its buttons with `useAnswerMarks`.
 
-### 10. Where to apply these patterns
+### 9. Where to apply these patterns
 
-Use `GameProblemModal` when a game has **conditional problems** (mechanic pauses for an answer): BattleLearn and MathSnake both use it. Avoid it for visual puzzles where the board itself is the problem (MemoryGame, RoboPath, ShapeShift) — adding a modal would hurt flow.
+Use `GameProblemModal` when a game has **conditional problems** (mechanic pauses for an answer): BattleLearn uses it. Avoid it for visual puzzles where the board itself is the problem (MemoryGame, RoboPath, ShapeShift) — adding a modal would hurt flow.
 
 Use `GameStatsBar` for game-specific counters that belong above the global `GameHeader` (ships remaining, apple count, moves used). Skip it for games whose state is already communicated by the board or by `GameHeader`.
 

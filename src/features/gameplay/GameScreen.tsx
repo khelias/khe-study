@@ -27,7 +27,6 @@ export const GameScreen: React.FC = () => {
   const { generateUniqueProblemForGame } = useGameEngine();
   const { playClick } = useGameAudio(soundEnabled);
   const { handleAnswer } = useAnswerHandler();
-  const handleMathSnakeMove = useMathSnakeMovement();
   const { failTask, timeUp } = useRoundFlow();
   const { ids: unlockedAchievementIds, enriched: unlockedAchievements } =
     useUnlockedAchievementCopies();
@@ -39,6 +38,14 @@ export const GameScreen: React.FC = () => {
   const [showAchievements, setShowAchievements] = useState(false);
   const [showShop, setShowShop] = useState(false);
   const [showLevelSelector, setShowLevelSelector] = useState(false);
+  const dialogOpen =
+    showGameDescription ||
+    showSettingsMenu ||
+    showStats ||
+    showAchievements ||
+    showShop ||
+    showLevelSelector;
+  const handleMathSnakeMove = useMathSnakeMovement({ paused: dialogOpen, onAnswer: handleAnswer });
   const hasAutoShownDescriptionRef = useRef(false);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
 

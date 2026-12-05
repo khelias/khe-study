@@ -150,4 +150,30 @@ describe('useAnswerHandler shown answer', () => {
     expect(learnerMeta().stats.correctAnswers).toBe(correctBefore);
     expect(session.currentStreak).toBe(0);
   });
+
+  it('records a snake answer under its fact and counts the eaten right apple as no attempt', () => {
+    const skillId = LEGACY_GAME_SKILL_IDS['multiplication_snake']?.[0] ?? '';
+    const mastery = () => useGameStore.getState().activeLearnerProfile.skillMastery[skillId];
+    usePlaySessionStore.getState().startGame('multiplication_snake');
+    const { result, rerender } = renderAnswerHandler();
+    const { adaptiveDifficulty } = usePlaySessionStore.getState();
+    const problem = result.current.engine.generateUniqueProblemForGame(
+      'multiplication_snake',
+      1,
+      adaptiveDifficulty,
+    );
+    if (problem?.type !== 'math_snake') throw new Error('Expected a snake problem');
+    act(() => usePlaySessionStore.getState().setProblem(problem));
+    rerender();
+
+    act(() => result.current.answer.handleAnswer(false));
+    const fact = problem.math.fact;
+    expect(mastery()?.factsKnown?.[fact]).toBeDefined();
+    const attempts = mastery()?.rollingStats.attempts ?? 0;
+
+    act(() => result.current.answer.handleAnswer(true, { revealed: true }));
+
+    expect(mastery()?.rollingStats.attempts).toBe(attempts);
+    expect(usePlaySessionStore.getState().currentStreak).toBe(0);
+  });
 });

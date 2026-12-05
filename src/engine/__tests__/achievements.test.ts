@@ -318,6 +318,19 @@ describe('achievement progress', () => {
       );
     });
 
+    it('unlocks the three length badges at 11, 13 and 15 segments, the last a full round of six', () => {
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 10 }))).not.toContain('snake_growth_20');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 11 }))).toContain('snake_growth_20');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 12 }))).not.toContain('snake_growth_30');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 13 }))).toContain('snake_growth_30');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 14 }))).not.toContain(
+        'snake_growth_max',
+      );
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 15 }))).toEqual(
+        expect.arrayContaining(['snake_growth_20', 'snake_growth_30', 'snake_growth_max']),
+      );
+    });
+
     it('gives a player who already met snake_master the badge on the next check', () => {
       const stats = createTestStats({ maxLevels: { multiplication_big_snake: 7 }, gamesPlayed: 3 });
       expect(checkAchievements(stats, ['first_game']).map((a) => a.id)).toContain('snake_master');

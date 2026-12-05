@@ -161,12 +161,17 @@ export const playChord = (active = true): void =>
 
 /** The feedback layer's moments (board 3A), each a few soft notes. */
 export type Moment =
-  'right' | 'wrong' | 'lifeLost' | 'streak' | 'star' | 'roundEnd' | 'levelUp' | 'raft';
+  'munch' | 'right' | 'wrong' | 'lifeLost' | 'streak' | 'star' | 'roundEnd' | 'levelUp' | 'raft';
 
 const note = (step: number): number => PENTATONIC_HZ[step]!;
 
 /** [hz, start offset s, length s] per note; volumes stay low, as the layer is quiet. */
 const MOMENT_NOTES: Record<Moment, ReadonlyArray<readonly [number, number, number]>> = {
+  // A short bite as the snake eats an apple, before the right or wrong note.
+  munch: [
+    [196, 0, 0.05],
+    [146.83, 0.05, 0.08],
+  ],
   right: [
     [note(0), 0, 0.18],
     [note(2), 0.09, 0.28],

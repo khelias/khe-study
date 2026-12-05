@@ -66,15 +66,8 @@
     "src/games/letterMatch/register.ts": {
       "caps": 1
     },
-    "src/games/mathSnake/View.tsx": {
-      "emoji": 7,
-      "gradient": 10,
-      "palette": 152,
-      "radius": 2,
-      "shadow": 14
-    },
     "src/games/mathSnake/config.ts": {
-      "emoji": 16
+      "emoji": 12
     },
     "src/games/memoryMath/View.tsx": {
       "emoji": 4,

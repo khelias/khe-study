@@ -15,10 +15,11 @@ export const ADDITION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     { id: 'eliminate', icon: '❌', cost: 1, labelKey: 'games.addition_snake.hintEliminateCost' },
   ],
-  visualTheme: { snakePalette: 'emerald' },
 };
 
 export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
@@ -30,6 +31,8 @@ export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     {
       id: 'eliminate',
@@ -38,7 +41,6 @@ export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
       labelKey: 'games.addition_big_snake.hintEliminateCost',
     },
   ],
-  visualTheme: { snakePalette: 'teal' },
 };
 
 export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
@@ -50,6 +52,8 @@ export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     {
       id: 'eliminate',
@@ -58,7 +62,6 @@ export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
       labelKey: 'games.subtraction_snake.hintEliminateCost',
     },
   ],
-  visualTheme: { snakePalette: 'orange' },
 };
 
 export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
@@ -70,6 +73,8 @@ export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     {
       id: 'eliminate',
@@ -78,7 +83,6 @@ export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
       labelKey: 'games.subtraction_big_snake.hintEliminateCost',
     },
   ],
-  visualTheme: { snakePalette: 'pink' },
 };
 
 export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
@@ -90,6 +94,8 @@ export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     {
       id: 'eliminate',
@@ -98,12 +104,6 @@ export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
       labelKey: 'games.multiplication_snake.hintEliminateCost',
     },
   ],
-  visualTheme: {
-    normalCollectibleEmoji: '⭐',
-    challengeCollectibleEmoji: '🪐',
-    background: 'cosmic',
-    snakePalette: 'indigo',
-  },
 };
 
 export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
@@ -115,6 +115,8 @@ export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   mechanic: 'math_snake',
+  stage: 'immersive',
+  lightStage: true,
   paidHints: [
     {
       id: 'eliminate',
@@ -123,10 +125,4 @@ export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
       labelKey: 'games.multiplication_big_snake.hintEliminateCost',
     },
   ],
-  visualTheme: {
-    normalCollectibleEmoji: '✨',
-    challengeCollectibleEmoji: '🌌',
-    background: 'cosmic',
-    snakePalette: 'purple',
-  },
 };

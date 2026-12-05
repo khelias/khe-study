@@ -1,195 +1,18 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
-import { ControlPad } from '../../components/ControlPad';
-import { GameProblemModal, PaidHintButtons } from '../../components/shared';
+import { PaidHintButtons } from '../../components/shared';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useSwipe } from '../../hooks/useSwipe';
+import {
+  directionVectors,
+  eliminateWrongApple,
+  fitBoard,
+  fitBoardSize,
+} from '../../engine/mathSnake';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { GAME_CONFIG } from '../data';
-import type { Direction, MathSnakeProblem, SnakePalette } from '../../types/game';
-import { useEliminateWrongOption, wrongOptionIndices } from '../../hooks/useEliminateWrongOption';
-
-interface SnakePaletteTokens {
-  head: { gradient: string; border: string; shadow: string };
-  body: {
-    even: { gradient: string; border: string; shadow: string };
-    odd: { gradient: string; border: string; shadow: string };
-  };
-  tail: { gradient: string; border: string; shadow: string };
-  tailTip: { gradient: string };
-  glowRing: string;
-  plusOneText: string;
-}
-
-/**
- * Tailwind class lookups keyed by snake palette family. Pre-3b the snake was
- * hardcoded emerald everywhere; on the cosmic multiplication card a green
- * snake clashed with the indigo / violet background. Each binding now picks
- * its own family and these tokens drive head, body segments, tail, glow ring,
- * particle text colour. Tail tip and second body row use a darker shade so
- * snake reads as a 3D ribbon, not a flat run of identical squares.
- */
-const SNAKE_PALETTES: Record<SnakePalette, SnakePaletteTokens> = {
-  emerald: {
-    head: {
-      gradient: 'from-emerald-300 via-emerald-500 to-emerald-700',
-      border: 'border-emerald-800/70',
-      shadow: '0 4px 8px rgba(16,185,129,0.5), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-emerald-300 via-emerald-400 to-emerald-500',
-        border: 'border-emerald-600/50',
-        shadow: '0 2px 4px rgba(16,185,129,0.4)',
-      },
-      odd: {
-        gradient: 'from-emerald-500 via-emerald-600 to-emerald-700',
-        border: 'border-emerald-800/50',
-        shadow: '0 2px 4px rgba(16,185,129,0.5)',
-      },
-    },
-    tail: {
-      gradient: 'from-emerald-400 via-emerald-500 to-emerald-600',
-      border: 'border-emerald-700/50',
-      shadow: '0 2px 4px rgba(16,185,129,0.3)',
-    },
-    tailTip: { gradient: 'from-emerald-600 via-emerald-700 to-emerald-800' },
-    glowRing: 'border-emerald-400',
-    plusOneText: 'text-emerald-600',
-  },
-  teal: {
-    head: {
-      gradient: 'from-teal-300 via-teal-500 to-teal-700',
-      border: 'border-teal-800/70',
-      shadow: '0 4px 8px rgba(20,184,166,0.5), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-teal-300 via-teal-400 to-teal-500',
-        border: 'border-teal-600/50',
-        shadow: '0 2px 4px rgba(20,184,166,0.4)',
-      },
-      odd: {
-        gradient: 'from-teal-500 via-teal-600 to-teal-700',
-        border: 'border-teal-800/50',
-        shadow: '0 2px 4px rgba(20,184,166,0.5)',
-      },
-    },
-    tail: {
-      gradient: 'from-teal-400 via-teal-500 to-teal-600',
-      border: 'border-teal-700/50',
-      shadow: '0 2px 4px rgba(20,184,166,0.3)',
-    },
-    tailTip: { gradient: 'from-teal-600 via-teal-700 to-teal-800' },
-    glowRing: 'border-teal-400',
-    plusOneText: 'text-teal-600',
-  },
-  orange: {
-    head: {
-      gradient: 'from-orange-300 via-orange-500 to-orange-700',
-      border: 'border-orange-800/70',
-      shadow: '0 4px 8px rgba(249,115,22,0.5), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-orange-300 via-orange-400 to-orange-500',
-        border: 'border-orange-600/50',
-        shadow: '0 2px 4px rgba(249,115,22,0.4)',
-      },
-      odd: {
-        gradient: 'from-orange-500 via-orange-600 to-orange-700',
-        border: 'border-orange-800/50',
-        shadow: '0 2px 4px rgba(249,115,22,0.5)',
-      },
-    },
-    tail: {
-      gradient: 'from-orange-400 via-orange-500 to-orange-600',
-      border: 'border-orange-700/50',
-      shadow: '0 2px 4px rgba(249,115,22,0.3)',
-    },
-    tailTip: { gradient: 'from-orange-600 via-orange-700 to-orange-800' },
-    glowRing: 'border-orange-400',
-    plusOneText: 'text-orange-600',
-  },
-  pink: {
-    head: {
-      gradient: 'from-pink-300 via-pink-500 to-pink-700',
-      border: 'border-pink-800/70',
-      shadow: '0 4px 8px rgba(236,72,153,0.5), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-pink-300 via-pink-400 to-pink-500',
-        border: 'border-pink-600/50',
-        shadow: '0 2px 4px rgba(236,72,153,0.4)',
-      },
-      odd: {
-        gradient: 'from-pink-500 via-pink-600 to-pink-700',
-        border: 'border-pink-800/50',
-        shadow: '0 2px 4px rgba(236,72,153,0.5)',
-      },
-    },
-    tail: {
-      gradient: 'from-pink-400 via-pink-500 to-pink-600',
-      border: 'border-pink-700/50',
-      shadow: '0 2px 4px rgba(236,72,153,0.3)',
-    },
-    tailTip: { gradient: 'from-pink-600 via-pink-700 to-pink-800' },
-    glowRing: 'border-pink-400',
-    plusOneText: 'text-pink-600',
-  },
-  indigo: {
-    head: {
-      gradient: 'from-indigo-300 via-indigo-500 to-indigo-700',
-      border: 'border-indigo-900/70',
-      shadow: '0 4px 8px rgba(99,102,241,0.55), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-indigo-300 via-indigo-400 to-indigo-500',
-        border: 'border-indigo-600/50',
-        shadow: '0 2px 4px rgba(99,102,241,0.45)',
-      },
-      odd: {
-        gradient: 'from-indigo-500 via-indigo-600 to-indigo-700',
-        border: 'border-indigo-800/50',
-        shadow: '0 2px 4px rgba(99,102,241,0.55)',
-      },
-    },
-    tail: {
-      gradient: 'from-indigo-400 via-indigo-500 to-indigo-600',
-      border: 'border-indigo-700/50',
-      shadow: '0 2px 4px rgba(99,102,241,0.35)',
-    },
-    tailTip: { gradient: 'from-indigo-600 via-indigo-700 to-indigo-800' },
-    glowRing: 'border-indigo-300',
-    plusOneText: 'text-indigo-300',
-  },
-  purple: {
-    head: {
-      gradient: 'from-purple-300 via-purple-500 to-purple-700',
-      border: 'border-purple-900/70',
-      shadow: '0 4px 8px rgba(168,85,247,0.55), inset 0 1px 2px rgba(255,255,255,0.7)',
-    },
-    body: {
-      even: {
-        gradient: 'from-purple-300 via-purple-400 to-purple-500',
-        border: 'border-purple-600/50',
-        shadow: '0 2px 4px rgba(168,85,247,0.45)',
-      },
-      odd: {
-        gradient: 'from-purple-500 via-purple-600 to-purple-700',
-        border: 'border-purple-800/50',
-        shadow: '0 2px 4px rgba(168,85,247,0.55)',
-      },
-    },
-    tail: {
-      gradient: 'from-purple-400 via-purple-500 to-purple-600',
-      border: 'border-purple-700/50',
-      shadow: '0 2px 4px rgba(168,85,247,0.35)',
-    },
-    tailTip: { gradient: 'from-purple-600 via-purple-700 to-purple-800' },
-    glowRing: 'border-purple-300',
-    plusOneText: 'text-purple-300',
-  },
-};
+import type { Direction, MathSnakeProblem, SnakeCell } from '../../types/game';
 
 interface MathSnakeViewProps {
   problem: MathSnakeProblem;
@@ -202,564 +25,526 @@ interface MathSnakeViewProps {
   spendStars?: (count: number) => boolean;
 }
 
+const KEY_DIRECTION: Record<string, Direction> = {
+  ArrowUp: 'UP',
+  w: 'UP',
+  W: 'UP',
+  ArrowDown: 'DOWN',
+  s: 'DOWN',
+  S: 'DOWN',
+  ArrowLeft: 'LEFT',
+  a: 'LEFT',
+  A: 'LEFT',
+  ArrowRight: 'RIGHT',
+  d: 'RIGHT',
+  D: 'RIGHT',
+};
+
+/** Gap between the strip, the board and the pad, and the stage's edge. */
+const GAP = 8;
+const EDGE = 12;
+/** The top edge leaves the streak line its own row above the sum strip. */
+const TOP_EDGE = 28;
+/** What the stage measures before it has a size (a test renderer has none). */
+const FALLBACK_STAGE = { w: 390, h: 700 };
+const FX_MS = 700;
+
+interface Sizes {
+  strip: number;
+  key: number;
+  sum: number;
+}
+
+/** The strip, key and sum sizes of the board picked in step 0, by the stage's short side. */
+const sizesFor = (short: number): Sizes => {
+  if (short <= 360) return { strip: 60, key: 44, sum: 30 };
+  if (short >= 700) return { strip: 96, key: 68, sum: 56 };
+  return { strip: 68, key: 56, sum: 36 };
+};
+
+interface StageLayout {
+  portrait: boolean;
+  sizes: Sizes;
+  /** What is left for the board once the strip and the pad have their share. */
+  availW: number;
+  availH: number;
+}
+
+const layoutFor = (w: number, h: number): StageLayout => {
+  const portrait = h >= w;
+  const sizes = sizesFor(Math.min(w, h));
+  const padW = 3 * sizes.key + 2 * GAP + 4;
+  const padH = 2 * sizes.key + GAP + 4;
+  const availW = portrait ? w - 2 * EDGE : w - 2 * EDGE - padW - GAP;
+  const availH = portrait
+    ? h - TOP_EDGE - EDGE - sizes.strip - padH - 2 * GAP
+    : h - TOP_EDGE - EDGE - sizes.strip - GAP;
+  return { portrait, sizes, availW: Math.max(availW, 1), availH: Math.max(availH, 1) };
+};
+
+interface Fx {
+  id: number;
+  kind: 'right' | 'wrong' | 'crash';
+  x: number;
+  y: number;
+}
+
+/** What the last change of the board looks like: an eat, a wrong eat or a crash. */
+const detectFx = (prev: MathSnakeProblem, next: MathSnakeProblem, id: number): Fx | null => {
+  if (prev.uid !== next.uid) return null;
+  const head = next.snake[0];
+  const prevHead = prev.snake[0];
+  if (!head || !prevHead) return null;
+  const headMoved = head[0] !== prevHead[0] || head[1] !== prevHead[1];
+  // A crash puts the snake back on its lane and holds it; a pause holds it where it is.
+  if (headMoved && !prev.waiting && next.waiting) {
+    const [dx, dy] = directionVectors[prev.queuedDirection ?? prev.direction];
+    return { id, kind: 'crash', x: prevHead[0] + 0.5 + dx * 0.5, y: prevHead[1] + 0.5 + dy * 0.5 };
+  }
+  if (next.snake.length > prev.snake.length) {
+    return { id, kind: 'right', x: head[0] + 0.5, y: head[1] + 0.5 };
+  }
+  // A wrong eat takes the apple away with the head on its cell; the eliminate hint leaves the head where it was.
+  if (headMoved && next.apples.length < prev.apples.length) {
+    return { id, kind: 'wrong', x: head[0] + 0.5, y: head[1] + 0.5 };
+  }
+  return null;
+};
+
+const starPoints = (cx: number, cy: number): string =>
+  Array.from({ length: 16 }, (_, i) => {
+    const r = i % 2 === 0 ? 0.4 : 0.17;
+    const a = (i * Math.PI) / 8;
+    return `${(cx + r * Math.sin(a)).toFixed(3)},${(cy - r * Math.cos(a)).toFixed(3)}`;
+  }).join(' ');
+
+const appleFontSize = (value: number): number => {
+  const digits = String(Math.abs(value)).length;
+  if (digits >= 3) return 0.34;
+  return digits === 2 ? 0.4 : 0.46;
+};
+
+const SnakeBody: React.FC<{ problem: MathSnakeProblem; glide: boolean }> = ({ problem, glide }) => {
+  const { snake, direction, stepMs } = problem;
+  const [fx, fy] = directionVectors[direction];
+  const px = -fy;
+  const py = fx;
+  const transition = glide ? `transform ${stepMs}ms linear` : 'none';
+  // Drawn from the tail so the head lies on top.
+  return (
+    <>
+      {snake
+        .map((cell, index) => ({ cell, index }))
+        .reverse()
+        .map(({ cell, index }) => {
+          const toward = snake[index - 1];
+          const isHead = index === 0;
+          const last = index === snake.length - 1;
+          return (
+            <g
+              key={index}
+              className="snake-seg"
+              style={{ transform: `translate(${cell[0]}px, ${cell[1]}px)`, transition }}
+              data-qa-seg={import.meta.env.DEV ? `${index}:${cell[0]},${cell[1]}` : undefined}
+            >
+              {toward && (
+                <line
+                  className="snake-tube"
+                  x1={0.5}
+                  y1={0.5}
+                  x2={0.5 + toward[0] - cell[0]}
+                  y2={0.5 + toward[1] - cell[1]}
+                  strokeWidth={0.62}
+                  strokeLinecap="round"
+                />
+              )}
+              {last && !isHead && <circle className="snake-band-a" cx={0.5} cy={0.5} r={0.31} />}
+              {!isHead && !last && (
+                <circle
+                  className={index % 2 === 0 ? 'snake-band-b' : 'snake-band-a'}
+                  cx={0.5}
+                  cy={0.5}
+                  r={0.36}
+                />
+              )}
+              {isHead && (
+                <>
+                  <circle className="snake-band-a" cx={0.5} cy={0.5} r={0.44} />
+                  {[-1, 1].map((side) => (
+                    <g key={side}>
+                      <circle
+                        className="snake-eye"
+                        cx={0.5 + fx * 0.17 + px * side * 0.2}
+                        cy={0.5 + fy * 0.17 + py * side * 0.2}
+                        r={0.12}
+                      />
+                      <circle
+                        className="snake-pupil"
+                        cx={0.5 + fx * 0.21 + px * side * 0.2}
+                        cy={0.5 + fy * 0.21 + py * side * 0.2}
+                        r={0.055}
+                      />
+                    </g>
+                  ))}
+                </>
+              )}
+            </g>
+          );
+        })}
+    </>
+  );
+};
+
+const Apple: React.FC<{ apple: MathSnakeProblem['apples'][number] }> = ({ apple }) => {
+  const [x, y] = apple.cell;
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      data-qa-apple={import.meta.env.DEV ? `${x},${y}` : undefined}
+      data-qa-value={import.meta.env.DEV ? apple.value : undefined}
+      data-qa-marked={import.meta.env.DEV && apple.marked ? 'true' : undefined}
+    >
+      {apple.marked && (
+        <>
+          <circle className="snake-halo" cx={0.5} cy={0.5} r={0.5} />
+          <circle className="snake-mark" cx={0.5} cy={0.5} r={0.43} strokeWidth={0.07} />
+        </>
+      )}
+      <path
+        className="snake-stem"
+        d="M0.5 0.2 L0.5 0.08"
+        strokeWidth={0.05}
+        strokeLinecap="round"
+      />
+      <path
+        className="snake-leaf"
+        d="M0.5 0.12 C0.62 0.02 0.76 0.06 0.8 0.12 C0.7 0.2 0.58 0.2 0.5 0.12Z"
+      />
+      <circle className="snake-apple" cx={0.5} cy={0.55} r={0.39} />
+      <text
+        className="snake-apple-num"
+        x={0.5}
+        y={0.56}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={appleFontSize(apple.value)}
+      >
+        {apple.value}
+      </text>
+    </g>
+  );
+};
+
+const Hand: React.FC<{ problem: MathSnakeProblem }> = ({ problem }) => {
+  const head = problem.snake[0];
+  if (!head) return null;
+  const [dx, dy] = directionVectors[problem.direction];
+  const side = head[0] + 2 < problem.cols && head[1] + 2 < problem.rows ? 1 : -1;
+  const sx = head[0] + 0.5 - dy * 2 * side;
+  const sy = head[1] + 0.5 + dx * 2 * side;
+  const ex = dx * 2.4;
+  const ey = dy * 2.4;
+  const angle = (Math.atan2(ey, ex) * 180) / Math.PI;
+  return (
+    <g transform={`translate(${sx} ${sy})`} className="snake-hand" aria-hidden="true">
+      <line
+        className="snake-hand-trail"
+        x1={0}
+        y1={0}
+        x2={ex}
+        y2={ey}
+        strokeWidth={0.08}
+        strokeDasharray="0.18 0.16"
+      />
+      <polygon
+        className="snake-hand-arrow"
+        points="0.22,0 -0.12,-0.18 -0.12,0.18"
+        transform={`translate(${ex} ${ey}) rotate(${angle})`}
+      />
+      <g
+        className="snake-hand-ring"
+        style={{ '--hand-dx': `${ex}px`, '--hand-dy': `${ey}px` } as React.CSSProperties}
+      >
+        <circle className="snake-touch" cx={0} cy={0} r={0.4} strokeWidth={0.08} />
+      </g>
+    </g>
+  );
+};
+
+const PAD_KEYS: Array<{
+  dir: Direction;
+  Icon: typeof ArrowUp;
+  label: 'up' | 'down' | 'left' | 'right';
+}> = [
+  { dir: 'UP', Icon: ArrowUp, label: 'up' },
+  { dir: 'LEFT', Icon: ArrowLeft, label: 'left' },
+  { dir: 'DOWN', Icon: ArrowDown, label: 'down' },
+  { dir: 'RIGHT', Icon: ArrowRight, label: 'right' },
+];
+
+/** An inverted T of four keys; up sits over down, left and right beside it. */
+const Pad: React.FC<{ keySize: number; onMove?: (direction: Direction) => void }> = ({
+  keySize,
+  onMove,
+}) => {
+  const t = useTranslation();
+  return (
+    <div className="snake-pad" style={{ '--snake-key': `${keySize}px` } as React.CSSProperties}>
+      {PAD_KEYS.map(({ dir, Icon, label }) => (
+        <button
+          key={dir}
+          type="button"
+          className={`snake-key snake-key-${label}`}
+          aria-label={t.controlPad[label]}
+          disabled={!onMove}
+          onClick={() => onMove?.(dir)}
+        >
+          <Icon size={Math.round(keySize * 0.45)} aria-hidden />
+        </button>
+      ))}
+    </div>
+  );
+};
+
 export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
   problem,
-  onAnswer,
   onMove,
-  soundEnabled,
-  level = 1,
   gameType,
   stars = 0,
   spendStars,
 }) => {
-  const t = useTranslation();
-  const gameId = gameType ?? 'math_snake';
-  const gameConfig = GAME_CONFIG[gameId];
-  const paidHints = gameConfig?.paidHints ?? [];
-  const visualTheme = gameConfig?.visualTheme;
-  const normalEmoji = visualTheme?.normalCollectibleEmoji ?? '🍎';
-  const challengeEmoji = visualTheme?.challengeCollectibleEmoji ?? '🧮';
-  const isCosmic = visualTheme?.background === 'cosmic';
-  const palette = SNAKE_PALETTES[visualTheme?.snakePalette ?? 'emerald'];
-  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
-  const [justAte, setJustAte] = useState(false);
-  /** Delta of last growth event — drives the +N popover so a correct math
-      answer (length +2) doesn't mis-render as "+1" like a normal apple. */
-  const [lastGrowth, setLastGrowth] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  /** Options already answered wrong on this question: a wrong answer keeps the
-      question open, so they are taken out rather than costing another life. */
-  const [wrongPicks, setWrongPicks] = useState<readonly number[]>([]);
-  const prevSnakeLengthRef = useRef(problem.snake.length);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const roundStart = usePlaySessionStore((state) => (state.round?.progress ?? 0) === 0);
+  const paidHints = GAME_CONFIG[gameType ?? 'math_snake']?.paidHints ?? [];
 
-  // Reset status when the problem or math challenge changes (render-time prop
-  // comparison).
-  const [lastSyncedUid, setLastSyncedUid] = useState<string>(problem.uid);
-  const [lastSyncedMath, setLastSyncedMath] = useState(problem.math);
-  if (lastSyncedUid !== problem.uid || lastSyncedMath !== problem.math) {
-    setLastSyncedUid(problem.uid);
-    setLastSyncedMath(problem.math);
-    setStatus('idle');
-    setSelectedOption(null);
-    setWrongPicks([]);
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+    const measure = (): void => {
+      const rect = el.getBoundingClientRect();
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
+      setStage((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const measured = stage !== null && stage.w > 0 && stage.h > 0;
+  const { w, h } = measured ? stage : FALLBACK_STAGE;
+  const { portrait, sizes, availW, availH } = layoutFor(w, h);
+  const fit = fitBoardSize(availW, availH);
+
+  // The board is laid out for the stage while the snake waits before its first step;
+  // after that it keeps its shape for the round and only rescales.
+  useEffect(() => {
+    if (!measured || !problem.waiting || problem.started) return;
+    if (fit.cols === problem.cols && fit.rows === problem.rows) return;
+    const session = usePlaySessionStore.getState();
+    const live = session.problem;
+    if (live?.type === 'math_snake') session.setProblem(fitBoard(live, fit.cols, fit.rows));
+  }, [measured, problem.waiting, problem.started, problem.cols, problem.rows, fit.cols, fit.rows]);
+
+  const cell = Math.max(1, Math.floor(Math.min(availW / problem.cols, availH / problem.rows)));
+  const boardW = cell * problem.cols;
+  const boardH = cell * problem.rows;
+
+  // An eat, a wrong eat and a crash each flash once, found by comparing with the board before.
+  const [prevProblem, setPrevProblem] = useState(problem);
+  const [fx, setFx] = useState<Fx | null>(null);
+  const [fxSeq, setFxSeq] = useState(0);
+  if (prevProblem !== problem) {
+    setPrevProblem(problem);
+    const next = detectFx(prevProblem, problem, fxSeq + 1);
+    if (next) {
+      setFxSeq(fxSeq + 1);
+      setFx(next);
+    }
   }
-
-  // Detect when snake eats and trigger animation. Capture the actual delta
-  // so the +N popover renders accurately (normal apple = +1, correct math
-  // answer = +2). Math apple eating itself produces no length change post-3b
-  // and so the effect simply doesn't fire there.
   useEffect(() => {
-    const delta = problem.snake.length - prevSnakeLengthRef.current;
-    if (delta > 0) {
-      prevSnakeLengthRef.current = problem.snake.length;
-      setLastGrowth(delta);
-      const ateTimer = setTimeout(() => setJustAte(true), 0);
-      const resetTimer = setTimeout(() => setJustAte(false), 400);
-      return () => {
-        clearTimeout(ateTimer);
-        clearTimeout(resetTimer);
-      };
-    }
-    prevSnakeLengthRef.current = problem.snake.length;
-    return undefined;
-  }, [problem.snake.length]);
+    if (!fx) return undefined;
+    const timer = setTimeout(() => setFx(null), FX_MS);
+    return () => clearTimeout(timer);
+  }, [fx]);
 
-  const snakeSegments = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        type: 'head' | 'body' | 'tail';
-        prev?: [number, number];
-        next?: [number, number];
-        index: number;
-      }
-    >();
-    problem.snake.forEach((pos, index) => {
-      const prev = index > 0 ? problem.snake[index - 1] : undefined;
-      const next = index < problem.snake.length - 1 ? problem.snake[index + 1] : undefined;
-      map.set(`${pos[0]},${pos[1]}`, {
-        type: index === 0 ? 'head' : index === problem.snake.length - 1 ? 'tail' : 'body',
-        prev,
-        next,
-        index,
-      });
-    });
-    return map;
-  }, [problem.snake]);
-
-  const handleAnswerClick = useCallback(
-    (value: number) => {
-      if (!problem.math || status !== 'idle') return;
-      const isCorrect = value === problem.math.answer;
-      setSelectedOption(value);
-      setStatus(isCorrect ? 'correct' : 'wrong');
-      setTimeout(() => {
-        if (!isCorrect) {
-          const index = problem.math?.options.indexOf(value) ?? -1;
-          if (index >= 0) setWrongPicks((picks) => [...picks, index]);
-        }
-        onAnswer(isCorrect);
-        setStatus('idle');
-        setSelectedOption(null);
-      }, 800);
-    },
-    [onAnswer, problem.math, status],
-  );
-
-  const { eliminated: eliminatedOptions, eliminate } = useEliminateWrongOption(
-    problem.math
-      ? wrongOptionIndices(problem.math.options, problem.math.answer).filter(
-          (i) => !wrongPicks.includes(i),
-        )
-      : [],
-    [problem.uid, problem.math],
-    spendStars,
-  );
-  const handlePaidHint = (hintId: string) => {
-    if (hintId === 'eliminate') eliminate();
-  };
+  const move = useCallback((direction: Direction) => onMove?.(direction), [onMove]);
+  const direction = problem.direction;
+  const tap = useCallback(() => onMove?.(direction), [onMove, direction]);
+  const swipe = useSwipe(move, tap);
+  // A press on a button is the button's own; only the open stage swipes and taps.
+  const ignoreButtons =
+    <E extends React.PointerEvent>(handler: (event: E) => void) =>
+    (event: E): void => {
+      if ((event.target as Element).closest('button')) return;
+      handler(event);
+    };
 
   useEffect(() => {
-    const handleKeyPress = (event: KeyboardEvent): void => {
-      if (!onMove || problem.math || status !== 'idle') return;
-      if (
-        (event.target as HTMLElement).tagName === 'INPUT' ||
-        (event.target as HTMLElement).tagName === 'TEXTAREA'
-      )
+    const onKey = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+      if (event.ctrlKey || event.metaKey || event.altKey || target.closest('[role="dialog"]'))
         return;
-      let direction: Direction | null = null;
-      if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') direction = 'UP';
-      if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') direction = 'DOWN';
-      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') direction = 'LEFT';
-      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') direction = 'RIGHT';
-      if (!direction) return;
+      const dir = KEY_DIRECTION[event.key];
+      if (!dir || !onMove) return;
       event.preventDefault();
-      onMove(direction);
+      onMove(dir);
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onMove]);
 
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [onMove, problem.math, status]);
-
-  const getDir = (
-    from?: [number, number],
-    to?: [number, number],
-  ): 'up' | 'down' | 'left' | 'right' | null => {
-    if (!from || !to) return null;
-    if (to[0] === from[0] && to[1] === from[1] - 1) return 'up';
-    if (to[0] === from[0] && to[1] === from[1] + 1) return 'down';
-    if (to[0] === from[0] - 1 && to[1] === from[1]) return 'left';
-    if (to[0] === from[0] + 1 && to[1] === from[1]) return 'right';
-    return null;
+  const wrongApples = problem.apples.filter((a) => a.value !== problem.math.answer);
+  const hintCost = paidHints.find((hint) => hint.id === 'eliminate')?.cost ?? 1;
+  const handleHint = (hintId: string): void => {
+    if (hintId !== 'eliminate') return;
+    const session = usePlaySessionStore.getState();
+    const live = session.problem;
+    if (live?.type !== 'math_snake') return;
+    const eliminated = eliminateWrongApple(live);
+    if (!eliminated || !spendStars?.(hintCost)) return;
+    session.setProblem(eliminated);
   };
 
-  const getSegmentColors = (index: number, isHead: boolean, isTail: boolean) => {
-    if (isHead) return palette.head;
-    if (isTail) return palette.tail;
-    return index % 2 === 0 ? palette.body.even : palette.body.odd;
-  };
-
-  const renderCell = (x: number, y: number): React.ReactNode => {
-    const key = `${x},${y}`;
-    const segment = snakeSegments.get(key);
-    const isHead = segment?.type === 'head';
-    const isBody = segment?.type === 'body';
-    const isTail = segment?.type === 'tail';
-    const apple =
-      problem.apple && problem.apple.pos[0] === x && problem.apple.pos[1] === y
-        ? problem.apple
-        : null;
-    const connectionDirs = segment
-      ? [getDir([x, y], segment.prev), getDir([x, y], segment.next)].filter(Boolean)
-      : [];
-    const headDir = segment?.type === 'head' ? getDir(segment.next, [x, y]) : null;
-
-    const connectorStyle = (dir: 'up' | 'down' | 'left' | 'right'): React.CSSProperties => {
-      switch (dir) {
-        case 'up':
-          return {
-            top: 0,
-            left: '50%',
-            width: '52%',
-            height: '52%',
-            transform: 'translateX(-50%)',
-          };
-        case 'down':
-          return {
-            bottom: 0,
-            left: '50%',
-            width: '52%',
-            height: '52%',
-            transform: 'translateX(-50%)',
-          };
-        case 'left':
-          return {
-            left: 0,
-            top: '50%',
-            width: '52%',
-            height: '52%',
-            transform: 'translateY(-50%)',
-          };
-        case 'right':
-          return {
-            right: 0,
-            top: '50%',
-            width: '52%',
-            height: '52%',
-            transform: 'translateY(-50%)',
-          };
-      }
-    };
-
-    const headRotation = (): string => {
-      if (headDir === 'right') return '90deg';
-      if (headDir === 'down') return '180deg';
-      if (headDir === 'left') return '-90deg';
-      return '0deg';
-    };
-
-    const tailDir = segment?.type === 'tail' ? getDir([x, y], segment.prev) : null;
-    const tailTipStyle = (): React.CSSProperties => {
-      switch (tailDir) {
-        case 'up':
-          return { bottom: '8%', left: '50%', transform: 'translate(-50%, 50%)' };
-        case 'down':
-          return { top: '8%', left: '50%', transform: 'translate(-50%, -50%)' };
-        case 'left':
-          return { right: '8%', top: '50%', transform: 'translate(50%, -50%)' };
-        case 'right':
-          return { left: '8%', top: '50%', transform: 'translate(-50%, -50%)' };
-        default:
-          return { bottom: '10%', left: '50%', transform: 'translate(-50%, 50%)' };
-      }
-    };
-
-    return (
-      <div
-        key={key}
-        data-qa-cell={
-          import.meta.env.DEV
-            ? (segment?.type ?? (apple ? `${apple.kind}-apple` : 'empty'))
-            : undefined
-        }
-        className="relative w-full aspect-square rounded-md border border-slate-300/50 bg-gradient-to-br from-slate-50 via-white to-slate-50 shadow-sm flex items-center justify-center"
-      >
-        {apple && (
-          <div
-            className="relative flex items-center justify-center animate-bounce-subtle"
-            style={{ width: 'clamp(1.5rem, 6vw, 2.5rem)', height: 'clamp(1.5rem, 6vw, 2.5rem)' }}
-          >
-            {apple.kind === 'math' ? (
-              <div
-                className="flex items-center justify-center drop-shadow-lg animate-bounce-subtle"
-                style={{
-                  fontSize: 'clamp(1rem, 4vw, 1.5rem)',
-                  filter:
-                    'drop-shadow(0 0 8px rgba(59, 130, 246, 0.6)) drop-shadow(0 0 12px rgba(59, 130, 246, 0.4))',
-                }}
-              >
-                {challengeEmoji}
-              </div>
-            ) : (
-              <div
-                className="flex items-center justify-center drop-shadow-lg animate-bounce-subtle"
-                style={{
-                  fontSize: 'clamp(1.25rem, 5vw, 2rem)',
-                  filter:
-                    'drop-shadow(0 0 6px rgba(239, 68, 68, 0.5)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.3))',
-                }}
-              >
-                {normalEmoji}
-              </div>
-            )}
-          </div>
-        )}
-        {(isBody || isHead || isTail) && segment && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            {connectionDirs.map((dir, idx) => {
-              const colors = getSegmentColors(segment.index, isHead, isTail);
-              return (
-                <div
-                  key={`${key}-${dir}-${idx}`}
-                  className={`absolute rounded-full bg-gradient-to-br ${colors.gradient} border ${colors.border}`}
-                  style={{
-                    ...connectorStyle(dir as 'up' | 'down' | 'left' | 'right'),
-                    boxShadow: colors.shadow,
-                  }}
-                >
-                  {/* Scale pattern overlay for body segments */}
-                  {isBody && (
-                    <div
-                      className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 to-transparent"
-                      style={{ transform: 'translateY(-15%)' }}
-                    />
-                  )}
-                </div>
-              );
-            })}
-            {isTail && (
-              <div
-                className={`absolute rounded-full bg-gradient-to-br ${palette.tailTip.gradient} shadow-sm`}
-                style={{
-                  ...tailTipStyle(),
-                  width: 'clamp(0.5rem, 2vw, 0.75rem)',
-                  height: 'clamp(0.5rem, 2vw, 0.75rem)',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.2)',
-                }}
-              >
-                {/* Highlight on tail tip */}
-                <div
-                  className="absolute inset-0 rounded-full bg-gradient-to-br from-white/30 to-transparent"
-                  style={{ transform: 'translateY(-20%)' }}
-                />
-              </div>
-            )}
-            {isHead && (
-              <>
-                {/* Glow ring when eating */}
-                {justAte && (
-                  <div
-                    className={`absolute rounded-full border-4 ${palette.glowRing} animate-ping`}
-                    style={{
-                      width: 'clamp(2rem, 8vw, 3.5rem)',
-                      height: 'clamp(2rem, 8vw, 3.5rem)',
-                    }}
-                  />
-                )}
-                <div
-                  className={`absolute rounded-full bg-gradient-to-br ${palette.head.gradient} border-2 ${palette.head.border} transition-transform duration-200`}
-                  style={{
-                    width: 'clamp(1.25rem, 5vw, 2rem)',
-                    height: 'clamp(1.25rem, 5vw, 2rem)',
-                    transform: `rotate(${headRotation()}) ${justAte && segment && segment.index < 3 ? 'scale(1.15)' : ''}`,
-                    boxShadow: palette.head.shadow,
-                  }}
-                >
-                  {/* Shine/highlight overlay on head */}
-                  <div
-                    className="absolute inset-0 rounded-full bg-gradient-to-br from-white/40 to-transparent"
-                    style={{ transform: 'translateY(-15%)' }}
-                  />
-                  {/* Eyes - white background with inset shadow */}
-                  <div
-                    className="absolute rounded-full bg-white"
-                    style={{
-                      top: 'clamp(0.25rem, 1vw, 0.5rem)',
-                      left: 'clamp(0.2rem, 0.8vw, 0.4rem)',
-                      width: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      height: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)',
-                    }}
-                  ></div>
-                  <div
-                    className="absolute rounded-full bg-white"
-                    style={{
-                      top: 'clamp(0.25rem, 1vw, 0.5rem)',
-                      right: 'clamp(0.2rem, 0.8vw, 0.4rem)',
-                      width: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      height: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)',
-                    }}
-                  ></div>
-                  {/* Pupils - dilate when eating */}
-                  <div
-                    className={`absolute rounded-full bg-slate-900 transition-transform duration-200 ${justAte ? 'scale-125' : ''}`}
-                    style={{
-                      top: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      left: 'clamp(0.35rem, 1.4vw, 0.6rem)',
-                      width: 'clamp(0.125rem, 0.5vw, 0.25rem)',
-                      height: 'clamp(0.125rem, 0.5vw, 0.25rem)',
-                    }}
-                  ></div>
-                  <div
-                    className={`absolute rounded-full bg-slate-900 transition-transform duration-200 ${justAte ? 'scale-125' : ''}`}
-                    style={{
-                      top: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                      right: 'clamp(0.35rem, 1.4vw, 0.6rem)',
-                      width: 'clamp(0.125rem, 0.5vw, 0.25rem)',
-                      height: 'clamp(0.125rem, 0.5vw, 0.25rem)',
-                    }}
-                  ></div>
-                  {/* Tongue when eating */}
-                  {justAte && (
-                    <div
-                      className="absolute bg-red-500 rounded-full"
-                      style={{
-                        bottom: 'clamp(0.125rem, 0.5vw, 0.25rem)',
-                        left: '50%',
-                        width: 'clamp(0.25rem, 1vw, 0.375rem)',
-                        height: 'clamp(0.375rem, 1.5vw, 0.625rem)',
-                        transform: 'translateX(-50%) translateY(50%)',
-                      }}
-                    />
-                  )}
-                </div>
-                {/* +N indicator when the snake actually grew. Normal apple
-                    = +1; correct math answer = +2. Math apple eating itself
-                    triggers no growth (it's a challenge trigger, not food)
-                    so this never renders during a pending modal. */}
-                {justAte && lastGrowth > 0 && (
-                  <div
-                    className={`absolute font-bold ${palette.plusOneText} animate-ping`}
-                    style={{
-                      top: 'clamp(-1rem, -4vw, -1.5rem)',
-                      left: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                      fontSize: 'clamp(0.75rem, 3vw, 1rem)',
-                    }}
-                  >
-                    +{lastGrowth}
-                  </div>
-                )}
-                {/* Sparkle particles when eating */}
-                {justAte && (
-                  <>
-                    <div
-                      className="absolute animate-ping"
-                      style={{
-                        top: 'clamp(-0.75rem, -3vw, -1rem)',
-                        right: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                        fontSize: 'clamp(0.625rem, 2.5vw, 0.875rem)',
-                      }}
-                    >
-                      ✨
-                    </div>
-                    <div
-                      className="absolute animate-ping"
-                      style={{
-                        bottom: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                        left: 'clamp(-0.75rem, -3vw, -1rem)',
-                        fontSize: 'clamp(0.625rem, 2.5vw, 0.875rem)',
-                        animationDelay: '0.1s',
-                      }}
-                    >
-                      ✨
-                    </div>
-                  </>
-                )}
-                {status === 'wrong' && (
-                  <div
-                    className="absolute animate-bounce"
-                    style={{
-                      top: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                      right: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                      fontSize: 'clamp(0.875rem, 3vw, 1.25rem)',
-                    }}
-                  >
-                    💥
-                  </div>
-                )}
-                {status === 'correct' && (
-                  <div
-                    className="absolute animate-spin"
-                    style={{
-                      top: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                      right: 'clamp(-0.5rem, -2vw, -0.75rem)',
-                      fontSize: 'clamp(0.875rem, 3vw, 1.25rem)',
-                    }}
-                  >
-                    ✨
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // Calculate level theme colors. Cosmic theme (multiplication_snake et al)
-  // replaces pastel level gradient with a starry night background.
-  const getLevelTheme = (lvl: number) => {
-    if (isCosmic) {
-      return { bg: 'from-indigo-950 via-slate-900 to-violet-950', border: 'border-indigo-400/40' };
-    }
-    if (lvl <= 2)
-      return { bg: 'from-blue-50 via-cyan-50 to-emerald-50', border: 'border-blue-300/60' };
-    if (lvl <= 4)
-      return { bg: 'from-emerald-50 via-lime-50 to-amber-50', border: 'border-emerald-300/60' };
-    if (lvl <= 6)
-      return { bg: 'from-amber-50 via-orange-50 to-red-50', border: 'border-amber-300/60' };
-    return { bg: 'from-red-50 via-pink-50 to-purple-50', border: 'border-red-300/60' };
-  };
-
-  const levelTheme = getLevelTheme(level);
-
-  // Prepare modal options
-  const modalOptions = problem.math ? problem.math.options.map(String) : [];
-  const correctIndex = problem.math ? problem.math.options.indexOf(problem.math.answer) : -1;
-  const selectedIndex =
-    problem.math && selectedOption !== null ? problem.math.options.indexOf(selectedOption) : null;
+  const equation = problem.math.equation.includes('=')
+    ? problem.math.equation
+    : `${problem.math.equation} = ?`;
+  const glide = !reducedMotion && !problem.waiting;
+  const showHand = roundStart && problem.waiting && !problem.started;
+  const qa = import.meta.env.DEV;
 
   return (
-    <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
-      {/* Math Problem Modal */}
-      {problem.math && (
-        <GameProblemModal
-          isOpen={true}
-          soundEnabled={soundEnabled}
-          title={t.gameScreen.mathSnake.nextMathLabel}
-          prompt={
-            problem.math.equation.includes('=')
-              ? problem.math.equation
-              : `${problem.math.equation} = ?`
-          }
-          options={modalOptions}
-          correctIndex={correctIndex}
-          selectedOption={selectedIndex}
-          onOptionSelect={(idx) => handleAnswerClick(problem.math!.options[idx]!)}
-          disabled={status !== 'idle'}
-          icon="🧮"
-          eliminatedIndices={[...eliminatedOptions, ...wrongPicks]}
-        >
-          {paidHints.length > 0 && (
-            <PaidHintButtons
-              hints={paidHints}
-              stars={stars}
-              onHintClick={handlePaidHint}
-              disabled={status !== 'idle'}
-            />
-          )}
-        </GameProblemModal>
-      )}
-
-      {/* Game Board - Scales with viewport */}
-      <div className="w-full" style={{ maxWidth: 'min(90vw, 28rem, 100%)' }}>
-        <div
-          className={`relative w-full bg-gradient-to-br ${levelTheme.bg} rounded-2xl sm:rounded-3xl border-2 ${levelTheme.border} shadow-lg`}
-          style={{
-            padding: 'clamp(0.5rem, 2vw, 1rem)',
-            backgroundImage:
-              'radial-gradient(circle at 20% 20%, rgba(16,185,129,0.1), transparent 50%), radial-gradient(circle at 80% 80%, rgba(251,191,36,0.1), transparent 50%)',
-          }}
-        >
+    <div
+      ref={rootRef}
+      className="snake-stage"
+      data-qa-waiting={qa ? String(problem.waiting) : undefined}
+      onPointerDown={ignoreButtons(swipe.onPointerDown)}
+      onPointerMove={swipe.onPointerMove}
+      onPointerUp={swipe.onPointerUp}
+      onPointerCancel={swipe.onPointerCancel}
+    >
+      <div className="snake-hill snake-hill-back" aria-hidden="true" />
+      <div className="snake-hill snake-hill-front" aria-hidden="true" />
+      <div
+        className={`snake-layout ${portrait ? 'snake-layout-portrait' : 'snake-layout-landscape'}`}
+        style={{ visibility: measured ? 'visible' : 'hidden' }}
+      >
+        <div className="snake-column" style={{ width: boardW }}>
+          <div className="snake-strip" style={{ height: sizes.strip }}>
+            <div className="snake-strip-side">
+              {paidHints.length > 0 && (
+                <PaidHintButtons
+                  hints={paidHints}
+                  stars={stars}
+                  onHintClick={handleHint}
+                  disabled={wrongApples.length === 0}
+                  placement="inline"
+                />
+              )}
+            </div>
+            <p className="snake-sum" style={{ fontSize: sizes.sum }} data-testid="snake-sum">
+              {equation.split(/(\?)/).map((part, i) =>
+                part === '?' ? (
+                  <span key={i} className="snake-unknown">
+                    ?
+                  </span>
+                ) : (
+                  <React.Fragment key={i}>{part}</React.Fragment>
+                ),
+              )}
+            </p>
+            <div className="snake-strip-side" aria-hidden="true" />
+          </div>
           <div
-            className="grid"
-            style={{
-              gridTemplateColumns: `repeat(${problem.gridSize}, minmax(0, 1fr))`,
-              gap: 'clamp(0.25rem, 1vw, 0.5rem)',
-            }}
+            className="snake-board"
+            style={{ width: boardW, height: boardH }}
+            data-qa-board={qa ? `${problem.cols}x${problem.rows}` : undefined}
+            data-qa-cell={qa ? cell : undefined}
           >
-            {Array.from({ length: problem.gridSize }, (_, row) =>
-              Array.from({ length: problem.gridSize }, (_, col) => renderCell(col, row)),
+            <svg
+              width={boardW}
+              height={boardH}
+              viewBox={`0 0 ${problem.cols} ${problem.rows}`}
+              aria-hidden="true"
+            >
+              {Array.from({ length: problem.rows }, (_, row) =>
+                Array.from({ length: problem.cols }, (_, col) => (
+                  <rect
+                    key={`${col},${row}`}
+                    className={(col + row) % 2 === 0 ? 'snake-moss-a' : 'snake-moss-b'}
+                    x={col}
+                    y={row}
+                    width={1}
+                    height={1}
+                  />
+                )),
+              )}
+              {problem.walls.map(([x, y]: SnakeCell) => (
+                <g key={`wall-${x},${y}`} transform={`translate(${x} ${y})`}>
+                  <rect
+                    className="snake-stone"
+                    x={0.04}
+                    y={0.04}
+                    width={0.92}
+                    height={0.92}
+                    rx={0.18}
+                  />
+                  <rect
+                    className="snake-stone-top"
+                    x={0.04}
+                    y={0.04}
+                    width={0.92}
+                    height={0.3}
+                    rx={0.15}
+                  />
+                </g>
+              ))}
+              {problem.apples.map((apple) => (
+                <Apple key={`${apple.cell[0]},${apple.cell[1]}`} apple={apple} />
+              ))}
+              <SnakeBody problem={problem} glide={glide} />
+              {showHand && <Hand problem={problem} />}
+              {fx?.kind === 'right' && (
+                <g key={fx.id} transform={`translate(${fx.x} ${fx.y})`} aria-hidden="true">
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <circle
+                      key={i}
+                      className="snake-spark"
+                      r={0.07}
+                      style={{ '--spark-angle': `${i * 45}deg` } as React.CSSProperties}
+                    />
+                  ))}
+                </g>
+              )}
+              {fx?.kind === 'wrong' && (
+                <circle
+                  key={fx.id}
+                  className="snake-puff"
+                  cx={fx.x}
+                  cy={fx.y}
+                  r={0.62}
+                  strokeWidth={0.06}
+                  strokeDasharray="0.12 0.1"
+                />
+              )}
+              {fx?.kind === 'crash' && (
+                <polygon key={fx.id} className="snake-crash-star" points={starPoints(fx.x, fx.y)} />
+              )}
+            </svg>
+            {fx?.kind === 'crash' && (
+              <div key={fx.id} className="snake-crash-ring" aria-hidden="true" />
             )}
           </div>
         </div>
-      </div>
-
-      {/* Control Pad - Below game board */}
-      <div
-        className="w-full mt-3 sm:mt-4 flex justify-center"
-        style={{ maxWidth: 'min(90vw, 28rem, 100%)' }}
-      >
-        <ControlPad
-          onUp={() => onMove?.('UP')}
-          onDown={() => onMove?.('DOWN')}
-          onLeft={() => onMove?.('LEFT')}
-          onRight={() => onMove?.('RIGHT')}
-          disabled={!onMove || Boolean(problem.math)}
-          compact
-        />
+        <Pad keySize={sizes.key} onMove={onMove} />
       </div>
     </div>
   );

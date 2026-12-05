@@ -101,10 +101,12 @@ the game route hides the KHE header (`App.tsx`, estate ADR-035 point 11) and
 and score move into the game menu, which on every width holds the game
 description and the theme toggle, and is a bottom sheet on a phone. This
 compact bar is the app's own content design, not a family rule.
-One game takes the whole screen under the header with its own night-sky look:
-star_mapper (Tähistaevas) declares `GameConfig.stage: 'immersive'`, so
-`GameScreenView` gives it the full height without the `light-stage`
-([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). Its WebGL sky is
+Two games take the whole screen under the header: star_mapper (Tähistaevas)
+with its own night-sky look, and Numbrimadu (the six snake bindings) on the
+light values. Both declare `GameConfig.stage: 'immersive'`, so
+`GameScreenView` gives them the full height; star_mapper drops the
+`light-stage`, Numbrimadu keeps it with `lightStage: true`
+([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
 entry bundle; its colours sit in `.sky-stage` in `src/index.css` with their

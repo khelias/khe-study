@@ -241,15 +241,15 @@ export const et = {
       },
       snake_growth_20: {
         title: 'Pikk madu',
-        desc: 'Kasvata madu vähemalt 20 lüli pikkuseks',
+        desc: 'Kasvata madu vähemalt 11 lüli pikkuseks',
       },
       snake_growth_30: {
         title: 'Väga pikk madu',
-        desc: 'Kasvata madu vähemalt 30 lüli pikkuseks',
+        desc: 'Kasvata madu vähemalt 13 lüli pikkuseks',
       },
       snake_growth_max: {
         title: 'Maksimaalne madu',
-        desc: 'Kasvata madu maksimaalse pikkuseni (49)',
+        desc: 'Kasvata madu vähemalt 15 lüli pikkuseks',
       },
       syllable_master: {
         title: 'Silbimeister',
@@ -355,7 +355,7 @@ export const et = {
   mechanics: {
     math_snake: {
       title: 'Numbrimadu',
-      desc: 'Söö õunu, lahenda tehe',
+      desc: 'Söö õun, mille peal on õige vastus',
     },
     word_cascade: {
       title: 'Sõnakosk',
@@ -469,9 +469,6 @@ export const et = {
       quarterPast: 'veerand {nextHour}',
       quarterTo: 'kolmveerand {nextHour}',
     },
-    mathSnake: {
-      nextMathLabel: 'Järgmine tehe',
-    },
     factDrill: {
       instruction: 'Vasta võimalikult kiiresti',
       keyboardHint: 'Kasuta numbriklahve ja vajuta Enter; Backspace kustutab.',
@@ -502,7 +499,7 @@ export const et = {
       sentenceLogic: 'Vaata, kus asub',
       sentenceLogicScene: 'stseenis!',
       roboPath: 'Robot peab jõudma rohelise aknaga lahtrisse!',
-      mathSnake: 'Söö õunu ja vaata, millal tuleb matemaatikaõun!',
+      mathSnake: 'Söö õun, mille peal on õige vastus!',
       timeMatch: 'Vaata kella osuteid!',
       unitConversion: 'Arvuta ümber!',
       compare_sizes: 'Võrdle suurusi hoolikalt!',
@@ -561,32 +558,32 @@ export const et = {
       addition_snake: [
         'Mõtle enne, kuhu keerad: seina või oma saba vastu põrgates kaotad elu.',
         '6 + 7: tee enne kümme täis. 6 + 4 = 10, siis veel 3, kokku 13.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       addition_big_snake: [
         'Liida enne kümned, siis ühed: 37 + 25 on 30 + 20 = 50 ja 7 + 5 = 12, kokku 62.',
         'Mida pikem uss, seda rohkem tuleb ette mõelda, kuhu keerata.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       subtraction_snake: [
         'Kontrolli liitmisega: 12 − 5 = 7, sest 5 + 7 = 12.',
         'Küsimärk tähendab puuduvat arvu. Mõtle, mis arv sinna sobib.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       subtraction_big_snake: [
         'Lahuta enne kümned, siis ühed: 63 − 20 = 43, siis 43 − 8 = 35.',
         'Kontrolli liitmisega: 35 + 28 = 63.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       multiplication_snake: [
         '3 × 4 on kolm rida, igas reas neli tähte.',
         'Kui ei mäleta, liida: 4 × 3 = 3 + 3 + 3 + 3 = 12.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       multiplication_big_snake: [
         '7 × 8 ununeb kergesti: 7 × 10 = 70, võta ära 7 × 2 = 14, saad 56.',
         'Kahekordista: 6 × 8 on kaks korda 3 × 8, see on 24 + 24 = 48.',
-        'Arvutis saad ussi juhtida ka nooleklahvidega.',
+        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
       ],
       multiplication_fact_drill_1_5: [
         'Proovi vastata peast, ilma sõrmedel lugemata.',
@@ -931,42 +928,42 @@ export const et = {
       title: 'Liitmisuss',
       desc: 'Liitmine kuni 20',
       gameDescription:
-        'Juhi ussi noolenuppudega ja söö õunu. Iga teine või kolmas õun toob liitmisülesande, vastused kuni 20. Õige vastus teeb ussi pikemaks. Ära sõida vastu seina ega oma saba.',
+        'Uss roomab ise, sina juhid teda. Vastused on kuni 20: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     addition_big_snake: {
       title: 'Suur liitmisuss',
       desc: 'Liitmine kuni 100',
       gameDescription:
-        'Nagu liitmisuss, aga arvud on kuni 100. Juhi ussi noolenuppudega ja söö õunu. Iga teine või kolmas õun toob liitmisülesande.',
+        'Uss roomab ise, sina juhid teda. Vastused on kuni 100: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_snake: {
       title: 'Lahutususs',
       desc: 'Lahutamine kuni 20',
       gameDescription:
-        'Juhi ussi noolenuppudega ja söö õunu. Iga teine või kolmas õun toob lahutamisülesande kuni 20, mõnikord puuduva arvuga (? − 5 = 3). Õige vastus teeb ussi pikemaks.',
+        'Uss roomab ise, sina juhid teda. Vastused on kuni 20: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_big_snake: {
       title: 'Suur lahutususs',
       desc: 'Lahutamine kuni 100',
       gameDescription:
-        'Nagu lahutususs, aga arvud on kuni 100. Juhi ussi noolenuppudega ja söö õunu. Iga teine või kolmas õun toob lahutamisülesande.',
+        'Uss roomab ise, sina juhid teda. Vastused on kuni 100: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_snake: {
       title: 'Korrutususs',
       desc: 'Korrutustabel 1–5',
       gameDescription:
-        'Juhi kosmoseussi noolenuppudega ja korja tähti. Iga teise või kolmanda tähe asemel tuleb planeet korrutamisega, näiteks 3 × 4, arvudega 2 kuni 5. Õige vastus teeb ussi pikemaks.',
+        'Uss roomab ise, sina juhid teda. Tehtes on arvud 2 kuni 5: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_big_snake: {
       title: 'Suur korrutususs',
       desc: 'Korrutustabel 1–10',
       gameDescription:
-        'Kogu korrutustabel arvudega 2 kuni 10. Juhi ussi noolenuppudega ja korja tähti. Iga teise või kolmanda tähe asemel tuleb planeet korrutamisega.',
+        'Uss roomab ise, sina juhid teda. Tehtes on arvud 2 kuni 10: söö õun, mille peal on õige vastus.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_fact_drill_1_5: {

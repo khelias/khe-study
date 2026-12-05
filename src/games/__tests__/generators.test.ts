@@ -809,31 +809,31 @@ describe('Generators', () => {
       const problem = generator(2, rng) as MathSnakeProblem;
 
       expect(problem.type).toBe('math_snake');
-      expect(problem.gridSize).toBeGreaterThanOrEqual(5);
-      expect(problem.snake.length).toBeGreaterThanOrEqual(3);
-      expect(problem.apple).not.toBeNull();
-      expect(problem.math).toBeNull();
-      expect(problem.applesUntilMath).toBeGreaterThan(0);
+      expect(problem.cols).toBe(7);
+      expect(problem.rows).toBeGreaterThanOrEqual(7);
+      expect(problem.snake.length).toBe(3);
+      expect(problem.apples.length).toBeGreaterThanOrEqual(3);
+      expect(problem.apples.map((a) => a.value)).toContain(problem.math.answer);
+      expect(problem.waiting).toBe(true);
       // Pack threaded through: specs must be present on the problem state.
       expect(problem.specs.length).toBeGreaterThan(0);
     });
 
-    it('multiplication_snake keeps apples inside the grid and off the snake', () => {
+    it('multiplication_snake keeps apples inside the board and off the snake', () => {
       const rng = createRng(4242);
       const generator = Generators.multiplication_snake;
       if (!generator) throw new Error('multiplication_snake generator not found');
       const problem = generator(3, rng) as MathSnakeProblem;
 
       const snakeSet = new Set(problem.snake.map(([x, y]) => `${x},${y}`));
-      const apple = problem.apple;
-      if (!apple) throw new Error('Expected apple');
-      const [x, y] = apple.pos;
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(y).toBeGreaterThanOrEqual(0);
-      expect(x).toBeLessThan(problem.gridSize);
-      expect(y).toBeLessThan(problem.gridSize);
-      expect(snakeSet.has(`${x},${y}`)).toBe(false);
-      expect(apple.kind).toBe('normal');
+      for (const apple of problem.apples) {
+        const [x, y] = apple.cell;
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThan(problem.cols);
+        expect(y).toBeLessThan(problem.rows);
+        expect(snakeSet.has(`${x},${y}`)).toBe(false);
+      }
     });
   });
 

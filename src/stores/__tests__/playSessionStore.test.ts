@@ -223,16 +223,15 @@ describe('playSessionStore', () => {
       expect(usePlaySessionStore.getState().problemStartedAt).toBe(START);
     });
 
-    it('restarts the timer when the snake raises a math challenge', () => {
+    it('restarts the timer for each sum, also when two sums are the same', () => {
       const { setProblem } = usePlaySessionStore.getState();
       const snake = createMathSnakeProblem([], 1);
-      const math = { equation: '3×4', answer: 12, options: [12, 7, 16] };
 
       setProblem(snake);
       vi.setSystemTime(START + 20_000);
-      setProblem({ ...snake, math });
+      setProblem({ ...snake, taskId: 'next-sum' });
       vi.setSystemTime(START + 21_000);
-      setProblem({ ...snake, math, direction: 'UP' });
+      setProblem({ ...snake, taskId: 'next-sum', direction: 'LEFT' });
 
       expect(usePlaySessionStore.getState().problemStartedAt).toBe(START + 20_000);
     });

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAnswerHandler } from '../useAnswerHandler';
 import { playMoment } from '../../engine/audio';
 import { useGameEngine } from '../useGameEngine';
-import { useMathSnakeMovement } from '../useMathSnakeMovement';
+import { advanceSnake, useMathSnakeMovement } from '../useMathSnakeMovement';
 import { RAFT_DOCK_DELAY_MS, ROUND_END_DELAY_MS, useRoundFlow } from '../useRoundFlow';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
@@ -30,7 +30,7 @@ function renderRound() {
     engine: useGameEngine(),
     answer: useAnswerHandler(),
     flow: useRoundFlow(),
-    move: useMathSnakeMovement(),
+    move: useMathSnakeMovement({ paused: false, onAnswer: () => undefined }),
   }));
 }
 
@@ -162,14 +162,17 @@ describe('rounds through the answer handler', () => {
     usePlaySessionStore.getState().resetSessionState();
     usePlaySessionStore.getState().startGame('addition_snake');
     const base = createMathSnakeProblem([], 1);
+    const [headX, headY] = [base.cols - 1, 1];
     const atWall = {
       ...base,
-      apple: null,
+      apples: [],
+      walls: [],
+      waiting: false,
       snake: [
-        [base.gridSize - 1, 1],
-        [base.gridSize - 2, 1],
-        [base.gridSize - 3, 1],
-        [base.gridSize - 4, 1],
+        [headX, headY],
+        [headX - 1, headY],
+        [headX - 2, headY],
+        [headX - 3, headY],
       ] as Array<[number, number]>,
       direction: 'RIGHT' as const,
     };
@@ -179,13 +182,23 @@ describe('rounds through the answer handler', () => {
       usePlaySessionStore.getState().recordRoundAnswer(true);
     });
     const { result } = renderRound();
+    const clock = { elapsed: atWall.stepMs };
 
-    act(() => result.current.move?.('RIGHT'));
+    act(() => {
+      advanceSnake(16, clock, {
+        paused: false,
+        hidden: false,
+        onAnswer: result.current.answer.handleAnswer,
+        failTask: result.current.flow.failTask,
+        rng: result.current.engine.getRng(),
+      });
+    });
 
     const after = usePlaySessionStore.getState().problem;
-    // The math apples answered before the crash stay counted.
+    // The sums answered before the crash stay counted.
     expect(round()).toMatchObject({ lives: 2, progress: 2, status: 'playing' });
     expect(after?.type === 'math_snake' && after.snake.length).toBe(3);
+    expect(after?.type === 'math_snake' && after.waiting).toBe(true);
   });
 
   it('Word Cascade: three wrong taps cost a life and the same word starts again', () => {

@@ -243,15 +243,15 @@ export const en = {
       },
       snake_growth_20: {
         title: 'Long Snake',
-        desc: 'Grow the snake to at least 20 segments',
+        desc: 'Grow the snake to at least 11 segments',
       },
       snake_growth_30: {
         title: 'Very Long Snake',
-        desc: 'Grow the snake to at least 30 segments',
+        desc: 'Grow the snake to at least 13 segments',
       },
       snake_growth_max: {
         title: 'Maximum Snake',
-        desc: 'Grow the snake to its maximum length (49)',
+        desc: 'Grow the snake to at least 15 segments',
       },
       syllable_master: {
         title: 'Syllable Master',
@@ -357,7 +357,7 @@ export const en = {
   mechanics: {
     math_snake: {
       title: 'Number snake',
-      desc: 'Eat apples, solve the equation',
+      desc: 'Eat the apple with the right answer',
     },
     word_cascade: {
       title: 'Word cascade',
@@ -471,9 +471,6 @@ export const en = {
       quarterPast: 'quarter past {hour}',
       quarterTo: 'quarter to {nextHour}',
     },
-    mathSnake: {
-      nextMathLabel: 'Next problem',
-    },
     factDrill: {
       instruction: 'Answer as fast as you can',
       keyboardHint: 'Use number keys and press Enter; Backspace clears.',
@@ -504,7 +501,7 @@ export const en = {
       sentenceLogic: 'Look where',
       sentenceLogicScene: 'is in the scene!',
       roboPath: 'Robot must reach the cell with green window!',
-      mathSnake: 'Eat apples and watch for the math apple!',
+      mathSnake: 'Eat the apple with the right answer!',
       timeMatch: 'Look at the clock hands!',
       unitConversion: 'Calculate!',
       compare_sizes: 'Compare the sizes carefully!',
@@ -563,32 +560,32 @@ export const en = {
       addition_snake: [
         'Think before you turn: hitting the wall or your own tail costs a life.',
         '6 + 7: make ten first. 6 + 4 = 10, then 3 more, 13 in all.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       addition_big_snake: [
         'Add the tens first, then the ones: 37 + 25 is 30 + 20 = 50 and 7 + 5 = 12, 62 in all.',
         'The longer the snake, the further ahead you need to think about turning.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       subtraction_snake: [
         'Check with adding: 12 − 5 = 7, because 5 + 7 = 12.',
         'A question mark is a missing number. Think which number fits there.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       subtraction_big_snake: [
         'Take away the tens first, then the ones: 63 − 20 = 43, then 43 − 8 = 35.',
         'Check with adding: 35 + 28 = 63.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       multiplication_snake: [
         '3 × 4 is three rows with four stars in each row.',
         'If you forget, add: 4 × 3 = 3 + 3 + 3 + 3 = 12.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       multiplication_big_snake: [
         '7 × 8 is easy to forget: 7 × 10 = 70, take away 7 × 2 = 14, you get 56.',
         'Double it: 6 × 8 is two times 3 × 8, that is 24 + 24 = 48.',
-        'On a computer you can steer with the arrow keys too.',
+        'On a phone swipe or tap the arrows, on a computer use the arrow keys.',
       ],
       multiplication_fact_drill_1_5: [
         'Try to answer from memory, without counting on your fingers.',
@@ -933,42 +930,42 @@ export const en = {
       title: 'Addition snake',
       desc: 'Addition within 20',
       gameDescription:
-        'Steer the snake with the arrow buttons and eat apples. Every second or third apple brings a sum, with answers up to 20. A right answer makes the snake longer. Don’t hit the wall or your own tail.',
+        'The snake crawls by itself, you steer it. Answers go up to 20: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     addition_big_snake: {
       title: 'Big addition snake',
       desc: 'Addition within 100',
       gameDescription:
-        'Like the addition snake, with numbers up to 100. Steer with the arrow buttons and eat apples. Every second or third apple brings a sum.',
+        'The snake crawls by itself, you steer it. Answers go up to 100: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     subtraction_snake: {
       title: 'Subtraction snake',
       desc: 'Subtraction within 20',
       gameDescription:
-        'Steer the snake with the arrow buttons and eat apples. Every second or third apple brings a subtraction up to 20, sometimes with a missing number (? − 5 = 3). A right answer makes the snake longer.',
+        'The snake crawls by itself, you steer it. Answers go up to 20: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     subtraction_big_snake: {
       title: 'Big subtraction snake',
       desc: 'Subtraction within 100',
       gameDescription:
-        'Like the subtraction snake, with numbers up to 100. Steer with the arrow buttons and eat apples. Every second or third apple brings a subtraction.',
+        'The snake crawls by itself, you steer it. Answers go up to 100: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_snake: {
       title: 'Multiplication snake',
       desc: 'Times table 1–5',
       gameDescription:
-        'Steer the space snake with the arrow buttons and collect stars. Every second or third star is a planet with a times question, like 3 × 4, with numbers 2 to 5. A right answer makes the snake longer.',
+        'The snake crawls by itself, you steer it. The numbers are 2 to 5: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_big_snake: {
       title: 'Big multiplication snake',
       desc: 'Times table 1–10',
       gameDescription:
-        'The whole times table, numbers 2 to 10. Steer with the arrow buttons and collect stars. Every second or third star is a planet with a times question.',
+        'The snake crawls by itself, you steer it. The numbers are 2 to 10: eat the apple with the right answer.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_fact_drill_1_5: {

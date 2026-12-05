@@ -126,7 +126,7 @@ Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test 
 | `achievements.ts`       | Static `ACHIEVEMENTS` table: progress per achievement, unlock derived from it.      |
 | `stats.ts`              | Stats aggregation (answers, streaks, play time, highest levels, max snake length).  |
 | `answerHandler.ts`      | Pure answer-processing logic; used by `useAnswerHandler`.                           |
-| `mathSnake.ts`          | Snake movement, collision, apple spawning, math-challenge resolution.               |
+| `mathSnake.ts`          | Snake step, turn queue, board fit, apple layout, answer resolution (Numbrimadu).    |
 | `shapeShiftGrid.ts`     | Shape Shift grid coordinate conversion, snap math, draw ordering, bounds checks.    |
 | `shapeDash.ts`          | Shape-Dash physics primitives (AABB, obstacle bounds, checkpoint detection).        |
 | `factDrill.ts`          | Fact Drill sprint session: fact pool, weakest-fact picking, scoring, timer ticks.   |
@@ -143,7 +143,7 @@ Top-level hooks in `src/hooks/`. All are idiomatic React hooks — they either e
 - **`useGameAudio`** — gated sound playback driven by `soundEnabled`.
 - **`useGameTips`** — shows a game's tips (`t.gameScreen.tips[<game id>]`) as toasts, one per press of the tip button and never on their own; none for a config with `tipToast: false`. `getGameTips` is the same lookup for the How to play modal.
 - **`useEliminateWrongOption`** — the paid "eliminate a wrong option" hint shared by the option-list views: checks that a wrong option is left, spends one star, hides a random one, and resets when its reset deps change (new problem, new question).
-- **`useMathSnakeMovement`** — returns the directional-input handler for Math Snake games (extracted from `GameScreen`; returns `undefined` for non-snake games).
+- **`useMathSnakeMovement`** — the snake's own movement: a requestAnimationFrame tick (`advanceSnake`) that steps it every `stepMs` and holds it still while it waits, a dialog is open or the tab is hidden, and the input handler that turns it and ends its waiting; `undefined` for non-snake games. **`useSwipe`** turns a pointer drag of 24px or more into a direction.
 - **`useGameScreenEffects`** — bundles five gameplay-screen lifecycle effects (settings-click-outside, initial problem generation, level-progress reset, auto-open game description, escape-to-close).
 - **`useUnlockedAchievementCopies`** — reads unlocked-achievement IDs and enriches them with i18n copy; returns both raw IDs and enriched `AchievementUnlock[]`.
 - **`useWrongStrikes`** — consecutive-wrong tracking used by games with crash-on-N-wrong mechanics.
@@ -153,7 +153,7 @@ Top-level hooks in `src/hooks/`. All are idiomatic React hooks — they either e
 
 The registry makes game additions data-driven: no dispatch on game type outside `src/games/`; `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a `===` / `!==` comparison naming a registered id or problem type anywhere else, and drives a fixture binding through the engine, the play-session store and the tips. What is left is its `COMPARISON_ALLOWLIST`: `answerHandler.ts`, `useAnswerHandler.ts`, `useMathSnakeMovement.ts` and `SettingsMenuContent.tsx`, the snake, fact drill, cascade and BattleLearn answer paths and the picture_pairs variant toggle. The test fails when an allowlisted file stops comparing on type. Each mechanic owns `src/games/<mechanic>/`; `balanceScale/` is the reference:
 
-- **`config.ts`**: `BALANCE_SCALE_CONFIG: GameConfig`, the binding's UI metadata, difficulty, category and paid hints, plus optional `mechanic`, `sessionMode`, `visualTheme`, `tipPlacement` (`'inline'` puts the tip replay button below the view instead of floating it; shape dash) and `stage` (`'immersive'` or `'raft'`, below).
+- **`config.ts`**: `BALANCE_SCALE_CONFIG: GameConfig`, the binding's UI metadata, difficulty, category and paid hints, plus optional `mechanic`, `sessionMode`, `tipPlacement` (`'inline'` puts the tip replay button below the view instead of floating it; shape dash) and `stage` (`'immersive'` or `'raft'`, below).
 - **`generator.ts`**: `generateBalanceScale(level, rng)` returns a `BalanceScaleProblem`. Generators match `GeneratorFunction`, `(level, rng?, context?) => Problem`, where `context: GeneratorContext` carries `avoidContentIds`, `contentPackId`, `variant`, `ageHint` and optional `skillChallenge.factsKnown` for closed-set spaced repetition. Balance scale reads its stage specs from `MATH_BALANCE_EQUATIONS_PACK` via `getPackItems`.
 - **`validator.ts`**: `validateBalanceScale: AnswerValidator`, a pure `(problem, userAnswer) => boolean` that rejects any other `problem.type`.
 - **`View.tsx`**: `BalanceScaleView`. `letter_match` and `sentence_logic` have their own `View.tsx` on the shared `AnswerCardView` shell.
@@ -208,7 +208,7 @@ Each mechanic's view is `src/games/<mechanic>/View.tsx`. `GameRenderer` looks th
 
 Cross-game UI primitives in `src/components/shared/`:
 
-- `GameProblemModal` — pauses gameplay to show a multiple-choice question. Used by BattleLearn + MathSnake. See [`docs/shared-components.md`](docs/shared-components.md).
+- `GameProblemModal` — pauses gameplay to show a multiple-choice question. Used by BattleLearn. See [`docs/shared-components.md`](docs/shared-components.md).
 - `GameStatsBar` — renders game-specific counters above the global `GameHeader`. No game uses it yet.
 - `PaidHintButtons`, `ResourceBadge` — economy UI.
 - `TimeDisplay`, `SvgWeight` — one-off display primitives.
@@ -301,7 +301,7 @@ Enforced by CI. Every push to `main` runs the full gate; PRs are expected to lan
      desc: 'Balance the scales',
      difficulty: 'hard',
      category: 'math',
-     // Optional: mechanic, visualTheme, sessionMode, paidHints, tipToast, tipPlacement
+     // Optional: mechanic, sessionMode, paidHints, tipToast, tipPlacement
    };
    ```
    Import it into `src/games/data.ts` and add it to `GAME_CONFIG`. A mechanic with several bindings also gets a `MECHANICS` entry and `mechanic` on each binding's config.
@@ -348,40 +348,20 @@ WCAG 2.1 AA is the baseline:
 - `prefers-reduced-motion` respected by animated elements.
 - High-contrast support via Tailwind's color palette.
 
-## Snake mechanic audit (Phase 1 Slice 3b)
+## Numbrimadu (the snake)
 
-When the snake family expanded from one card to six, a dedicated audit of
-`MathSnakeView` + `mathSnake` engine + movement/answer hooks ran. Two critical
-routing bugs were found and fixed; several smaller issues + v2 opportunities
-are listed here as the next natural slice boundaries.
+The six snake bindings share one mechanic, `math_snake` (`src/games/mathSnake/`, engine in `src/engine/mathSnake.ts`), played for 5 to 10 year olds in the Nupukas forest look on the light stage (`lightStage: true`, [ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)).
 
-### Fixed in this slice (critical)
+- **The answers lie on the board as apples.** A sum is shown above it, one apple per offered number. Eating the right one finishes the task, grows the snake by two and lays the next sum; a wrong one costs a round life, takes that apple off and marks the right one, which then finishes the task as `revealed` (progress advances, no attempt recorded). `getSnakeGrowth(level)` sets the apple count (3, then 4 from level 3), the walls (one from level 5, two from level 10) and the step time.
+- **The snake crawls by itself.** `useMathSnakeMovement` ticks it with `requestAnimationFrame` every `getSnakeStepMs(level)` (700 ms at level 1, 450 ms at the floor). A swipe (`useSwipe`), the pad or the arrow keys only turn it, through the `turn` queue; a frame is capped at 100 ms so a stalled tab does not jump it.
+- **It waits for the child.** A new task, a dialog (settings, shop, how to play), a hidden tab and the start after a crash all set `waiting`; the first input ends it and restarts the answer timer. `fitBoard` fits the board to the stage only before the first step.
+- **A crash costs a life** and the snake starts again short at the start; the edge, a wall and the snake's own body all crash it.
+- **Events.** `stepSnake` returns `moved`, `ateRight`, `ateWrong`, `ateRevealed` or `crashed`; the tick turns each into the answer path or `failTask`. `resolveMathSnakeAnswer` applies a right or wrong answer to the board.
+- **Board and numbers.** The board is `SNAKE_SHORT_SIDE` (7) across and up to `SNAKE_MAX_LONG_SIDE` (10) along the stage's long axis; sums come from the binding's `ArithmeticSpec` pack, with `snakeValueRange` keeping low levels to the bottom third of a pack.
+- **Sound.** Every eat plays `munch`, then the right or wrong note.
+- **Tests.** `src/engine/__tests__/mathSnake.test.ts`, the two hook tests and `e2e/snake.spec.ts`, which runs on a paused page clock and reads the board from the view's development-only `data-qa-*` markers.
 
-- **Movement hook hardcoded `baseType !== 'math_snake'`** (`useMathSnakeMovement.ts:30`): all new snake bindings would have been silently non-interactive — arrow keys produced no movement. Replaced with suffix match `endsWith('_snake')` plus a shared `isSnakeGameType(gameType)` helper in `engine/mathSnake.ts`.
-- **Answer routing hardcoded `baseGameType === 'math_snake'`** (`engine/answerHandler.ts:187`, `hooks/useAnswerHandler.ts` × 6 call sites): new snake games would have fallen through to `processStandardAnswer`, awarding 10 points per correct answer instead of the snake's "math = stars, apples = points" model, and skipping the snake-specific length/collision stat tracking. Replaced with `isSnakeGameType(gameType)`.
-- **Subtraction missing-minuend capped at 15 / 20** (`engine/mathSnake.ts` `sub_missing_minuend`): hardcoded `Math.min(15, maxVal - 1)` / `Math.min(20, maxVal - b)` prevented a "within 100" pack from producing facts like `? − 45 = 30`. Replaced with range bounds driven by the pack's `valueRange`.
-
-### Fixed in the medium-severity follow-up (Phase 1 Slice 3c)
-
-- **Growth model no longer rewards wrong answers.** Math apples are now challenge triggers, not food: `moveMathSnake` does not grow the snake on math-apple consumption. `resolveMathSnakeAnswer` is the only growth source for math interactions — correct answer +2 segments, wrong answer 0 (and a round life). Net per math apple: +2 if right, 0 if wrong. No more "farming" length by guessing.
-- **End-of-session summary added.** `SnakeSessionSummary` (rendered by `GameResultScreen` for any `*_snake` game-over state) shows max length, accuracy, best in-session streak, and the top 3 hardest facts (most wrong attempts). Per-fact tracking lives in `playSessionStore.snakeSessionStats.factHistory` and is the precursor to the Phase 1 mastery tracker.
-- **Theme-aware snake palette.** `VisualTheme.snakePalette: 'emerald' | 'teal' | 'orange' | 'pink' | 'indigo' | 'purple'` drives head, body (alternating), tail, glow ring, and `+N` text colour via the `SNAKE_PALETTES` token table in `MathSnakeView`. Each of the six snake bindings now picks its own family (additsioon → emerald, suur liitmine → teal, lahutamine → orange, suur lahutamine → pink, korrutus → indigo, suur korrutus → purple).
-- **In-session progression.** Grid starts at `SNAKE_MIN_GRID_SIZE` (7) and expands by one every `SNAKE_STREAK_MILESTONE` (5) correct answers, capped at `SNAKE_MAX_GRID_SIZE` (10). `expandSnakeGrid` is invoked from `useAnswerHandler` after a correct snake answer when the new streak hits the milestone. Speed remains one-step-per-input (no autoadvance) — kid-friendly.
-- **Walls now kill (no wraparound).** `moveMathSnake` returns `collision: true` when the next head leaves the grid; `wrapPosition` removed. Solves the unfair "tail appears from nowhere" case that touch input made worse.
-- **`+N` overlay shows actual delta.** `MathSnakeView` captures the snake-length delta on growth and renders `+1` for normal apple, `+2` for correct math answer (was hardcoded `+1`).
-
-### Open (low) — polish
-
-- **Menu crowding after 6 snake cards.** Resolved: the six snake bindings share one mechanic card (`Numbrimadu`, 6 harjutust) that opens the pack picker, and the menu shows it as one row or tile with the snake picture.
-- **Accessibility.** No ARIA labels for snake segments, apple state, or modal. Screen readers cannot announce gameplay. Keyboard-only works (arrow + WASD); no alternate input for users who can't use keyboard.
-- **`MathSnakeProblem.specs` on the problem state.** Same reference duplicated into every generated problem. Acceptable (session store is in-memory) but cleaner to resolve from pack registry via binding id at challenge time.
-
-### v2 opportunities — would materially lift the game
-
-- **Per-fact mastery tracking (persistent).** Slice 3c added a session-scoped mini-version (`snakeSessionStats.factHistory` → top-3 hardest in summary). The full Phase 1 mastery tracker promotes that across sessions: persist `SkillMastery` per fact, weight the generator toward weak facts, surface a mastery grid ("25 squares, X green, Y yellow, Z red"). Fits ADR-0002.
-- **Score model measures exploration, not math performance.** High score = how many normal apples eaten. "Got 8/10 multiplication facts right" is now in the session summary but not promoted into a persistent leaderboard.
-- **Daily challenge pack.** Every day, a generated "daily practice" picks 10 weakest facts across all packs, presents as a sub-challenge. Drives return visits without requiring a backend.
-- **Bonus apple at streak milestones.** Slice 3c grows the grid every 5-correct; layering a one-shot bonus apple (or shimmer effect) on the same milestone would make the variable-reward loop more visible.
+Not built yet: persistent per-fact mastery across sessions (ADR-0002), a daily practice pack, and a screen-reader description of the board.
 
 ## Deployment
 

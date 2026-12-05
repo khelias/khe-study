@@ -1256,3 +1256,291 @@ html {
     display: none;
   }
 }
+
+/*
+ * Numbrimadu (math_snake): the Nupukas forest in paper cut is this play area's
+ * own look (ADR-0007, estate ADR-035 point 13), set by the design board.
+ */
+.snake-stage {
+  --snake-paper: #f2f4ec; /* design-lint-allow palette: the forest's own paper, ADR-0007 */
+  --snake-ink: #1b2b26; /* design-lint-allow palette: the forest's own ink, ADR-0007 */
+  --snake-card: #ffffff; /* design-lint-allow palette: the forest's own card, ADR-0007 */
+  --snake-hill-back: #dfeacd; /* design-lint-allow palette: a paper hill, ADR-0007 */
+  --snake-hill-front: #cce0b2; /* design-lint-allow palette: a paper hill, ADR-0007 */
+  --snake-moss-a: #93c25f; /* design-lint-allow palette: the board's moss, ADR-0007 */
+  --snake-moss-b: #86b852; /* design-lint-allow palette: the board's moss, ADR-0007 */
+  --snake-moss-edge: #5c8e3a; /* design-lint-allow palette: the board's paper edge, ADR-0007 */
+  --snake-spruce: #1f5a45; /* design-lint-allow palette: the snake, ADR-0007 */
+  --snake-spruce-light: #2e7a5c; /* design-lint-allow palette: the snake's bands, ADR-0007 */
+  --snake-berry: #c8323f; /* design-lint-allow palette: an apple, ADR-0007 */
+  --snake-leaf: #3f7f2a; /* design-lint-allow palette: an apple's leaf, ADR-0007 */
+  --snake-sun: #f6c343; /* design-lint-allow palette: the marked apple and the sparks, ADR-0007 */
+  --snake-stone: #66736c; /* design-lint-allow palette: a wall stone, ADR-0007 */
+  --snake-stone-top: #8c9891; /* design-lint-allow palette: a wall stone's top, ADR-0007 */
+  --snake-key-edge: #c6d0be; /* design-lint-allow palette: the keys' paper edge, ADR-0007 */
+  --snake-board-shadow:
+    0 4px 0 #5c8e3a, 0 10px 24px rgb(27 43 38 / 18%); /* design-lint-allow palette: the board's paper edge and drop, ADR-0007 */
+  --snake-puff: #8a948e; /* design-lint-allow palette: a wrong eat's puff, ADR-0007 */
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--snake-paper);
+  color: var(--snake-ink);
+  touch-action: none;
+  user-select: none;
+}
+.snake-hill {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  border-radius: 50% 50% 0 0; /* design-lint-allow radius: a paper hill, ADR-0007 */
+  pointer-events: none;
+}
+.snake-hill-back {
+  bottom: -28%;
+  height: 52%;
+  background: var(--snake-hill-back);
+}
+.snake-hill-front {
+  bottom: -38%;
+  height: 52%;
+  background: var(--snake-hill-front);
+}
+.snake-layout {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  gap: 8px;
+  padding: 28px 12px 12px;
+  box-sizing: border-box;
+}
+.snake-layout-portrait {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+.snake-layout-landscape {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+}
+.snake-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.snake-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 22px; /* design-lint-allow radius: the sum strip, ADR-0007 */
+  background: var(--snake-card);
+  box-shadow: 0 3px 0 var(--snake-key-edge); /* design-lint-allow shadow: the strip's paper edge, ADR-0007 */
+}
+.snake-strip-side {
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+}
+.snake-sum {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-align: center;
+}
+.snake-unknown {
+  display: inline-block;
+  padding: 0 0.2em;
+  border-radius: 10px; /* design-lint-allow radius: the unknown's box, ADR-0007 */
+  background: var(--snake-sun);
+}
+.snake-board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px; /* design-lint-allow radius: the board, ADR-0007 */
+  /* prettier-ignore */
+  box-shadow: var(--snake-board-shadow); /* design-lint-allow shadow: the board's paper edge and drop, ADR-0007 */
+}
+.snake-board svg {
+  display: block;
+}
+.snake-moss-a {
+  fill: var(--snake-moss-a);
+}
+.snake-moss-b {
+  fill: var(--snake-moss-b);
+}
+.snake-stone {
+  fill: var(--snake-stone);
+}
+.snake-stone-top {
+  fill: var(--snake-stone-top);
+}
+.snake-tube {
+  stroke: var(--snake-spruce);
+}
+.snake-band-a {
+  fill: var(--snake-spruce);
+}
+.snake-band-b {
+  fill: var(--snake-spruce-light);
+}
+.snake-eye {
+  fill: var(--snake-card);
+}
+.snake-pupil {
+  fill: var(--snake-ink);
+}
+.snake-apple {
+  fill: var(--snake-berry);
+}
+.snake-apple-num {
+  fill: var(--snake-card);
+  font-weight: 700;
+}
+.snake-stem {
+  stroke: var(--snake-ink);
+  fill: none;
+}
+.snake-leaf {
+  fill: var(--snake-leaf);
+}
+.snake-halo {
+  fill: var(--snake-sun);
+  opacity: 0.35;
+}
+.snake-mark {
+  fill: none;
+  stroke: var(--snake-sun);
+}
+.snake-pad {
+  --snake-key: 56px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--snake-key));
+  grid-template-rows: repeat(2, var(--snake-key));
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.snake-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--snake-key);
+  height: var(--snake-key);
+  border: 0;
+  border-radius: 16px; /* design-lint-allow radius: a pad key, ADR-0007 */
+  background: var(--snake-card);
+  color: var(--snake-ink);
+  box-shadow: 0 4px 0 var(--snake-key-edge); /* design-lint-allow shadow: a key's paper edge, ADR-0007 */
+  cursor: pointer;
+}
+.snake-key:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--snake-key-edge); /* design-lint-allow shadow: a pressed key, ADR-0007 */
+}
+.snake-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.snake-key-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+.snake-key-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.snake-key-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+.snake-key-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+.snake-hand-trail {
+  stroke: var(--snake-card);
+  opacity: 0.8;
+}
+.snake-hand-arrow {
+  fill: var(--snake-card);
+  opacity: 0.9;
+}
+.snake-touch {
+  fill: rgba(255, 255, 255, 0.35); /* design-lint-allow palette: the touch ring's glass, ADR-0007 */
+  stroke: var(--snake-card);
+}
+.snake-hand-ring {
+  animation: snake-hand 1.8s ease-in-out infinite;
+}
+@keyframes snake-hand {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  75% {
+    transform: translate(var(--hand-dx), var(--hand-dy));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--hand-dx), var(--hand-dy));
+    opacity: 0;
+  }
+}
+.snake-spark {
+  fill: var(--snake-sun);
+  animation: snake-spark 0.6s ease-out forwards;
+}
+@keyframes snake-spark {
+  from {
+    transform: rotate(var(--spark-angle)) translateX(0.3px);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--spark-angle)) translateX(0.85px);
+    opacity: 0;
+  }
+}
+.snake-puff {
+  fill: none;
+  stroke: var(--snake-puff);
+  animation: snake-fade 0.7s ease-out forwards;
+}
+.snake-crash-star {
+  fill: var(--snake-sun);
+  animation: snake-fade 0.7s ease-out forwards;
+}
+.snake-crash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px; /* design-lint-allow radius: the board's crash outline, ADR-0007 */
+  box-shadow: inset 0 0 0 5px var(--snake-berry); /* design-lint-allow shadow: the board's crash outline, ADR-0007 */
+  pointer-events: none;
+  animation: snake-fade 0.7s ease-out forwards;
+}
+@keyframes snake-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snake-hand-ring {
+    animation: none;
+  }
+  .snake-seg {
+    transition: none !important;
+  }
+}

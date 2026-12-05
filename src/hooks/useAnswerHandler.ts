@@ -10,17 +10,15 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { useGameEngine } from './useGameEngine';
 import { processAnswer } from '../engine/answerHandler';
-import {
-  expandSnakeGrid,
-  isSnakeGameType,
-  respawnMathSnake,
-  SNAKE_STREAK_MILESTONE,
-} from '../engine/mathSnake';
+import { isSnakeGameType } from '../engine/mathSnake';
+import { LEGACY_GAME_SKILL_IDS } from '../learner';
+import { isClosedSetSkill } from '../learner/skillClassification';
 import { GAME_CONFIG } from '../games/data';
 import { generateBattleLearnQuestion } from '../games/battlelearn/questions';
 import { gameRegistry } from '../games/registry';
 import { useRoundFlow } from './useRoundFlow';
 import { playMoment } from '../engine/audio';
+import type { FactStats } from '../learner/types';
 import type { Problem } from '../types/game';
 
 /** A run of right answers from this length on shows its line at the stage's top edge. */
@@ -31,17 +29,29 @@ export const STREAK_LINE_FROM = 3;
  * problems that don't map cleanly onto a single fact (e.g. memory_math pair
  * games, open-set vocabulary problems).
  */
-export function resolveFactKey(problem: Problem): string | undefined {
-  const entryKey = gameRegistry.get(problem.type)?.factKey?.(problem);
+export function resolveFactKey(
+  problem: Problem,
+  gameId: string = problem.type,
+): string | undefined {
+  // A mechanic with several bindings (the snake) registers each under its own id.
+  const entryKey = gameRegistry.get(gameId)?.factKey?.(problem);
   if (entryKey !== undefined) return entryKey;
-  if (problem.type === 'math_snake' && problem.math) {
-    return problem.math.equation;
-  }
   if (problem.type === 'fact_drill') {
     return `${problem.factorA}${problem.opSymbol}${problem.factorB}`;
   }
   return undefined;
 }
+
+/**
+ * The per-fact history of a closed-set skill, which the snake's sums are drawn
+ * from through `pickWeakestFact`; open-set skills have none.
+ */
+const snakeFactsKnown = (gameType: string): Readonly<Record<string, FactStats>> | undefined => {
+  if (!isSnakeGameType(gameType)) return undefined;
+  const skillId = LEGACY_GAME_SKILL_IDS[gameType]?.[0];
+  if (!skillId || !isClosedSetSkill(skillId)) return undefined;
+  return useGameStore.getState().activeLearnerProfile.skillMastery[skillId]?.factsKnown;
+};
 
 export interface AnswerOptions {
   /**
@@ -56,6 +66,11 @@ export interface AnswerOptions {
    * as known and no streak grows.
    */
   revealed?: boolean;
+  /**
+   * The problem the answer is about, when it is not the one the session holds
+   * yet: the snake's tick eats on a board it has not stored.
+   */
+  problem?: Problem;
 }
 
 export interface UseAnswerHandlerResult {
@@ -75,7 +90,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
 
   // Session state
   const gameType = usePlaySessionStore((state) => state.gameType);
-  const problem = usePlaySessionStore((state) => state.problem);
+  const sessionProblem = usePlaySessionStore((state) => state.problem);
   const problemStartedAt = usePlaySessionStore((state) => state.problemStartedAt);
   const currentStreak = usePlaySessionStore((state) => state.currentStreak);
   const adaptiveDifficulty = usePlaySessionStore((state) => state.adaptiveDifficulty);
@@ -94,6 +109,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
 
   const handleAnswer = useCallback(
     (isCorrect: boolean, options?: AnswerOptions) => {
+      const problem = options?.problem ?? sessionProblem;
       if (!gameType || !problem) return;
       // A round that has ended takes no more answers while its end screen comes up.
       if (usePlaySessionStore.getState().round?.status !== 'playing') return;
@@ -112,16 +128,16 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
         updateAdaptiveDifficulty(isCorrect, responseMs);
 
         // Per-skill rolling stats + per-fact mastery for closed-set skills.
-        const factKey = resolveFactKey(problem);
+        const factKey = resolveFactKey(problem, gameType);
         recordSkillAttempt(gameType, isCorrect, responseMs, factKey);
 
         submitAnswer(isCorrect);
       }
       const newStreak = !isAttempt ? currentStreak : isCorrect ? currentStreak + 1 : 0;
 
-      // Snake-family session tracking: per-fact history + session streak.
-      // Equation is captured BEFORE processAnswer clears problem.math.
-      if (isSnakeGameType(gameType) && problem.type === 'math_snake' && problem.math) {
+      // Snake-family session tracking: per-fact history + session streak. The
+      // sum is read before processAnswer lays the next one.
+      if (isAttempt && isSnakeGameType(gameType) && problem.type === 'math_snake') {
         recordSnakeFact(problem.math.equation, isCorrect);
         trackSnakeStreak(newStreak);
       }
@@ -138,6 +154,8 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
         gameType,
         currentStreak: newStreak,
         rng,
+        level: getLevelForGame(gameType),
+        factsKnown: snakeFactsKnown(gameType),
       });
 
       // A wrong answer costs a life (none in a timed round) through failTask,
@@ -159,24 +177,8 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
           updateHighScore(gameType, score + result.points);
         }
 
-        // Snake family: every SNAKE_STREAK_MILESTONE correct answers, expand
-        // the grid by one cell (up to the cap enforced by expandSnakeGrid).
-        if (result.updatedProblem) {
-          let nextProblem = result.updatedProblem;
-          if (
-            isSnakeGameType(gameType) &&
-            nextProblem.type === 'math_snake' &&
-            newStreak > 0 &&
-            newStreak % SNAKE_STREAK_MILESTONE === 0
-          ) {
-            nextProblem = expandSnakeGrid(nextProblem);
-          }
-          // A snake that fills its board starts again short; it costs nothing.
-          if (result.gameOver && nextProblem.type === 'math_snake') {
-            nextProblem = respawnMathSnake(nextProblem, rng);
-          }
-          setProblem(nextProblem);
-        }
+        // The snake's eat already changed its board (growth, the next sum).
+        if (result.updatedProblem) setProblem(result.updatedProblem);
 
         // Continuous-session games keep their own current problem and pick the
         // next one in-view, so the handler must not push a fresh one in.
@@ -224,6 +226,8 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
           }));
         }
       } else {
+        // A wrong eat takes the apple off the board and marks the right one.
+        if (result.updatedProblem) setProblem(result.updatedProblem);
         failTask();
       }
 
@@ -232,7 +236,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
     },
     [
       gameType,
-      problem,
+      sessionProblem,
       problemStartedAt,
       currentStreak,
       adaptiveDifficulty,
