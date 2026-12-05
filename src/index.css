@@ -1366,6 +1366,7 @@ html {
   position: relative;
   overflow: hidden;
   border-radius: 22px; /* design-lint-allow radius: the board, ADR-0007 */
+  background: var(--snake-moss-b);
   /* prettier-ignore */
   box-shadow: var(--snake-board-shadow); /* design-lint-allow shadow: the board's paper edge and drop, ADR-0007 */
 }
@@ -1374,9 +1375,6 @@ html {
 }
 .snake-moss-a {
   fill: var(--snake-moss-a);
-}
-.snake-moss-b {
-  fill: var(--snake-moss-b);
 }
 .snake-stone {
   fill: var(--snake-stone);

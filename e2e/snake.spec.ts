@@ -202,6 +202,30 @@ const lives = (page: Page, count: number) =>
   expect(page.getByTestId('round-lives')).toHaveAccessibleName(`Elusid alles: ${count}`);
 
 test.describe('Liitmisuss', () => {
+  test('the moss is one background and one path, so no pale seams between cells', async ({
+    page,
+  }) => {
+    await openGame(page);
+    const moss = await page.evaluate(() => {
+      const board = document.querySelector('.snake-board');
+      const probe = document.createElement('i');
+      probe.style.backgroundColor = 'var(--snake-moss-b)';
+      document.querySelector('.snake-stage')?.append(probe);
+      const darker = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return {
+        background: board ? getComputedStyle(board).backgroundColor : '',
+        darker,
+        paths: document.querySelectorAll('.snake-board svg path.snake-moss-a').length,
+        squares: document.querySelectorAll('.snake-board svg rect.snake-moss-a').length,
+      };
+    });
+    expect(moss.background).toBe(moss.darker);
+    expect(moss.darker).not.toBe('rgba(0, 0, 0, 0)');
+    expect(moss.paths).toBe(1);
+    expect(moss.squares).toBe(0);
+  });
+
   test('a round eaten right six times ends on its end screen', async ({ page }) => {
     await openGame(page);
     const first = await readBoard(page);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Rabbit, Snail, Turtle } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { PaidHintButtons } from '../../components/shared';
@@ -116,6 +116,17 @@ const detectFx = (prev: MathSnakeProblem, next: MathSnakeProblem, id: number): F
     return { id, kind: 'wrong', x: head[0] + 0.5, y: head[1] + 0.5 };
   }
   return null;
+};
+
+/**
+ * The lighter half of the checkerboard as one path over a board that is already the darker moss:
+ * separate squares leave a pale hairline wherever a cell edge falls between device pixels.
+ */
+const mossPath = (cols: number, rows: number): string => {
+  const cells: string[] = [];
+  for (let row = 0; row < rows; row++)
+    for (let col = row % 2; col < cols; col += 2) cells.push(`M${col} ${row}h1v1h-1z`);
+  return cells.join('');
 };
 
 const starPoints = (cx: number, cy: number): string =>
@@ -303,6 +314,7 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
   }, [measured, problem.waiting, problem.started, problem.cols, problem.rows, fit.cols, fit.rows]);
 
   const cell = Math.max(1, Math.floor(Math.min(availW / problem.cols, availH / problem.rows)));
+  const moss = useMemo(() => mossPath(problem.cols, problem.rows), [problem.cols, problem.rows]);
   const boardW = cell * problem.cols;
   const boardH = cell * problem.rows;
 
@@ -434,18 +446,7 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
               viewBox={`0 0 ${problem.cols} ${problem.rows}`}
               aria-hidden="true"
             >
-              {Array.from({ length: problem.rows }, (_, row) =>
-                Array.from({ length: problem.cols }, (_, col) => (
-                  <rect
-                    key={`${col},${row}`}
-                    className={(col + row) % 2 === 0 ? 'snake-moss-a' : 'snake-moss-b'}
-                    x={col}
-                    y={row}
-                    width={1}
-                    height={1}
-                  />
-                )),
-              )}
+              <path className="snake-moss-a" d={moss} />
               {problem.walls.map(([x, y]: SnakeCell) => (
                 <g key={`wall-${x},${y}`} transform={`translate(${x} ${y})`}>
                   <rect
