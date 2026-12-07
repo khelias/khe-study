@@ -162,6 +162,8 @@ describe('a new game needs only its registry entry', () => {
 
 describe('no dispatch on game type outside src/games/', () => {
   const SRC = join(__dirname, '../..');
+  // `/` on every OS, as the allowlist writes its paths.
+  const rel = (file: string) => relative(SRC, file).replace(/\\/g, '/');
   const EXCLUDED = ['games', 'i18n'].map((dir) => join(SRC, dir));
   const COMPARISON_ALLOWLIST = [
     'components/SettingsMenuContent.tsx',
@@ -194,7 +196,7 @@ describe('no dispatch on game type outside src/games/', () => {
     const offenders = sourceFiles(SRC).flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/case '([a-z0-9_]+)'/g)]
         .filter((match) => names.has(match[1]!))
-        .map((match) => `${relative(SRC, file)}: case '${match[1]}'`),
+        .map((match) => `${rel(file)}: case '${match[1]}'`),
     );
 
     expect(names.size).toBeGreaterThan(30);
@@ -217,12 +219,12 @@ describe('no dispatch on game type outside src/games/', () => {
       );
       return [...hitLines]
         .sort((a, b) => a - b)
-        .map((line) => `${relative(SRC, file)}:${line}: ${lines[line - 1]!.trim()}`);
+        .map((line) => `${rel(file)}:${line}: ${lines[line - 1]!.trim()}`);
     };
 
     const files = sourceFiles(SRC);
     const offenders = files
-      .filter((file) => !COMPARISON_ALLOWLIST.includes(relative(SRC, file)))
+      .filter((file) => !COMPARISON_ALLOWLIST.includes(rel(file)))
       .flatMap(comparisons);
     const stale = COMPARISON_ALLOWLIST.filter((entry) => {
       const file = join(SRC, entry);
