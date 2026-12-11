@@ -100,7 +100,8 @@ interface NotificationStackProps {
 }
 
 const STACK_CLASSES: Record<NotificationSlot, string> = {
-  top: 'fixed inset-x-0 top-16 sm:top-20 flex flex-col items-center gap-3 px-4 pointer-events-none',
+  // Below @khelias/ui's header, which is 4.25rem high and 5rem from 1024px.
+  top: 'fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] lg:top-[calc(6rem+env(safe-area-inset-top))] flex flex-col items-center gap-3 px-4 pointer-events-none',
   bottom:
     'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 px-4 pointer-events-none',
 };
