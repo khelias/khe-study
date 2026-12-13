@@ -89,4 +89,15 @@ describe('design tokens in src/index.css', () => {
       }
     }
   });
+
+  it.each([
+    ['light', LIGHT],
+    ['dark', DARK],
+  ] as const)('keep the header buttons readable on the %s chip', (_mode, values) => {
+    for (const text of ['muted', 'ink'] as const) {
+      expect(contrastRatio(values[text], values.chip), `${text} on chip`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
 });

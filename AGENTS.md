@@ -34,7 +34,9 @@ under `[data-theme="dark"]`, the two dark blocks kept equal by
 point 2). They are exposed to Tailwind through `@theme inline` (`bg-paper`,
 `text-ink`, `border-rule`), and the header's `--khe-header-*`
 properties on `.site-header` read them, unlayered so they beat the package
-defaults, with the `.ee` in the Tarkade mängud green. The theme choice is
+defaults, with the `.ee` in the Tarkade mängud green, the mark's block Home red
+as in every room, and buttons on the `chip` token without outline or rule. The
+theme choice is
 stored under `khe-theme`, the games hub's key on the same origin, so a choice
 made on the hub carries in; `src/theme/themeHead.ts` puts the first-paint
 script into `<head>`. Each shop theme has a light and a dark
@@ -54,7 +56,7 @@ The look follows the KHE family layer
 ([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)):
 Tarkade mängud is a game inside the Games room, its header is the family
 chrome with the rooms menu (Mängud current, the game's name after the slash,
-the mark to the khe.ee front page), its `.ee` and footer focus in the
+the red block mark to the khe.ee front page), its `.ee` and footer focus in the
 family's `study` green. That frame shows only to a visitor who came from
 khe.ee or the games hub. Opened directly or installed, the app shows the
 product view: its own name, the theme toggle and the language switcher, with

@@ -49,6 +49,7 @@
     --muted: #63686b;
     --rule: #e2e2db;
     --rule-strong: #c6c6bd;
+    --chip: #ecece5;
     --study: #2f6b3a;
 
     --ok: #1b7341;
@@ -80,6 +81,7 @@
       --muted: #8b928f;
       --rule: #252a2d;
       --rule-strong: #3d4448;
+      --chip: #202528;
       --study: #7cc28a;
 
       --ok: #6cc38f;
@@ -103,6 +105,7 @@
     --muted: #8b928f;
     --rule: #252a2d;
     --rule-strong: #3d4448;
+    --chip: #202528;
     --study: #7cc28a;
 
     --ok: #6cc38f;
@@ -148,7 +151,7 @@
   --khe-header-title-weight: 500;
   --khe-header-bg: var(--paper);
   --khe-header-blur: 0px;
-  --khe-header-border: var(--rule);
+  --khe-header-border: transparent;
   --khe-header-text: var(--ink);
   --khe-header-text-muted: var(--muted);
   --khe-header-focus: var(--study);
@@ -157,8 +160,8 @@
   --khe-header-suffix: var(--study);
 
   --khe-header-switcher-radius: 999px;
-  --khe-header-switcher-border: var(--rule-strong);
-  --khe-header-switcher-bg: var(--surface);
+  --khe-header-switcher-border: transparent;
+  --khe-header-switcher-bg: var(--chip);
   --khe-header-button-radius: 999px;
   --khe-header-button-pressed-text: var(--paper);
   --khe-header-button-pressed-bg: var(--ink);
