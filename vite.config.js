@@ -28,7 +28,7 @@ export default defineConfig({
     serviceWorkerPlugin(),
     skyDataLicensePlugin(),
   ],
-  // The default .vite/license.md is not copied by the deploy's `cp -r dist/*`.
+  // The default .vite/license.md is not published: the deploy skips top-level dotfiles.
   build: { license: { fileName: LICENSE_FILE } },
   // The consent banner is khe-sites', served at the games.khe.ee root (estate ADR-019).
   server: {

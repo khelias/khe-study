@@ -276,7 +276,8 @@ normal build.
 ## Deployment
 
 Push to main runs lint, typecheck and unit tests on the self-hosted homelab
-runner, then builds and copies `dist/` to `/srv/data/games/study/`; a failure
+runner, then builds and publishes `dist/` into `/srv/data/games/study/` with
+khe-homelab's `scripts/publish-static.sh` from the runner's checkout; a failure
 stops the deploy. Because of that runner, a fork PR's run is approved as
 the workspace `AGENTS.md` says
 ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)

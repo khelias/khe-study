@@ -5,6 +5,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-homelab
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     runs-on: [self-hosted, linux, homelab]
@@ -41,12 +48,4 @@ jobs:
         run: npm run build
 
       - name: Deploy to nginx serve directory
-        run: |
-          if [ ! -f dist/index.html ]; then
-            echo "ERROR: dist/index.html missing — build produced no output" >&2
-            exit 1
-          fi
-          mkdir -p /srv/data/games/study
-          rm -rf /srv/data/games/study/*
-          cp -r dist/* /srv/data/games/study/
-          echo "Deployed at $(date)"
+        run: /home/khe/homelab/scripts/publish-static.sh dist /srv/data/games/study
