@@ -27,7 +27,9 @@
 }
 
 /*
- * The KHE family's values (khe-sites DESIGN.md, estate ADR-035), light and dark. The state colours
+ * The KHE family's values (khe-sites DESIGN.md, estate ADR-035), light and dark, except light
+ * --muted: #63686b, not the family's #666b6e, which is 4.47:1 on sunken, where the menu sets muted
+ * text (estate ADR-035 point 5, AGENTS.md). The state colours
  * are this app's own: each names a state (right, wrong, a star, a heart), never an accent, at 4.5:1
  * as text on paper, surface, sunken and every shop theme ground, in both themes. Dark follows the
  * system; the header's toggle overrides it with <html data-theme> (key khe-theme, ADR 0004). The

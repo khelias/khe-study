@@ -31,7 +31,10 @@ rest): light on `:root`, dark under `prefers-color-scheme: dark` and again
 under `[data-theme="dark"]`, the two dark blocks kept equal by
 `src/__tests__/designTokens.test.ts`
 ([ADR 0004](docs/decisions/0004-dark-theme-and-light-stage.md), estate ADR-035
-point 2). They are exposed to Tailwind through `@theme inline` (`bg-paper`,
+point 2). One exception: light `--muted` is `#63686b`, not the family's
+`#666b6e`, because the menu sets muted text on `sunken`, where the family
+value is 4.47:1 and `designTokens.test.ts` asks 4.5 (estate ADR-035 point 5).
+They are exposed to Tailwind through `@theme inline` (`bg-paper`,
 `text-ink`, `border-rule`), and the header's `--khe-header-*`
 properties on `.site-header` read them, unlayered so they beat the package
 defaults, with the `.ee` in the Tarkade mängud green, the mark's block Home red

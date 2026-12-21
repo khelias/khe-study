@@ -9,6 +9,7 @@ export const LIGHT = {
   sunken: '#eaeae4',
   ink: '#111315',
   'ink-2': '#3b3f42',
+  // Not the family's #666b6e (4.47:1 on sunken, below the 4.5 designTokens.test.ts asks).
   muted: '#63686b',
   rule: '#e2e2db',
   'rule-strong': '#c6c6bd',
