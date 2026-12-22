@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
+import { fetchWorld } from './components/world/pictures';
 import { registerServiceWorker } from './offline/register';
 import { PRODUCT_ROOT } from './theme/productRoot';
 
@@ -18,3 +19,6 @@ createRoot(rootElement).render(
 );
 
 registerServiceWorker();
+
+// After the first screen has what it needs.
+window.addEventListener('load', () => setTimeout(fetchWorld, 2000));

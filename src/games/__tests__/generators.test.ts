@@ -173,17 +173,7 @@ describe('Generators', () => {
       expect(problem.display.left).toBeInstanceOf(Array);
       expect(problem.display.right).toBeInstanceOf(Array);
       expect(typeof problem.answer).toBe('number');
-      expect(problem.options).toBeInstanceOf(Array);
-      expect(problem.options.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('should include correct answer in options', () => {
-      const rng = createRng(12345);
-      const generator = Generators.balance_scale;
-      if (!generator) throw new Error('balance_scale generator not found');
-      const problem = generator(1, rng) as BalanceScaleProblem;
-
-      expect(problem.options).toContain(problem.answer);
+      expect(problem.weights.length).toBeGreaterThanOrEqual(3);
     });
 
     it('should use the balance equation curriculum progression', () => {
@@ -199,7 +189,7 @@ describe('Generators', () => {
       expect(problem.display.left.every((value) => value >= progression.minVisibleWeight)).toBe(
         true,
       );
-      expect(problem.options).toHaveLength(progression.optionCount);
+      expect(problem.weights).toEqual(progression.weights);
     });
 
     it('should select later balance equation stages by level', () => {
@@ -214,7 +204,7 @@ describe('Generators', () => {
       expect(left).toBe(right);
       expect(left).toBeGreaterThanOrEqual(progression.minSum);
       expect(left).toBeLessThanOrEqual(progression.maxSum);
-      expect(problem.options).toHaveLength(progression.optionCount);
+      expect(problem.weights).toEqual(progression.weights);
     });
 
     it('should generate consistent problems with same seed', () => {

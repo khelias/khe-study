@@ -13,9 +13,8 @@ export interface BalanceEquationProgressionItem {
   minSum: number;
   maxSum: number;
   minVisibleWeight: number;
-  optionCount: number;
-  distractorOffsets: readonly number[];
-  fallbackMaxOption: number;
+  /** The weights the child builds the unknown from, as many of each as needed. */
+  weights: readonly number[];
   hiddenSide: BalanceEquationHiddenSide;
   /** Weights on the pan with no unknown. */
   fullPanWeights: 2 | 3;
@@ -23,7 +22,7 @@ export interface BalanceEquationProgressionItem {
   hiddenWeights: 1 | 2;
 }
 
-// A new rule every few levels (growth table): the unknown on either pan from 6,
+// A new rule every few levels (growth table): the 10 weight from 5, the unknown on either pan from 6,
 // three weights on the full pan from 8, two equal unknowns from 12.
 const ITEMS: readonly BalanceEquationProgressionItem[] = [
   {
@@ -32,9 +31,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 4,
     maxSum: 7,
     minVisibleWeight: 2,
-    optionCount: 3,
-    distractorOffsets: [-2, -1, 1, 2],
-    fallbackMaxOption: 10,
+    weights: [1, 2, 5],
     hiddenSide: 'right',
     fullPanWeights: 2,
     hiddenWeights: 1,
@@ -45,9 +42,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 6,
     maxSum: 10,
     minVisibleWeight: 2,
-    optionCount: 3,
-    distractorOffsets: [-3, -2, -1, 1, 2, 3],
-    fallbackMaxOption: 12,
+    weights: [1, 2, 5],
     hiddenSide: 'right',
     fullPanWeights: 2,
     hiddenWeights: 1,
@@ -58,9 +53,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 9,
     maxSum: 14,
     minVisibleWeight: 2,
-    optionCount: 4,
-    distractorOffsets: [-4, -3, -2, -1, 1, 2, 3, 4],
-    fallbackMaxOption: 16,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'right',
     fullPanWeights: 2,
     hiddenWeights: 1,
@@ -71,9 +64,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 9,
     maxSum: 14,
     minVisibleWeight: 2,
-    optionCount: 4,
-    distractorOffsets: [-4, -3, -2, -1, 1, 2, 3, 4],
-    fallbackMaxOption: 16,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 2,
     hiddenWeights: 1,
@@ -84,9 +75,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 12,
     maxSum: 18,
     minVisibleWeight: 3,
-    optionCount: 4,
-    distractorOffsets: [-5, -4, -3, -2, 2, 3, 4, 5],
-    fallbackMaxOption: 20,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 2,
     hiddenWeights: 1,
@@ -97,9 +86,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 12,
     maxSum: 18,
     minVisibleWeight: 3,
-    optionCount: 4,
-    distractorOffsets: [-5, -4, -3, -2, 2, 3, 4, 5],
-    fallbackMaxOption: 20,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 1,
@@ -110,9 +97,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 16,
     maxSum: 24,
     minVisibleWeight: 3,
-    optionCount: 4,
-    distractorOffsets: [-7, -5, -3, -2, 2, 3, 5, 7],
-    fallbackMaxOption: 28,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 1,
@@ -123,9 +108,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 16,
     maxSum: 24,
     minVisibleWeight: 3,
-    optionCount: 4,
-    distractorOffsets: [-4, -3, -2, -1, 1, 2, 3, 4],
-    fallbackMaxOption: 16,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 2,
@@ -135,9 +118,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     minSum: 21,
     maxSum: 32,
     minVisibleWeight: 4,
-    optionCount: 5,
-    distractorOffsets: [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5],
-    fallbackMaxOption: 20,
+    weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 2,
@@ -161,7 +142,7 @@ export const MATH_BALANCE_EQUATIONS_PACK: ContentPack<BalanceEquationProgression
   id: 'math.balance_equations.core',
   skillId: MATH_BALANCE_EQUATIONS_SKILL.id,
   locale: 'et',
-  version: '1.2.0',
+  version: '1.3.0',
   title: {
     et: 'Tasakaaluvõrrandite astmestik',
     en: 'Balance equation progression',

@@ -44,8 +44,9 @@ async function precache(): Promise<void> {
   }
 }
 
-// The whole app is one bundle already in memory, so taking over under a running game is safe: it
-// plays on, and the next start opens the new build.
+// A running game holds everything it needs in memory (the bundle, the sky's chunk once open, the lit
+// world's pictures soon after start), so taking over under it is safe: it plays on, and the
+// next start opens the new build.
 self.addEventListener('install', (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });

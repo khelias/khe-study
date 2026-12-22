@@ -48,6 +48,7 @@ const STACK_LIMIT: Record<NotificationSlot, number> = {
 
 interface NotificationSystemProps {
   notifications: Notification[];
+  tipSlot?: NotificationSlot;
   onDismiss: (id: string) => void;
 }
 
@@ -57,10 +58,13 @@ const sortByPriority = (a: Notification, b: Notification): number => {
   return (b.createdAt ?? 0) - (a.createdAt ?? 0);
 };
 
-const groupBySlot = (notifications: Notification[]): Record<NotificationSlot, Notification[]> => {
+const groupBySlot = (
+  notifications: Notification[],
+  tipSlot: NotificationSlot,
+): Record<NotificationSlot, Notification[]> => {
   return notifications.reduce(
     (acc, notification) => {
-      const slot = NOTIFICATION_SLOT[notification.type];
+      const slot = notification.type === 'tip' ? tipSlot : NOTIFICATION_SLOT[notification.type];
       acc[slot].push(notification);
       return acc;
     },
@@ -76,8 +80,9 @@ const selectVisible = (items: Notification[], slot: NotificationSlot): Notificat
 export const NotificationSystem: React.FC<NotificationSystemProps> = ({
   notifications,
   onDismiss,
+  tipSlot = NOTIFICATION_SLOT.tip,
 }) => {
-  const grouped = useMemo(() => groupBySlot(notifications), [notifications]);
+  const grouped = useMemo(() => groupBySlot(notifications, tipSlot), [notifications, tipSlot]);
 
   const topNotifications = useMemo(() => selectVisible(grouped.top, 'top'), [grouped.top]);
   const bottomNotifications = useMemo(
@@ -116,13 +121,19 @@ const NotificationStack: React.FC<NotificationStackProps> = ({
   return (
     <div className={STACK_CLASSES[slot]} style={{ zIndex: Z_INDEX.NOTIFICATIONS }}>
       {notifications.map((notification) => (
-        <NotificationItem key={notification.id} notification={notification} onDismiss={onDismiss} />
+        <NotificationItem
+          key={notification.id}
+          slot={slot}
+          notification={notification}
+          onDismiss={onDismiss}
+        />
       ))}
     </div>
   );
 };
 
 interface NotificationItemProps {
+  slot: NotificationSlot;
   notification: Notification;
   onDismiss: (id: string) => void;
 }
@@ -130,11 +141,9 @@ interface NotificationItemProps {
 const ENTER_DELAY_MS = 20;
 const EXIT_DURATION_MS = 220;
 
-const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onDismiss }) => {
+const NotificationItem: React.FC<NotificationItemProps> = ({ slot, notification, onDismiss }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const slot = NOTIFICATION_SLOT[notification.type];
-
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

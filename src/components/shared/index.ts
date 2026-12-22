@@ -5,8 +5,6 @@
  */
 
 export { TimeDisplay } from './TimeDisplay';
-export { SvgWeight } from './SvgWeight';
-export type { SvgWeightProps } from './SvgWeight';
 export { ResourceBadge } from './ResourceBadge';
 export { KHEIcon } from './KHEIcon';
 export { SmartGamesLogo } from './SmartGamesLogo';

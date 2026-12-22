@@ -694,21 +694,20 @@ describe('curriculum', () => {
         minSum: 4,
         maxSum: 7,
         minVisibleWeight: 2,
-        optionCount: 3,
+        weights: [1, 2, 5],
         hiddenSide: 'right',
       });
-      expect(progression(5)).toMatchObject({ optionCount: 4, hiddenSide: 'right' });
+      expect(progression(5)).toMatchObject({ weights: [1, 2, 5, 10], hiddenSide: 'right' });
       expect(progression(6)).toMatchObject({ hiddenSide: 'either', fullPanWeights: 2 });
       expect(progression(8)).toMatchObject({ fullPanWeights: 3, hiddenWeights: 1 });
       expect(progression(12)).toMatchObject({ hiddenWeights: 2 });
-      expect(progression(15)).toMatchObject({ minLevel: 15, optionCount: 5 });
+      expect(progression(15)).toMatchObject({ minLevel: 15, hiddenWeights: 2 });
 
       for (const stage of MATH_BALANCE_EQUATIONS_PACK.items) {
         expect(stage.maxSum).toBeGreaterThanOrEqual(stage.minSum);
         expect(stage.minSum).toBeGreaterThanOrEqual(stage.minVisibleWeight * stage.fullPanWeights);
-        expect(stage.distractorOffsets).not.toContain(0);
-        expect(stage.distractorOffsets.some((offset) => offset < 0)).toBe(true);
-        expect(stage.distractorOffsets.some((offset) => offset > 0)).toBe(true);
+        // With a 1 on the pier every whole answer can be built.
+        expect(stage.weights).toContain(1);
       }
     });
 

@@ -96,11 +96,17 @@ export interface GameConfig {
    * `'immersive'` gives the play area the whole height under the header, edge
    * to edge, without the light stage; the game paints its own look
    * (ADR-0007). Defaults to `'boxed'`, the light stage of ADR-0004. `'raft'` is
-   * that stage with the view on the raft (board 2A): the view stays mounted from
-   * task to task, its buoys are the round's goal, so the game bar shows the
-   * game's name instead, and a reached round docks before its end screen.
+   * that stage with the view on the raft (board 2A): its buoys are the round's
+   * goal, so the game bar shows the game's name instead.
    */
   stage?: 'boxed' | 'immersive' | 'raft';
+  /**
+   * The round crosses water (`useCrossing`), on the raft or in the lit world: the view stays mounted
+   * from task to task, and a reached round docks before its end screen.
+   */
+  crossing?: boolean;
+  /** Where a tip opens: `'top'` for a game with its controls at the bottom edge. Defaults to `'bottom'`. */
+  tipSlot?: 'top' | 'bottom';
   /** An immersive stage on the light values in either theme, for a paper look (Numbrimadu). */
   lightStage?: boolean;
 }
@@ -183,8 +189,10 @@ export interface BalanceScaleProblem extends BaseProblem {
     /** The pan holding the unknown weights, and how many there are, each `answer`. */
     hidden: { side: 'left' | 'right'; count: 1 | 2 };
   };
+  /** What one unknown weighs. */
   answer: number;
-  options: number[];
+  /** The weights on the pier, from which the child builds the unknown. */
+  weights: number[];
 }
 
 // Word builder problem

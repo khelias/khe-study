@@ -69,7 +69,7 @@ export function useRoundFlow(): UseRoundFlowResult {
       }));
     }
 
-    const docks = reached && gameRegistry.get(gameType)?.config.stage === 'raft';
+    const docks = reached && gameRegistry.get(gameType)?.config.crossing;
     setTimeout(
       () => {
         // Left for the menu or another round meanwhile: that round has its own end.

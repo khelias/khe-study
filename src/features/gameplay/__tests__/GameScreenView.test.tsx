@@ -37,9 +37,16 @@ const view = (gameType: string) => {
 
 describe('the play area', () => {
   it('is the light stage for a boxed game', () => {
-    const { container } = view('balance_scale');
+    const { container } = view('compare_sizes');
     const stage = container.querySelector('[data-stage]');
     expect(stage?.getAttribute('data-stage')).toBe('boxed');
+    expect(stage?.classList.contains('light-stage')).toBe(true);
+  });
+
+  it('is a light stage of the full height for Kaalud, in the lit world', () => {
+    const { container } = view('balance_scale');
+    const stage = container.querySelector('[data-stage]');
+    expect(stage?.getAttribute('data-stage')).toBe('immersive');
     expect(stage?.classList.contains('light-stage')).toBe(true);
   });
 

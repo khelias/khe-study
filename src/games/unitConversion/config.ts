@@ -9,6 +9,7 @@ export const UNIT_CONVERSION_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   stage: 'raft',
+  crossing: true,
   paidHints: [
     { id: 'eliminate', icon: '❌', cost: 1, labelKey: 'games.unit_conversion.hintEliminateCost' },
   ],

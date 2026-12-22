@@ -7,12 +7,11 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { playMoment } from '../../engine/audio';
-import { isTimedRound, ROUND_LIVES } from '../../engine/round';
+import { ROUND_LIVES } from '../../engine/round';
+import { useCrossing } from '../../hooks/useCrossing';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
-import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 
 const RIVER = {
@@ -184,25 +183,10 @@ interface RaftStageProps {
 export const RaftStage: React.FC<RaftStageProps> = ({ taskKey, children }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const size = usePlaySessionStore((state) =>
-    state.round && !isTimedRound(state.round.spec) ? state.round.spec.size : 0,
-  );
-  const progress = Math.min(
-    usePlaySessionStore((state) => state.round?.progress ?? 0),
-    size,
-  );
+  const { progress, size } = useCrossing();
   const lives = usePlaySessionStore((state) => state.round?.lives ?? 0);
   const misses = usePlaySessionStore((state) => state.round?.misses ?? NO_MISSES);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-
-  // The oars when the raft moves on, not when a new round puts it back.
-  const shownProgress = useRef(progress);
-  useEffect(() => {
-    if (progress > shownProgress.current) {
-      playMoment('raft', useGameStore.getState().soundEnabled, 0.25);
-    }
-    shownProgress.current = progress;
-  }, [progress]);
 
   // A lost life rocks the raft; a new round's full lives do not.
   const shownLives = useRef(lives);

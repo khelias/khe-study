@@ -72,7 +72,10 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
+    <div
+      data-qa-answer={import.meta.env.DEV ? problem.answer : undefined}
+      className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300"
+    >
       <RaftStage taskKey={problem.uid}>
         <div className="p-4 sm:p-6 bg-white rounded-2xl sm:rounded-3xl border-b-6 sm:border-b-8 border-teal-200 shadow-lg text-center w-full">
           {/* Question */}

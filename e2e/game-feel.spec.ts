@@ -28,34 +28,6 @@ test.describe('game feel', () => {
     await expect(page.getByRole('button', { name: /muuda taset/i })).toContainText('2');
   });
 
-  test('a round of Kaalud runs to its end screen with stars', async ({ page }) => {
-    await seedForPlay(page);
-    await openGame(page, '/study/games/balance-scale?seed=5');
-    // Kaalud rides the raft, whose buoys are the round's goal (board 2A).
-    const raft = page.getByTestId('raft-stage');
-    await expect(page.getByTestId('round-goal')).toHaveAccessibleName('Ring 0/8');
-
-    let shown: string | null = null;
-    for (let task = 1; task <= 8; task++) {
-      // The raft stays; the next task comes aboard as it stops.
-      await expect.poll(() => raft.getAttribute('data-task')).not.toBe(shown);
-      shown = await raft.getAttribute('data-task');
-      const answer = await page.locator('[data-qa-answer]').getAttribute('data-qa-answer');
-      await page
-        .locator('div.grid.grid-cols-3 > button:not([disabled])')
-        .filter({ hasText: new RegExp(`^${answer}$`) })
-        .dispatchEvent('click');
-      await expect(raft).toHaveAttribute('data-progress', String(task), { timeout: 5_000 });
-    }
-
-    const end = page.getByTestId('round-end');
-    await expect(end.getByRole('heading', { name: 'Ring tehtud!' })).toBeVisible({
-      timeout: 5_000,
-    });
-    await expect(end.getByText(/^Said \d+ täh/)).toBeVisible();
-    await expect(end.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeVisible();
-  });
-
   test('the game description sheet holds the shape dash run', async ({ page }) => {
     await seedForPlay(page);
     await openGame(page, '/study/games/shape-dash?seed=2');

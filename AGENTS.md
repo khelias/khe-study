@@ -106,11 +106,14 @@ the game route hides the KHE header (`App.tsx`, estate ADR-035 point 11) and
 and score move into the game menu, which on every width holds the game
 description and the theme toggle, and is a bottom sheet on a phone. This
 compact bar is the app's own content design, not a family rule.
-Two games take the whole screen under the header: star_mapper (Tähistaevas)
-with its own night-sky look, and Numbrimadu (the six snake bindings) on the
-light values. Both declare `GameConfig.stage: 'immersive'`, so
+Three games take the whole screen under the header: star_mapper (Tähistaevas)
+with its own night-sky look, Numbrimadu (the six snake bindings) on the
+light values, and Kaalud in the lit world, whose pieces are pictures drawn in
+Blender by `art/` and moved with CSS from `src/components/world/`
+([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)); its child builds the
+answer from weights instead of choosing it. All declare `GameConfig.stage: 'immersive'`, so
 `GameScreenView` gives them the full height; star_mapper drops the
-`light-stage`, Numbrimadu keeps it with `lightStage: true`
+`light-stage`, Numbrimadu and Kaalud keep it with `lightStage: true`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
@@ -176,7 +179,8 @@ src/
 docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 dark theme and the light stage, 0005 rounds and
                 progress per learner, 0006 the backend language,
-                0007 the immersive play area and WebGL
+                0007 the immersive play area and WebGL, 0008 the lit world
+art/            draws the lit world's pictures in Blender, by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
@@ -220,7 +224,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
   device-level salted hash. Run 7 put the math quizzes on the raft
   (`src/components/raft/`, `GameConfig.stage: 'raft'`), whose buoys replace
-  the game bar's goal strip.
+  the game bar's goal strip; Kaalud has since left it for the lit world
+  (`src/components/world/`, ADR 0008).
 
 ## Rules
 

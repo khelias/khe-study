@@ -61,9 +61,9 @@ describe('GameHeader', () => {
 
   it("gives the goal to a raft game's stage and names the game on a phone", () => {
     mockMatchMedia(true);
-    renderHeader('balance_scale');
+    renderHeader('unit_conversion');
     expect(screen.queryByTestId('round-goal')).toBeNull();
-    expect(screen.getByTestId('game-bar').textContent).toContain('Kaalud');
+    expect(screen.getByTestId('game-bar').textContent).toContain('Mõõtühikud');
     expect(screen.getByTestId('round-lives').getAttribute('aria-label')).toBe('Elusid alles: 2');
   });
 

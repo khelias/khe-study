@@ -62,27 +62,6 @@ export function generateBalanceScale(
   const answer = (total - (known[0] ?? 0)) / progression.hiddenWeights;
   const side = progression.hiddenSide === 'either' && rng() < 0.5 ? 'left' : 'right';
 
-  const opts = new Set([answer]);
-  let safety = 0;
-  while (opts.size < progression.optionCount && safety < 50) {
-    safety++;
-    const offset =
-      progression.distractorOffsets[Math.floor(rng() * progression.distractorOffsets.length)] ?? 1;
-    const r = answer + offset;
-    if (r > 0 && r !== answer) opts.add(r);
-  }
-  safety = 0;
-  while (opts.size < progression.optionCount && safety < 50) {
-    safety++;
-    const fallback = Math.floor(rng() * progression.fallbackMaxOption) + 1;
-    if (fallback !== answer) opts.add(fallback);
-  }
-  let fallbackCandidate = 1;
-  while (opts.size < progression.optionCount) {
-    if (fallbackCandidate !== answer) opts.add(fallbackCandidate);
-    fallbackCandidate++;
-  }
-
   return {
     type: 'balance_scale',
     display: {
@@ -91,7 +70,7 @@ export function generateBalanceScale(
       hidden: { side, count: progression.hiddenWeights },
     },
     answer,
-    options: Array.from(opts).sort((a, b) => a - b),
+    weights: [...progression.weights],
     uid: uid(rng),
   };
 }

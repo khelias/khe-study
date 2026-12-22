@@ -9,6 +9,7 @@ export const TIME_MATCH_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   stage: 'raft',
+  crossing: true,
   paidHints: [
     { id: 'eliminate', icon: '❌', cost: 1, labelKey: 'games.time_match.hintEliminateCost' },
   ],

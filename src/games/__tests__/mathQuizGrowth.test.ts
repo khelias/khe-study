@@ -57,7 +57,6 @@ describe('balance_scale growth', () => {
       return [
         s.minSum,
         s.maxSum,
-        s.optionCount,
         s.minVisibleWeight,
         s.hiddenSide === 'either' ? 1 : 0,
         s.fullPanWeights,
@@ -84,8 +83,7 @@ describe('balance_scale growth', () => {
         expect(full).toHaveLength(stage.fullPanWeights);
         expect(full.every((weight) => weight >= stage.minVisibleWeight)).toBe(true);
         expect(hidden.count).toBe(stage.hiddenWeights);
-        expect(problem.options).toHaveLength(stage.optionCount);
-        expect(problem.options).toContain(problem.answer);
+        expect(problem.weights).toEqual(stage.weights);
         expect(problem.answer).toBeGreaterThan(0);
       }
       expect([...sides].sort()).toEqual(

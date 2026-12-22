@@ -46,8 +46,8 @@ test.describe('dark system', () => {
     await expect.poll(() => appGround(page)).toBe(DARK_PAPER);
   });
 
-  test('the balance scale plays on a light stage under a dark header', async ({ page }) => {
-    await page.goto('/study/games/balance-scale');
+  test('the size comparison plays on a light stage under a dark header', async ({ page }) => {
+    await page.goto('/study/games/compare-sizes');
     const stage = page.locator('.light-stage');
     await expect(stage).toBeVisible();
     expect(await stage.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(LIGHT_PAPER);

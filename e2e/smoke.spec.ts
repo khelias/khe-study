@@ -70,7 +70,7 @@ test.describe('smart games — smoke', () => {
 
     // Syllable Builder used to be hidden behind the 5+ profile tier. The menu
     // now lists games from the learner-progress view instead of profile filters.
-    await expect(page.getByRole('button', { name: /SILBIMEISTER/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Silbimeister - / })).toBeVisible();
   });
 
   test('clicking a game card navigates to game route and shows game UI', async ({ page }) => {
@@ -97,18 +97,17 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveTitle('Tarkade mängud | KHE Games');
   });
 
-  test('balance_scale: clicking an answer records the attempt in stats', async ({ page }) => {
+  test('balance_scale: letting go of the scale records the attempt in stats', async ({ page }) => {
     await page.goto('/study/games/balance-scale');
 
-    // Wait for the 3-column answer grid to render an active option.
-    // Disabled options render as <div aria-hidden>, so :not([disabled]) selects live ones.
-    const answerBtn = page.locator('div.grid.grid-cols-3 > button:not([disabled])').first();
-    await expect(answerBtn).toBeVisible({ timeout: 10_000 });
+    const weight = page.locator('[data-weight]').first();
+    await expect(weight).toBeVisible({ timeout: 10_000 });
 
-    // Click any answer. Whether correct or wrong, the engine calls recordAnswer
+    // Any load will do. Whether it balances or not, the engine calls recordAnswer
     // which increments stats.correctAnswers or stats.wrongAnswers. We only care
     // that the answer-handling path runs end-to-end.
-    await answerBtn.click();
+    await weight.click();
+    await page.getByTestId('let-go').click();
 
     // Poll persisted zustand state for the stat increment. Keeps the assertion
     // independent of RNG (we don't know whether the click was correct) and

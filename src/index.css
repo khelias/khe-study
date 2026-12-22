@@ -797,6 +797,73 @@ html {
   }
 }
 
+/*
+ * The lit world (ADR 0008): the lake glides under the raft, and the scale moves on a loose spring,
+ * the beam and the pans on the same curve, so the ropes stay on its ends.
+ */
+.world {
+  background: #a9cbd9;
+}
+
+.world-lake {
+  transition: transform 0.9s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.world-swing {
+  transition: transform 1.1s
+    linear(
+      0,
+      0.24 6%,
+      0.86 16%,
+      1.22 24%,
+      1.29 28%,
+      1.2 35%,
+      0.98 44%,
+      0.9 50%,
+      0.93 57%,
+      1.02 67%,
+      1.03 73%,
+      1 86%,
+      1
+    );
+}
+
+/* What to do, legible over sky and trees alike. */
+.world-say {
+  background: rgb(255 255 255 / 82%);
+}
+
+/* The one filled button; its yellow is the raft's flag. */
+.world-go {
+  background: #f6c343;
+}
+
+.world-go:disabled {
+  background: rgb(255 255 255 / 55%);
+  color: rgb(17 19 21 / 60%);
+}
+
+.world-lay {
+  animation: world-lay 0.22s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+@keyframes world-lay {
+  from {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+
+.world-hop {
+  animation: world-hop 0.42s ease-out 2;
+}
+
+@keyframes world-hop {
+  40% {
+    transform: translateY(-16px);
+  }
+}
+
 /* BattleLearn hit feedback */
 @keyframes battlelearnHit {
   0% {

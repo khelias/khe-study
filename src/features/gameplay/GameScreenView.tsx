@@ -82,11 +82,11 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const tipPlacement = entry?.config.tipPlacement ?? 'fixed';
   const immersive = entry?.config.stage === 'immersive';
   const lightImmersive = immersive && entry?.config.lightStage === true;
-  // The raft stays mounted from task to task, so it can glide between its marks.
+  // A crossing stays mounted from task to task, so it can glide between its marks.
   const problemRenderKey = !problem
     ? undefined
-    : entry?.config.stage === 'raft'
-      ? 'raft'
+    : entry?.config.crossing
+      ? 'crossing'
       : (entry?.renderKey?.(problem) ?? problem.uid);
   const gameAndTipClassName =
     tipPlacement === 'inline'
@@ -125,7 +125,11 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
     <div
       className={`app-bg flex h-full min-h-0 flex-col ${immersive ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden overscroll-contain font-sans select-none`}
     >
-      <NotificationSystem notifications={notifications} onDismiss={onNotificationDismiss} />
+      <NotificationSystem
+        notifications={notifications}
+        onDismiss={onNotificationDismiss}
+        tipSlot={entry?.config.tipSlot}
+      />
 
       <GameHeader
         score={score}
@@ -157,7 +161,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
               {renderer}
               <div
                 data-tip
-                className={`absolute right-3 z-10 ${lightImmersive ? 'top-9' : 'top-6'}`}
+                className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${lightImmersive ? 'top-9' : 'top-6'}`}
               >
                 {tip('inline')}
               </div>

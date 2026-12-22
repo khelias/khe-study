@@ -6,6 +6,7 @@ import {
   Brain,
   Clock3,
   DoorOpen,
+  Equal,
   Eye,
   FileText,
   Gamepad2,
@@ -78,6 +79,7 @@ const HINT_ICONS: Record<string, LucideIcon> = {
   place: Puzzle,
   guide: Route,
   connect: Spline,
+  show_sum: Equal,
 };
 
 export function HintIcon({ id, ...props }: LucideProps & { id: string }) {

@@ -34,6 +34,6 @@ gameRegistry.register<BalanceScaleProblem>({
       right: [...p.display.right],
       hidden: { ...p.display.hidden },
     },
-    options: [...p.options],
+    weights: [...p.weights],
   }),
 });

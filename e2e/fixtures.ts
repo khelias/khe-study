@@ -95,6 +95,14 @@ export function learnerWithRounds(mechanicId: string, roundsReached: number) {
   return learnerAtLevel(mechanicId, 1, 1, roundsReached);
 }
 
+/** Picks a level the learner has reached from the level selector. */
+export async function stepToLevel(page: Page, level: number): Promise<void> {
+  await page.getByRole('button', { name: /muuda taset/i }).click();
+  await page.getByRole('button', { name: String(level), exact: true }).click();
+  await page.getByRole('button', { name: 'Kinnita' }).click();
+  await expect(page.getByRole('button', { name: /muuda taset/i })).toContainText(String(level));
+}
+
 /** Answers letter-match right `times` times. */
 export async function answerLetterMatch(page: Page, times: number): Promise<void> {
   for (let answer = 0; answer < times; answer++) {
@@ -110,6 +118,23 @@ export async function answerLetterMatch(page: Page, times: number): Promise<void
     }
   }
 }
+
+/** Lays `sum` on Kaalud's pan from the largest weights down (a pair per tap at two unknowns). */
+export async function loadKaalud(page: Page, sum: number): Promise<void> {
+  const weights = await page
+    .locator('[data-weight]')
+    .evaluateAll((buttons) => buttons.map((b) => Number((b as HTMLElement).dataset.weight)));
+  let rest = sum;
+  for (const weight of weights.sort((a, b) => b - a)) {
+    for (; rest >= weight; rest -= weight) {
+      await page.locator(`[data-weight="${weight}"]`).click();
+    }
+  }
+}
+
+/** What one unknown weighs in Kaalud's task on screen. */
+export const kaaludAnswer = async (page: Page): Promise<number> =>
+  Number(await page.locator('[data-qa-answer]').getAttribute('data-qa-answer'));
 
 /** Letter Match's round: eight letters. */
 export const LETTER_MATCH_ROUND = 8;

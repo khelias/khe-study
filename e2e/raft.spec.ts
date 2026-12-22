@@ -1,4 +1,4 @@
-import { expect, learnerAtLevel, seedForPlay, test, type Page } from './fixtures';
+import { expect, learnerAtLevel, seedForPlay, stepToLevel, test, type Page } from './fixtures';
 
 /** The raft's round (board 2A): eight buoys to the far bank. */
 const RAFT_ROUND = 8;
@@ -8,26 +8,16 @@ async function openGame(page: Page, path: string): Promise<void> {
   await expect(page.getByTestId('raft-stage')).toBeVisible({ timeout: 10_000 });
 }
 
-/** Picks a level the learner has reached from the level selector. */
-async function stepToLevel(page: Page, level: number): Promise<void> {
-  await page.getByRole('button', { name: /muuda taset/i }).click();
-  await page.getByRole('button', { name: String(level), exact: true }).click();
-  await page.getByRole('button', { name: 'Kinnita' }).click();
-  await expect(page.getByRole('button', { name: /muuda taset/i })).toContainText(String(level));
-}
-
-const unknownWeights = (page: Page) => page.locator('[data-qa-answer] svg text', { hasText: '?' });
-
 test.describe('the raft', () => {
-  test('Kaalud crosses the river: a buoy per right answer, a red one after a wrong weight, the far bank at the end', async ({
+  test('Mõõtühikud crosses the river: a buoy per right answer, a red one after a wrong pick, the far bank at the end', async ({
     page,
   }) => {
     await seedForPlay(page);
-    await openGame(page, '/study/games/balance-scale?seed=5');
+    await openGame(page, '/study/games/unit-conversion?seed=5');
     const raft = page.getByTestId('raft-stage');
     const goal = page.getByTestId('round-goal');
     const buoys = raft.locator('[data-buoy]');
-    const options = page.locator('[data-testid=raft-stage] + div > button:not([disabled])');
+    const options = page.locator('[data-testid=raft-stage] ~ div.grid > button:not([disabled])');
     const task = () => raft.getAttribute('data-task');
     const answer = async () =>
       (await page.locator('[data-qa-answer]').getAttribute('data-qa-answer')) ?? '';
@@ -41,13 +31,13 @@ test.describe('the raft', () => {
     let shown = await task();
     const first = await answer();
     await options
-      .filter({ hasNotText: new RegExp(`^${first}$`) })
+      .filter({ hasNotText: new RegExp(`^${first} `) })
       .first()
       .click();
     await expect(page.getByTestId('round-lives')).toHaveAccessibleName('Elusid alles: 2', {
       timeout: 5_000,
     });
-    await options.filter({ hasText: new RegExp(`^${first}$`) }).click();
+    await options.filter({ hasText: new RegExp(`^${first} `) }).click();
     await expect(raft).toHaveAttribute('data-progress', '1', { timeout: 5_000 });
     await expect(buoys.first()).toHaveAttribute('data-buoy', 'missed');
     await expect(buoys.nth(1)).toHaveAttribute('data-buoy', 'next');
@@ -57,7 +47,7 @@ test.describe('the raft', () => {
       await expect.poll(task).not.toBe(shown);
       shown = await task();
       const value = await answer();
-      await options.filter({ hasText: new RegExp(`^${value}$`) }).dispatchEvent('click');
+      await options.filter({ hasText: new RegExp(`^${value} `) }).dispatchEvent('click');
       await expect(raft).toHaveAttribute('data-progress', String(step), { timeout: 5_000 });
     }
     await expect(goal).toHaveAccessibleName('Ring 8/8');
@@ -71,15 +61,6 @@ test.describe('the raft', () => {
 });
 
 test.describe('one level step per raft game', () => {
-  test('Kaalud: level 12 hangs two equal unknowns where level 11 hangs one', async ({ page }) => {
-    await seedForPlay(page, learnerAtLevel('balance_scale', 11, 12));
-    await openGame(page, '/study/games/balance-scale?seed=3');
-    await expect(unknownWeights(page)).toHaveCount(1);
-
-    await stepToLevel(page, 12);
-    await expect(unknownWeights(page)).toHaveCount(2);
-  });
-
   test('Mõõtühikud: level 11 converts 50 to 100 where level 10 converts 10 to 50', async ({
     page,
   }) => {
