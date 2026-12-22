@@ -12,8 +12,8 @@ import type { Direction, RngFunction } from '../types/game';
 
 /** A frame longer than this counts as this long, so a stalled tab does not jump the snake. */
 const MAX_FRAME_MS = 100;
-/** The verdict note comes after the bite, which is two short notes long. */
-const EAT_VERDICT_DELAY_S = 0.12;
+/** The verdict comes after the bite, which is two crunches long. */
+const EAT_VERDICT_DELAY_S = 0.18;
 
 interface SnakeClock {
   /** Time banked toward the next step. */

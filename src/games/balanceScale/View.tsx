@@ -148,13 +148,13 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
 
   const change = (next: number[]) => {
     if (busy) return;
-    playSound('click', soundEnabled);
+    playSound(next.length > load.length ? 'lay' : 'take', soundEnabled);
     setTask({ ...task, load: next, phase: 'held' });
   };
 
   const letGo = () => {
     if (!canLetGo) return;
-    playSound('click', soundEnabled);
+    playSound('tilt', soundEnabled);
     const right = difference === 0;
     setTask({ ...task, phase: right ? 'level' : 'swinging' });
     settling.current = setTimeout(() => {

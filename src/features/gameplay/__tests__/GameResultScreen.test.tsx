@@ -75,15 +75,12 @@ describe('GameResultScreen', () => {
     expect(screen.getByText('Uus tase: 3!')).toHaveClass('level-up-moment');
   });
 
-  it('rises with its tone and plays the level-up once it has settled', () => {
+  it('plays a new level in place of the usual tune, once it has settled', () => {
     endRoundOf('word_builder', result({ leveledUp: true, highestLevel: 2, roundsReached: 0 }));
 
     renderResultScreen();
 
-    expect(vi.mocked(playMoment).mock.calls).toEqual([
-      ['roundEnd', false],
-      ['levelUp', false, 0.5],
-    ]);
+    expect(vi.mocked(playMoment).mock.calls).toEqual([['levelUp', false, 0.5]]);
   });
 
   it('shows a lost round without stars', () => {

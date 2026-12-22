@@ -131,7 +131,7 @@ Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test 
 | `shapeDash.ts`          | Shape-Dash physics primitives (AABB, obstacle bounds, checkpoint detection).        |
 | `factDrill.ts`          | Fact Drill sprint session: fact pool, weakest-fact picking, scoring, timer ticks.   |
 | `battlelearn.ts`        | BattleLearn ship placement, shot resolution, sunk and win checks.                   |
-| `audio.ts`              | Sound effects API; respects `soundEnabled` from store.                              |
+| `audio.ts`              | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.   |
 | `errorBoundary.tsx`     | React error boundary used in root composition.                                      |
 
 ## Custom hooks

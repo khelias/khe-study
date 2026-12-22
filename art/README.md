@@ -1,4 +1,4 @@
-# The lit world's pictures
+# The lit world's pictures and the app's sounds
 
 The scene behind Kaalud, drawn piece by piece in Blender ([ADR 0008](../docs/decisions/0008-lit-world-in-pictures.md)).
 Nothing here is deployed or needed by a build: the pictures are committed in
@@ -19,3 +19,12 @@ The arguments are the folder, the samples, the pixels per stage unit and the
 pieces. The whole set takes about two minutes. `pack.py` writes every piece in
 the folder, so keep the set together. `beam` also writes the points the game
 moves the pieces about, which `pack.py` puts in `places.json`.
+
+## The sounds
+
+`art/sounds.py` computes every sound of the app (wood, water, a kannel's
+strings) into `src/assets/sounds/`; `src/engine/audio.ts` says when each is
+played. No recording is used, so no licence is needed. It runs on a Mac, whose
+`afconvert` writes the files:
+
+    uv run --with numpy python art/sounds.py

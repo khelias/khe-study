@@ -180,7 +180,8 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 dark theme and the light stage, 0005 rounds and
                 progress per learner, 0006 the backend language,
                 0007 the immersive play area and WebGL, 0008 the lit world
-art/            draws the lit world's pictures in Blender, by hand (art/README.md)
+art/            draws the lit world's pictures in Blender and computes the app's
+                sounds, both by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```

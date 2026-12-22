@@ -45,13 +45,13 @@ export const GameResultScreen: React.FC = () => {
   const pathSlot = usePlaySessionStore((state) => state.pathSlot);
   const { playClick } = useGameAudio(soundEnabled);
 
-  // The screen rises with its tone; a new level follows once it has settled (board 3A frame 7).
+  // The screen rises with its tune; a new level's strings, once it has settled, take the tune's place.
   // Keyed on the result alone: turning the sound on here must not replay it.
   useEffect(() => {
     if (!result) return;
     const { soundEnabled: sound } = useGameStore.getState();
-    playMoment('roundEnd', sound);
     if (result.leveledUp) playMoment('levelUp', sound, LEVEL_UP_DELAY_S);
+    else playMoment('roundEnd', sound);
   }, [result]);
 
   if (!result || !gameType || !round) return null;

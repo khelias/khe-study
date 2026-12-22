@@ -1,71 +1,126 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const started: number[] = [];
-
-class FakeAudioContext {
-  currentTime = 0;
-  state = 'running';
-  destination = {};
-  resume = vi.fn(() => Promise.resolve());
-  createOscillator() {
-    return {
-      type: 'sine',
-      frequency: { setValueAtTime: (hz: number) => started.push(hz) },
-      connect: vi.fn(),
-      start: vi.fn(),
-      stop: vi.fn(),
-    };
-  }
-  createGain() {
-    return {
-      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
-      connect: vi.fn(),
-    };
-  }
+interface Started {
+  url: string;
+  at: number;
+  rate: number;
 }
 
-describe('playMoment', () => {
+const started: Started[] = [];
+let now = 0;
+
+class FakeAudioContext {
+  state = 'suspended';
+  destination = {};
+  resume = vi.fn(() => Promise.resolve());
+  get currentTime() {
+    return now;
+  }
+  createGain = () => ({ gain: { value: 0 }, connect: vi.fn() });
+  createBufferSource = () => {
+    const source = {
+      buffer: null as { url: string } | null,
+      playbackRate: { value: 1 },
+      connect: vi.fn(),
+      start: (at: number) =>
+        started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value }),
+    };
+    return source;
+  };
+}
+
+/** Its fake response carries its url as its bytes, so a test sees which sound it was. */
+class FakeOfflineContext {
+  decodeAudioData = (bytes: ArrayBuffer) =>
+    Promise.resolve({ url: new TextDecoder().decode(bytes) });
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A fresh module, with every sound fetched and decoded. */
+async function loaded() {
+  vi.resetModules();
+  const audio = await import('../audio');
+  audio.fetchSounds();
+  await settle();
+  await settle();
+  return audio;
+}
+
+const names = () => started.map(({ url }) => /(\w+)\.m4a/.exec(url)?.[1]);
+
+const arriving = (url: string) =>
+  Promise.resolve({ arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url).buffer) });
+
+describe('the sounds', () => {
   beforeEach(() => {
     started.length = 0;
-    vi.resetModules();
+    now = 1;
     vi.stubGlobal('AudioContext', FakeAudioContext);
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineContext);
+    vi.stubGlobal('fetch', arriving);
+    return () => vi.unstubAllGlobals();
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  it('has a file for every name', async () => {
+    const audio = await loaded();
+    const sounds = ['correct', 'wrong', 'click', 'win', 'connect', 'lay', 'take', 'tilt'] as const;
+    const moments = ['munch', 'lifeLost', 'streak', 'star', 'levelUp', 'raft'] as const;
+    for (const sound of sounds) {
+      now += 1;
+      audio.playSound(sound);
+    }
+    for (const moment of moments) {
+      now += 1;
+      audio.playMoment(moment);
+    }
+    expect(names()).toEqual(
+      'right wrong tap streak take lay take tilt munch lifeLost streak star levelUp raft'.split(
+        ' ',
+      ),
+    );
   });
 
-  it('plays nothing while sound is off', async () => {
-    const { playMoment } = await import('../audio');
-    playMoment('right', false);
+  it('stays silent when sound is off', async () => {
+    const audio = await loaded();
+    audio.playSound('correct', false);
+    audio.playMoment('right', false);
+    audio.playChord(false);
     expect(started).toEqual([]);
   });
 
-  it('plays a rising pair for a right answer and a single low tone for a wrong one', async () => {
-    const { playMoment } = await import('../audio');
-    playMoment('right');
-    expect(started).toHaveLength(2);
-    expect(started[1]).toBeGreaterThan(started[0]!);
-
-    started.length = 0;
-    playMoment('wrong');
-    expect(started).toEqual([220]);
+  it('starts a delayed moment later on the audio clock', async () => {
+    const audio = await loaded();
+    audio.playMoment('lifeLost', true, 0.3);
+    expect(started[0]?.at).toBeCloseTo(1.3);
   });
 
-  it('plays a falling pair for a lost life and a rising run for a new level', async () => {
-    const { playMoment } = await import('../audio');
-    playMoment('lifeLost');
-    expect(started[1]).toBeLessThan(started[0]!);
-
+  it('raises the scale note by note and rolls the chord', async () => {
+    const audio = await loaded();
+    for (let step = 0; step < 12; step++) audio.playScaleNote(step);
+    const rates = started.map(({ rate }) => rate);
+    expect(rates.slice(0, 10)).toEqual([...rates.slice(0, 10)].sort((a, b) => a - b));
+    expect(rates[0]).toBe(1);
     started.length = 0;
-    playMoment('levelUp');
-    expect(started).toEqual([...started].sort((a, b) => a - b));
-    expect(started).toHaveLength(3);
+    audio.playChord();
+    expect(names()).toEqual(['string', 'string', 'string', 'string']);
   });
 
-  it('plays a low two-note bite for a snake eat, apart from the verdict notes', async () => {
-    const { playMoment } = await import('../audio');
-    playMoment('munch');
-    expect(started).toEqual([196, 146.83]);
+  it('stays silent while the sounds cannot be fetched, and asks again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    const audio = await loaded();
+    expect(() => audio.playMoment('right')).not.toThrow();
+    expect(started).toEqual([]);
+    await settle();
+
+    vi.stubGlobal('fetch', arriving);
+    audio.playMoment('right');
+    await settle();
+    await settle();
+    audio.playMoment('right');
+    expect(names()).toEqual(['right']);
   });
 });
