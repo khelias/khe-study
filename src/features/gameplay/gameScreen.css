@@ -1,16 +1,10 @@
 /*
  * Overrides and utilities scoped to the game screen.
  *
- * The animation rules below intentionally override the duration / easing
- * defined globally in `src/index.css`. The timing here was tuned to the
- * gameplay feedback loop (shorter, snappier) whereas the global defaults
- * are tuned to menu / passive UI. If a future consolidation is desired,
- * reconcile these values with `index.css` and delete this override set.
+ * `pulse-slow` intentionally overrides the one in `src/index.css`: it is
+ * tuned to the gameplay feedback loop (shorter, snappier), the global one to
+ * menu / passive UI.
  */
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
 
 @keyframes pulse-slow {
   0%,
@@ -23,24 +17,6 @@
 }
 .animate-pulse-slow {
   animation: pulse-slow 2s infinite ease-in-out;
-}
-
-@keyframes star-collect {
-  0% {
-    transform: scale(0) rotate(0deg);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.2) rotate(180deg);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) rotate(360deg);
-    opacity: 1;
-  }
-}
-.animate-star-collect {
-  animation: star-collect 0.5s ease-out;
 }
 
 @media (max-width: 640px), (max-height: 640px) {

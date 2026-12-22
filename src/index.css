@@ -566,22 +566,6 @@
   }
 }
 
-/* Fade in animation for expanding categories */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out;
-}
-
 /* Modal positioning fix - ensure modals are centered. In the base layer, so a layer's own
    overflow-y-auto or padding utility still wins. */
 @layer base {
@@ -723,6 +707,7 @@ html {
 }
 
 /* Notification animations */
+/* RoboPath's crash, through an `animate-[shake_...]` class in its View.tsx. */
 @keyframes shake {
   0%,
   100% {
@@ -743,26 +728,6 @@ html {
   }
 }
 
-.animate-shake {
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes star-collect {
-  0% {
-    transform: scale(0) rotate(0deg);
-  }
-  50% {
-    transform: scale(1.2) rotate(180deg);
-  }
-  100% {
-    transform: scale(1) rotate(360deg);
-  }
-}
-
-.animate-star-collect {
-  animation: star-collect 0.8s ease-out;
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -780,8 +745,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-slow,
   .animate-bounce-subtle,
-  .animate-shake,
-  .animate-star-collect,
   .animate-fade-in {
     animation: none;
   }
@@ -831,29 +794,6 @@ html {
   }
   to {
     transform: skewY(-8deg) scaleX(0.9);
-  }
-}
-
-/* Star Mapper animations */
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(0.9);
-  }
-}
-
-.animate-twinkle {
-  animation: twinkle 2s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-twinkle {
-    animation: none;
   }
 }
 
