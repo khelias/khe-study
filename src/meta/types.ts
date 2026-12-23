@@ -35,6 +35,8 @@ export interface LearnerMeta {
   achievements: string[];
   /** Best score per game type. */
   highScores: Record<string, number>;
+  /** Nuts carried to the squirrels' nest in Kujundite jooks, over all its rounds. */
+  nestNuts: number;
   /** Ids no longer in the catalog are kept and ignored. */
   ownedThemeIds: string[];
   /** Today's path, or the last day's until a new day replaces it (ADR 0005 point 6). */

@@ -239,6 +239,15 @@ describe('rounds through the answer handler', () => {
     expect(round()?.status).toBe('reached');
     expect(usePlaySessionStore.getState().score).toBe(5 * GATE_POINTS);
     expect(useGameStore.getState().getHighScore('shape_dash')).toBe(5 * GATE_POINTS);
+    // The squirrel is on its way home and at the nest before the end screen.
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(usePlaySessionStore.getState().gameState).not.toBe('round_over');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(usePlaySessionStore.getState().gameState).toBe('round_over');
   });
 
   it('Robo Path and Star Mapper: a failed attempt costs a life on the same task', () => {

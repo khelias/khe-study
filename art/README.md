@@ -36,7 +36,7 @@ a Blender unit in the run. `pack.py` writes them beside each game's view
 (`src/games/battlelearn/art/`, `src/games/shapeDash/art/`) at the scales named
 here, with `places.json` for where a piece lies round the point it stands on.
 With no names a script draws everything; the run's three strips are drawn on
-their own, at a lower scale.
+their own, at a lower scale, and `pack.py` makes its water and slope smaller.
 
     draw art/ships.py -- /tmp/ships 64 3
     uv run --with pillow python art/pack.py ships /tmp/ships

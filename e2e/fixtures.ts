@@ -41,18 +41,26 @@ export function seedStore(
 }
 
 /** Every game seen and every badge owned, so no first-time sheet or badge covers the play. */
-export function seedForPlay(page: Page, extra: Record<string, unknown> = {}) {
+export function seedForPlay(
+  page: Page,
+  extra: Record<string, unknown> = {},
+  options: { once?: boolean } = {},
+) {
   const gameIds = Object.keys(GAME_CONFIG);
-  return seedStore(page, {
-    stars: 0,
-    unlockedAchievements: Object.keys(ACHIEVEMENTS),
-    stats: {
-      ...createStats(),
-      gamesPlayed: gameIds.length,
-      gamesByType: Object.fromEntries(gameIds.map((id) => [id, 1])),
+  return seedStore(
+    page,
+    {
+      stars: 0,
+      unlockedAchievements: Object.keys(ACHIEVEMENTS),
+      stats: {
+        ...createStats(),
+        gamesPlayed: gameIds.length,
+        gamesByType: Object.fromEntries(gameIds.map((id) => [id, 1])),
+      },
+      ...extra,
     },
-    ...extra,
-  });
+    options,
+  );
 }
 
 /** A fresh learner profile, as the store keeps it. */

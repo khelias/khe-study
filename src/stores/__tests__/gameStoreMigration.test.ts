@@ -193,6 +193,39 @@ describe('gameStore persist migration', () => {
     expect(JSON.parse(localStorage.getItem(APP_KEY) ?? '{}').state.hearts).toBeUndefined();
   });
 
+  it('gives every learner of a v12 store an empty nest, and keeps the rest', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { nestNuts: _, ...v12Meta } = { ...createLearnerMeta(), stars: 7 };
+    const learner = {
+      ...createActiveLearnerProfile(),
+      id: 'mia',
+      meta: v12Meta,
+    };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [learner],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: learner,
+        },
+        version: 12,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+
+    const { learners, activeLearnerProfile, addNestNuts } = useGameStore.getState();
+    expect(activeLearnerProfile.meta).toEqual({ ...createLearnerMeta(), stars: 7 });
+    expect(learners[0]?.meta).toEqual(activeLearnerProfile.meta);
+    addNestNuts(12);
+    addNestNuts(0);
+    addNestNuts(5);
+    const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}');
+    expect(stored.version).toBe(13);
+    expect(stored.state.learners[0].meta.nestNuts).toBe(17);
+  });
+
   it('migrates v8 state with no theme ownership', async () => {
     localStorage.setItem(APP_KEY, JSON.stringify({ state: { stars: 12 }, version: 8 }));
 

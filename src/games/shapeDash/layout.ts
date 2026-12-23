@@ -2,91 +2,113 @@
  * Where the walk lies on a screen and what the camera sees. The run has units of its own; `scale` is
  * a screen's pixels to one of them.
  */
-import { LOW_HEIGHT } from '../../components/world/fit';
+import { isLow } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
-import { BODY, GATE_STOP, smooth } from '../../engine/shapeDash';
-import type { ShapeDashGate } from '../../types/game';
+import { GATE_HALF, type RunState } from '../../engine/shapeDash';
+import { clamp } from '../../engine/shapeDash/state';
+import type { ShapeDashProblem } from '../../types/game';
 import { STRIP } from './pictures';
 
-/** The gate with its beam, and its height over the boards. */
-const GATE = { width: 236, height: 192 };
+/** The gate's height over the boards, and the air a rope or a glide is seen in. */
+const GATE_HEIGHT = 192;
+const AIR = 330;
+/** The least width that shows what comes in time to jump. */
+const AHEAD = 340;
 /** From the squirrel's middle to the tip of its tail when it runs. */
 const TAIL = 98;
 /** Under the bar: the prompt's strip. */
 const PROMPT = 54;
-/** The camera moves over to a gate's middle, and back, on this much of the way. */
-const PAN = 420;
-const LEAST = 0.9;
-const MOST = 2.2;
+const LEAST = 0.75;
+const MOST = 2.1;
+/** How long the camera takes its time after a gate opens. */
+const AFTER_GATE_S = 1.2;
 
 /** A plate's disc: from the gate's middle, over the boards, and half its width. */
 export const PLATE = { step: 62, y: 124, half: 32 };
+/** From where the squirrel stops at home to the middle of its tree. */
+export const TREE = 90;
 
 export interface RunFit {
   scale: number;
-  /** The boards' top, from the screen's top. */
+  /** The boards' top, from the screen's top, while the camera is down. */
   ground: number;
-  /** The width the camera sees, in units. */
+  /** What the camera sees, in units: the width, and the height over the boards under the prompt. */
   width: number;
-  /** The squirrel's middle from the left edge, in units, while it runs and at a gate. */
-  runAt: number;
-  gateAt: number;
+  above: number;
 }
 
-export function fitRun(screen: { width: number }, safe: Room, speed: number): RunFit {
-  const low = safe.height < LOW_HEIGHT;
-  const ground = safe.top + safe.height * (low ? 0.86 : 0.68);
-  const scale = Math.min(
+/** The world's `x` at the screen's left edge, and how high the camera has risen. */
+export interface Camera {
+  x: number;
+  up: number;
+}
+
+export function fitRun(screen: { width: number }, safe: Room): RunFit {
+  const ground = safe.top + safe.height * (isLow(safe) ? 0.84 : 0.68);
+  const room = ground - safe.top;
+  const scale = clamp(
+    Math.min(screen.width / AHEAD, room / AIR, (room - PROMPT) / GATE_HEIGHT),
+    LEAST,
     MOST,
-    Math.max(
-      LEAST,
-      Math.min(
-        // A second and a quarter of the way ahead, which is time to see and jump.
-        screen.width / (speed * 1.25 + TAIL),
-        screen.width / GATE.width,
-        (ground - safe.top - PROMPT) / GATE.height,
-      ),
-    ),
   );
-  const width = screen.width / scale;
-  return {
-    scale,
-    ground,
-    width,
-    runAt: Math.max(TAIL, Math.min(width * 0.2, 190)),
-    gateAt: width / 2 - GATE_STOP,
-  };
+  return { scale, ground, width: screen.width / scale, above: (room - PROMPT) / scale };
 }
 
-/** The world's `x` at the screen's left edge, for the squirrel at `x`. */
-export function cameraAt(fit: RunFit, gates: readonly ShapeDashGate[], x: number): number {
-  const nearest = Math.min(...gates.map((gate) => Math.abs(gate.x - GATE_STOP - x)), PAN);
-  return x - (fit.runAt + (fit.gateAt - fit.runAt) * smooth(1 - nearest / PAN));
+/** Where the camera wants to be, and how fast it goes there. */
+function wanted(fit: RunFit, state: RunState, problem: ShapeDashProblem) {
+  const { width } = fit;
+  const gate = problem.gates[state.gate];
+  if (!gate) {
+    // On the way home the squirrel stays in the picture; there the tree and its nuts get the room.
+    const home = problem.nest + TREE - Math.max(width * 0.35, 0.5 * width - 90);
+    return state.mode === 'home'
+      ? { x: home, pace: 4 }
+      : { x: Math.min(home, state.x - TAIL), pace: 9 };
+  }
+  if (state.x > gate.x - GATE_HALF) return { x: gate.x - width / 2, pace: 4 };
+  if (state.mode === 'grab' || state.mode === 'swing' || state.mode === 'fly') {
+    return { x: state.x - width * 0.33, pace: state.mode === 'swing' ? 4 : 9 };
+  }
+  const slow = state.gate > 0 && state.time - state.opened < AFTER_GATE_S;
+  return { x: state.x - clamp(width * 0.26, TAIL, 260), pace: slow ? 4 : 9 };
+}
+
+/** Moves the camera after the squirrel; with `still` it rises no more than it has to. */
+export function follow(
+  camera: Camera,
+  fit: RunFit,
+  state: RunState,
+  problem: ShapeDashProblem,
+  dt: number,
+  still: boolean,
+): void {
+  const { x, pace } = wanted(fit, state, problem);
+  const over = still ? 75 : state.mode === 'glide' ? 150 : 110;
+  const up = Math.max(0, state.lift + over - fit.above);
+  camera.x += (x - camera.x) * Math.min(1, dt * pace);
+  camera.up += (up - camera.up) * Math.min(1, dt * 5);
+}
+
+/** Where the camera starts: at once where it wants to be. */
+export function cameraFor(fit: RunFit, state: RunState, problem: ShapeDashProblem): Camera {
+  return { x: wanted(fit, state, problem).x, up: 0 };
 }
 
 /**
  * Where the `i`-th picture of a strip that goes by at `rate` of the walk's speed lies, from the
- * screen's left edge in units. With `still` the bog stands with the walk, without parallax.
+ * screen's left edge in units.
  */
-export function stripAt(i: number, camera: number, rate: number, still: boolean): number {
-  const gone = (camera * (still ? 1 : rate)) / STRIP.width;
+export function stripAt(i: number, cameraX: number, rate: number): number {
+  const gone = (cameraX * rate) / STRIP.width;
   return (i - (gone - Math.floor(gone))) * STRIP.width;
 }
 
-/** Where the plates' buttons lie on the screen when the run stands at `gate`. */
-export function placePlates(
-  fit: RunFit,
-  gates: readonly ShapeDashGate[],
-  gate: ShapeDashGate,
-): { left: number; top: number; size: number }[] {
-  const camera = cameraAt(fit, gates, gate.x - GATE_STOP);
+/** The `i`-th plate's button, in pixels from the gate's foot. */
+export function placePlate(fit: RunFit, i: number): { left: number; top: number; size: number } {
   const size = 2 * PLATE.half * fit.scale;
-  return gate.shapes.map((_, i) => ({
-    left: (gate.x + (i - 1) * PLATE.step - camera) * fit.scale - size / 2,
-    top: fit.ground - PLATE.y * fit.scale - size / 2,
+  return {
+    left: (i - 1) * PLATE.step * fit.scale - size / 2,
+    top: -PLATE.y * fit.scale - size / 2,
     size,
-  }));
+  };
 }
-
-/** How high the squirrel can get, with its ears: two jumps, or a jump off a mushroom. */
-export const REACH = 290 + BODY;

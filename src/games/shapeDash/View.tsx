@@ -1,41 +1,61 @@
 /**
- * Kujundite jooks in the lit world (ADR 0008): a squirrel runs along a boardwalk over a bog. The child
- * taps to jump, and at each gate the run waits until the right shape is picked.
+ * Kujundite jooks in the lit world (ADR 0008): a squirrel gets home over a bog by five stretches, each
+ * with a move of its own, and at the gate after each the run waits until the right shape is picked.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared/PaidHintButtons';
 import { WorldFrame, type Room } from '../../components/world/WorldFrame';
 import { playSound } from '../../engine/audio';
-import { NUT_POINTS, openGate, startRun, stepRun, type RunEvent } from '../../engine/shapeDash';
+import {
+  moveRun,
+  nutsInHand,
+  NUT_POINTS,
+  openGate,
+  startRun,
+  stretchOf,
+  type RunEvent,
+} from '../../engine/shapeDash';
 import { useAnswerMarks } from '../../hooks/useAnswerMarks';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
+import { friendsAt, nextFriendAt } from '../../meta/nest';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
-import type { ShapeDashProblem } from '../../types/game';
+import type { ShapeDashProblem, ShapeDashStretch } from '../../types/game';
 import { GAME_CONFIG } from '../data';
-import { cameraAt, fitRun, placePlates, REACH, stripAt, type RunFit } from './layout';
+import { moveBits, throwBits, type Bits } from './bits';
+import { cameraFor, fitRun, follow, placePlate, stripAt, type Camera, type RunFit } from './layout';
 import { paintRun } from './paint';
-import { RUN, STRIP, stripBox, stripUrl } from './pictures';
+import { NUT_URL, PICTURE_PIXELS, RUN, STRIP, stripBox, stripUrl } from './pictures';
 import { ShapeSign } from './ShapeSign';
+import { useTouch } from './useTouch';
 
 /** The right shape is seen before the gate opens. */
 const OPEN_MS = 450;
-/** The walk's timbers under the boards. */
-const UNDER = 62;
-/** How much slower than the walk each strip of bog goes by. */
+/** The levels at which each stretch says what to do. */
+const TOLD_TO_LEVEL = 2;
+/** How much slower than the walk each strip of bog goes by, along and up. */
 const STRIPS = [
-  { name: 'far', rate: 0.12, over: false },
-  { name: 'middle', rate: 0.45, over: false },
-  { name: 'near', rate: 1, over: true },
+  { name: 'far', rate: 0.08, lift: 0.15 },
+  { name: 'middle', rate: 0.3, lift: 0.45 },
+  { name: 'near', rate: 1, lift: 1 },
 ] as const;
 
-interface Strips {
+const SOUNDS = {
+  jump: 'hop',
+  bounce: 'hop',
+  catch: 'take',
+  trip: 'tap',
+  splash: 'splash',
+  sting: 'tap',
+  nut: 'nut',
+} as const;
+
+interface StripsProps {
   fit: RunFit;
-  over: boolean;
   /** Gives the loop each picture to slide. */
   hold: (key: string, picture: HTMLImageElement | null) => void;
 }
@@ -44,8 +64,8 @@ interface Strips {
  * A strip is a row of the same picture, each slid on its own: the browser then keeps one picture of
  * its own size, not one as wide as the whole row.
  */
-const Strips: React.FC<Strips> = ({ fit, over, hold }) =>
-  STRIPS.filter((strip) => strip.over === over).flatMap(({ name }) =>
+const Strips: React.FC<StripsProps> = ({ fit, hold }) =>
+  STRIPS.flatMap(({ name }) =>
     Array.from({ length: Math.ceil(fit.width / STRIP.width) + 1 }, (_, i) => (
       <img
         key={`${name}-${i}`}
@@ -68,6 +88,7 @@ interface ShapeDashViewProps {
   problem: ShapeDashProblem;
   onAnswer: GameViewProps['onAnswer'];
   soundEnabled: boolean;
+  level?: number;
   stars?: number;
   spendStars?: (count: number) => boolean;
   /** While a sheet covers the game the run holds still. */
@@ -78,6 +99,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
+  level = 1,
   stars = 0,
   spendStars,
   paused = false,
@@ -92,7 +114,10 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   /** The gate the run stands at; the rest belongs to it. */
   const [at, setAt] = useState<number | null>(null);
   const [shown, setShown] = useState<number | null>(null);
-  const [jumped, setJumped] = useState(false);
+  const [where, setWhere] = useState<ShapeDashStretch['kind'] | null>(null);
+  /** What the nest had before this round, and what the squirrel brought home. */
+  const [before] = useState(() => useGameStore.getState().activeLearnerProfile.meta.nestNuts);
+  const [brought, setBrought] = useState<number | null>(null);
   const [said, setSaid] = useState('');
   const gate = at === null ? undefined : problem.gates[at];
   const correct = gate?.shapes.findIndex((shape) => shape.isCorrect) ?? -1;
@@ -100,7 +125,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   const { right, wrong: shut } = marks;
 
   const runRef = useRef(startRun());
-  const jumpRef = useRef(false);
+  const bitsRef = useRef<Bits>([]);
+  const cameraRef = useRef<Camera | null>(null);
+  const platesRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stripsRef = useRef(new Map<string, HTMLImageElement>());
   const fitRef = useRef<RunFit | null>(null);
@@ -108,32 +135,65 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   useEffect(() => () => clearTimeout(openingRef.current), []);
 
   // A gate's answer writes the record; nuts taken after the last one are written on the way out,
-  // when a new level has already set the session's score back.
+  // when a new level has already set the session's score back. The nest gets its nuts then too, if
+  // the squirrel did not get home.
   const scoreRef = useRef(0);
   useEffect(
     () => () => {
       useGameStore.getState().updateHighScore('shape_dash', scoreRef.current);
+      const state = runRef.current;
+      if (state.mode !== 'home') useGameStore.getState().addNestNuts(nutsInHand(state));
     },
     [],
   );
 
+  const getHome = () => {
+    const count = nutsInHand(runRef.current);
+    useGameStore.getState().addNestNuts(count);
+    setBrought(count);
+  };
+
+  // Written past React: the nuts come fast, and nothing else on the screen changes with them.
+  const nutsRef = useRef<HTMLSpanElement | null>(null);
+  const countNuts = (count: HTMLSpanElement | null) => {
+    nutsRef.current = count;
+    if (count) count.textContent = String(nutsInHand(runRef.current));
+  };
+
+  const touch = useTouch(paused);
+
   const happened = (event: RunEvent) => {
+    if (event in SOUNDS) playSound(SOUNDS[event as keyof typeof SOUNDS], soundEnabled);
     if (event === 'nut') {
       usePlaySessionStore.getState().addScore(NUT_POINTS);
       scoreRef.current = usePlaySessionStore.getState().score;
-      playSound('nut', soundEnabled);
-    } else if (event === 'jump' || event === 'bounce') {
-      playSound('hop', soundEnabled);
-      if (event === 'jump') setJumped(true);
-    } else if (event === 'stumble') {
-      playSound('tap', soundEnabled);
-      setSaid(text.stumbled);
-    } else if (event === 'gate') {
+    }
+    if (event === 'nut' || event === 'sting') countNuts(nutsRef.current);
+    if (event === 'trip') setSaid(text.tripped);
+    if (event === 'splash') setSaid(text.fellIn);
+    if (event === 'sting') setSaid(text.stung);
+    if (event === 'gate') {
+      touch.release();
       setAt(runRef.current.gate);
       setShown(null);
       setSaid('');
       usePlaySessionStore.getState().restartProblemTimer();
     }
+    if (event === 'home') getHome();
+  };
+
+  const running = at === null;
+
+  const moveOn = (dt: number) => {
+    const state = runRef.current;
+    const { lost } = state;
+    for (const event of moveRun(state, problem, dt, touch.read())) {
+      if (!stillness) throwBits(bitsRef.current, event, state, state.lost - lost);
+      happened(event);
+    }
+    moveBits(bitsRef.current, dt);
+    const here = stretchOf(state, problem)?.kind ?? null;
+    if (here !== where) setWhere(here);
   };
 
   // The loop runs for the game's whole life and reads what this render holds.
@@ -141,37 +201,47 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   const frameRef = useRef<(dt: number) => void>(() => {});
   useEffect(() => {
     frameRef.current = (dt) => {
-      const wantsJump = jumpRef.current;
-      jumpRef.current = false;
-      if (!paused) {
-        for (const event of stepRun(runRef.current, problem, dt, wantsJump)) happened(event);
+      const state = runRef.current;
+      if (!paused) moveOn(dt);
+      if (import.meta.env.DEV && canvasRef.current) {
+        Object.assign(canvasRef.current, { run: state });
       }
       const fit = fitRef.current;
       const ctx = canvasRef.current?.getContext('2d');
       // Under a sheet nothing moves; only a new screen size is painted again.
       if (!fit || !ctx || (paused && paintedRef.current === fit)) return;
       paintedRef.current = fit;
-      if (import.meta.env.DEV) ctx.canvas.dataset.qaX = runRef.current.x.toFixed(1);
-      const camera = cameraAt(fit, problem.gates, runRef.current.x);
-      const pixels = ctx.canvas.width / (fit.width * fit.scale);
+      const camera = (cameraRef.current ??= cameraFor(fit, state, problem));
+      follow(camera, fit, state, problem, dt, stillness);
+
+      const { scale } = fit;
+      const pixels = ctx.canvas.width / (fit.width * scale);
+      const unit = scale * pixels;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      const unit = fit.scale * pixels;
-      ctx.setTransform(unit, 0, 0, unit, -camera * unit, ctx.canvas.height - UNDER * unit);
+      ctx.setTransform(unit, 0, 0, unit, -camera.x * unit, fit.ground * pixels + camera.up * unit);
       paintRun(ctx, {
-        state: runRef.current,
+        state,
         problem,
         camera,
         width: fit.width,
         still: stillness,
         shut,
         shown,
+        nest: { before, brought: brought ?? 0 },
+        bits: bitsRef.current,
       });
-      for (const { name, rate } of STRIPS) {
+      for (const { name, rate, lift } of STRIPS) {
+        const y = camera.up * (stillness ? 1 : lift) * scale;
         for (let i = 0; stripsRef.current.has(`${name}-${i}`); i++) {
-          const x = stripAt(i, camera, rate, stillness) * fit.scale;
-          stripsRef.current.get(`${name}-${i}`)!.style.transform = `translate3d(${x}px,0,0)`;
+          const x = stripAt(i, camera.x, stillness ? 1 : rate) * scale;
+          stripsRef.current.get(`${name}-${i}`)!.style.transform = `translate3d(${x}px,${y}px,0)`;
         }
+      }
+      if (gate && platesRef.current) {
+        const x = (gate.x - camera.x) * scale;
+        const y = fit.ground + camera.up * scale;
+        platesRef.current.style.transform = `translate(${x}px,${y}px)`;
       }
     };
   });
@@ -190,8 +260,8 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   }, [ready]);
 
   const areaRef = useRef<HTMLDivElement>(null);
-  const running = at === null;
-  // Space jumps, or presses the plate the focus is on; a child who taps sees no focus ring.
+  // Space is a touch while it runs, and at a gate presses the plate the focus is on; a child who taps
+  // sees no focus ring.
   const byKeyRef = useRef(false);
   const focusFirst = () =>
     areaRef.current
@@ -209,19 +279,19 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
       // A key held from the last jump must not pick a plate.
       if (running || event.repeat || !on) event.preventDefault();
       if (event.repeat) return;
-      if (running) jumpRef.current = true;
+      if (running) touch.press('key');
       else if (!on) focusFirst();
     };
-    const touch = () => {
+    const pointed = () => {
       byKeyRef.current = false;
     };
     window.addEventListener('keydown', press);
-    window.addEventListener('pointerdown', touch);
+    window.addEventListener('pointerdown', pointed);
     return () => {
       window.removeEventListener('keydown', press);
-      window.removeEventListener('pointerdown', touch);
+      window.removeEventListener('pointerdown', pointed);
     };
-  }, [paused, running]);
+  }, [paused, running, touch]);
 
   const pick = (i: number) => {
     const shape = gate?.shapes[i];
@@ -249,7 +319,14 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     playSound('click', soundEnabled);
   };
 
-  const prompt = gate ? gate.prompt : jumped ? null : text.tapToJump;
+  const total = before + (brought ?? 0);
+  const next = nextFriendAt(total);
+  const atHome =
+    friendsAt(total) > friendsAt(before)
+      ? text.newFriend
+      : `${text.inNest.replace('{count}', String(total))}${next ? ` ${text.nextFriend.replace('{count}', String(next))}` : ''}`;
+  const told = where && level <= TOLD_TO_LEVEL ? text.how[where] : null;
+  const prompt = gate ? gate.prompt : brought === null ? told : atHome;
   const atGate = gate !== undefined && right === null;
   return (
     <div className="absolute inset-0">
@@ -283,7 +360,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
             </div>
           )
         }
-        status={said}
+        status={brought === null ? said : atHome}
         hint={
           atGate && (
             <PaidHintButtons
@@ -300,7 +377,6 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
           <Walk
             screen={screen}
             safe={safe}
-            speed={problem.scrollSpeed}
             fitRef={fitRef}
             canvasRef={canvasRef}
             stripsRef={stripsRef}
@@ -310,38 +386,46 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
                 {!gate && (
                   <button
                     type="button"
-                    data-testid="shape-dash-jump"
-                    aria-label={text.jump}
-                    onPointerDown={() => {
-                      if (!paused) jumpRef.current = true;
-                    }}
-                    className="absolute inset-0 min-h-0 w-full touch-manipulation outline-none"
+                    data-testid="shape-dash-touch"
+                    aria-label={text.how[where ?? 'stumps']}
+                    onPointerDown={(event) => touch.press(event.pointerId)}
+                    onContextMenu={(event) => event.preventDefault()}
+                    className="absolute inset-0 min-h-0 w-full touch-none outline-none"
                   />
                 )}
-                {gate &&
-                  placePlates(fit, problem.gates, gate).map((place, i) => {
-                    const shape = gate.shapes[i]!;
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        data-testid={`shape-dash-plate-${i}`}
-                        data-qa-correct={import.meta.env.DEV ? shape.isCorrect : undefined}
-                        aria-label={shape.label}
-                        disabled={right !== null || shut.includes(i)}
-                        onClick={() => pick(i)}
-                        className="absolute min-h-0 min-w-0 rounded-full"
-                        style={{
-                          left: place.left,
-                          top: place.top,
-                          width: place.size,
-                          height: place.size,
-                        }}
-                      >
-                        <AnswerBadge mark={marks.markOf(i)} />
-                      </button>
-                    );
-                  })}
+                {!gate && (
+                  <p
+                    data-testid="shape-dash-nuts"
+                    className="world-say pointer-events-none absolute flex min-w-11 flex-col items-center rounded-lg px-1.5 py-1 text-base font-bold leading-none text-ink"
+                    style={{ left: safe.left + 12, top: safe.top + 8 }}
+                  >
+                    <img src={NUT_URL} alt="" className="h-5" />
+                    <span className="sr-only">{text.nuts}</span>
+                    <span ref={countNuts} />
+                  </p>
+                )}
+                {gate && (
+                  <div ref={platesRef} className="absolute left-0 top-0">
+                    {gate.shapes.map((shape, i) => {
+                      const { size, ...place } = placePlate(fit, i);
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          data-testid={`shape-dash-plate-${i}`}
+                          data-qa-correct={import.meta.env.DEV ? shape.isCorrect : undefined}
+                          aria-label={shape.label}
+                          disabled={right !== null || shut.includes(i)}
+                          onClick={() => pick(i)}
+                          className="absolute min-h-0 min-w-0 rounded-full"
+                          style={{ ...place, width: size, height: size }}
+                        >
+                          <AnswerBadge mark={marks.markOf(i)} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </Walk>
@@ -354,25 +438,16 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
 interface WalkProps {
   screen: { width: number; height: number };
   safe: Room;
-  speed: number;
   fitRef: React.RefObject<RunFit | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   stripsRef: React.RefObject<Map<string, HTMLImageElement>>;
   children: (fit: RunFit) => React.ReactNode;
 }
 
-/** The strips and the canvas between them, laid for this screen. */
-const Walk: React.FC<WalkProps> = ({
-  screen,
-  safe,
-  speed,
-  fitRef,
-  canvasRef,
-  stripsRef,
-  children,
-}) => {
-  const { width } = screen;
-  const fit = fitRun(screen, safe, speed);
+/** The strips of bog and the canvas over them, laid for this screen. */
+const Walk: React.FC<WalkProps> = ({ screen, safe, fitRef, canvasRef, stripsRef, children }) => {
+  const { width, height } = screen;
+  const fit = fitRun(screen, safe);
   useEffect(() => {
     fitRef.current = fit;
   });
@@ -381,20 +456,18 @@ const Walk: React.FC<WalkProps> = ({
     if (picture) stripsRef.current.set(key, picture);
     else stripsRef.current.delete(key);
   };
-  const above = Math.min(fit.ground, REACH * fit.scale);
-  const tall = above + UNDER * fit.scale;
-  const pixels = Math.min(2, window.devicePixelRatio || 1);
+  // On a large tablet that is half the canvas to fill, and the pictures are no finer.
+  const pixels = Math.min(2, window.devicePixelRatio || 1, PICTURE_PIXELS / fit.scale);
   return (
     <>
-      <Strips fit={fit} over={false} hold={hold} />
+      <Strips fit={fit} hold={hold} />
       <canvas
         ref={canvasRef}
         width={Math.round(width * pixels)}
-        height={Math.round(tall * pixels)}
-        className="pointer-events-none absolute left-0"
-        style={{ top: fit.ground - above, width, height: tall }}
+        height={Math.round(height * pixels)}
+        className="pointer-events-none absolute inset-0"
+        style={{ width, height }}
       />
-      <Strips fit={fit} over hold={hold} />
       {children(fit)}
     </>
   );

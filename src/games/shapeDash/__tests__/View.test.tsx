@@ -6,7 +6,7 @@ import { NUT_POINTS } from '../../../engine/shapeDash';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { setLearnerMeta } from '../../../test/utils';
-import type { ShapeDashGate, ShapeDashProblem } from '../../../types/game';
+import type { ShapeDashGate, ShapeDashProblem, ShapeDashStretch } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
@@ -29,10 +29,10 @@ const track = (over: Partial<ShapeDashProblem> = {}): ShapeDashProblem => ({
   type: 'shape_dash',
   uid: 'run',
   scrollSpeed: 100,
-  obstacles: [],
+  stretches: [],
   nuts: [],
-  mushrooms: [],
   gates: [gate(200), gate(500)],
+  nest: 800,
   ...over,
 });
 
@@ -59,7 +59,20 @@ const wait = (ms: number) => {
   });
 };
 const plate = (name: string) => screen.getByRole('button', { name });
-const jumpArea = () => screen.queryByRole('button', { name: 'Hüppa' });
+const area = () => screen.queryByTestId('shape-dash-touch');
+const prompt = () => screen.queryByTestId('shape-dash-prompt')?.textContent;
+const stumpAt = (x: number): ShapeDashStretch => ({
+  kind: 'stumps',
+  from: 10,
+  to: 140,
+  things: [{ x, type: 'stump' }],
+});
+const glide: ShapeDashStretch = { kind: 'glide', from: 50, to: 1500, bees: [] };
+const holding = () =>
+  (document.querySelector('canvas') as unknown as { run: { holding: boolean } }).run.holding;
+const inNest = () => useGameStore.getState().activeLearnerProfile.meta.nestNuts;
+const nutsAt = (count: number, x: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: `${i}`, x, y: 20 }));
 const said = () => screen.getByRole('status').textContent;
 const space = (target: Element, repeat = false) => fireEvent.keyDown(target, { key: ' ', repeat });
 
@@ -67,22 +80,23 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   usePlaySessionStore.getState().resetSessionState();
+  setLearnerMeta({ nestNuts: 0 });
 });
 afterEach(() => vi.useRealTimers());
 
 describe('ShapeDashView', () => {
   it('runs by itself to the gate and waits there for the right shape', () => {
     show();
-    expect(screen.getByTestId('shape-dash-prompt').textContent).toBe('Puuduta, et hüpata');
+    expect(area()).toBeTruthy();
     wait(2000);
-    expect(jumpArea()).toBeNull();
-    expect(screen.getByTestId('shape-dash-prompt').textContent).toBe('Milline on ring?');
+    expect(area()).toBeNull();
+    expect(prompt()).toBe('Milline on ring?');
     wait(10_000);
     fireEvent.click(plate('Ring'));
     fireEvent.click(plate('Ring'));
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
     wait(600);
-    expect(jumpArea()).toBeTruthy();
+    expect(area()).toBeTruthy();
     wait(4000);
     expect(plate('Ring')).toBeEnabled();
   });
@@ -102,27 +116,135 @@ describe('ShapeDashView', () => {
     expect(plate('Ruut')).toBeEnabled();
   });
 
-  it('a stumble costs no answer and goes back', () => {
-    show(track({ obstacles: [{ x: 100, type: 'stump' }] }));
+  it.each([
+    [stumpAt(130), 'Puuduta, et hüpata'],
+    [{ kind: 'leaves', from: 20, to: 900, leaves: [], pace: 2.5 }, 'Puuduta, et lehele hüpata'],
+    [{ kind: 'ropes', from: 20, to: 900, ropes: [{ x: 170, turn: 0 }] }, 'Puuduta, et lahti lasta'],
+    [{ kind: 'slope', from: 20, to: 2390, waves: 6 }, 'Allamäge hoia, ülesmäge lase lahti'],
+    [{ ...glide, from: 20 }, 'Hoia all, siis tõused'],
+  ] as [ShapeDashStretch, string][])(
+    'says what to do in a stretch at the first two levels',
+    (stretch, how) => {
+      for (const level of [1, 2, 3]) {
+        show(track({ stretches: [stretch], gates: [gate(3000)] }), { level });
+        wait(400);
+        expect(prompt()).toBe(level < 3 ? how : undefined);
+        cleanup();
+      }
+    },
+  );
+
+  it('slides the bog slower than the walk, and with it when nothing may slide apart', () => {
+    const far = () =>
+      Number(/translate3d\((-?[\d.]+)/.exec(document.querySelector('img')!.style.transform)?.[1]);
+    const moved = () => {
+      show(track({ gates: [gate(3000)] }));
+      wait(2500);
+      const from = far();
+      wait(1000);
+      const by = Math.abs(far() - from);
+      cleanup();
+      return by;
+    };
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+    const nothing = () => undefined;
+    context.mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy(
+        { canvas: this },
+        { get: (on, key) => (key === 'canvas' ? on.canvas : nothing), set: () => true },
+      ) as never;
+    });
+    const usual = moved();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+    }));
+    const still = moved();
+    vi.unstubAllGlobals();
+    context.mockRestore();
+    expect(usual).toBeGreaterThan(0);
+    expect(still).toBeGreaterThan(usual * 8);
+  });
+
+  it('a fall costs no answer, is told, and goes on from the same place', () => {
+    show(track({ stretches: [stumpAt(100)] }));
     wait(1200);
-    expect(said()).toBe('Orav komistas. Tagasi viimase värava juurde.');
+    expect(said()).toBe('Orav komistas. Proovi uuesti.');
     expect(onAnswer).not.toHaveBeenCalled();
     expect(vi.mocked(playMoment)).not.toHaveBeenCalled();
   });
 
   it('jumps over it at a tap or with Space, and picks up nuts', () => {
-    show(
-      track({
-        obstacles: [{ x: 100, type: 'stump' }],
-        nuts: [{ id: 'n', x: 100, y: 100 }],
-      }),
-    );
+    show(track({ stretches: [stumpAt(100)], nuts: [{ id: 'n', x: 100, y: 100 }] }));
     wait(680);
     space(document.body);
-    wait(1400);
+    wait(1500);
     expect(plate('Ring')).toBeTruthy();
     expect(vi.mocked(playSound).mock.calls.map(([name]) => name)).toEqual(['hop', 'nut']);
     expect(usePlaySessionStore.getState().score).toBe(NUT_POINTS);
+  });
+
+  it('is held by a finger or Space until it is let go', () => {
+    show(track({ stretches: [glide], gates: [gate(2000)] }));
+    wait(700);
+    fireEvent.pointerDown(area()!, { pointerId: 1 });
+    fireEvent.pointerDown(area()!, { pointerId: 2 });
+    wait(100);
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    wait(100);
+    expect(holding()).toBe(true);
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    wait(100);
+    expect(holding()).toBe(false);
+    space(document.body);
+    wait(100);
+    expect(holding()).toBe(true);
+    fireEvent.keyUp(document.body, { key: ' ' });
+    wait(100);
+    expect(holding()).toBe(false);
+  });
+
+  it('a finger held since before a sheet holds nothing after it', () => {
+    const set = show(track({ stretches: [glide], gates: [gate(2000)] }));
+    wait(700);
+    fireEvent.pointerDown(area()!, { pointerId: 1 });
+    wait(100);
+    set({ paused: true });
+    set({ paused: false });
+    wait(100);
+    expect(holding()).toBe(false);
+  });
+
+  it('brings the nuts home once, and a new friend with them', () => {
+    setLearnerMeta({ nestNuts: 57 });
+    show(track({ gates: [gate(200)], nest: 500, nuts: nutsAt(4, 60) }));
+    wait(2000);
+    expect(inNest()).toBe(57);
+    fireEvent.click(plate('Ring'));
+    wait(1700);
+    expect(inNest()).toBe(61);
+    expect(prompt()).toBe('Pessa tuli uus sõber!');
+    cleanup();
+    expect(inNest()).toBe(61);
+  });
+
+  it('says how many nuts the nest has, and when the next friend comes', () => {
+    setLearnerMeta({ nestNuts: 70 });
+    show(track({ gates: [gate(200)], nest: 500, nuts: nutsAt(4, 60) }));
+    wait(2000);
+    fireEvent.click(plate('Ring'));
+    wait(1700);
+    expect(prompt()).toBe('Pähkleid pesas: 74. Uus sõber tuleb, kui neid on 200.');
+    expect(said()).toBe(prompt());
+  });
+
+  it('brings the nuts to the nest also when the child leaves on the way', () => {
+    show(track({ nuts: nutsAt(3, 60) }));
+    wait(1000);
+    expect(screen.getByTestId('shape-dash-nuts').textContent).toBe('Pähkleid kaasas:3');
+    cleanup();
+    expect(inNest()).toBe(3);
   });
 
   it('writes the nuts to the record when the child leaves', () => {
@@ -139,7 +261,7 @@ describe('ShapeDashView', () => {
 
   it('gives a child who uses keys the first plate, and a held Space picks nothing', () => {
     show();
-    space(jumpArea()!);
+    space(area()!);
     wait(2000);
     expect(document.activeElement).toBe(plate('Ruut'));
     expect(space(plate('Ruut'), true)).toBe(false);
@@ -148,7 +270,7 @@ describe('ShapeDashView', () => {
 
   it('puts no focus ring in front of a child who taps', () => {
     show();
-    fireEvent.pointerDown(jumpArea()!);
+    fireEvent.pointerDown(area()!);
     wait(2000);
     expect(document.activeElement).not.toBe(plate('Ruut'));
     space(document.body);
@@ -158,7 +280,7 @@ describe('ShapeDashView', () => {
   it('holds still while a sheet covers it', () => {
     const set = show(track(), { paused: true });
     wait(5000);
-    expect(jumpArea()).toBeTruthy();
+    expect(area()).toBeTruthy();
     space(document.body);
     set({ paused: false });
     wait(2000);

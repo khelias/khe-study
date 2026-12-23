@@ -8,6 +8,7 @@ export function createLearnerMeta(): LearnerMeta {
     stats: createStats(),
     achievements: [],
     highScores: {},
+    nestNuts: 0,
     ownedThemeIds: [],
     path: null,
     streak: { days: 0, lastDay: null },
@@ -28,7 +29,7 @@ const stringIds = (value: unknown): string[] =>
     : [];
 
 /**
- * Two records of one learner joined, so neither loses progress: stars add up,
+ * Two records of one learner joined, so neither loses progress: stars and nuts add up,
  * the stats with more games played win (`b`'s on a tie), achievements and themes are united
  * and each high score is the better one.
  */
@@ -42,6 +43,7 @@ export function mergeLearnerMeta(a: LearnerMeta, b: LearnerMeta): LearnerMeta {
     stats: b.stats.gamesPlayed >= a.stats.gamesPlayed ? b.stats : a.stats,
     achievements: [...new Set([...a.achievements, ...b.achievements])],
     highScores,
+    nestNuts: a.nestNuts + b.nestNuts,
     ownedThemeIds: [...new Set([...a.ownedThemeIds, ...b.ownedThemeIds])],
     path: b.path ?? a.path,
     streak: b.streak.days >= a.streak.days ? b.streak : a.streak,
@@ -98,6 +100,7 @@ export function normalizeLearnerMeta(value: unknown): LearnerMeta {
       : createStats(),
     achievements: stringIds(raw.achievements),
     highScores,
+    nestNuts: Math.floor(nonNegative(raw.nestNuts)),
     ownedThemeIds: stringIds(raw.ownedThemeIds),
     path: normalizePath(raw.path),
     streak: isRecord(raw.streak)

@@ -168,10 +168,10 @@ describe('validateShapeDash', () => {
     type: 'shape_dash' as const,
     uid: 'test-1',
     scrollSpeed: 150,
-    obstacles: [],
+    stretches: [],
     nuts: [],
-    mushrooms: [],
     gates: [],
+    nest: 0,
   };
 
   it('should return true for the right shape', () => {

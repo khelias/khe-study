@@ -2,6 +2,7 @@
 uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak DRAWN_DIR (art/README.md)."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -66,14 +67,17 @@ def objects():
         picture.save(to / f"{path.stem}.webp", quality=84, method=6)
 
 
-def flat(to, scale, whole=(), shade=None):
+def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None):
     """pieces drawn by a camera without perspective, each kept as its box round the point it stands on, in units;
-    `shade` says from where to where, right of that point, a piece's long shadow fades away"""
+    `shade` says from where to where, right of that point, a piece's long shadow fades away, `shares` which were drawn
+    at a share of the scale, `tiles` which stand side by side and so keep all
+    their width, and `feet` how far under its point a piece is seen"""
     places = {}
     for path in sorted(drawn.glob("*.png")):
         picture = Image.open(path)
         if path.stem in whole:
             continue
+        scale = full * (shares or {}).get(path.stem, 1)
         alpha = solid(picture.getchannel("A"))
         if shade and (span := shade(path.stem)):
             start, end = span
@@ -83,6 +87,10 @@ def flat(to, scale, whole=(), shade=None):
             alpha = ImageChops.multiply(alpha, keep.resize(alpha.size))
         picture.putalpha(alpha)
         left, top, right, bottom = alpha.getbbox()
+        if path.stem in tiles:
+            left, right = 0, picture.width
+        if path.stem in (feet or {}):
+            bottom = min(bottom, math.ceil(picture.height / 2 + feet[path.stem] * scale))
         picture.crop((left, top, right, bottom)).save(to / f"{path.stem}.webp", quality=82, method=6)
         middle = (picture.width / 2, picture.height / 2)
         box = (left - middle[0], top - middle[1], right - left, bottom - top)
@@ -128,8 +136,15 @@ def oak():
 
 def run():
     to = folder("shapeDash/art", source / "games")
-    places = flat(to, 3.5, ("far", "middle", "near"))
-    for name in ("far", "middle", "near"):
+    strips = ("far", "middle", "near", "pool")
+    # As WIDE in run.py.
+    slope = ("climb-6", "climb-8", "wave", "way-out")
+    ends = ("pool-left", "pool-right", "foot-left", "foot-right")
+    shares = {**dict.fromkeys(slope, 0.6), **dict.fromkeys(("rope-post", "foot", *ends), 0.7)}
+    # The game shows the slope to 105 units under the boards, and the highest of eight waves stands 280 over them.
+    feet = {**dict.fromkeys(slope, 110), "wave": 390}
+    places = flat(to, 3.5, strips, shares=shares, tiles=(*slope, "foot", "rope-beam"), feet=feet)
+    for name in strips:
         strip = Image.open(drawn / f"{name}.png")
         if name == "far":  # the tops of its trees fade into the sky, their feet into the mist the middle strip begins in
             rows = [y / strip.height for y in range(strip.height)]

@@ -8,5 +8,7 @@ export const SHAPE_DASH_CONFIG: GameConfig = {
   category: 'logic',
   stage: 'immersive',
   barOver: true,
+  // The gate opens (OPEN_MS), the run home takes HOME_S, the nuts land (LAND), and a second to look.
+  arrivalMs: 4000,
   paidHints: [{ id: 'reveal_gate', cost: 2, labelKey: 'games.shape_dash.hintRevealGateCost' }],
 };

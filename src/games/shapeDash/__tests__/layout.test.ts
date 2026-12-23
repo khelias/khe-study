@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cameraAt, fitRun, placePlates, stripAt } from '../layout';
-import { GATE_STOP } from '../../../engine/shapeDash';
-import type { ShapeDashGate } from '../../../types/game';
+import { cameraFor, fitRun, follow, placePlate, stripAt, TREE } from '../layout';
+import { GATE_STOP, HOME_S, startRun, type RunState } from '../../../engine/shapeDash';
+import type { ShapeDashGate, ShapeDashProblem } from '../../../types/game';
 
 const BAR = 60;
 const screens = [
@@ -12,69 +12,103 @@ const screens = [
   [844, 390],
   [768, 1024],
   [1024, 768],
+  [1024, 1366],
   [1280, 800],
 ] as const;
-const speeds = [110, 180, 250];
-const fit = (width: number, height: number, speed: number) =>
-  fitRun({ width }, { left: 0, top: BAR, width, height: height - BAR }, speed);
-const shape = { type: 'circle' as const, label: 'Ring', isCorrect: true };
-const gate = (x: number): ShapeDashGate => ({
-  x,
-  contentItemId: 'q',
-  prompt: '?',
-  shapes: [shape, shape, shape],
-});
-const gates = [gate(1000), gate(2200)];
+const fit = (width: number, height: number) =>
+  fitRun({ width }, { left: 0, top: BAR, width, height: height - BAR });
+const gate = (x: number): ShapeDashGate => ({ x, contentItemId: 'q', prompt: '?', shapes: [] });
+const problem: ShapeDashProblem = {
+  type: 'shape_dash',
+  uid: 'run',
+  scrollSpeed: 182,
+  stretches: [],
+  nuts: [],
+  gates: [gate(1000), gate(2200)],
+  nest: 2500,
+};
+/** The camera after it has followed a squirrel that stays as it is. */
+const settled = (at: ReturnType<typeof fit>, over: Partial<RunState>, still = false) => {
+  const state = { ...startRun(), time: 60, ...over };
+  const camera = cameraFor(at, state, problem);
+  for (let i = 0; i < 300; i++) follow(camera, at, state, problem, 1 / 60, still);
+  return camera;
+};
 
 describe('fitRun', () => {
   it.each(screens)('sees far enough ahead to jump on a %i by %i screen', (width, height) => {
-    for (const speed of speeds) {
-      const { width: seen, runAt } = fit(width, height, speed);
-      expect(runAt).toBeGreaterThanOrEqual(98);
-      expect((seen - runAt) / speed).toBeGreaterThan(1);
-    }
+    const at = fit(width, height);
+    const behind = 500 - settled(at, { x: 500 }).x;
+    expect(behind).toBeGreaterThanOrEqual(98);
+    expect((at.width - behind) / problem.scrollSpeed).toBeGreaterThan(1.2);
   });
 
   it.each(screens)('has a gate and its plates whole on a %i by %i screen', (width, height) => {
-    for (const speed of speeds) {
-      const at = fit(width, height, speed);
-      const plates = placePlates(at, gates, gates[0]!);
-      expect(plates[0]!.left).toBeGreaterThanOrEqual(0);
-      expect(plates[2]!.left + plates[2]!.size).toBeLessThanOrEqual(width);
-      // Under the bar and the prompt's strip, over the boards, and a finger wide.
-      expect(at.ground - 192 * at.scale).toBeGreaterThanOrEqual(BAR + 50);
-      expect(at.ground).toBeLessThan(height - 30);
-      expect(plates[0]!.size).toBeGreaterThanOrEqual(48);
-    }
+    const at = fit(width, height);
+    const gateAt = (1000 - settled(at, { x: 1000 - GATE_STOP, mode: 'gate' }).x) * at.scale;
+    expect(gateAt).toBeCloseTo(width / 2);
+    const [first, , last] = [0, 1, 2].map((i) => placePlate(at, i));
+    expect(gateAt + first!.left).toBeGreaterThanOrEqual(0);
+    expect(gateAt + last!.left + last!.size).toBeLessThanOrEqual(width);
+    // Under the bar and the prompt's strip, over the boards, and a finger wide.
+    expect(at.ground - 192 * at.scale).toBeGreaterThanOrEqual(BAR + 50);
+    expect(at.ground).toBeLessThan(height - 30);
+    expect(first!.size).toBeGreaterThanOrEqual(48);
+  });
+
+  it.each(screens)('has the squirrel, the nest and its nuts whole on a %i by %i screen', (w, h) => {
+    const at = fit(w, h);
+    const { x } = settled(at, { x: problem.nest, mode: 'home', gate: 2 });
+    const tree = problem.nest + TREE;
+    expect(problem.nest - 25).toBeGreaterThanOrEqual(x);
+    expect(tree + 190).toBeLessThanOrEqual(x + at.width);
+  });
+});
+
+describe('the camera', () => {
+  it.each(screens)(
+    'keeps the squirrel in the picture on its run home, %i by %i',
+    (width, height) => {
+      const at = fit(width, height);
+      const speed = (problem.nest - 2200 + GATE_STOP) / HOME_S;
+      const state = {
+        ...startRun(),
+        x: 2200 - GATE_STOP,
+        gate: 1,
+        mode: 'gate' as RunState['mode'],
+      };
+      const camera = cameraFor(at, state, problem);
+      Object.assign(state, { gate: 2, mode: 'run' });
+      for (let i = 0; i < 120; i++) {
+        state.x = Math.min(problem.nest, state.x + speed / 60);
+        if (state.x === problem.nest) state.mode = 'home';
+        follow(camera, at, state, problem, 1 / 60, false);
+        expect(state.x - camera.x).toBeGreaterThan(21);
+        expect(state.x - camera.x).toBeLessThan(at.width - 21);
+      }
+    },
+  );
+
+  it('rises with the squirrel only as far as it has to, and less when nothing may slide apart', () => {
+    const at = fit(390, 844);
+    expect(settled(at, { x: 500, lift: 60 }).up).toBe(0);
+    const high = settled(at, { x: 500, lift: 285, mode: 'glide' }).up;
+    const still = settled(at, { x: 500, lift: 285, mode: 'glide' }, true).up;
+    expect(high).toBeGreaterThan(still);
+    // The squirrel's ears are on the screen.
+    expect(285 + 72 - still).toBeLessThanOrEqual(at.above);
   });
 });
 
 describe('stripAt', () => {
   it('covers the screen from its left edge, whichever way the camera went', () => {
     for (const camera of [-300, 0, 1519, 5000]) {
-      expect(stripAt(0, camera, 0.45, false)).toBeLessThanOrEqual(0);
-      expect(stripAt(1, camera, 0.45, false)).toBeGreaterThan(0);
+      expect(stripAt(0, camera, 0.3)).toBeLessThanOrEqual(0);
+      expect(stripAt(1, camera, 0.3)).toBeGreaterThan(0);
     }
   });
 
-  it('slides the bog slower than the walk, and with it when nothing may slide apart', () => {
-    const moved = (rate: number, still: boolean) =>
-      stripAt(0, 0, rate, still) - stripAt(0, 100, rate, still);
-    expect(moved(0.12, false)).toBeCloseTo(12);
-    expect(moved(0.12, true)).toBeCloseTo(100);
-  });
-});
-
-describe('cameraAt', () => {
-  it('has a gate in the middle when the run stands at it, and never goes back on the way', () => {
-    const at = fit(1280, 800, 110);
-    expect(cameraAt(at, gates, 1000 - GATE_STOP)).toBeCloseTo(1000 - at.width / 2);
-    expect(cameraAt(at, gates, 0)).toBeCloseTo(-at.runAt);
-    let last = -Infinity;
-    for (let x = 0; x < 2200 - GATE_STOP; x += 5) {
-      const now = cameraAt(at, gates, x);
-      expect(now).toBeGreaterThan(last);
-      last = now;
-    }
+  it('slides a strip slower than the walk', () => {
+    expect(stripAt(0, 0, 0.12) - stripAt(0, 100, 0.12)).toBeCloseTo(12);
   });
 });

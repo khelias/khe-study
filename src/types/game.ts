@@ -93,6 +93,8 @@ export interface GameConfig {
    * from task to task, and a reached round docks before its end screen.
    */
   crossing?: boolean;
+  /** How long a reached round is seen before its end screen, for a game with more to show. */
+  arrivalMs?: number;
   /** Where a tip opens: `'top'` for a game with its controls at the bottom edge. Defaults to `'bottom'`. */
   tipSlot?: 'top' | 'bottom';
   /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
@@ -530,16 +532,47 @@ export interface BattleLearnProblem extends BaseProblem {
   gameWon: boolean; // All ships sunk
 }
 
-// Shape Dash: a run that stops at gates with a question about shapes
-/** What stands in the squirrel's way: jumped over, or for the branch run under. */
-export type ShapeDashObstacleType = 'stump' | 'gap' | 'tallStump' | 'boulder' | 'branch';
+// Shape Dash: a run of five stretches with a move of their own, and a gate with a question about shapes after each
+/** What lies on the boards: jumped over, run under for the branch, or bounced off for the mushroom. */
+export type ShapeDashThingType = 'stump' | 'tallStump' | 'gap' | 'boulder' | 'branch' | 'mushroom';
 
 /** Distances of the run are in its own units, along the walk from where the run starts. */
-export interface ShapeDashObstacle {
-  /** Its middle. */
-  x: number;
-  type: ShapeDashObstacleType;
+interface ShapeDashSpan {
+  from: number;
+  to: number;
 }
+
+export interface ShapeDashStumps extends ShapeDashSpan {
+  kind: 'stumps';
+  /** By their middles; a boulder rolls towards the squirrel from there. */
+  things: { x: number; type: ShapeDashThingType }[];
+}
+
+export interface ShapeDashLeaves extends ShapeDashSpan {
+  kind: 'leaves';
+  /** One that dives goes under water and up again; `turn` is where in that it starts, in seconds. */
+  leaves: { x: number; dives: boolean; turn: number }[];
+  /** How fast they dive, in radians per second. */
+  pace: number;
+}
+
+export interface ShapeDashRopes extends ShapeDashSpan {
+  kind: 'ropes';
+  ropes: { x: number; turn: number }[];
+}
+
+export interface ShapeDashSlope extends ShapeDashSpan {
+  kind: 'slope';
+  waves: 6 | 8;
+}
+
+export interface ShapeDashGlide extends ShapeDashSpan {
+  kind: 'glide';
+  bees: { x: number; y: number; turn: number }[];
+}
+
+export type ShapeDashStretch =
+  ShapeDashStumps | ShapeDashLeaves | ShapeDashRopes | ShapeDashSlope | ShapeDashGlide;
 
 /** A hazelnut to pick up on the way. */
 export interface ShapeDashNut {
@@ -547,11 +580,6 @@ export interface ShapeDashNut {
   x: number;
   /** Over the boards. */
   y: number;
-}
-
-/** A mushroom that throws the squirrel high. */
-export interface ShapeDashMushroom {
-  x: number;
 }
 
 export type ShapeDashShape = 'triangle' | 'square' | 'pentagon' | 'hexagon' | 'circle';
@@ -575,10 +603,12 @@ export interface ShapeDashProblem extends BaseProblem {
   type: 'shape_dash';
   /** Units per second. */
   scrollSpeed: number;
-  obstacles: ShapeDashObstacle[];
+  stretches: ShapeDashStretch[];
   nuts: ShapeDashNut[];
-  mushrooms: ShapeDashMushroom[];
+  /** One after each stretch. */
   gates: ShapeDashGate[];
+  /** Where the squirrel stops before its tree. */
+  nest: number;
 }
 
 /**

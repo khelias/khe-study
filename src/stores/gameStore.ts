@@ -99,6 +99,8 @@ export interface GameStore {
   /** The demo switch's free stars; refused while the switch is off. */
   buyStars: (count: number) => boolean;
   setDemoStarsEnabled: (enabled: boolean) => void;
+  /** A round of Kujundite jooks brings its nuts to the active learner's nest. */
+  addNestNuts: (count: number) => void;
   /** The active learner's path for today, picked and stored on a new day. */
   ensureTodayPath: (now?: number) => TodayPath;
   /** A round from slot `slot` of today's path reached its goal: its sticker, and the day's end. */
@@ -347,6 +349,12 @@ export const useGameStore = create<GameStore>()(
 
       setDemoStarsEnabled: (enabled: boolean) => {
         set({ demoStarsEnabled: enabled });
+      },
+
+      addNestNuts: (count: number) => {
+        if (count <= 0) return;
+        const state = get();
+        set(withMeta(state, { nestNuts: state.activeLearnerProfile.meta.nestNuts + count }));
       },
 
       ensureTodayPath: (now = Date.now()) => {

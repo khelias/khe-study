@@ -180,7 +180,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   the game bar's goal strip; Kaalud has since left it for the lit world
   (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
-  Laevade uputamine and Kujundite jooks, never a miss or a stumble.
+  Laevade uputamine and Kujundite jooks, never a miss or a fall. The run's
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13).
 
 ## Rules
 

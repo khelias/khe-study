@@ -14,6 +14,7 @@ describe('normalizeLearnerMeta', () => {
       stats: { gamesPlayed: 3 },
       achievements: ['first_game', 5, 'first_game'],
       highScores: { word_builder: 40, broken: 'x' },
+      nestNuts: 12.5,
       ownedThemeIds: ['sea', null, 'retired'],
     });
 
@@ -23,19 +24,21 @@ describe('normalizeLearnerMeta', () => {
       stats: { ...createStats(), gamesPlayed: 3 },
       achievements: ['first_game'],
       highScores: { word_builder: 40 },
+      nestNuts: 12,
       ownedThemeIds: ['sea', 'retired'],
     });
   });
 });
 
 describe('mergeLearnerMeta', () => {
-  it('adds stars, keeps the busier stats, unites ids and keeps each better score', () => {
+  it('adds stars and nuts, keeps the busier stats, unites ids and keeps each better score', () => {
     const a = {
       ...createLearnerMeta(),
       stars: 5,
       stats: { ...createStats(), gamesPlayed: 1 },
       achievements: ['first_game'],
       highScores: { x: 10, y: 3 },
+      nestNuts: 30,
     };
     const b = {
       ...createLearnerMeta(),
@@ -43,6 +46,7 @@ describe('mergeLearnerMeta', () => {
       stats: { ...createStats(), gamesPlayed: 4 },
       achievements: ['first_game', 'streak_5'],
       highScores: { x: 7, z: 1 },
+      nestNuts: 12,
       ownedThemeIds: ['sea'],
     };
 
@@ -52,6 +56,7 @@ describe('mergeLearnerMeta', () => {
       stats: b.stats,
       achievements: ['first_game', 'streak_5'],
       highScores: { x: 10, y: 3, z: 1 },
+      nestNuts: 42,
       ownedThemeIds: ['sea'],
     });
   });

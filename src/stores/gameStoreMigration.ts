@@ -13,7 +13,7 @@ import {
 } from './gameStoreHelpers';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 12;
+export const GAME_STORE_VERSION = 13;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -289,6 +289,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   }
 
   if (typeof stateObj.demoStarsEnabled !== 'boolean') delete stateObj.demoStarsEnabled;
+  // v12 -> v13: the nest of Kujundite jooks starts empty the same way.
   // v11 -> v12: today's path, the streak, the album and the focus start empty
   // through normalizeLearnerMeta; an achievement already unlocked has its
   // sticker, as the album draws one for each unlocked achievement.

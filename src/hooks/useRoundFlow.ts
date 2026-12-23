@@ -69,26 +69,24 @@ export function useRoundFlow(): UseRoundFlowResult {
       }));
     }
 
-    const docks = reached && gameRegistry.get(gameType)?.config.crossing;
-    setTimeout(
-      () => {
-        // Left for the menu or another round meanwhile: that round has its own end.
-        if (usePlaySessionStore.getState().round !== round) return;
-        usePlaySessionStore.getState().endRound({
-          starsEarned,
-          level,
-          leveledUp: record?.leveledUp ?? false,
-          highestLevel: record?.highestLevel ?? level,
-          roundsReached: record?.roundsReached ?? 0,
-          achievements,
-          path: pathResult && {
-            stickerId: pathResult.sticker.stickerId,
-            dayStreak: pathResult.dayDone?.streak ?? null,
-          },
-        });
-      },
-      docks ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS,
-    );
+    const config = reached ? gameRegistry.get(gameType)?.config : undefined;
+    const usual = config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
+    setTimeout(() => {
+      // Left for the menu or another round meanwhile: that round has its own end.
+      if (usePlaySessionStore.getState().round !== round) return;
+      usePlaySessionStore.getState().endRound({
+        starsEarned,
+        level,
+        leveledUp: record?.leveledUp ?? false,
+        highestLevel: record?.highestLevel ?? level,
+        roundsReached: record?.roundsReached ?? 0,
+        achievements,
+        path: pathResult && {
+          stickerId: pathResult.sticker.stickerId,
+          dayStreak: pathResult.dayDone?.streak ?? null,
+        },
+      });
+    }, config?.arrivalMs ?? usual);
   }, []);
 
   const failTask = useCallback(() => {

@@ -1494,29 +1494,56 @@ describe('Generators', () => {
       }
     });
 
-    it('has something to jump or duck in every stretch, and no long wait for it', () => {
-      for (const [, { gates, obstacles, scrollSpeed }] of everyRun) {
-        let from = 0;
-        for (const gate of gates) {
-          const between = obstacles.filter(({ x }) => x > from && x < gate.x);
-          expect(between.length).toBeGreaterThan(0);
-          expect((between[0]!.x - from) / scrollSpeed).toBeLessThan(6);
-          for (const { x } of between) {
-            expect(gate.x - x).toBeGreaterThan(160);
-            if (from > 0) expect(x - from).toBeGreaterThan(200);
-          }
-          from = gate.x;
+    it('has each of the five stretches once, with a gate after each', () => {
+      for (const [level, { gates, stretches, nest }] of everyRun) {
+        const kinds = stretches.map(({ kind }) => kind);
+        expect([...kinds].sort()).toEqual(['glide', 'leaves', 'ropes', 'slope', 'stumps']);
+        if (level === 1) expect(kinds[0]).toBe('stumps');
+        for (const [i, { from, to }] of stretches.entries()) {
+          expect(from - (gates[i - 1]?.x ?? 0)).toBeGreaterThan(180);
+          expect(gates[i]!.x - to).toBeGreaterThan(200);
+        }
+        expect(nest).toBeGreaterThan(gates[4]!.x);
+      }
+      const firsts = Array.from(
+        { length: 60 },
+        (_, seed) => generate(5, 1e9 + seed * 7919).stretches[0]!.kind,
+      );
+      expect(new Set(firsts).size).toBe(5);
+    });
+
+    it('never lays two diving leaves in a row', () => {
+      for (const [, { stretches }] of everyRun) {
+        for (const stretch of stretches) {
+          if (stretch.kind !== 'leaves') continue;
+          expect(stretch.leaves.some(({ dives }) => dives)).toBe(true);
+          expect(stretch.leaves.some((leaf, i) => leaf.dives && stretch.leaves[i + 1]?.dives)).toBe(
+            false,
+          );
         }
       }
     });
 
-    it('starts easy: a stump or a gap, one or two to a stretch', () => {
-      for (const [level, { obstacles, mushrooms }] of everyRun.filter(([level]) => level <= 2)) {
-        expect(level).toBeLessThanOrEqual(2);
-        expect(obstacles.length).toBeLessThanOrEqual(10);
-        expect(obstacles.every(({ type }) => type === 'stump' || type === 'gap')).toBe(true);
-        expect(mushrooms).toEqual([]);
+    it('gets harder from level 1 to 5: more of everything, faster, and a branch', () => {
+      const count = (level: number) => {
+        const { scrollSpeed, stretches } = generate(level, 7);
+        const found = { scrollSpeed, leaves: 0, ropes: 0, bees: 0, branches: 0 };
+        for (const stretch of stretches) {
+          if (stretch.kind === 'leaves') found.leaves = stretch.leaves.length;
+          if (stretch.kind === 'ropes') found.ropes = stretch.ropes.length;
+          if (stretch.kind === 'glide') found.bees = stretch.bees.length;
+          if (stretch.kind === 'stumps') {
+            found.branches = stretch.things.filter(({ type }) => type === 'branch').length;
+          }
+        }
+        return found;
+      };
+      const [first, fifth] = [count(1), count(5)];
+      expect(first.branches).toBe(0);
+      for (const key of Object.keys(first) as (keyof typeof first)[]) {
+        expect(fifth[key], key).toBeGreaterThan(first[key]);
       }
+      expect(count(20)).toEqual(fifth);
     });
 
     it('asks what was not asked lately first', () => {
