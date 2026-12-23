@@ -21,7 +21,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
   const t = useTranslation();
   const { formatText } = useProfileText();
   const accuracy: number =
-    stats.gamesPlayed > 0
+    stats.correctAnswers + stats.wrongAnswers > 0
       ? Math.round((stats.correctAnswers / (stats.correctAnswers + stats.wrongAnswers)) * 100)
       : 0;
 
@@ -85,7 +85,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
       {statCards.map((card, idx) => {
         const Icon = card.icon;
         return (
-          <div key={idx} className="fam-row flex items-center gap-3 px-2 py-3">
+          <div key={idx} className="ui-row flex items-center gap-3 px-2 py-3">
             <Icon size={20} aria-hidden className="shrink-0 text-muted" />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-ink">{card.label}</div>
@@ -121,7 +121,7 @@ export const GameTypeStats: React.FC<GameTypeStatsProps> = ({ stats }) => {
 
   return (
     <div className="space-y-3">
-      <h3 className="fam-heading mb-4">{formatText(t.stats.mostPlayedGames)}</h3>
+      <h3 className="ui-heading mb-4">{formatText(t.stats.mostPlayedGames)}</h3>
       {sortedTypes.map(([type, count]) => {
         const percentage: number = (count / totalGames) * 100;
         // Stats saved while the `_adv` bindings existed (2026-01/02) still carry the suffix.

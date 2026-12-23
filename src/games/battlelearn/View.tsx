@@ -24,6 +24,7 @@ import { PaidHintButtons } from '../../components/shared';
 import { useStarFlight } from '../../components/shared/StarFlight';
 import { GAME_CONFIG } from '../data';
 import { useEliminateWrongOption } from '../../hooks/useEliminateWrongOption';
+import { Picture } from '../../components/pictures/Picture';
 
 export const STRIKES_BEFORE_LIFE = 5;
 const WIN_CONFIRM_DELAY_MS = 900;
@@ -404,7 +405,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
 
                 let cellClass =
                   'w-full h-full border border-gray-300 rounded flex items-center justify-center text-2xl font-bold transition-all duration-200';
-                let cellContent = '';
+                let cellContent: string | null = null;
 
                 if (isSunkShipPosition) {
                   cellClass +=
@@ -443,7 +444,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
                           : 'default',
                     }}
                   >
-                    {cellContent}
+                    {cellContent && <Picture of={cellContent} />}
                   </div>
                 );
               }),

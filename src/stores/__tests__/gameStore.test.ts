@@ -402,7 +402,6 @@ describe('gameStore', () => {
     });
 
     it('resetGame clears theme ownership', () => {
-      vi.stubGlobal('confirm', () => true);
       setLearnerMeta({ ownedThemeIds: ['sea'] });
       useGameStore.getState().resetGame();
       expect(learnerMeta().ownedThemeIds).toEqual([]);

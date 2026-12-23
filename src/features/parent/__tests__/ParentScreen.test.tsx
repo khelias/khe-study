@@ -1,0 +1,66 @@
+import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getLocale, setLocale } from '../../../i18n';
+import { useGameStore } from '../../../stores/gameStore';
+import { learnerMeta, setLearnerMeta } from '../../../test/utils';
+import { ParentScreen } from '../ParentScreen';
+
+const renderParent = () =>
+  render(
+    <MemoryRouter>
+      <ParentScreen />
+    </MemoryRouter>,
+  );
+const learners = () => useGameStore.getState().learners.map((learner) => learner.displayName);
+
+describe('ParentScreen', () => {
+  beforeEach(() => {
+    setLocale('et');
+    useGameStore.getState().resetGame();
+    useGameStore.setState({ soundEnabled: true, demoStarsEnabled: false });
+  });
+
+  it('adds a learner, who plays from then on, and removes one after asking', () => {
+    renderParent();
+    fireEvent.click(screen.getByRole('button', { name: 'Lisa uus õppija' }));
+    fireEvent.change(screen.getByPlaceholderText('Nt. Mari'), { target: { value: 'Mari' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvesta' }));
+    expect(learners()).toContain('Mari');
+    expect(useGameStore.getState().activeLearnerProfile.displayName).toBe('Mari');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kustuta õppija: Mari' }));
+    expect(learners()).toContain('Mari');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Kustuta' }));
+    expect(learners()).not.toContain('Mari');
+  });
+
+  it('switches the sound, the free stars and the language', () => {
+    renderParent();
+    fireEvent.click(screen.getByRole('switch', { name: 'Heli' }));
+    expect(useGameStore.getState().soundEnabled).toBe(false);
+    fireEvent.click(screen.getByRole('switch', { name: 'Tasuta tähed poes' }));
+    expect(useGameStore.getState().demoStarsEnabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(getLocale()).toBe('en');
+    expect(screen.getByRole('switch', { name: 'Sound' })).toBeInTheDocument();
+  });
+
+  it('opens the focus behind the PIN, and the statistics', () => {
+    renderParent();
+    fireEvent.click(screen.getByRole('button', { name: /^Mida rada harjutab/ }));
+    expect(screen.getByTestId('parent-modal')).toHaveTextContent('Vali uus PIN');
+    fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Statistika' }));
+    expect(screen.getByRole('dialog', { name: 'Statistika' })).toBeInTheDocument();
+  });
+
+  it('deletes the progress only after asking', () => {
+    setLearnerMeta({ stars: 9 });
+    renderParent();
+    fireEvent.click(screen.getByRole('button', { name: 'Kustuta salvestatud tulemused' }));
+    expect(learnerMeta().stars).toBe(9);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Kustuta' }));
+    expect(learnerMeta().stars).toBe(0);
+  });
+});

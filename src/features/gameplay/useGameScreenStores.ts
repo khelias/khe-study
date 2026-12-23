@@ -15,7 +15,6 @@ export function useGameScreenStores() {
   // Persistent store
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
   const stars = useGameStore((state) => state.activeLearnerProfile.meta.stars);
-  const stats = useGameStore((state) => state.activeLearnerProfile.meta.stats);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const toggleSound = useGameStore((state) => state.toggleSound);
   const setLevel = useGameStore((state) => state.setLevel);
@@ -24,9 +23,7 @@ export function useGameScreenStores() {
   // Session store
   const gameType = usePlaySessionStore((state) => state.gameType);
   const problem = usePlaySessionStore((state) => state.problem);
-  const score = usePlaySessionStore((state) => state.score);
   const round = usePlaySessionStore((state) => state.round);
-  const adaptiveDifficulty = usePlaySessionStore((state) => state.adaptiveDifficulty);
   const notifications = usePlaySessionStore((state) => state.notifications);
   const addNotification = usePlaySessionStore((state) => state.addNotification);
   const removeNotification = usePlaySessionStore((state) => state.removeNotification);
@@ -35,16 +32,13 @@ export function useGameScreenStores() {
   return {
     getLevelForGame,
     stars,
-    stats,
     soundEnabled,
     toggleSound,
     setLevel,
     spendStars,
     gameType,
     problem,
-    score,
     round,
-    adaptiveDifficulty,
     notifications,
     addNotification,
     removeNotification,

@@ -1,14 +1,13 @@
 @import 'tailwindcss';
-@import '@khelias/ui/site-header.css';
-@import '@khelias/ui/site-footer.css';
+@import './games/paints.css';
 
 /* Self-hosted so no visitor request reaches Google; Estonian needs latin-ext for š and ž. */
 @font-face {
-  font-family: 'Familjen Grotesk';
+  font-family: 'Andika';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/familjen-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  src: url('./assets/fonts/andika-latin-ext-400-normal.woff2') format('woff2');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
@@ -16,108 +15,92 @@
 }
 
 @font-face {
-  font-family: 'Familjen Grotesk';
+  font-family: 'Andika';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/familjen-grotesk-latin-wght-normal.woff2') format('woff2');
+  src: url('./assets/fonts/andika-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Andika';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/andika-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Andika';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/andika-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Lilita One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/lilita-one-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Lilita One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/lilita-one-latin-400-normal.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
- * The KHE family's values (khe-sites DESIGN.md, estate ADR-035), light and dark, except light
- * --muted: #63686b, not the family's #666b6e, which is 4.47:1 on sunken, where the menu sets muted
- * text (estate ADR-035 point 5, AGENTS.md). The state colours
- * are this app's own: each names a state (right, wrong, a star, a heart), never an accent, at 4.5:1
- * as text on paper, surface, sunken and every shop theme ground, in both themes. Dark follows the
- * system; the header's toggle overrides it with <html data-theme> (key khe-theme, ADR 0004). The
- * system-dark block holds the same values as the [data-theme="dark"] one, and
- * src/__tests__/designTokens.test.ts keeps them equal.
- *
- * Play areas have not moved to these tokens yet, so .light-stage carries the light values inside a
- * dark shell, and .theme-shell takes the dark ones back for shell parts rendered on the stage
- * (ADR 0004).
+ * Nupukas' own values (ADR 0009), light only: a morning sky for the ground, white cards on it, spruce ink,
+ * and the sun for the one thing to press next. The state colours each name a state (right, wrong, a
+ * star, a heart) and hold 4.5:1 as text on paper, surface and sunken
+ * (src/__tests__/designTokens.test.ts).
  */
 @layer base {
-  :root,
-  .light-stage {
-    --paper: #f6f6f2;
-    --surface: #ffffff;
-    --sunken: #eaeae4;
-    --ink: #111315;
-    --ink-2: #3b3f42;
-    --muted: #63686b;
-    --rule: #e2e2db;
-    --rule-strong: #c6c6bd;
-    --chip: #ecece5;
-    --study: #2f6b3a;
-
-    --ok: #1b7341;
-    --bad: #b42318;
-    --star: #985600;
-    --heart: #c42b3c;
-
-    --scrim: rgb(18 20 21 / 0.4);
-    --float-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
-  }
-
   :root {
-    --sans: 'Familjen Grotesk', system-ui, sans-serif;
-    color-scheme: light dark;
-  }
+    --paper: #cfe3ea;
+    --surface: #ffffff;
+    --sunken: #edf4f1;
+    --ink: #1b2b26;
+    --ink-2: #344641;
+    --muted: #4a5b56;
+    --rule: #dbe5e1;
+    --rule-strong: #a9bab4;
+    --study: #1f5a45;
+    --sun: #f6c343;
 
-  :root[data-theme='light'] {
+    --ok: #1d6a3c;
+    --bad: #ae2219;
+    --star: #875000;
+    --heart: #b32738;
+
+    --scrim: rgb(27 43 38 / 0.45);
+    --float-shadow: 0 12px 32px rgb(27 43 38 / 0.18);
+
+    --sans: 'Andika', system-ui, sans-serif;
+    --display: 'Lilita One', 'Andika', system-ui, sans-serif;
     color-scheme: light;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']),
-    :root:not([data-theme='light']) .theme-shell {
-      --paper: #0c0e0f;
-      --surface: #15181a;
-      --sunken: #1d2124;
-      --ink: #f1f2ee;
-      --ink-2: #c5c9c6;
-      --muted: #8b928f;
-      --rule: #252a2d;
-      --rule-strong: #3d4448;
-      --chip: #202528;
-      --study: #7cc28a;
-
-      --ok: #6cc38f;
-      --bad: #f0796c;
-      --star: #e3a948;
-      --heart: #f27a8b;
-
-      --scrim: rgb(0 0 0 / 0.6);
-      --float-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-      color-scheme: dark;
-    }
-  }
-
-  :root[data-theme='dark'],
-  :root[data-theme='dark'] .theme-shell {
-    --paper: #0c0e0f;
-    --surface: #15181a;
-    --sunken: #1d2124;
-    --ink: #f1f2ee;
-    --ink-2: #c5c9c6;
-    --muted: #8b928f;
-    --rule: #252a2d;
-    --rule-strong: #3d4448;
-    --chip: #202528;
-    --study: #7cc28a;
-
-    --ok: #6cc38f;
-    --bad: #f0796c;
-    --star: #e3a948;
-    --heart: #f27a8b;
-
-    --scrim: rgb(0 0 0 / 0.6);
-    --float-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-    color-scheme: dark;
   }
 
   html {
@@ -125,9 +108,15 @@
   }
 }
 
+/* Too low for a title over the home scene, whose far place then stands where it would. */
+@custom-variant squat (@media (max-height: 660px));
+/* A phone on its side: what lies under a scene elsewhere stands beside it (`fitScene`). */
+@custom-variant low (@media (max-height: 520px) and (orientation: landscape));
+
 @theme inline {
   --font-sans:
     var(--sans), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: var(--display);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
@@ -137,54 +126,10 @@
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
   --color-study: var(--study);
+  --color-sun: var(--sun);
   --color-ok: var(--ok);
   --color-bad: var(--bad);
   --color-star: var(--star);
-  --color-heart: var(--heart);
-}
-
-/*
- * The KHE site header on the family values, the .ee in the study green; the rooms list's dots
- * are the package's own and follow <html data-theme>, else the system, like the tokens.
- * Unlayered, so it beats the package defaults, which sit unlayered too.
- */
-.site-header {
-  --khe-header-font: var(--sans);
-  --khe-header-title-weight: 500;
-  --khe-header-bg: var(--paper);
-  --khe-header-blur: 0px;
-  --khe-header-border: transparent;
-  --khe-header-text: var(--ink);
-  --khe-header-text-muted: var(--muted);
-  --khe-header-focus: var(--study);
-
-  --khe-header-brand-radius: 6px;
-  --khe-header-suffix: var(--study);
-
-  --khe-header-switcher-radius: 999px;
-  --khe-header-switcher-border: transparent;
-  --khe-header-switcher-bg: var(--chip);
-  --khe-header-button-radius: 999px;
-  --khe-header-button-pressed-text: var(--paper);
-  --khe-header-button-pressed-bg: var(--ink);
-  --khe-header-button-pressed-border: var(--ink);
-
-  --khe-header-menu-radius: 10px;
-  --khe-header-menu-bg: var(--surface);
-  --khe-header-menu-border: var(--rule-strong);
-  --khe-header-menu-shadow: var(--float-shadow);
-  --khe-header-menu-current-bg: var(--sunken);
-}
-
-/* The KHE site footer on the family values (estate ADR-014 point 7), placed at the end of the menu. */
-.site-footer {
-  --khe-footer-font: var(--sans);
-  --khe-footer-border: var(--rule);
-  --khe-footer-text: var(--muted);
-  --khe-footer-text-hover: var(--ink);
-  --khe-footer-focus: var(--study);
-  width: 100%;
-  padding: 1.25rem 0 1rem;
 }
 
 @layer base {
@@ -194,20 +139,18 @@
 
   /* :where() and the base layer let a control's own radius win over the ring's 4px corner. */
   :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--study);
+    outline: 3px solid var(--study);
     outline-offset: 2px;
     border-radius: 4px;
   }
 }
 
 /*
- * Themed app background. ThemeApplier sets the variables on <html>; the
- * fallbacks are the classic look. In the components layer so a Tailwind
- * bg-* utility (the game screen's answer flash) can still override the colour.
+ * The themed ground: ThemeApplier sets the variables on <html>, and the fallbacks are the classic
+ * look. In the components layer so a Tailwind bg-* utility can still override the colour.
  *
- * The shell's shared parts (DESIGN.md): titles and headings, the one
- * filled button per view (ink on paper) and outlined ones, rows over rule
- * hairlines, and dialogs and menus, the one layer that floats.
+ * Then the shell's shared parts: titles in Lilita One, white cards and pills, the one sun-yellow
+ * button per view, and dialogs, the one layer that floats.
  */
 @layer components {
   .app-bg {
@@ -218,6 +161,15 @@
     background-size: 100% auto;
   }
 
+  /* A game with a ground of its own has it behind the bar too. */
+  .app-bg:has(.snake-stage) {
+    background: #f2f4ec; /* design-lint-allow palette: the snake forest's own paper, ADR-0007 */
+  }
+
+  .app-bg:has(.sky-stage) {
+    background: #04060e; /* design-lint-allow palette: the night sky's own top, ADR-0007 */
+  }
+
   @media (min-width: 1024px) {
     .app-bg {
       background-size: min(100%, 1200px) auto;
@@ -225,230 +177,166 @@
     }
   }
 
-  /* ThemeApplier and the shop's swatches set both grounds inline, so dark reads its own. */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .app-bg {
-      background-color: var(--app-bg-dark, var(--paper));
+  .ui-title,
+  .ui-heading {
+    font-family: var(--display);
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .ui-title {
+    font-size: 40px;
+    line-height: 1.05;
+  }
+
+  @media (max-width: 359px) {
+    .ui-title {
+      font-size: 34px;
     }
   }
 
-  :root[data-theme='dark'] .app-bg {
-    background-color: var(--app-bg-dark, var(--paper));
+  /* A title over a scene, cut out like a sticker. */
+  .ui-title-cut {
+    paint-order: stroke;
+    -webkit-text-stroke: 7px color-mix(in srgb, var(--surface) 72%, transparent);
   }
 
-  .fam-title {
-    font-size: 34px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: var(--ink);
-  }
-
-  @media (max-width: 520px) {
-    .fam-title {
-      font-size: 28px;
-    }
-  }
-
-  .fam-heading {
-    font-size: 22px;
-    font-weight: 500;
-    line-height: 1.25;
-    color: var(--ink);
-  }
-
-  .fam-label {
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--muted);
-  }
-
-  .fam-fact {
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-    font-size: 11px;
-    font-weight: 500;
-  }
-
-  .fam-btn,
-  .fam-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--rule-strong);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-  }
-
-  .fam-btn {
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0 1rem;
-    font-size: 15px;
-    font-weight: 600;
+  .ui-heading {
+    font-size: 24px;
     line-height: 1.2;
   }
 
-  .fam-btn:disabled,
-  .fam-icon-btn:disabled {
+  .ui-label {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
     color: var(--muted);
-    border-color: var(--rule);
+  }
+
+  .ui-card {
+    border-radius: 20px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+    background: var(--surface);
+  }
+
+  .ui-btn,
+  .ui-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    transition: transform 100ms ease-out;
+  }
+
+  .ui-btn:not(:disabled):active,
+  .ui-icon-btn:not(:disabled):active {
+    transform: scale(0.96);
+  }
+
+  .ui-btn {
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0 1.5rem;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .ui-btn:disabled,
+  .ui-icon-btn:disabled {
+    color: var(--muted);
     cursor: not-allowed;
   }
 
-  .fam-btn-primary {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
+  .ui-btn-primary {
+    background: var(--sun);
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 24px;
   }
 
-  .fam-btn-primary:disabled {
-    border-color: var(--rule-strong);
-    background: var(--sunken);
-    color: var(--muted);
+  .ui-btn-primary:disabled {
+    background: var(--rule);
   }
 
-  .fam-icon-btn {
-    width: 44px;
-    height: 44px;
+  .ui-btn-bad {
+    background: var(--bad);
+    color: var(--surface);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .fam-btn:not(:disabled):hover,
-    .fam-icon-btn:not(:disabled):hover {
-      border-color: var(--muted);
-      background: var(--sunken);
-    }
-
-    .fam-btn-primary:not(:disabled):hover {
-      border-color: var(--ink-2);
-      background: var(--ink-2);
-    }
-  }
-
-  .fam-pill {
+  /* A word about a thing beside its name. */
+  .ui-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid var(--rule);
     border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
+    background: var(--sunken);
+    padding: 0.125rem 0.625rem;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--ink-2);
   }
 
-  /* A filter pill: outlined, the pressed one filled ink on paper. */
-  .fam-chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    padding: 0 0.875rem;
-    border: 1px solid var(--rule-strong);
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
-    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .fam-chip[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .fam-chip[aria-pressed='false']:hover {
-      border-color: var(--muted);
-      background: var(--sunken);
-    }
-  }
-
-  .fam-chip[aria-pressed='false']:active {
+  /* On a white card a white pill needs its edge. */
+  :where(.ui-float, .ui-card) :is(.ui-btn, .ui-icon-btn):not(.ui-btn-primary, .ui-btn-bad) {
     background: var(--sunken);
   }
 
-  .fam-row {
+  .ui-icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* The stage lies under the game bar and measures from its lower edge. */
+  .under-bar {
+    --bar: calc(3.75rem + env(safe-area-inset-top));
+  }
+
+  /* A row in a card that opens or switches something. */
+  .ui-row {
     border-bottom: 1px solid var(--rule);
   }
 
-  /* A list entry that opens something: icon, text, trailing value or chevron. */
-  .fam-list-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.75rem 0.25rem;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  .ui-row:last-child {
+    border-bottom: 0;
   }
 
-  .fam-list-row:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  /* A borderless button for a figure in a line of figures (stars, hearts, level). */
-  .fam-btn-quiet {
+  /* A borderless button for a figure in a line of figures. */
+  .ui-btn-quiet {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     min-height: 44px;
     padding: 0 0.5rem;
-    border-radius: 8px;
+    border-radius: 999px;
     transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   @media (hover: hover) {
-    .fam-list-row:not(:disabled):hover,
-    .fam-btn-quiet:hover {
+    .ui-btn-quiet:hover {
       background: var(--sunken);
     }
   }
 
-  .fam-list-row:not(:disabled):active,
-  .fam-btn-quiet:active {
+  .ui-btn-quiet:active {
     background: var(--sunken);
   }
 
-  .fam-float {
-    border: 1px solid var(--rule-strong);
+  .ui-float {
+    border-radius: 24px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
     background: var(--surface);
-    box-shadow: var(--float-shadow); /* design-lint-allow shadow: the family's one floating layer */
+    box-shadow: var(--float-shadow); /* design-lint-allow shadow: the one floating layer */
   }
 
-  .fam-scrim {
+  .ui-scrim {
     background: var(--scrim);
   }
 
-  /*
-   * Play areas not yet on the tokens keep their light look on a light stage inside a dark shell;
-   * shell parts a game renders on the stage take the theme back with .theme-shell (ADR 0004).
-   */
-  .light-stage {
-    color: var(--ink);
-    color-scheme: light;
-  }
-
-  .theme-shell {
-    color: var(--ink);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .light-stage {
-      background: var(--paper);
-      border-radius: 12px;
-    }
-  }
-
-  :root[data-theme='dark'] .light-stage {
-    background: var(--paper);
-    border-radius: 12px;
+  /* A game's menu lies over the game itself, blurred. */
+  .ui-veil {
+    background: rgb(27 43 38 / 0.72);
+    backdrop-filter: blur(9px); /* design-lint-allow blur: a game under its menu */
   }
 }
 
@@ -509,8 +397,18 @@
 }
 
 .lives-last {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px var(--heart);
+  outline: 3px solid var(--heart);
+}
+
+/* The next place on today's path asks to be tapped. */
+.path-pin-next {
+  animation: path-pin-next 1.6s ease-in-out infinite;
+}
+
+@keyframes path-pin-next {
+  50% {
+    transform: translateY(-9px);
+  }
 }
 
 .streak-line {
@@ -625,11 +523,13 @@ html {
 }
 
 /* Better touch targets for mobile */
-@media (max-width: 768px) {
-  button,
-  a {
-    min-height: 44px;
-    min-width: 44px;
+@layer base {
+  @media (max-width: 768px) {
+    button,
+    a {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }
 
@@ -835,12 +735,12 @@ html {
 
 /* The one filled button; its yellow is the raft's flag. */
 .world-go {
-  background: #f6c343;
+  background: var(--sun);
 }
 
 .world-go:disabled {
   background: rgb(255 255 255 / 55%);
-  color: rgb(17 19 21 / 60%);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
 }
 
 .world-lay {
@@ -916,7 +816,7 @@ html {
   ); /* design-lint-allow palette: a wrong line on the night sky, ADR-0007 */
   color: var(--sky-ink);
   color-scheme: dark;
-  font-family: 'Familjen Grotesk', system-ui, sans-serif;
+  font-family: var(--sans);
 }
 .sky-gradient {
   /* prettier-ignore */

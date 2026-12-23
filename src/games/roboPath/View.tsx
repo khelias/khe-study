@@ -4,8 +4,16 @@
  * Game view for robot path programming games.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { RotateCcw, Play } from 'lucide-react';
+import React, { createElement, useCallback, useEffect, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Play,
+  RotateCcw,
+  type LucideIcon,
+} from 'lucide-react';
 import { playSound } from '../../engine/audio';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
@@ -13,6 +21,14 @@ import { ControlPad } from '../../components/ControlPad';
 import { GAME_CONFIG } from '../data';
 import { AppModal, PaidHintButtons } from '../../components/shared';
 import type { RoboPathProblem } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
+
+const COMMAND_ARROWS: Record<string, LucideIcon> = {
+  UP: ArrowUp,
+  DOWN: ArrowDown,
+  LEFT: ArrowLeft,
+  RIGHT: ArrowRight,
+};
 
 type AnswerHandler = (answer: boolean) => void;
 
@@ -265,30 +281,36 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
       >
         {isEnd && (
           <div className="absolute inset-0 bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center border-4 border-green-400 rounded-lg">
-            <div className="text-4xl animate-pulse drop-shadow-lg">🔋</div>
+            <div className="text-4xl animate-pulse drop-shadow-lg">
+              <Picture of="🔋" />
+            </div>
             <div className="absolute inset-0 bg-green-300 opacity-20 rounded-full blur-xl animate-pulse"></div>
           </div>
         )}
         {isRock && (
           <div className="absolute inset-0 bg-gradient-to-br from-gray-400 via-gray-500 to-gray-600 flex items-center justify-center rounded-lg shadow-[inset_-2px_-2px_8px_rgba(0,0,0,0.4),inset_2px_2px_8px_rgba(255,255,255,0.1),4px_4px_12px_rgba(0,0,0,0.5)] border-2 border-gray-700 transform hover:scale-105 transition-transform">
-            <div className="text-3xl drop-shadow-[2px_2px_4px_rgba(0,0,0,0.8)]">🪨</div>
+            <div className="text-3xl drop-shadow-[2px_2px_4px_rgba(0,0,0,0.8)]">
+              <Picture of="🪨" />
+            </div>
           </div>
         )}
         {isCoal && !isRock && (
           <div className="absolute inset-1 rounded-lg bg-gradient-to-br from-yellow-200 via-amber-200 to-orange-200 border-2 border-amber-400 shadow-[inset_-2px_-2px_6px_rgba(251,191,36,0.45),inset_2px_2px_6px_rgba(255,255,255,0.4)] flex items-center justify-center">
-            <div className="text-lg drop-shadow-lg">⚡</div>
+            <div className="text-lg drop-shadow-lg">
+              <Picture of="⚡" />
+            </div>
           </div>
         )}
         {isRobot && (
           <div
             className={`absolute inset-0 flex items-center justify-center z-10 text-4xl transition-all duration-300 drop-shadow-2xl ${robotRotation} ${status === 'crash' ? 'animate-[shake_0.5s_ease-in-out]' : ''}`}
           >
-            🤖
+            <Picture of="🤖" />
           </div>
         )}
         {status === 'crash' && isRobot && (
           <div className="absolute inset-0 flex items-center justify-center z-20 text-5xl animate-ping">
-            💥
+            <Picture of="💥" />
           </div>
         )}
       </div>
@@ -331,7 +353,9 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
           contentClassName="p-6 sm:p-8"
         >
           <div className="text-center mb-4">
-            <div className="text-4xl mb-3">🎯</div>
+            <div className="text-4xl mb-3">
+              <Picture of="🎯" />
+            </div>
             <h3
               id="robo-path-retry-title"
               className="text-xl sm:text-2xl font-black text-slate-800 mb-2"
@@ -368,15 +392,23 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
       )}
 
       <div className="w-full mb-2 text-[10px] sm:text-xs font-semibold text-slate-500 flex flex-wrap items-center justify-center gap-2">
-        <span className="flex items-center gap-1">🤖 {t.roboPath.legendStart}</span>
+        <span className="flex items-center gap-1">
+          <Picture of="🤖" size={20} /> {t.roboPath.legendStart}
+        </span>
         <span>•</span>
-        <span className="flex items-center gap-1">🪨 {t.roboPath.legendObstacle}</span>
+        <span className="flex items-center gap-1">
+          <Picture of="🪨" size={20} /> {t.roboPath.legendObstacle}
+        </span>
         <span>•</span>
-        <span className="flex items-center gap-1">🔋 {t.roboPath.legendGoal}</span>
+        <span className="flex items-center gap-1">
+          <Picture of="🔋" size={20} /> {t.roboPath.legendGoal}
+        </span>
         {showHintMarker && coalPos && (
           <>
             <span>•</span>
-            <span className="flex items-center gap-1">⚡ {t.roboPath.legendHint}</span>
+            <span className="flex items-center gap-1">
+              <Picture of="⚡" size={20} /> {t.roboPath.legendHint}
+            </span>
           </>
         )}
       </div>
@@ -401,7 +433,7 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
               </span>
               {commandCount >= maxCommands - 1 && commandCount < maxCommands && (
                 <span className="text-xs text-amber-600 font-semibold">
-                  ⚠️ {formatText(t.roboPath.oneCommandLeft)}
+                  <Picture of="⚠️" size={16} /> {formatText(t.roboPath.oneCommandLeft)}
                 </span>
               )}
             </div>
@@ -416,7 +448,7 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
                   <div
                     className={`min-w-[2rem] sm:min-w-[2.5rem] h-8 sm:h-10 ${getCommandColor(c)} text-white rounded-lg flex items-center justify-center font-black shadow-md text-base sm:text-xl border-b-4 transform transition-all ${currentCommandIndex === i ? 'scale-110 ring-4 ring-yellow-400 animate-pulse' : ''}`}
                   >
-                    {c === 'UP' ? '⬆' : c === 'DOWN' ? '⬇' : c === 'LEFT' ? '⬅' : '➡'}
+                    {createElement(COMMAND_ARROWS[c] ?? ArrowRight, { size: 20, strokeWidth: 3 })}
                   </div>
                   <div className="absolute -top-1 -right-1 bg-white text-[8px] sm:text-[10px] font-bold text-slate-600 rounded-full w-4 h-4 flex items-center justify-center border border-slate-300">
                     {i + 1}

@@ -18,7 +18,7 @@ export const StreakLine: React.FC = () => {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute inset-x-0 top-1 z-10 text-center text-sm font-semibold text-star"
+      className="pointer-events-none absolute inset-x-0 top-[calc(var(--bar,0px)+0.25rem)] z-10 text-center text-sm font-semibold text-star"
     >
       {playing && streak >= STREAK_LINE_FROM && (
         <p key={streak} data-testid="streak-line" className="streak-line">

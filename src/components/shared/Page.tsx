@@ -1,0 +1,37 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useTranslation } from '../../i18n/useTranslation';
+import { SiteLinks } from '../SiteLinks';
+
+interface PageProps {
+  title: string;
+  /** Beside the title. */
+  action?: React.ReactNode;
+  /** The links at the foot, for the pages a parent reads. */
+  links?: boolean;
+  wide?: boolean;
+  children: React.ReactNode;
+}
+
+/** A page of cards on the ground colour, with the way home at its top. */
+export const Page: React.FC<PageProps> = ({ title, action, links, wide = false, children }) => {
+  const t = useTranslation();
+  return (
+    <div className="app-bg h-full overflow-y-auto overscroll-contain">
+      <div
+        className={`mx-auto w-full px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}
+      >
+        <header className="mb-6 flex items-center gap-3">
+          <Link to="/" aria-label={t.gameScreen.returnToMenu} className="ui-icon-btn shrink-0">
+            <ArrowLeft size={24} strokeWidth={3} aria-hidden />
+          </Link>
+          <h1 className="ui-title min-w-0 flex-1 truncate pb-1">{title}</h1>
+          {action}
+        </header>
+        {children}
+        {links && <SiteLinks />}
+      </div>
+    </div>
+  );
+};

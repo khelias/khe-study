@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-12-23)
 - **Supersedes:** none
 - **Superseded by:** none
-- **Related:** [ADR-0004](0004-dark-theme-and-light-stage.md), [ADR-0005](0005-rounds-and-progress-per-learner.md), [ADR-0007](0007-immersive-play-area-and-webgl.md)
+- **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0009](0009-nupukas-one-lit-shell.md) (everything around the games)
 
 ## Context
 
@@ -14,7 +14,7 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 1. A game in the world is a set of pictures: a wide background and each moving piece on its own, transparent, all drawn by `art/world.py` with one camera and one sun. The browser puts them together on a stage of 390 by 640 units and moves them with CSS (`src/components/world/`).
 2. The browser writes every number and letter over the pictures, so one picture serves every task and both languages.
 3. What a child touches is a button laid over its picture, with a name, so a screen reader and the tests play the same game.
-4. The stage uses ADR-0007's `stage: 'immersive'` with `lightStage`, and the view stays mounted through a round (`renderKey`), so the raft crosses the lake from task to task.
+4. The stage uses ADR-0007's `stage: 'immersive'` with `barOver`, and the view stays mounted through a round (`renderKey`), so the raft crosses the lake from task to task.
 
 ## Alternatives considered
 

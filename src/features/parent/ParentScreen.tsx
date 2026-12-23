@@ -1,0 +1,212 @@
+/** The parent's page: learners, today's focus, how it goes, and the settings a child does not need. */
+import React, { useState } from 'react';
+import { Check, ChevronRight, Plus, X } from 'lucide-react';
+import { InlinePrompt, Page, Switch } from '../../components/shared';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useUnlockedAchievementCopies } from '../../hooks/useUnlockedAchievementCopies';
+import { getLocale, setLocale, type SupportedLocale } from '../../i18n';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useGameStore } from '../../stores/gameStore';
+import { focusTopic } from '../menu/focusTopic';
+import { ParentModal } from '../modals/ParentModal';
+import { StatsModal } from '../modals/StatsModal';
+import { TutorialModal } from '../modals/TutorialModal';
+
+const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
+  { locale: 'et', name: 'Eesti' },
+  { locale: 'en', name: 'English' },
+];
+
+const rowClass = 'ui-row flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-[17px]';
+
+type Dialog =
+  | { kind: 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' }
+  | { kind: 'remove'; id: string; name: string };
+
+export const ParentScreen: React.FC = () => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const locale = getLocale();
+  const learners = useGameStore((state) => state.learners);
+  const activeId = useGameStore((state) => state.activeLearnerId);
+  const activeName = useGameStore((state) => state.activeLearnerProfile.displayName);
+  const { focus, stats } = useGameStore((state) => state.activeLearnerProfile.meta);
+  const soundEnabled = useGameStore((state) => state.soundEnabled);
+  const demoStarsEnabled = useGameStore((state) => state.demoStarsEnabled);
+  const { enriched } = useUnlockedAchievementCopies();
+  const store = useGameStore.getState;
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const close = () => setDialog(null);
+
+  const opener = (label: string, kind: 'focus' | 'stats' | 'tutorial', value?: string) => (
+    <button type="button" onClick={() => setDialog({ kind })} className={rowClass}>
+      <span className="min-w-0 flex-1">
+        <span className="font-bold">{formatText(label)}</span>
+        {value && <span className="block text-[15px] text-ink-2">{formatText(value)}</span>}
+      </span>
+      <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
+    </button>
+  );
+
+  return (
+    <Page title={formatText(t.parent.entry)} links>
+      <section aria-labelledby="parent-learners" className="mb-6">
+        <h2 id="parent-learners" className="ui-heading mb-2.5">
+          {formatText(t.menuSpecific.learnersHeading)}
+        </h2>
+        <ul className="ui-card overflow-hidden">
+          {learners.map((learner) => (
+            <li key={learner.id} className="ui-row flex items-center">
+              <button
+                type="button"
+                aria-pressed={learner.id === activeId}
+                onClick={() => store().setActiveLearner(learner.id)}
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 text-left text-[17px]"
+              >
+                <span className={`truncate ${learner.id === activeId ? 'font-bold' : ''}`}>
+                  {learner.displayName}
+                </span>
+                {learner.id === activeId && (
+                  <Check size={22} strokeWidth={3} aria-hidden className="shrink-0 text-study" />
+                )}
+              </button>
+              {learners.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={formatText(`${t.menuSpecific.removeLearner}: ${learner.displayName}`)}
+                  onClick={() =>
+                    setDialog({ kind: 'remove', id: learner.id, name: learner.displayName })
+                  }
+                  className="flex h-14 w-14 shrink-0 items-center justify-center text-muted"
+                >
+                  <X size={20} aria-hidden />
+                </button>
+              )}
+            </li>
+          ))}
+          <li className="ui-row">
+            <button
+              type="button"
+              onClick={() => setDialog({ kind: 'add' })}
+              className={`${rowClass} font-bold`}
+            >
+              <Plus size={22} strokeWidth={3} aria-hidden className="text-study" />
+              {formatText(t.menuSpecific.addLearner)}
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="parent-practice" className="mb-6">
+        <h2 id="parent-practice" className="ui-heading mb-2.5 truncate">
+          {formatText(activeName)}
+        </h2>
+        <div className="ui-card overflow-hidden">
+          {opener(t.parent.focus, 'focus', focus ? focusTopic(t, focus) : t.parent.auto)}
+          {opener(t.menu.stats, 'stats')}
+        </div>
+      </section>
+
+      <section aria-labelledby="parent-app">
+        <h2 id="parent-app" className="ui-heading mb-2.5">
+          {formatText(t.menu.title)}
+        </h2>
+        <div className="ui-card overflow-hidden">
+          <Switch
+            label={formatText(t.menu.sound)}
+            checked={soundEnabled}
+            onToggle={() => store().toggleSound()}
+            className={`${rowClass} font-bold`}
+          />
+          <div className={rowClass} role="group" aria-label={formatText(t.menuSpecific.language)}>
+            <span className="flex-1 font-bold">{formatText(t.menuSpecific.language)}</span>
+            {LANGUAGES.map(({ locale: code, name }) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                aria-pressed={code === locale}
+                onClick={() => setLocale(code)}
+                className={`min-h-11 rounded-full px-4 font-bold ${code === locale ? 'bg-study text-white' : 'bg-sunken'}`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {opener(t.parent.howItWorks, 'tutorial')}
+          <Switch
+            label={formatText(t.menuSpecific.demoStars)}
+            checked={demoStarsEnabled}
+            onToggle={() => store().setDemoStarsEnabled(!demoStarsEnabled)}
+            className={`${rowClass} font-bold`}
+          />
+          <button
+            type="button"
+            onClick={() => setDialog({ kind: 'reset' })}
+            className={`${rowClass} font-bold text-bad`}
+          >
+            {formatText(t.menuSpecific.deleteProgress)}
+          </button>
+        </div>
+      </section>
+
+      {dialog?.kind === 'focus' && <ParentModal onClose={close} />}
+      {dialog?.kind === 'stats' && (
+        <StatsModal stats={stats} unlockedAchievements={enriched} onClose={close} />
+      )}
+      {dialog?.kind === 'tutorial' && (
+        <TutorialModal
+          onClose={() => {
+            store().markTutorialSeen();
+            close();
+          }}
+        />
+      )}
+      {dialog?.kind === 'add' && (
+        <InlinePrompt
+          variant="input"
+          title={formatText(t.menuSpecific.addLearnerTitle)}
+          message={formatText(t.menuSpecific.addLearnerNamePrompt)}
+          placeholder={formatText(t.menuSpecific.addLearnerNamePlaceholder)}
+          confirmLabel={formatText(t.common.save)}
+          cancelLabel={formatText(t.common.cancel)}
+          onConfirm={(name) => {
+            store().setActiveLearner(store().addLearner({ displayName: name }));
+            close();
+          }}
+          onCancel={close}
+        />
+      )}
+      {dialog?.kind === 'remove' && (
+        <InlinePrompt
+          variant="confirm"
+          title={formatText(t.menuSpecific.removeLearnerTitle)}
+          message={formatText(t.menuSpecific.removeLearnerConfirm).replace('{name}', dialog.name)}
+          confirmLabel={formatText(t.common.delete)}
+          cancelLabel={formatText(t.common.cancel)}
+          destructive
+          onConfirm={() => {
+            store().removeLearner(dialog.id);
+            close();
+          }}
+          onCancel={close}
+        />
+      )}
+      {dialog?.kind === 'reset' && (
+        <InlinePrompt
+          variant="confirm"
+          title={formatText(t.menuSpecific.deleteProgressTitle)}
+          message={formatText(t.menuSpecific.deleteProgressConfirm)}
+          confirmLabel={formatText(t.common.delete)}
+          cancelLabel={formatText(t.common.cancel)}
+          destructive
+          onConfirm={() => {
+            store().resetGame();
+            close();
+          }}
+          onCancel={close}
+        />
+      )}
+    </Page>
+  );
+};

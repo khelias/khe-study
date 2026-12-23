@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
+import { fetchPictures } from './components/pictures/sheet';
 import { fetchWorld } from './components/world/pictures';
 import { fetchSounds } from './engine/audio';
 import { registerServiceWorker } from './offline/register';
@@ -26,5 +27,6 @@ window.addEventListener('load', () => {
   setTimeout(() => {
     fetchSounds();
     fetchWorld();
+    fetchPictures();
   }, 2000);
 });

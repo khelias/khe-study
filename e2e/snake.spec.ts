@@ -277,25 +277,23 @@ test.describe('Liitmisuss', () => {
     await lives(page, 3);
   });
 
-  test('the settings menu and the shop each hold the snake still', async ({ page }) => {
+  test("the game's menu holds the snake still", async ({ page }) => {
     await openGame(page);
     await page.keyboard.press(KEYS.UP);
     await runOneStep(page);
 
-    for (const opener of ['Seaded', /ava pood/]) {
-      await page.getByRole('button', { name: opener }).click();
-      await page.clock.runFor(FRAME_MS * 3);
-      const paused = await readBoard(page);
-      expect(paused.waiting).toBe(true);
-      await page.clock.runFor(STEP_MS * 3);
-      expect((await readBoard(page)).snake).toEqual(paused.snake);
-      await page.keyboard.press('Escape');
-      await page.clock.runFor(FRAME_MS * 3);
-      await expect(page.getByRole('dialog')).toBeHidden();
-      // Still waiting for the child after the dialog closes.
-      await page.clock.runFor(STEP_MS * 2);
-      expect((await readBoard(page)).snake).toEqual(paused.snake);
-    }
+    await page.getByRole('button', { name: 'Seaded' }).click();
+    await page.clock.runFor(FRAME_MS * 3);
+    const paused = await readBoard(page);
+    expect(paused.waiting).toBe(true);
+    await page.clock.runFor(STEP_MS * 3);
+    expect((await readBoard(page)).snake).toEqual(paused.snake);
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(FRAME_MS * 3);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    // Still waiting for the child after the dialog closes.
+    await page.clock.runFor(STEP_MS * 2);
+    expect((await readBoard(page)).snake).toEqual(paused.snake);
   });
 
   test('a swipe turns the snake', async ({ page }) => {

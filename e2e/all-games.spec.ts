@@ -77,15 +77,12 @@ test.describe('smart games — all game route QA', () => {
 
       await expect(page).toHaveURL(new RegExp(`/study/games/${slug}$`));
       await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
-      await expect(page.getByRole('menuitem', { name: 'Kuidas mängida' })).toBeVisible();
-      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Kuidas mängida' })).toBeVisible();
       // A continuous session (the fact drill) ignores the level and offers no level control.
-      const levelButton = page.getByRole('button', { name: /muuda taset|change level/i });
-      if (!gameHasLevels(gameId)) {
-        await expect(levelButton).toHaveCount(0);
-      } else {
-        await expect(levelButton).toBeVisible();
-      }
+      await expect(page.getByRole('button', { name: /^Muuda taset/ })).toHaveCount(
+        gameHasLevels(gameId) ? 1 : 0,
+      );
+      await page.keyboard.press('Escape');
       await expect(page.getByText(/Tundmatu mängutüüp|Midagi läks valesti/i)).toHaveCount(0);
       await expect(page.locator('.animate-spin')).toHaveCount(0);
 

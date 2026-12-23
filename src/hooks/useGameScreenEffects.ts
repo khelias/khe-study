@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import type { Problem } from '../types/game';
@@ -13,35 +13,23 @@ interface AdaptiveDifficulty {
 }
 
 interface UseGameScreenEffectsParams {
-  showSettingsMenu: boolean;
-  settingsMenuRef: React.RefObject<HTMLDivElement | null>;
-  setShowSettingsMenu: (v: boolean) => void;
-  showGameDescription: boolean;
   setShowGameDescription: (v: boolean) => void;
-  hasAutoShownDescriptionRef: React.MutableRefObject<boolean>;
   generateUniqueProblemForGame: (
     gameType: string,
     level: number,
     adaptiveDifficulty: AdaptiveDifficulty,
   ) => Problem | null;
-  playClick: () => void;
 }
 
 /**
- * Owns the GameScreen's lifecycle effects: click-outside on the settings
- * popover, compact-layout media query, initial problem generation, first-time
- * auto-open of the game description, and Escape-to-close for that description.
+ * Owns the GameScreen's lifecycle effects: initial problem generation and first-time
+ * auto-open of the game description.
  */
 export const useGameScreenEffects = ({
-  showSettingsMenu,
-  settingsMenuRef,
-  setShowSettingsMenu,
-  showGameDescription,
   setShowGameDescription,
-  hasAutoShownDescriptionRef,
   generateUniqueProblemForGame,
-  playClick,
 }: UseGameScreenEffectsParams): void => {
+  const hasAutoShownDescriptionRef = useRef(false);
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
 
   const gameType = usePlaySessionStore((state) => state.gameType);
@@ -52,20 +40,6 @@ export const useGameScreenEffects = ({
     (state) => state.setAutoShowGameDescription,
   );
   const setProblem = usePlaySessionStore((state) => state.setProblem);
-
-  // Settings menu click-outside
-  useEffect(() => {
-    if (!showSettingsMenu) return;
-    const handleClickOutside = (event: MouseEvent): void => {
-      if (settingsMenuRef.current && !settingsMenuRef.current.contains(event.target as Node)) {
-        setShowSettingsMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showSettingsMenu, settingsMenuRef, setShowSettingsMenu]);
 
   // Generate initial problem on mount
   useEffect(() => {
@@ -99,19 +73,5 @@ export const useGameScreenEffects = ({
     autoShowGameDescription,
     setAutoShowGameDescription,
     setShowGameDescription,
-    hasAutoShownDescriptionRef,
   ]);
-
-  // Escape to close the game-description modal
-  useEffect(() => {
-    if (!showGameDescription) return undefined;
-    const handleEscape = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        playClick();
-        setShowGameDescription(false);
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [showGameDescription, playClick, setShowGameDescription]);
 };

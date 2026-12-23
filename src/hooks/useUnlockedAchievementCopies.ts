@@ -11,9 +11,7 @@ interface UnlockedAchievementsResult {
 
 /**
  * Reads unlocked achievement IDs from the store and enriches them with
- * localized title/description copy. Returns both shapes so callers that need
- * raw IDs (e.g. AchievementsModal) and callers that need enriched objects
- * (e.g. StatsModal, SettingsMenu) can share one source of truth.
+ * localized title/description copy, for the statistics.
  */
 export const useUnlockedAchievementCopies = (): UnlockedAchievementsResult => {
   const ids = useGameStore((state) => state.activeLearnerProfile.meta.achievements);

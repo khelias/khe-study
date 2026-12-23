@@ -11,6 +11,7 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { GAME_CONFIG } from '../data';
 import { PaidHintButtons } from '../../components/shared';
 import type { SyllableBuilderProblem } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
 
 type AnswerHandler = (answer: boolean) => void;
 
@@ -99,7 +100,7 @@ export const SyllableGameView: React.FC<SyllableGameViewProps> = ({
   return (
     <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
       <div className="text-3xl sm:text-4xl mb-1 sm:mb-2">
-        {problem.emoji || problem.hint || '🧩'}
+        <Picture of={problem.emoji || '🧩'} />
       </div>
       <div className="text-xs sm:text-sm font-semibold text-slate-600 mb-2 px-2 text-center">
         {formatText(t.gameScreen.syllableBuilder.instruction)}

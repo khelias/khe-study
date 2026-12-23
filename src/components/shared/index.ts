@@ -5,12 +5,10 @@
  */
 
 export { TimeDisplay } from './TimeDisplay';
-export { ResourceBadge } from './ResourceBadge';
-export { KHEIcon } from './KHEIcon';
-export { SmartGamesLogo } from './SmartGamesLogo';
 export { GameProblemModal } from './GameProblemModal';
 export { AppModal, AppModalHeader } from './AppModal';
-export { BottomSheet } from './BottomSheet';
+export { Page } from './Page';
+export { Switch } from './Switch';
 export { InlinePrompt } from './InlinePrompt';
 export { GameStatsBar } from './GameStatsBar';
 export type { GameStat } from './GameStatsBar';

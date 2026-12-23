@@ -11,7 +11,7 @@ function theme(overrides: Partial<ThemeDefinition>): ThemeDefinition {
     tier: 'common',
     cost: 10,
     isDefault: false,
-    palette: { background: '#ffffff', backgroundDark: '#0b0d0d' },
+    palette: { background: '#ffffff' },
     ...overrides,
   };
 }

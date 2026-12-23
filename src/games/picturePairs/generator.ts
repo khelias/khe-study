@@ -1,3 +1,4 @@
+import { picturePairsVariant } from './variant';
 import { getPackItemsForLocale } from '../../curriculum';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import { type VocabularyWord } from '../../curriculum/packs/language/types';
@@ -38,14 +39,7 @@ export function generatePicturePairs(
   }
 
   const cards: PicturePairsCard[] = [];
-  // Phase 5d: variant selection.
-  // 1. Explicit `mechanicPreference.picture_pairs.variant` wins.
-  // 2. Else default by ageHint (<5 → emoji_only, ≥5 → emoji_word).
-  // 3. Cold-start (no ageHint) → emoji_word (Phase 5d new default).
-  const variant =
-    context.variant ??
-    (context.ageHint != null && context.ageHint < 5 ? 'emoji_only' : 'emoji_word');
-  const emojiOnly = variant === 'emoji_only';
+  const emojiOnly = picturePairsVariant(context.variant, context.ageHint) === 'emoji_only';
   pairs.forEach((p, i) => {
     const matchId = `pair-${i}`;
     if (emojiOnly) {

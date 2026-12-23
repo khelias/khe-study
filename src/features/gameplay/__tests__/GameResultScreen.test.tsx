@@ -67,6 +67,26 @@ describe('GameResultScreen', () => {
     expect(screen.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeInTheDocument();
   });
 
+  it('names a new record, and an old one that stands', () => {
+    setLearnerMeta({ highScores: { word_builder: 7 } });
+    endRoundOf('word_builder', result());
+    const { unmount } = renderResultScreen();
+    expect(screen.getByText('Uus rekord!').nextSibling).toHaveTextContent('7');
+    unmount();
+
+    setLearnerMeta({ highScores: { word_builder: 40 } });
+    renderResultScreen();
+    expect(screen.queryByText('Uus rekord!')).toBeNull();
+    expect(screen.getByText('40')).toBeInTheDocument();
+  });
+
+  it('promises no level after a timed round, which has none', () => {
+    endRoundOf('multiplication_fact_drill_1_5', result());
+    renderResultScreen();
+    expect(screen.getByRole('heading', { name: 'Ring tehtud!' })).toBeInTheDocument();
+    expect(screen.queryByTestId('round-end-level')).toBeNull();
+  });
+
   it('shows a level-up', () => {
     endRoundOf('word_builder', result({ leveledUp: true, highestLevel: 3, roundsReached: 0 }));
 

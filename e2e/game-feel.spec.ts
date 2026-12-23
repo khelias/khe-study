@@ -1,6 +1,7 @@
 import {
   answerLetterMatch,
   expect,
+  expectLevel,
   learnerWithRounds,
   LETTER_MATCH_ROUND,
   seedForPlay,
@@ -10,7 +11,7 @@ import {
 
 async function openGame(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await expect(page.getByRole('button', { name: /muuda taset/i })).toBeVisible({
+  await expect(page.getByRole('button', { name: 'Seaded' })).toBeVisible({
     timeout: 10_000,
   });
 }
@@ -25,7 +26,7 @@ test.describe('game feel', () => {
     const end = page.getByTestId('round-end');
     await expect(end.getByText('Uus tase: 2!')).toBeVisible({ timeout: 5_000 });
     await end.getByRole('button', { name: 'Järgmine ring' }).click();
-    await expect(page.getByRole('button', { name: /muuda taset/i })).toContainText('2');
+    await expectLevel(page, 2);
   });
 
   test('the game description sheet holds the shape dash run', async ({ page }) => {
@@ -35,8 +36,8 @@ test.describe('game feel', () => {
     const frame = () => canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 
     await page.getByRole('button', { name: 'Seaded' }).click();
-    await page.getByRole('menuitem', { name: 'Kuidas mängida' }).click();
-    const sheet = page.getByRole('button', { name: 'Sulge' }).last();
+    await page.getByRole('button', { name: 'Kuidas mängida' }).click();
+    const sheet = page.getByRole('dialog').getByRole('button', { name: 'Mängi' });
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(300);
     const held = await frame();

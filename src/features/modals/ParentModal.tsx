@@ -81,7 +81,7 @@ const PinPad: React.FC<PinPadProps> = ({ title, message, onComplete, footer }) =
             key={digit}
             type="button"
             onClick={() => press(digit)}
-            className="fam-btn h-16 w-16 rounded-full text-2xl tabular-nums"
+            className="ui-btn h-16 w-16 rounded-full text-2xl tabular-nums"
           >
             {digit}
           </button>
@@ -90,7 +90,7 @@ const PinPad: React.FC<PinPadProps> = ({ title, message, onComplete, footer }) =
         <button
           type="button"
           onClick={() => press('0')}
-          className="fam-btn h-16 w-16 rounded-full text-2xl tabular-nums"
+          className="ui-btn h-16 w-16 rounded-full text-2xl tabular-nums"
         >
           0
         </button>
@@ -99,7 +99,7 @@ const PinPad: React.FC<PinPadProps> = ({ title, message, onComplete, footer }) =
           onClick={() => setDigits(digits.slice(0, -1))}
           disabled={digits.length === 0}
           aria-label={formatText(t.parent.pinErase)}
-          className="fam-icon-btn h-16 w-16 justify-self-center"
+          className="ui-icon-btn h-16 w-16 justify-self-center"
         >
           <Delete size={22} aria-hidden />
         </button>
@@ -122,7 +122,7 @@ const FocusChooser: React.FC = () => {
   const option = (label: string, value: ParentFocus | null, hint?: string, indent = false) => (
     <label
       key={label}
-      className={`fam-row flex min-h-11 cursor-pointer items-center gap-3 py-2.5 ${indent ? 'pl-8' : ''}`}
+      className={`ui-row flex min-h-11 cursor-pointer items-center gap-3 py-2.5 ${indent ? 'pl-8' : ''}`}
     >
       <input
         type="radio"
@@ -161,7 +161,7 @@ const FocusChooser: React.FC = () => {
       </fieldset>
       {path && (
         <div className="mt-5 rounded-xl bg-sunken p-4" data-testid="parent-preview">
-          <p className="fam-label mb-1">
+          <p className="ui-label mb-1">
             {formatText(t.parent.preview.replace('{name}', learnerName))}
           </p>
           {focus && (
@@ -226,7 +226,7 @@ export const ParentModal: React.FC<ParentModalProps> = ({ onClose }) => {
         <button
           type="button"
           onClick={() => go({ stage: 'forgot' })}
-          className="fam-btn-quiet text-[15px] font-semibold text-ink"
+          className="ui-btn-quiet text-[15px] font-semibold text-ink"
         >
           {formatText(t.parent.forgot)}
         </button>
@@ -262,11 +262,11 @@ export const ParentModal: React.FC<ParentModalProps> = ({ onClose }) => {
               clearParentPin();
               go({ stage: 'set' });
             }}
-            className="fam-btn fam-btn-primary w-full"
+            className="ui-btn ui-btn-primary w-full"
           >
             {formatText(t.parent.forgotConfirm)}
           </button>
-          <button type="button" onClick={() => go({ stage: 'enter' })} className="fam-btn w-full">
+          <button type="button" onClick={() => go({ stage: 'enter' })} className="ui-btn w-full">
             {formatText(t.parent.forgotCancel)}
           </button>
         </div>

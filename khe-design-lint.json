@@ -3,6 +3,7 @@
   "content": [
     "src/curriculum/**",
     "src/engine/achievements.ts",
+    "src/components/pictures/sheet.json",
     "src/meta/themes/**",
     "src/components/stickers/**",
     "src/components/raft/**"

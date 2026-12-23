@@ -1,28 +1,10 @@
 import { test, expect } from './fixtures';
 
-/**
- * Phase 0 safety-net smoke tests.
- *
- * Three flows that exercise the shell without leaning on deep game logic,
- * so they survive content changes (curriculum migration, theme swaps) and
- * catch regressions from the bigger structural refactors planned in
- * ROADMAP.md (GameScreen decomposition, Skill × Mechanic × Content
- * decoupling, backend sync).
- *
- * The tests target the default Estonian locale because that's what a
- * freshly loaded app renders. If a future change moves to English-default
- * or adds a locale picker on first load, update selectors here.
- */
+/** The shell from its pages into a game and back, and an answer that is recorded. */
 
 const GAME_STORE_KEY = 'smart_adv_v45_pro';
 const LOCALE_STORAGE_KEY = 'app_locale';
 
-/**
- * Pre-seed `hasSeenTutorial: true` so the first-run welcome modal never
- * opens. Without this, the modal's backdrop intercepts every click.
- * Zustand's persist middleware merges this partial state with defaults
- * on rehydrate, so we don't need to list every field.
- */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(
     ({ storeKey, localeKey }: { storeKey: string; localeKey: string }) => {
@@ -37,64 +19,36 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('smart games — smoke', () => {
-  test('menu loads with learner progress and at least one game card', async ({ page }) => {
+  test("home shows today's path, and the picker lists the games", async ({ page }) => {
     await page.goto('/study/');
-
-    // A first visit has no favourites, so the menu lists every game and no Lemmikud pill.
-    await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Lemmikud' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Muuda lemmikuid/i })).toBeVisible();
-  });
-
-  test('the header rooms button opens the rooms list with Games current', async ({ page }) => {
-    await page.goto('/study/', { referer: 'https://games.khe.ee/' });
-
-    const rooms = page.locator('#khe-rooms');
-    await expect(rooms).toBeHidden();
-    await page.getByRole('button', { name: /^Mängud ?, Toad$/ }).click();
-    await expect(rooms).toBeVisible();
-    await expect(rooms.getByRole('link')).toHaveCount(7);
-    const current = rooms.locator('[aria-current="true"]');
-    await expect(current).toHaveCount(1);
-    await expect(current).toHaveAttribute('data-khe-room', 'games');
-    await expect(current).toHaveAttribute('href', 'https://games.khe.ee/?lang=et');
-
-    await page.keyboard.press('Escape');
-    await expect(rooms).toBeHidden();
-  });
-
-  test('a subject pill shows its games without age-tier filtering', async ({ page }) => {
-    await page.goto('/study/');
-
-    await page.getByRole('button', { name: 'Keelemängud' }).click();
-
-    // Syllable Builder used to be hidden behind the 5+ profile tier. The menu
-    // now lists games from the learner-progress view instead of profile filters.
+    await expect(page).toHaveTitle('Nupukas | KHE Games');
+    await expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Mängi: / })).toBeVisible();
+    await page.getByRole('link', { name: 'Vali ise' }).click();
     await expect(page.getByRole('button', { name: /^Silbimeister - / })).toBeVisible();
   });
 
   test('clicking a game card navigates to game route and shows game UI', async ({ page }) => {
-    await page.goto('/study/');
+    await page.goto('/study/choose');
 
     await page.getByRole('button', { name: /^Kaalud - / }).click();
 
     // Route changed to /games/<slug>, and the tab names the game.
     await expect(page).toHaveURL(/\/study\/games\/balance-scale/);
-    await expect(page).toHaveTitle('Kaalud | Tarkade mängud');
+    await expect(page).toHaveTitle('Kaalud | Nupukas');
 
-    // A game-screen chrome element is present (level badge has a stable aria-label).
-    await expect(page.getByRole('button', { name: /muuda taset|change level/i })).toBeVisible();
+    await expect(page.getByTestId('game-bar')).toBeVisible();
   });
 
-  test('the back button leaves a game for the menu in one step', async ({ page }) => {
-    await page.goto('/study/');
+  test('the back button leaves a game for the picker in one step', async ({ page }) => {
+    await page.goto('/study/choose');
     await page.getByRole('button', { name: /^Kaalud - / }).click();
-    await expect(page.getByRole('button', { name: /muuda taset|change level/i })).toBeVisible();
+    await expect(page.getByTestId('game-bar')).toBeVisible();
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/study\/(\?.*)?$/);
+    await expect(page).toHaveURL(/\/study\/choose$/);
     await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
-    await expect(page).toHaveTitle('Tarkade mängud | KHE Games');
+    await expect(page).toHaveTitle('Nupukas | KHE Games');
   });
 
   test('balance_scale: letting go of the scale records the attempt in stats', async ({ page }) => {

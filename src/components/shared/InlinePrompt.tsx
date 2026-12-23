@@ -51,9 +51,7 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
   };
 
   const confirmClasses =
-    props.variant === 'confirm' && props.destructive
-      ? 'border-bad bg-bad text-paper hover:bg-bad/90'
-      : 'fam-btn-primary';
+    props.variant === 'confirm' && props.destructive ? 'ui-btn-bad' : 'ui-btn-primary';
 
   const disabled = props.variant === 'input' && !value.trim();
 
@@ -66,7 +64,7 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
         closeLabel={props.cancelLabel}
       />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5">
-        {props.message && <p className="text-[15px] text-ink-2">{props.message}</p>}
+        {props.message && <p className="text-[17px] text-ink-2">{props.message}</p>}
         {props.variant === 'input' && (
           <input
             ref={inputRef}
@@ -74,16 +72,20 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
             value={value}
             onChange={(event) => setValue(event.target.value)}
             placeholder={props.placeholder}
-            className="min-h-11 w-full rounded-lg border border-rule-strong bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted"
+            className="min-h-13 w-full rounded-full border-2 border-rule-strong bg-surface px-5 text-lg text-ink placeholder:text-muted"
             maxLength={40}
             autoComplete="off"
           />
         )}
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={props.onCancel} className="fam-btn">
+        <div className="flex gap-2.5">
+          <button type="button" onClick={props.onCancel} className="ui-btn flex-1 px-3">
             {props.cancelLabel}
           </button>
-          <button type="submit" disabled={disabled} className={`fam-btn ${confirmClasses}`}>
+          <button
+            type="submit"
+            disabled={disabled}
+            className={`ui-btn flex-1 px-3 ${confirmClasses}`}
+          >
             {props.confirmLabel}
           </button>
         </div>

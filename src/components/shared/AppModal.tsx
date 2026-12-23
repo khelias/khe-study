@@ -69,7 +69,7 @@ export const AppModal: React.FC<AppModalProps> = ({
     <div
       data-testid={testId}
       className={[
-        'fam-float w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl sm:w-[calc(100vw-2rem)]',
+        'ui-float w-[calc(100vw-1.5rem)] overflow-hidden sm:w-[calc(100vw-2rem)]',
         'max-h-[calc(100dvh-2rem)] animate-in zoom-in-95 duration-200',
         sizeClasses[size],
         panelClassName,
@@ -94,7 +94,7 @@ export const AppModal: React.FC<AppModalProps> = ({
   return (
     <div
       className={[
-        'theme-shell fam-scrim fixed inset-0 flex items-end justify-center p-3',
+        'ui-scrim fixed inset-0 flex items-end justify-center p-3',
         'animate-in fade-in duration-200 sm:items-center sm:p-4',
         className,
       ].join(' ')}
@@ -120,7 +120,7 @@ export const AppModalHeader: React.FC<AppModalHeaderProps> = ({
   return (
     <div
       className={[
-        'sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-rule bg-surface px-5 py-4',
+        'sticky top-0 z-10 flex items-center justify-between gap-3 bg-surface px-5 pb-3 pt-4',
         className,
       ].join(' ')}
     >
@@ -131,20 +131,20 @@ export const AppModalHeader: React.FC<AppModalHeaderProps> = ({
           </div>
         )}
         <div className="min-w-0">
-          <h2 id={titleId} className="fam-heading">
+          <h2 id={titleId} className="ui-heading">
             {title}
           </h2>
-          {subtitle && <div className="fam-label mt-1">{subtitle}</div>}
+          {subtitle && <div className="ui-label mt-1">{subtitle}</div>}
         </div>
       </div>
       {onClose && (
         <button
           type="button"
           onClick={onClose}
-          className="fam-icon-btn flex-shrink-0"
+          className="ui-icon-btn flex-shrink-0"
           aria-label={closeLabel}
         >
-          <X size={18} aria-hidden />
+          <X size={22} strokeWidth={3} aria-hidden />
         </button>
       )}
     </div>

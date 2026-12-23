@@ -4,11 +4,11 @@
 [![CodeQL](https://github.com/khelias/khe-study/actions/workflows/codeql.yml/badge.svg)](https://github.com/khelias/khe-study/actions/workflows/codeql.yml)
 [![Deploy](https://github.com/khelias/khe-study/actions/workflows/deploy.yml/badge.svg)](https://github.com/khelias/khe-study/actions/workflows/deploy.yml)
 
-**Smart Games**: small learning games for the Estonian curriculum, reading,
+**Nupukas**: small learning games for the Estonian curriculum, reading,
 math, logic and memory, in Estonian and English, for children practising at
 home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
 
-[![The game catalogue at games.khe.ee/study](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Nupukas at games.khe.ee/study: today's three games standing in a lit wood by a river](docs/screenshot.png)](https://games.khe.ee/study/)
 
 ## How it works
 
@@ -27,8 +27,15 @@ next ([ROADMAP.md](ROADMAP.md)).
   a wrong answer costs a life and the next round starts full. A round that
   reaches its goal gives stars, and enough of them raise the level. **Levels are earned, never bought.** Stars buy background themes
   and hints. Achievements are cosmetic.
+- **Three games a day** stand on the home page, picked from what a learner
+  finds hardest or from what a parent chose, and each finished one gives a
+  sticker for the album.
 - **Several learners share one device**, each with their own progress,
   stars, themes and achievements.
+- **It looks like one place.** The scenes and things are drawn in Blender and
+  moved by the browser, so there is no 3D engine to load outside the star game
+  ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md),
+  [ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)).
 - Everything is stored in the browser. Nothing syncs across devices yet.
 
 The numbers behind these rules live in `src/engine/` (`progression.ts`,
@@ -61,7 +68,7 @@ no server component yet.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) - current code structure
 - [docs/decisions/](docs/decisions/) - architecture decisions: bounded
-  contexts, the learner profile, the CodeQL insecure-randomness exclusion
+  contexts, the learner profile, rounds, the lit world
 - [ROADMAP.md](ROADMAP.md) - phases, non-goals, open decisions
 - [docs/shared-components.md](docs/shared-components.md) - cookbook for the
   shared game components
@@ -70,4 +77,6 @@ no server component yet.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The small pictures are Microsoft's Fluent Emoji
+(MIT), the fonts Andika and Lilita One (OFL); their texts are in
+[public/licenses/](public/licenses/).

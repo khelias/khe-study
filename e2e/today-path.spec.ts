@@ -68,9 +68,9 @@ test.describe('phone', () => {
     await expect(page).toHaveURL(/\/study\/album$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Minu album' })).toBeVisible();
     await expect(page.getByTestId('album-sticker')).toHaveText([
-      'RebaneKaalud, täna',
-      'SiilTähedetektiiv, täna',
-      'ÖökullTähedetektiiv, täna',
+      /Rebane.*Kaalud, täna/,
+      /Siil.*Tähedetektiiv, täna/,
+      /Öökull.*Tähedetektiiv, täna/,
     ]);
 
     await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
@@ -87,10 +87,11 @@ test.describe('desktop', () => {
   test("a parent's focus behind the PIN changes the path", async ({ page }) => {
     await seedLearner(page, {});
     await page.goto('/study/');
-    await expect(page.getByTestId('path-slot-2')).toBeVisible();
+    await expect(page.getByTestId('path-slot-2').locator('[data-thing]')).toBeVisible();
 
     await page.getByTestId('learner-chip').click();
-    await page.getByRole('menuitem', { name: 'Lapsevanemale' }).click();
+    await page.getByRole('link', { name: 'Lapsevanemale' }).click();
+    await page.getByRole('button', { name: /^Mida rada harjutab/ }).click();
     const dialog = page.getByTestId('parent-modal');
     const type = async (pin: string) => {
       for (const digit of pin)
@@ -102,13 +103,15 @@ test.describe('desktop', () => {
     await expect(dialog.getByTestId('parent-preview')).toContainText('Täna harjutad: Matemaatika');
     await dialog.getByRole('button', { name: 'Sulge' }).click();
 
+    await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
     await expect(page.getByTestId('path-focus')).toHaveText('Täna harjutad: Matemaatika');
     const games = await storedPath(page);
     expect(games.slice(0, 2).map((id) => GAME_CONFIG[id]?.category)).toEqual(['math', 'math']);
 
     await page.reload();
     await page.getByTestId('learner-chip').click();
-    await page.getByRole('menuitem', { name: 'Lapsevanemale' }).click();
+    await page.getByRole('link', { name: 'Lapsevanemale' }).click();
+    await page.getByRole('button', { name: /^Mida rada harjutab/ }).click();
     await expect(dialog.getByText('Sisesta PIN')).toBeVisible();
     await type('1357');
     await expect(dialog.getByRole('radio', { name: 'Matemaatika' })).toBeChecked();

@@ -6,18 +6,7 @@ interface SnakeSessionSummaryProps {
   stats: SnakeSessionStats;
 }
 
-/**
- * End-of-session summary card for the snake family. Closes the learning loop
- * the audit (Phase 1 Slice 3b) flagged: previously the snake just died and
- * the screen showed nothing about *what* the kid practiced.
- *
- * Surfaces session-scoped metrics:
- *   - Longest snake reached
- *   - Accuracy (correct / attempted)
- *   - Best in-session streak (also drives grid expansion)
- *   - Top-3 hardest facts (most wrong attempts) — mini-precursor to the
- *     full per-fact mastery tracker planned for Phase 1.
- */
+/** What a snake round practised, with the three facts missed most. */
 export const SnakeSessionSummary: React.FC<SnakeSessionSummaryProps> = ({ stats }) => {
   const t = useTranslation();
   const summary = t.game.snakeSummary;
@@ -36,10 +25,10 @@ export const SnakeSessionSummary: React.FC<SnakeSessionSummaryProps> = ({ stats 
     .slice(0, 3);
 
   return (
-    <div className="border-b border-rule pb-4 mb-4">
-      <div className="fam-label mb-3">{summary.title}</div>
+    <div className="ui-card px-4 py-3">
+      <div className="ui-label mb-2 text-center">{summary.title}</div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 mb-3">
+      <div className="mb-2 grid grid-cols-2 gap-x-4 gap-y-2">
         <SummaryStat label={summary.maxLength} value={`${stats.maxSnakeLength}`} />
         <SummaryStat
           label={summary.accuracy}
@@ -55,12 +44,12 @@ export const SnakeSessionSummary: React.FC<SnakeSessionSummaryProps> = ({ stats 
         <p className="text-sm text-ok font-semibold">{summary.noMistakes}</p>
       ) : (
         <div>
-          <div className="fam-label mb-1">{summary.hardestFacts}</div>
+          <div className="ui-label mb-1">{summary.hardestFacts}</div>
           <ul className="flex flex-wrap gap-2">
             {hardestFacts.map((f) => (
               <li
                 key={f.equation}
-                className="px-2.5 py-1 rounded-lg border border-bad/40 bg-bad/10 text-bad text-sm font-mono"
+                className="rounded-full bg-bad/10 px-3 py-1 font-bold tabular-nums text-bad"
               >
                 {f.equation}
                 <span className="ml-1.5 font-sans text-xs">
@@ -77,7 +66,7 @@ export const SnakeSessionSummary: React.FC<SnakeSessionSummaryProps> = ({ stats 
 
 const SummaryStat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="text-center">
-    <div className="fam-label mb-0.5">{label}</div>
-    <div className="text-lg font-semibold text-ink tabular-nums">{value}</div>
+    <div className="ui-label mb-0.5">{label}</div>
+    <div className="text-xl font-bold tabular-nums">{value}</div>
   </div>
 );

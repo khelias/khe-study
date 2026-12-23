@@ -105,8 +105,8 @@ interface NotificationStackProps {
 }
 
 const STACK_CLASSES: Record<NotificationSlot, string> = {
-  // Below @khelias/ui's header, which is 4.25rem high and 5rem from 1024px.
-  top: 'fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] lg:top-[calc(6rem+env(safe-area-inset-top))] flex flex-col items-center gap-3 px-4 pointer-events-none',
+  // Below the game bar.
+  top: 'fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] flex flex-col items-center gap-3 px-4 pointer-events-none',
   bottom:
     'fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 px-4 pointer-events-none',
 };
@@ -308,7 +308,7 @@ const StandardToast: React.FC<StandardToastProps> = ({
   return (
     <div
       className={`
-        pointer-events-none fam-float rounded-lg
+        pointer-events-none ui-float
         ${getToastStateClass(slot, isShowing)}
         ${attentionClass}
         w-full max-w-md
@@ -322,7 +322,7 @@ const StandardToast: React.FC<StandardToastProps> = ({
       <div className="flex items-start gap-3">
         <Icon size={22} className={`mt-0.5 flex-shrink-0 ${iconClassName}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          {label && <div className="fam-label mb-0.5">{label}</div>}
+          {label && <div className="ui-label mb-0.5">{label}</div>}
           <div className="text-[15px] font-medium leading-snug text-ink">{message}</div>
         </div>
         {showClose && onClose && (
@@ -332,7 +332,7 @@ const StandardToast: React.FC<StandardToastProps> = ({
               onClose();
             }}
             type="button"
-            className="fam-icon-btn pointer-events-auto -my-1 -mr-1 flex-shrink-0 active:bg-sunken"
+            className="ui-icon-btn pointer-events-auto -my-1 -mr-1 flex-shrink-0 active:bg-sunken"
             aria-label={closeLabel}
           >
             <X size={18} aria-hidden />

@@ -11,6 +11,7 @@ import { GAME_CONFIG } from '../data';
 import { PaidHintButtons } from '../../components/shared';
 import type { WordBuilderProblem, LetterObject } from '../../types/game';
 import { useEliminateWrongOption } from '../../hooks/useEliminateWrongOption';
+import { Picture } from '../../components/pictures/Picture';
 
 type AnswerHandler = (answer: boolean) => void;
 
@@ -210,7 +211,7 @@ export const WordGameView: React.FC<WordGameViewProps> = ({
         data-testid="word-builder-emoji"
         className="text-6xl sm:text-9xl mb-2 sm:mb-4 animate-bounce filter drop-shadow-xl"
       >
-        {problem.emoji}
+        <Picture of={problem.emoji} />
       </div>
       <div className="text-xs sm:text-sm font-semibold text-slate-600 mb-2 px-2 text-center">
         {t.gameScreen.wordBuilder.instruction}
@@ -225,7 +226,9 @@ export const WordGameView: React.FC<WordGameViewProps> = ({
         }`}
       >
         {problem.preFilledPositions && problem.preFilledPositions.length > 0 && (
-          <>💡 {t.gameScreen.wordBuilder.preFilled}</>
+          <>
+            <Picture of="💡" /> {t.gameScreen.wordBuilder.preFilled}
+          </>
         )}
       </div>
 

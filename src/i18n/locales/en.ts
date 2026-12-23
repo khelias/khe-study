@@ -41,14 +41,7 @@ export const en = {
     skipToContent: 'Skip to main content',
   },
 
-  // KHE site header
-  siteHeader: {
-    homeLabel: 'KHE.ee home',
-    languageLabel: 'Language',
-    darkTheme: 'Dark theme',
-  },
-
-  // The site footer (@khelias/ui)
+  // The links at a page's foot
   siteFooter: {
     linksLabel: 'Page links',
     privacy: 'Privacy',
@@ -61,7 +54,6 @@ export const en = {
     gameError: 'An error occurred in the game. Try refreshing the page.',
     refreshPage: 'Refresh page',
     unknownGameType: 'Unknown game type',
-    confirmReset: 'Are you sure you want to delete all progress?',
   },
 
   // Feedback messages
@@ -125,16 +117,25 @@ export const en = {
     },
   },
 
+  // Home, the picker and the game's own menu
+  home: {
+    whoPlays: 'Who is playing?',
+    choose: 'Choose a game',
+  },
+  gameMenu: {
+    playOn: 'Keep playing',
+    home: 'Home',
+    pairsWithWords: 'Pictures and words',
+  },
+  // Where a narrow tile may break a game's name
+  tileBreaks: 'plication',
+
   // Menu
   menu: {
-    title: 'Smart Games',
+    title: 'Nupukas',
     stats: 'Statistics',
-    achievements: 'Achievements',
-    tutorial: 'Tutorial',
     settings: 'Settings',
-    reset: 'Reset progress',
     sound: 'Sound',
-    score: 'Score',
     stars: 'Stars',
     favourites: 'Favourites',
   },
@@ -150,7 +151,6 @@ export const en = {
     correct: 'Correct',
     wrong: 'Wrong',
     timeUp: 'Time up!',
-    returnToMenu: 'Return to menu',
     highScore: 'High score',
     newRecord: 'New Record!',
     snakeSummary: {
@@ -167,11 +167,9 @@ export const en = {
 
   // Stats
   stats: {
-    title: 'Statistics',
     gamesPlayed: 'Games played',
     accuracy: 'Accuracy',
     bestStreak: 'Best streak',
-    highestLevel: 'Highest level',
     totalStars: 'Lifetime stars earned',
     spendableStars: 'Star balance',
     spendableStarsHint: 'Use these for hints and themes.',
@@ -188,12 +186,7 @@ export const en = {
 
   // Achievements
   achievements: {
-    title: 'Achievements',
-    unlocked: 'Unlocked',
-    locked: 'Locked',
     progress: 'Progress',
-    modalTitle: 'Achievements',
-    collectedLabel: 'achievements collected',
     items: {
       first_game: {
         title: 'First Step',
@@ -316,30 +309,16 @@ export const en = {
 
   // Menu specific
   menuSpecific: {
-    heading: 'Or pick a game',
-    starsLabel: 'stars',
-    showAchievements: 'Show achievements',
-    showStats: 'Show statistics',
-    toggleSoundOn: 'Turn sound on',
-    toggleSoundOff: 'Turn sound off',
     demoStars: 'Free stars in the shop',
     deleteProgress: 'Delete saved progress',
-    showTutorial: 'Show tutorial',
-    tutorial: 'Tutorial',
-    starCollector: 'Star collector',
     newGame: 'New',
     language: 'Language',
     editFavourites: 'Edit favourites',
-    editFavouritesTitle: 'Choose games for Favourites section',
+    editFavouritesTitle: 'Choose favourites',
     save: 'Save',
-    allFilter: 'All',
-    subjects: 'Subjects',
     choosePack: 'Choose pack',
     packCount_one: '{count} pack',
     packCount_other: '{count} packs',
-    picturePairsVariantLabel: 'Picture Pairs mode',
-    picturePairsVariantEmojiOnly: 'Emoji ↔ emoji',
-    picturePairsVariantEmojiWord: 'Word ↔ emoji',
     learnersHeading: 'Learner',
     addLearner: 'Add a new learner',
     addLearnerTitle: 'Add learner',
@@ -350,12 +329,6 @@ export const en = {
     removeLearnerConfirm: 'Delete learner {name}?',
     deleteProgressTitle: 'Delete progress',
     deleteProgressConfirm: 'Delete all saved progress? This action cannot be undone.',
-    sectionProfile: 'Profile',
-    sectionGame: 'Game',
-    sectionProgress: 'Progress',
-    sectionPreferences: 'Preferences',
-    sectionSystem: 'System',
-    settingsTitle: 'Settings',
   },
 
   // Mechanics — one entry per shared engine. The menu groups bindings by
@@ -381,37 +354,25 @@ export const en = {
 
   // Tutorial
   tutorial: {
-    welcome: {
-      title: 'Welcome!',
-      content: 'This is an educational game where you can practice reading, math and logic!',
-    },
-    selectAge: {
-      title: 'Difficulty adapts',
+    path: {
+      title: "Today's path",
       content:
-        'Start with any game. Each skill progresses separately and the menu shows your current practice level.',
+        'Three games wait on the home page each day: the ones that need the most practice, or what you choose on this page.',
     },
-    selectGame: {
-      title: 'Choose a game',
-      content: 'Choose a game you want to play. Each game has its own theme and difficulty.',
+    rounds: {
+      title: 'Three lives',
+      content: 'A wrong answer costs a life. A new round starts with three again.',
     },
-    answerCorrectly: {
-      title: 'Answer correctly',
+    levels: {
+      title: 'Levels go up',
       content:
-        'Games are played in rounds. Every round you finish gives stars, and three rounds raise the level.',
+        "Three successful rounds raise a game's level. Each game has its own, shown in the game's menu.",
     },
-    beCareful: {
-      title: 'Be careful',
+    rewards: {
+      title: 'Stickers and stars',
       content:
-        'Every round has three lives and a wrong answer costs one. A new round starts with three again.',
+        'A round on the path adds a sticker to the album, and every successful round gives stars. Stars buy a new background in the shop and hints in the games.',
     },
-    collectAchievements: {
-      title: 'Collect achievements',
-      content: 'Collect medals and track your statistics from the menu above!',
-    },
-    close: 'Close tutorial',
-    back: 'Back',
-    next: 'Next',
-    startGame: 'Start game!',
   },
 
   // Game screen
@@ -422,13 +383,6 @@ export const en = {
     roundLives: 'Lives left: {count}',
     changeLevel: 'Change level',
     gameDescriptionTitle: 'How to play',
-    starProgress: {
-      one: '1/5 stars',
-      two: '2/5 stars',
-      three: '3/5 stars',
-      four: '4/5 stars',
-      last: 'Last star!',
-    },
     sentenceLogic: {
       selectCorrectPicture: 'Select the correct picture',
       scene: 'Scene',
@@ -493,9 +447,7 @@ export const en = {
       restartLabel: 'Start over',
     },
     selectLevel: 'Select level',
-    currentLevel: 'Current level',
-    selectNewLevel: 'Select new level',
-    game: 'Game',
+    moreLevels: 'Playing opens more levels.',
     hints: {
       wordBuilder: 'The word starts with letter',
       syllableBuilder: 'The word starts with syllable',
@@ -513,10 +465,6 @@ export const en = {
       compare_sizes: 'Compare the sizes carefully!',
       shape_dash: 'Jump with Space or tap; choose the right shape gate answer!',
       default: 'Try again!',
-    },
-    hintButton: {
-      show: 'Show hint',
-      used: 'Hint already used',
     },
     tipButton: {
       show: 'Open tip',
@@ -695,21 +643,9 @@ export const en = {
   shop: {
     starsBadge: 'Stars {value}, open the shop',
     title: 'Shop',
-    yourStarBalance: 'Star balance',
-    starBalanceDescription:
-      'Every round that reaches its goal gives at least five stars. Spend them on hints and themes.',
-    lifetimeStars: 'Lifetime earned',
     notEnoughStars: 'Not enough stars',
-    buyStars: 'Free stars',
-    buyStarsDescription: 'For showing the game. These stars do not count toward achievements.',
     buy50Stars: 'Add {count} stars',
     themes: 'Themes',
-    themesDescription:
-      'A theme changes the background of the menu and the games. A theme you buy stays yours, and you can switch at any time.',
-    tierCommon: 'Common',
-    tierRare: 'Rare',
-    tierSpecial: 'Special',
-    buyTheme: 'Buy',
     useTheme: 'Use',
     themeInUse: 'In use',
     buyThemeLabel: 'Buy the {name} theme for {cost} stars',
@@ -776,7 +712,6 @@ export const en = {
     streak_other: '{count} days in a row',
     play: 'Play',
     playGame: 'Play: {game}',
-    done: 'Done',
     round: 'Round {n}',
     roundDone: 'Round {n}, done',
     newSticker: 'New sticker for the album: {sticker}',
@@ -787,13 +722,10 @@ export const en = {
   },
   album: {
     title: 'My album',
-    count_one: '{count} sticker',
-    count_other: '{count} stickers',
     pathStickers: 'Path stickers',
     achievementStickers: 'Achievement stickers',
     today: 'today',
     yesterday: 'yesterday',
-    back: 'Back to the menu',
     stickers: {
       fox: 'Fox',
       hedgehog: 'Hedgehog',
@@ -807,6 +739,8 @@ export const en = {
     },
   },
   parent: {
+    focus: 'What the path practises',
+    howItWorks: 'How Nupukas works',
     entry: 'For parents',
     title: 'What does {name} practise?',
     intro: "Two rounds of today's path come from the chosen topic.",

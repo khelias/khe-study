@@ -45,30 +45,18 @@ export const CATEGORIES: Record<string, Category> = {
   language: {
     id: 'language',
     name: 'Language Games',
-    emoji: '🔤',
-    description: 'Words, letters and sentences',
-    color: 'orange',
   },
   math: {
     id: 'math',
     name: 'Math',
-    emoji: '🔢',
-    description: 'Calculations and measurements',
-    color: 'purple',
   },
   logic: {
     id: 'logic',
     name: 'Logic',
-    emoji: '🧩',
-    description: 'Patterns and programming',
-    color: 'teal',
   },
   memory: {
     id: 'memory',
     name: 'Memory',
-    emoji: '🧠',
-    description: 'Memory games',
-    color: 'blue',
   },
 };
 
@@ -83,32 +71,24 @@ export const MECHANICS: Record<string, MechanicConfig> = {
     id: 'math_snake',
     title: 'NUMBRIMADU',
     desc: 'Söö õunu, lahenda tehe',
-    icon: 'Sparkles',
-    emoji: '🐍',
     category: 'math',
   },
   word_cascade: {
     id: 'word_cascade',
     title: 'WORD CASCADE',
     desc: 'Catch letters and build words fast',
-    icon: 'Layers',
-    emoji: '🌊',
     category: 'language',
   },
   fact_drill: {
     id: 'fact_drill',
     title: 'TEHTESPRINT',
     desc: 'Lahenda tehted kiires tempos',
-    icon: 'Zap',
-    emoji: '⚡',
     category: 'math',
   },
   battlelearn: {
     id: 'battlelearn',
     title: 'LAEVADE UPUTAMINE',
     desc: 'Uputa laevad vastustega',
-    icon: 'Anchor',
-    emoji: '⚓',
     category: 'math',
   },
 };
@@ -166,24 +146,3 @@ export function getMechanicIdForGame(gameType: string): string {
 export function gameHasLevels(gameType: string): boolean {
   return GAME_CONFIG[gameType]?.sessionMode !== 'continuous';
 }
-
-export const ICONS: Record<string, string> = {
-  Type: 'Type',
-  Brain: 'Brain',
-  BookOpen: 'BookOpen',
-  Scale: 'Scale',
-  GraduationCap: 'GraduationCap',
-  TrainFront: 'TrainFront',
-  Bot: 'Bot',
-  Clock3: 'Clock3',
-  Ruler: 'Ruler',
-  Gamepad2: 'Gamepad2',
-  Hash: 'Hash',
-  FileText: 'FileText',
-  Layers: 'Layers',
-  Search: 'Search',
-  Star: 'Star',
-  Shapes: 'Shapes',
-  Target: 'Target',
-  Zap: 'Zap',
-};

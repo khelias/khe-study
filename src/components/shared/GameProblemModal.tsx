@@ -14,6 +14,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { AppModal } from './AppModal';
+import { PictureText } from '../pictures/Picture';
 import { playMoment } from '../../engine/audio';
 import { useTranslation } from '../../i18n/useTranslation';
 
@@ -80,13 +81,13 @@ export const GameProblemModal: React.FC<GameProblemModalProps> = ({
         {title && (
           <div className="flex items-center gap-2">
             {icon && <div className="text-xl text-muted">{icon}</div>}
-            <h2 id="problem-title" className="fam-heading">
+            <h2 id="problem-title" className="ui-heading">
               {title}
             </h2>
           </div>
         )}
         {onClose && (
-          <button onClick={onClose} className="fam-icon-btn ml-auto" aria-label={t.common.close}>
+          <button onClick={onClose} className="ui-icon-btn ml-auto" aria-label={t.common.close}>
             <X size={18} aria-hidden />
           </button>
         )}
@@ -95,7 +96,7 @@ export const GameProblemModal: React.FC<GameProblemModalProps> = ({
       {/* Problem Prompt */}
       <div className={`text-center ${isCompact ? 'mb-4' : 'mb-6'}`}>
         <p className={`font-medium text-ink ${isCompact ? 'text-base' : 'text-xl sm:text-2xl'}`}>
-          {prompt}
+          <PictureText>{prompt}</PictureText>
         </p>
       </div>
 

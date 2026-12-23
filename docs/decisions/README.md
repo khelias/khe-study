@@ -24,16 +24,17 @@ Lightweight Michael Nygard style. Every ADR has:
 
 ## Index
 
-| #                                               | Title                                                             | Status   |
-| ----------------------------------------------- | ----------------------------------------------------------------- | -------- |
-| [0001](0001-bounded-contexts.md)                | Platform organized as five bounded contexts                       | Accepted |
-| [0002](0002-learner-profile.md)                 | Learner identity separates from difficulty tier                   | Accepted |
-| [0003](0003-codeql-insecure-randomness.md)      | CodeQL excludes js/insecure-randomness repo-wide                  | Accepted |
-| [0004](0004-dark-theme-and-light-stage.md)      | Dark theme with the shared toggle, play areas on a light stage    | Accepted |
-| [0005](0005-rounds-and-progress-per-learner.md) | Play in rounds; progress, rewards and lives belong to the learner | Accepted |
-| [0006](0006-backend-in-typescript-on-node.md)   | The Phase 2 backend is TypeScript on Node                         | Accepted |
-| [0007](0007-immersive-play-area-and-webgl.md)   | An immersive play area, and WebGL in a lazy chunk                 | Accepted |
-| [0008](0008-lit-world-in-pictures.md)           | The lit world is Blender pictures the browser moves               | Accepted |
+| #                                               | Title                                                             | Status     |
+| ----------------------------------------------- | ----------------------------------------------------------------- | ---------- |
+| [0001](0001-bounded-contexts.md)                | Platform organized as five bounded contexts                       | Accepted   |
+| [0002](0002-learner-profile.md)                 | Learner identity separates from difficulty tier                   | Accepted   |
+| [0003](0003-codeql-insecure-randomness.md)      | CodeQL excludes js/insecure-randomness repo-wide                  | Accepted   |
+| [0004](0004-dark-theme-and-light-stage.md)      | Dark theme with the shared toggle, play areas on a light stage    | Superseded |
+| [0005](0005-rounds-and-progress-per-learner.md) | Play in rounds; progress, rewards and lives belong to the learner | Accepted   |
+| [0006](0006-backend-in-typescript-on-node.md)   | The Phase 2 backend is TypeScript on Node                         | Accepted   |
+| [0007](0007-immersive-play-area-and-webgl.md)   | An immersive play area, and WebGL in a lazy chunk                 | Accepted   |
+| [0008](0008-lit-world-in-pictures.md)           | The lit world is Blender pictures the browser moves               | Accepted   |
+| [0009](0009-nupukas-one-lit-shell.md)           | Nupukas has a look of its own, light, in the lit world            | Accepted   |
 
 ## Adding a new ADR
 

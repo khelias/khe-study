@@ -3,12 +3,8 @@ import type { GameConfig } from '../../types/game';
 export const MEMORY_MATH_CONFIG: GameConfig = {
   id: 'memory_math',
   title: 'MATH MEMORY',
-  icon: 'Brain',
-  emoji: '🧠',
   desc: 'Find the equation and answer',
   difficulty: 'medium',
   category: 'memory',
-  paidHints: [
-    { id: 'reveal_pair', icon: '👁️', cost: 1, labelKey: 'games.memory_math.hintRevealPairCost' },
-  ],
+  paidHints: [{ id: 'reveal_pair', cost: 1, labelKey: 'games.memory_math.hintRevealPairCost' }],
 };

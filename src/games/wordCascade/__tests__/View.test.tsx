@@ -60,8 +60,7 @@ describe('WordCascadeView', () => {
     expect(screen.getByText('🐱')).toBeDefined();
 
     // Check target word slots are rendered (3 for CAT)
-    const slots = screen.getByText('🐱').parentElement?.querySelectorAll('.rounded-xl');
-    expect(slots?.length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.rounded-xl').length).toBeGreaterThan(0);
   });
 
   it('renders wave letter buttons with touch-manipulation', () => {

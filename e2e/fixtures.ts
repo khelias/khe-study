@@ -95,12 +95,20 @@ export function learnerWithRounds(mechanicId: string, roundsReached: number) {
   return learnerAtLevel(mechanicId, 1, 1, roundsReached);
 }
 
-/** Picks a level the learner has reached from the level selector. */
+/** Picks a level the learner has reached from the game's menu. */
 export async function stepToLevel(page: Page, level: number): Promise<void> {
-  await page.getByRole('button', { name: /muuda taset/i }).click();
+  await page.getByRole('button', { name: 'Seaded' }).click();
+  await page.getByRole('button', { name: /^Muuda taset/ }).click();
   await page.getByRole('button', { name: String(level), exact: true }).click();
   await page.getByRole('button', { name: 'Kinnita' }).click();
-  await expect(page.getByRole('button', { name: /muuda taset/i })).toContainText(String(level));
+  await expectLevel(page, level);
+}
+
+/** Reads the running game's level from its menu. */
+export async function expectLevel(page: Page, level: number): Promise<void> {
+  await page.getByRole('button', { name: 'Seaded' }).click();
+  await expect(page.getByRole('button', { name: `Muuda taset: ${level}` })).toBeVisible();
+  await page.keyboard.press('Escape');
 }
 
 /** Answers letter-match right `times` times. */

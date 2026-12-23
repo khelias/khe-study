@@ -4,8 +4,8 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import { Star } from 'lucide-react';
 import { playMoment } from '../../engine/audio';
+import { Thing } from '../pictures/Thing';
 import { Z_INDEX } from '../../utils/zIndex';
 
 interface Flight {
@@ -16,7 +16,7 @@ interface Flight {
   dy: number;
 }
 
-const STAR_SIZE = 28;
+const STAR_SIZE = 40;
 /** `.star-flight` in index.css: the chime sounds as the star lands. */
 const FLIGHT_S = 0.7;
 
@@ -45,13 +45,12 @@ export function useStarFlight() {
   const land = (id: number) => setFlights((all) => all.filter((f) => f.id !== id));
 
   const stars = flights.map((f) => (
-    <Star
+    <span
       key={f.id}
       data-testid="star-flight"
-      size={STAR_SIZE}
       aria-hidden
       onAnimationEnd={() => land(f.id)}
-      className="star-flight pointer-events-none fixed fill-star text-star"
+      className="star-flight pointer-events-none fixed"
       style={
         {
           left: f.x,
@@ -61,7 +60,9 @@ export function useStarFlight() {
           '--fly-y': `${f.dy}px`,
         } as React.CSSProperties
       }
-    />
+    >
+      <Thing name="star-gold" size={STAR_SIZE} />
+    </span>
   ));
 
   return { fly, stars };
