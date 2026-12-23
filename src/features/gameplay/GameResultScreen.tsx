@@ -121,7 +121,7 @@ export const GameResultScreen: React.FC = () => {
   };
 
   return (
-    <div data-testid="round-end" className="fixed inset-0 z-50 animate-in fade-in">
+    <div data-stage="end" data-testid="round-end" className="fixed inset-0 z-50 animate-in fade-in">
       <Scene name="arrival" below={below}>
         {PLACES.arrival[0] && (
           <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />

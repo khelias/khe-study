@@ -78,3 +78,20 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
     ).toBe(true);
   }
 });
+
+test('the statistics question waits until the child is out of the game', async ({ page }) => {
+  await seedForPlay(page);
+  await page.goto('/study/games/letter-match?seed=4');
+  await expect(page.getByTestId('game-bar')).toBeVisible({ timeout: 10_000 });
+  // As khe-sites' script puts it there, which `fixtures.ts` stubs.
+  await page.evaluate(() => {
+    const question = document.createElement('section');
+    question.className = 'khe-analytics-consent';
+    question.textContent = 'Kas lubad statistikat?';
+    document.body.append(question);
+  });
+  await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
+  await page.getByTestId('game-bar').getByRole('button').first().click();
+  await expect(page.getByTestId('game-bar')).toBeHidden();
+  await expect(page.getByText('Kas lubad statistikat?')).toBeVisible();
+});

@@ -342,11 +342,16 @@
 
 /*
  * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
- * app has its buttons, so it hangs under the bar here. `data-theme` on <html> keeps it light.
+ * app has its buttons, so it hangs under the bar here. `data-theme` on <html> keeps it light. There it
+ * would lie over a game's question, so it waits until the child is out of the game.
  */
 body .khe-analytics-consent {
   top: calc(4.5rem + env(safe-area-inset-top));
   bottom: auto;
+}
+
+body:has([data-stage]) .khe-analytics-consent {
+  display: none;
 }
 
 body .khe-analytics-consent a {
