@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from '../../i18n/useTranslation';
 
 interface TimeDisplayProps {
   hour: number;
@@ -25,9 +26,13 @@ function formatTimeForA11y(hour: number, minute: number): string {
 }
 
 export const TimeDisplay: React.FC<TimeDisplayProps> = ({ hour, minute, feedback }) => {
+  const t = useTranslation();
   const angleH = ((hour % 12) + minute / 60) * 30;
   const angleM = minute * 6;
-  const a11yLabel = `Clock showing ${formatTimeForA11y(hour, minute)}`;
+  const a11yLabel = t.games.time_match.clockLabel.replace(
+    '{time}',
+    formatTimeForA11y(hour, minute),
+  );
   const feedbackClass =
     feedback === 'correct'
       ? 'ring-4 ring-ok ring-offset-2 rounded-full animate-pulse'

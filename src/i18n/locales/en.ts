@@ -893,6 +893,7 @@ export const en = {
       gameDescription:
         'Look at the clock hands: the short one shows the hour, the long one the minutes. Choose the right time. First the answers are in words, like “3 o’clock” or “half past 3”, later in numbers, like 3:05.',
       hintEliminateCost: 'Remove one wrong time',
+      clockLabel: 'The clock shows {time}',
     },
     addition_snake: {
       title: 'Addition snake',

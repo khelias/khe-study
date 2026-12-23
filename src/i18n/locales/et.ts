@@ -891,6 +891,7 @@ export const et = {
       gameDescription:
         'Vaata kella osuteid: lühike näitab tundi, pikk minuteid. Vali õige kellaaeg. Alguses on vastused sõnadega, näiteks „kell 3“ või „pool 4“, hiljem numbritega, näiteks 3:05.',
       hintEliminateCost: 'Eemalda üks vale aeg',
+      clockLabel: 'Kell näitab {time}',
     },
     addition_snake: {
       title: 'Liitmisuss',

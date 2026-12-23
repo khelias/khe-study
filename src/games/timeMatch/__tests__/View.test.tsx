@@ -4,6 +4,7 @@ import { TimeGameView } from '../View';
 import { generateTimeMatch } from '../generator';
 import { timeMatchLabel } from '../labels';
 import { createRng } from '../../../engine/rng';
+import { setLocale } from '../../../i18n';
 import { et } from '../../../i18n/locales/et';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -22,5 +23,21 @@ describe('TimeGameView', () => {
 
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(onAnswer).toHaveBeenCalledWith(true, { revealed: false });
+  });
+
+  it('names the clock in the page language', () => {
+    const problem = generateTimeMatch(3, createRng(5));
+    const view = <TimeGameView problem={problem} onAnswer={vi.fn()} soundEnabled={false} />;
+    const { unmount } = render(view);
+    expect(screen.getByRole('img', { name: /^Kell näitab \d{1,2}:\d\d$/ })).toBeTruthy();
+    unmount();
+
+    setLocale('en');
+    try {
+      render(view);
+      expect(screen.getByRole('img', { name: /^The clock shows \d{1,2}:\d\d$/ })).toBeTruthy();
+    } finally {
+      setLocale('et');
+    }
   });
 });
