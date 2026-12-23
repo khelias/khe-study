@@ -7,6 +7,7 @@ export const COMPARE_SIZES_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   stage: 'immersive',
+  showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',
   // The last heap is carried home, and both hoards are counted (COUNT in useRace.ts).

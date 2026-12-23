@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { usePlaySessionStore } from '../playSessionStore';
+import { useGameStore } from '../gameStore';
+import { keptOf, usePlaySessionStore } from '../playSessionStore';
 import { createMathSnakeProblem } from '../../engine/mathSnake';
+import { createRng } from '../../engine/rng';
+import { generateBattleLearn } from '../../games/battlelearn/generator';
 import '../../games/registrations';
+import type { BattleLearnProblem, Problem } from '../../types/game';
 
 describe('playSessionStore', () => {
   beforeEach(() => {
@@ -129,6 +133,202 @@ describe('playSessionStore', () => {
       usePlaySessionStore.getState().startGame('word_builder');
       usePlaySessionStore.getState().returnToMenu();
       expect(usePlaySessionStore.getState().round).toBeNull();
+    });
+  });
+
+  describe('A round left before its end', () => {
+    const session = () => usePlaySessionStore.getState();
+    const word = (uid: string) =>
+      ({ type: 'word_builder', uid, shuffled: [] }) as unknown as Problem;
+    const day = (uid: string) => ({ type: 'time_match', uid }) as unknown as Problem;
+    const comeBack = (gameType: string) => {
+      session().returnToMenu();
+      return session().startGame(gameType);
+    };
+
+    it('goes on with its task, goal, lives, score and streak', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().recordRoundAnswer(true);
+      session().submitAnswer(true);
+      session().addScore(10);
+      session().setProblem(word('second'));
+      session().loseRoundLife();
+
+      expect(comeBack('word_builder')).toBe(true);
+      expect(session().round).toMatchObject({ progress: 1, lives: 2, status: 'playing' });
+      expect(session().problem?.uid).toBe('second');
+      expect(session()).toMatchObject({ score: 10, currentStreak: 1, gameState: 'playing' });
+    });
+
+    it('lays a new task when the one on the stage was done', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().recordRoundAnswer(true);
+
+      expect(comeBack('word_builder')).toBe(true);
+      expect(session().round?.progress).toBe(1);
+      expect(session().problem).toBeNull();
+    });
+
+    it('counts the time played, not the time away', () => {
+      vi.useFakeTimers();
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      vi.advanceTimersByTime(20_000);
+      session().returnToMenu();
+      vi.advanceTimersByTime(600_000);
+      session().startGame('word_builder');
+      expect(session()).toMatchObject({ gameStartTime: Date.now(), playedBeforeMs: 20_000 });
+      vi.useRealTimers();
+    });
+
+    it('takes the slot of the path it is opened from', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      session().returnToMenu();
+      session().startGame('word_builder', { pathSlot: 2 });
+      expect(session()).toMatchObject({ pathSlot: 2, round: { lives: 2 } });
+    });
+
+    it('starts anew when nothing was answered, when it ended, and after it went on once', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      expect(comeBack('word_builder')).toBe(false);
+
+      session().setProblem(word('first'));
+      for (let i = 0; i < 3; i++) session().loseRoundLife();
+      expect(comeBack('word_builder')).toBe(false);
+
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      expect(comeBack('word_builder')).toBe(true);
+      session().startNextRound();
+      session().setProblem(word('second'));
+      expect(comeBack('word_builder')).toBe(false);
+    });
+
+    it('starts anew for another level or learner', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      session().returnToMenu();
+      const { getLevelForGame } = useGameStore.getState();
+      useGameStore.setState({ getLevelForGame: () => 2 });
+      expect(session().startGame('word_builder')).toBe(false);
+      useGameStore.setState({ getLevelForGame });
+    });
+
+    it('waits for its learner while another one plays the same game', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      session().returnToMenu();
+      const { activeLearnerId } = useGameStore.getState();
+      useGameStore.setState({ activeLearnerId: 'sibling' });
+      expect(session().startGame('word_builder')).toBe(false);
+      session().setProblem(word('second'));
+      expect(comeBack('word_builder')).toBe(false);
+      session().returnToMenu();
+      useGameStore.setState({ activeLearnerId });
+      expect(session().startGame('word_builder')).toBe(true);
+      expect(session()).toMatchObject({ problem: { uid: 'first' }, round: { lives: 2 } });
+    });
+
+    it('waits while a new round at its level is opened and left without an answer', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      session().returnToMenu();
+      const { getLevelForGame } = useGameStore.getState();
+      useGameStore.setState({ getLevelForGame: () => 2 });
+      session().startGame('word_builder');
+      useGameStore.setState({ getLevelForGame });
+      session().startNextRound();
+      session().setProblem(word('second'));
+      expect(comeBack('word_builder')).toBe(true);
+      expect(session().problem?.uid).toBe('first');
+    });
+
+    it('is over when it was lost, though the child left before its end screen', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      expect(comeBack('word_builder')).toBe(true);
+      session().loseRoundLife();
+      session().loseRoundLife();
+      expect(comeBack('word_builder')).toBe(false);
+    });
+
+    it('is over when its end raised the level', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('first'));
+      session().loseRoundLife();
+      expect(comeBack('word_builder')).toBe(true);
+      const { getLevelForGame } = useGameStore.getState();
+      useGameStore.setState({ getLevelForGame: () => 2 });
+      session().startNextRound();
+      session().returnToMenu();
+      useGameStore.setState({ getLevelForGame });
+      expect(session().startGame('word_builder')).toBe(false);
+    });
+
+    it('brings the snake back waiting for the child', () => {
+      session().startGame('addition_snake');
+      const snake = createMathSnakeProblem([], 1);
+      session().setProblem({ ...snake, waiting: false });
+      session().loseRoundLife();
+      expect(comeBack('addition_snake')).toBe(true);
+      expect(session().problem).toMatchObject({ uid: snake.uid, waiting: true });
+    });
+
+    it('asks a new question on a board whose question was answered', () => {
+      session().startGame('battlelearn');
+      const board = generateBattleLearn(1, createRng(3));
+      session().setProblem(board);
+      session().recordRoundAnswer(true);
+      expect(comeBack('battlelearn')).toBe(true);
+      const back = session().problem as BattleLearnProblem;
+      expect(back.ships).toEqual(board.ships);
+      expect(back.question).not.toBe(board.question);
+    });
+
+    it('keeps a question asked in the same words as the answered one', () => {
+      session().startGame('battlelearn');
+      const board = generateBattleLearn(1, createRng(3));
+      const count = (shipsToCount: number): BattleLearnProblem => ({
+        ...board,
+        question: { ...board.question, prompt: 'count_ships', shipsToCount },
+      });
+      session().setProblem(count(2));
+      session().recordRoundAnswer(true);
+      session().setProblem(count(4));
+      expect(comeBack('battlelearn')).toBe(true);
+      expect(session().problem).toMatchObject({ question: { shipsToCount: 4 } });
+    });
+
+    it('never goes on with a timed round', () => {
+      session().startGame('multiplication_fact_drill_1_5');
+      session().setProblem(word('sum'));
+      session().recordRoundAnswer(true);
+      expect(comeBack('multiplication_fact_drill_1_5')).toBe(false);
+    });
+
+    it('goes on with a round that is one problem only where its view was', () => {
+      session().startGame('time_match');
+      session().setProblem(day('day'));
+      session().recordRoundAnswer(true);
+      expect(comeBack('time_match')).toBe(false);
+
+      session().setProblem(day('day'));
+      session().recordRoundAnswer(true);
+      session().keep('round', 'day', { turn: 1 });
+      expect(comeBack('time_match')).toBe(true);
+      expect(session().problem?.uid).toBe('day');
+      expect(keptOf('round', 'day')).toEqual({ turn: 1 });
+      expect(keptOf('round', 'another')).toBeNull();
     });
   });
 

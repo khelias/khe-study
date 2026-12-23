@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { takeHint } from '../../../test/takeHint';
 import type { Clue, Hiding } from '../../../engine/hideAndSeek';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { SentenceLogicProblem } from '../../../types/game';
@@ -143,7 +144,7 @@ describe('SentenceLogicView', () => {
   it('blows half of the wrong heaps away for a star, once a task', () => {
     show();
     const hint = screen.getByTestId('paid-hint-blow_leaves');
-    fireEvent.click(hint);
+    takeHint('blow_leaves');
     expect(spendStars).toHaveBeenCalledWith(1);
     expect(screen.getAllByTestId('hide-heap')).toHaveLength(3);
     expect(heap('Kivi taga')).toBeInTheDocument();

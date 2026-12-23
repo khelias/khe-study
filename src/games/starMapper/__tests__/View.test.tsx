@@ -317,6 +317,29 @@ describe('StarMapperView', () => {
     expect(onAnswer).toHaveBeenCalledTimes(1);
   });
 
+  it('the dawn waits while the child reads the hints, which say how many stars there are', () => {
+    vi.useFakeTimers();
+    const p = { ...problemFor('cassiopeia'), level: 5 };
+    const onAnswer = vi.fn();
+    render(
+      <StarMapperView
+        problem={p}
+        onAnswer={onAnswer}
+        soundEnabled={false}
+        stars={7}
+        spendStars={() => true}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Vihje' }));
+    expect(screen.getByText('Sul on 7')).toBeTruthy();
+    runFrames(0, 100_000);
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.querySelector('.sky-stage')!);
+    expect(screen.queryByText('Sul on 7')).toBeNull();
+    runFrames(100_100, 95_000);
+    expect(onAnswer).toHaveBeenCalledWith(false);
+  });
+
   it('no dawn failure after the last line until a new problem', () => {
     vi.useFakeTimers();
     const p = { ...problemFor('cassiopeia'), level: 9 };

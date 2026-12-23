@@ -4,6 +4,7 @@
  * It stays mounted through a round.
  */
 import React from 'react';
+import { markFirst, useFirstMove } from '../markFirst';
 import { playSound } from '../../engine/audio';
 import { extraBlocks, isLaid, wrongBlocks, type Block } from '../../engine/laying';
 import type { GameViewProps } from '../../games/registry';
@@ -60,6 +61,7 @@ export const OakStage: React.FC<OakStageProps> = ({
   soundEnabled,
 }) => {
   const t = useTranslation();
+  const shows = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.gameScreen.oak;
   /** One letter's pair is looked for: a tried one is out, and a colour would name the vowel's pair. */
@@ -96,6 +98,13 @@ export const OakStage: React.FC<OakStageProps> = ({
     if (revealed && cost && spendStars?.(cost)) play.takeHint(revealed);
   };
 
+  // The first move lays the block that the first free place wants.
+  const free = shows ? laying.places.indexOf(null) : -1;
+  const wanted = loose.find(
+    (block) =>
+      !isLaid(laying, block.id) && block.text.toLowerCase() === laying.parts[free]?.toLowerCase(),
+  )?.id;
+
   const renderBlock = (block: Block, layout: OakLayout) => {
     if (eliminated.includes(block.id)) return null;
     const place = laying.places.indexOf(block.id);
@@ -113,6 +122,7 @@ export const OakStage: React.FC<OakStageProps> = ({
         place={place === -1 ? null : place}
         places={layout.places}
         order={place === -1 ? laying.places.length + home : place}
+        first={block.id === wanted}
         testId={home === -1 ? undefined : `${blockTestId}-${home}`}
         mark={markOf(block.id)}
         closed={isOut}
@@ -234,6 +244,13 @@ export const OakStage: React.FC<OakStageProps> = ({
                 className="absolute inset-0"
               >
                 {laying.blocks.map((block) => renderBlock(block, layout))}
+                {wanted && layout.places[free] && (
+                  <span
+                    {...markFirst(true, 'to')}
+                    className="absolute left-0 top-0"
+                    style={at(layout.places[free])}
+                  />
+                )}
               </div>
               <Piece
                 name="leaves"

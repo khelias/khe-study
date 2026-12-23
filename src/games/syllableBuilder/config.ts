@@ -8,6 +8,7 @@ export const SYLLABLE_BUILDER_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'language',
   stage: 'immersive',
+  showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',
 };

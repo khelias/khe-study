@@ -6,6 +6,7 @@ import {
   SCREENS,
   seedForPlay,
   taskKey,
+  takeHint,
   test,
   type Page,
 } from './fixtures';
@@ -123,11 +124,11 @@ test('the hints lay the next letter and take a needless one away', async ({ page
   await seedForPlay(page, { stars: 5 });
   await openOak(page, 'word-builder');
   await changeProblem(page, KARU);
-  await page.getByTestId('paid-hint-eliminate').click();
+  await takeHint(page, 'eliminate');
   await expect(page.locator('.oak-block')).toHaveCount(4);
   await expect(page.getByTestId('paid-hint-eliminate')).toBeDisabled();
   await loose(page, 'U').click();
-  await page.getByTestId('paid-hint-reveal_next').click();
+  await takeHint(page, 'reveal_next');
   await expect.poll(() => laid(page)).toEqual(['K']);
   await layAnswer(page);
   await expect(page.getByTestId('round-goal')).toContainText('1/6');

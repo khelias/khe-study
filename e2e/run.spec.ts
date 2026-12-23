@@ -92,6 +92,37 @@ test('a fall costs no life; a wrong shape does, and the nuts of the round stay i
 const CONTROLS =
   '[data-testid^="shape-dash-plate-"], [data-testid^="paid-hint"], [data-tip] button';
 
+test('a run left halfway goes on, and its nuts reach the nest once', async ({ page }) => {
+  test.setTimeout(120_000);
+  await seedForPlay(page);
+  await page.goto('/study/choose');
+  const pick = () => page.getByRole('button', { name: /^Kujundite jooks/ }).click();
+  const inNest = () =>
+    page.evaluate((key) => {
+      const { state } = JSON.parse(localStorage.getItem(key)!) as {
+        state: { activeLearnerProfile: { meta: { nestNuts: number } } };
+      };
+      return state.activeLearnerProfile.meta.nestNuts;
+    }, APP_KEY);
+  const leave = async () => {
+    await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+    await expect(page).toHaveURL(/\/study\/choose/);
+  };
+
+  await pick();
+  await playForMe(page);
+  // Left as the gate opens, the run is past it.
+  await plate(page, true).click({ timeout: 60_000 });
+  await leave();
+  const nuts = await inNest();
+  expect(nuts).toBeGreaterThan(0);
+  await pick();
+  await expect(page.getByTestId('round-goal').locator('.bg-study')).toHaveCount(1);
+  await expect(touchArea(page)).toBeVisible();
+  await leave();
+  expect(await inNest()).toBe(nuts);
+});
+
 test('the plates, the longest row, the hint and the tip can be reached at a gate on every screen', async ({
   page,
 }) => {

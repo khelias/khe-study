@@ -1,5 +1,6 @@
 /** A block of the oak's games: tapped or dragged between the grass and its place on the log. */
 import React from 'react';
+import { markFirst } from '../markFirst';
 import { useTranslation } from '../../i18n/useTranslation';
 import { AnswerBadge } from '../shared/AnswerMark';
 import { at, BLOCK, BLOCK_WIDTH, type BlockKind, type Stand } from './layout';
@@ -44,6 +45,8 @@ interface OakBlockProps {
   places: readonly Stand[];
   /** The later one covers the shadow of the one before it. */
   order: number;
+  /** The hand of the first move takes it. */
+  first: boolean;
   testId?: string;
   mark: 'right' | 'wrong' | null;
   /** Tried in vain, and out. */
@@ -62,6 +65,7 @@ export const OakBlock: React.FC<OakBlockProps> = ({
   place,
   places,
   order,
+  first,
   testId,
   mark,
   closed,
@@ -89,6 +93,7 @@ export const OakBlock: React.FC<OakBlockProps> = ({
     <button
       type="button"
       data-testid={testId}
+      {...markFirst(first)}
       data-laid={place ?? undefined}
       data-mark={mark ?? undefined}
       // Not `disabled`, which would take the keyboard's focus away with it.

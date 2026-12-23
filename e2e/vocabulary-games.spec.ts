@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures';
+import { takeHint, expect, test, type Page } from './fixtures';
 import { GAME_CONFIG } from '../src/games/data';
 import {
   LANGUAGE_VOCABULARY_EN_PACK,
@@ -161,7 +161,7 @@ async function waitForRecordedAnswer(page: Page): Promise<void> {
 async function revealWordBuilderAnswer(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     if (await hasRecordedAnswer(page)) return;
-    await page.getByTestId('paid-hint-reveal_next').click();
+    await takeHint(page, 'reveal_next');
     await page.waitForTimeout(80);
   }
   await waitForRecordedAnswer(page);
@@ -170,7 +170,7 @@ async function revealWordBuilderAnswer(page: Page): Promise<void> {
 async function completeWordCascadeWithHints(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     if (await hasRecordedAnswer(page)) return;
-    await page.getByTestId('paid-hint-reveal_next').click();
+    await takeHint(page, 'reveal_next');
     await page
       .getByRole('button', { name: /tap this one|puuduta seda/i })
       .first()
@@ -217,7 +217,7 @@ test.describe('smart games — vocabulary UI smoke', () => {
       });
       await expect(page.getByTestId('picture-pairs-card-0')).toBeVisible();
       await expect(page.getByTestId('paid-hint-reveal_pair')).toBeEnabled({ timeout: 3_000 });
-      await page.getByTestId('paid-hint-reveal_pair').click();
+      await takeHint(page, 'reveal_pair');
 
       await expect
         .poll(async () => {

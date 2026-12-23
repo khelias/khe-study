@@ -1844,3 +1844,86 @@ html {
     animation: none;
   }
 }
+
+/* The hand that shows a game's first move (FirstMove). */
+.first-move-way,
+.first-move-edge {
+  stroke: #fff; /* design-lint-allow palette: over any picture, as the snake's finger */
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 16;
+}
+.first-move-edge {
+  stroke: var(--ink);
+  stroke-width: 10;
+  opacity: 0.35;
+}
+.first-move-hand {
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.35)); /* design-lint-allow shadow: over a picture */
+  transform-origin: 42% 4%;
+}
+.first-move-ring {
+  position: absolute;
+  inset: -34px;
+  border: 5px solid #fff; /* design-lint-allow palette: over any picture, as the snake's finger */
+  border-radius: 50%;
+}
+.first-move-goes {
+  animation: first-move-goes 2.6s ease-in-out infinite;
+}
+.first-move-taps .first-move-hand {
+  animation: first-move-press 1.3s ease-in-out infinite;
+}
+.first-move-taps .first-move-ring {
+  animation: first-move-ring 1.3s ease-out infinite;
+}
+@keyframes first-move-goes {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  28% {
+    transform: none;
+    opacity: 1;
+  }
+  75%,
+  88% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@keyframes first-move-press {
+  0%,
+  60%,
+  100% {
+    transform: translate(6px, 8px);
+  }
+  30% {
+    transform: scale(0.92);
+  }
+}
+@keyframes first-move-ring {
+  0%,
+  25% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-move-goes,
+  .first-move-taps .first-move-hand,
+  .first-move-taps .first-move-ring {
+    animation: none;
+  }
+}

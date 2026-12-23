@@ -511,6 +511,11 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
     }
   };
 
+  /** The dawn waits only while the child reads the hints, not while it draws. */
+  const closeHints = ({ target }: React.SyntheticEvent) => {
+    if (hintsOpen && target instanceof Element && !target.closest('.sky-bar')) setHintsOpen(false);
+  };
+
   const taskOpen = phase === 'draw' || phase === 'find';
 
   /** The dawn reached the target: fail once, the owl tucks in, then the same night again. */
@@ -530,7 +535,7 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
   };
 
   useEffect(() => {
-    runningRef.current = taskOpen && !atlasOpen && !treasureCard && !dawnFailed;
+    runningRef.current = taskOpen && !hintsOpen && !atlasOpen && !treasureCard && !dawnFailed;
     events.current = { dawn: dawnWins, warn: () => say(sm.owl.dawnNear) };
   });
 
@@ -729,6 +734,8 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
     <div
       ref={surfaceRef}
       className="sky-stage absolute inset-0 overflow-hidden"
+      onPointerDownCapture={closeHints}
+      onKeyDownCapture={(e) => e.key !== 'Tab' && closeHints(e)}
       data-webgl={webgl}
       data-phase={phase}
       data-card-up={
@@ -804,7 +811,12 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
       )}
 
       {!atlasOpen && hintsOpen && taskOpen && !treasureCard && (
-        <HintRow hints={hints} stars={stars} onHint={applyHint} />
+        <HintRow
+          hints={hints}
+          stars={stars}
+          starsLabel={fill(t.gameScreen.hintOffer.youHave, { count: stars })}
+          onHint={applyHint}
+        />
       )}
       {!atlasOpen && phase === 'name' && (
         <NameSheet

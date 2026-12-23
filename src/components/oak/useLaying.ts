@@ -15,6 +15,7 @@ import {
   type Laying,
 } from '../../engine/laying';
 import type { GameViewProps } from '../../games/registry';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 
 /** A block's way to its place; `.oak-block` in `index.css` moves it. */
 export const LANDING_MS = 260;
@@ -49,12 +50,21 @@ export function useLaying(
   onAnswer: GameViewProps['onAnswer'],
   soundEnabled: boolean,
 ) {
-  const [held, setHeld] = useState(() => start(task));
+  const [held, setHeld] = useState(() => keptOf<State>('task', task.uid) ?? start(task));
   let state = held;
   if (held.uid !== task.uid) {
     state = start(task);
     setHeld(state);
   }
+
+  useEffect(() => {
+    // A log that is being judged is kept as the judging leaves it.
+    if (held.stage === 'open') usePlaySessionStore.getState().keep('task', held.uid, held);
+    else if (held.stage === 'wrong') {
+      const after: State = { ...held, laying: keepRight(held.laying), stage: 'open' };
+      usePlaySessionStore.getState().keep('task', held.uid, after);
+    }
+  }, [held]);
 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), [task.uid]);

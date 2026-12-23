@@ -2,7 +2,8 @@
  * Kujundite jooks in the lit world (ADR 0008): a squirrel gets home over a bog by five stretches, each
  * with a move of its own, and at the gate after each the run waits until the right shape is picked.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared/PaidHintButtons';
 import { WorldFrame, type Room } from '../../components/world/WorldFrame';
@@ -15,6 +16,7 @@ import {
   startRun,
   stretchOf,
   type RunEvent,
+  type RunState,
 } from '../../engine/shapeDash';
 import { useAnswerMarks } from '../../hooks/useAnswerMarks';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -23,7 +25,7 @@ import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
 import { friendsAt, nextFriendAt } from '../../meta/nest';
 import { useGameStore } from '../../stores/gameStore';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { ShapeDashProblem, ShapeDashStretch } from '../../types/game';
 import { GAME_CONFIG } from '../data';
@@ -54,6 +56,16 @@ const SOUNDS = {
   sting: 'tap',
   nut: 'nut',
 } as const;
+
+interface Kept {
+  run: RunState;
+  /** The gate the run stands at, until it is solved. */
+  at: number | null;
+  /** The shape the hint shows there. */
+  shown: number | null;
+  /** The run's nuts that are in the nest already. */
+  nested: number;
+}
 
 interface StripsProps {
   fit: RunFit;
@@ -106,18 +118,34 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   paused = false,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.games.shape_dash;
   const ready = RUN.useReady();
   const stillness = useMediaQuery('(prefers-reduced-motion: reduce)');
   const hints = GAME_CONFIG.shape_dash?.paidHints ?? [];
 
+  /** What the round goes on from when the child leaves it and comes back; written past React. */
+  const [kept] = useState(() => {
+    const left = keptOf<Kept>('round', problem.uid);
+    // The child left while the gate it had solved was opening.
+    if (left && left.at === null && left.run.mode === 'gate') openGate(left.run);
+    return left ?? { run: startRun(), at: null, shown: null, nested: 0 };
+  });
+  const keptRef = useRef(kept);
+  useEffect(
+    () => usePlaySessionStore.getState().keep('round', problem.uid, keptRef.current),
+    [problem.uid],
+  );
+
   /** The gate the run stands at; the rest belongs to it. */
-  const [at, setAt] = useState<number | null>(null);
-  const [shown, setShown] = useState<number | null>(null);
+  const [at, setAt] = useState(kept.at);
+  const [shown, setShown] = useState(kept.shown);
   const [where, setWhere] = useState<ShapeDashStretch['kind'] | null>(null);
   /** What the nest had before this round, and what the squirrel brought home. */
-  const [before] = useState(() => useGameStore.getState().activeLearnerProfile.meta.nestNuts);
+  const [before] = useState(
+    () => useGameStore.getState().activeLearnerProfile.meta.nestNuts - kept.nested,
+  );
   const [brought, setBrought] = useState<number | null>(null);
   const [said, setSaid] = useState('');
   const gate = at === null ? undefined : problem.gates[at];
@@ -125,7 +153,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   const marks = useAnswerMarks(at, correct, soundEnabled, { showRight: false });
   const { right, wrong: shut } = marks;
 
-  const runRef = useRef(startRun());
+  const runRef = useRef(kept.run);
   const bitsRef = useRef<Bits>([]);
   const cameraRef = useRef<Camera | null>(null);
   const platesRef = useRef<HTMLDivElement>(null);
@@ -139,20 +167,23 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   // when a new level has already set the session's score back. The nest gets its nuts then too, if
   // the squirrel did not get home.
   const scoreRef = useRef(0);
+  /** Puts in the nest what the squirrel has and has not put there yet; returns all it has. */
+  const nest = useCallback(() => {
+    const count = nutsInHand(runRef.current);
+    useGameStore.getState().addNestNuts(count - keptRef.current.nested);
+    // A bee may take some of what the nest already has.
+    keptRef.current.nested = Math.max(count, keptRef.current.nested);
+    return count;
+  }, []);
   useEffect(
     () => () => {
       useGameStore.getState().updateHighScore('shape_dash', scoreRef.current);
-      const state = runRef.current;
-      if (state.mode !== 'home') useGameStore.getState().addNestNuts(nutsInHand(state));
+      nest();
     },
-    [],
+    [nest],
   );
 
-  const getHome = () => {
-    const count = nutsInHand(runRef.current);
-    useGameStore.getState().addNestNuts(count);
-    setBrought(count);
-  };
+  const getHome = () => setBrought(nest());
 
   // Written past React: the nuts come fast, and nothing else on the screen changes with them.
   const nutsRef = useRef<HTMLSpanElement | null>(null);
@@ -176,7 +207,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     if (event === 'gate') {
       touch.release();
       setAt(runRef.current.gate);
+      keptRef.current.at = runRef.current.gate;
       setShown(null);
+      keptRef.current.shown = null;
       setSaid('');
       usePlaySessionStore.getState().restartProblemTimer();
     }
@@ -294,6 +327,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     }
     const again = marks.markRight(i);
     setSaid(text.gateRight);
+    keptRef.current.at = null;
     onAnswer(true, { revealed: again || shown !== null });
     openingRef.current = setTimeout(() => {
       openGate(runRef.current);
@@ -305,6 +339,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     const cost = hints[0]?.cost;
     if (!gate || shown !== null || !cost || !spendStars?.(cost)) return;
     setShown(correct);
+    keptRef.current.shown = correct;
     setSaid(gate.shapes[correct]?.label ?? '');
     playSound('click', soundEnabled);
   };
@@ -381,7 +416,13 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
                     onPointerDown={(event) => touch.press(event.pointerId)}
                     onContextMenu={(event) => event.preventDefault()}
                     className="absolute inset-0 min-h-0 w-full touch-none outline-none"
-                  />
+                  >
+                    <span
+                      {...markFirst(first)}
+                      className="absolute left-1/2"
+                      style={{ top: `min(${fit.ground + 60 * fit.scale}px, calc(100% - 70px))` }}
+                    />
+                  </button>
                 )}
                 {!gate && (
                   <p

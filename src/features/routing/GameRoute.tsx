@@ -36,13 +36,9 @@ export const GameRoute: React.FC = () => {
     // t: a language switch resets the title, also for a game named the same in both.
   }, [tabTitle, t]);
 
-  // Start once per visit, so reaching round_over does not restart the game.
-  const hasStartedRef = useRef(false);
-
-  // A new game or another round of today's path starts again.
-  useEffect(() => {
-    hasStartedRef.current = false;
-  }, [gameSlug, pathSlot]);
+  // Start once per visit, so reaching round_over does not restart the game; a new game or another
+  // round of today's path starts again.
+  const startedRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Validate the game slug
@@ -61,13 +57,19 @@ export const GameRoute: React.FC = () => {
     }
 
     // Start the game only once per route visit
-    if (!hasStartedRef.current && (gameState === 'menu' || gameState === 'round_over')) {
-      hasStartedRef.current = true;
+    const visit = `${gameSlug} ${pathSlot}`;
+    if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
+      startedRef.current = visit;
       // Check "first time" before incrementing so GameScreen can auto-show description
       const stats = useGameStore.getState().activeLearnerProfile.meta.stats;
       const isFirstTime = (stats?.gamesByType?.[gameId] ?? 0) === 0;
-      recordGameStart(gameId);
-      startGame(gameId, { autoShowGameDescription: isFirstTime, pathSlot });
+      const shows = GAME_CONFIG[gameId]?.showsFirstMove === true;
+      const goesOn = startGame(gameId, {
+        autoShowGameDescription: isFirstTime && !shows,
+        firstMove: isFirstTime && shows,
+        pathSlot,
+      });
+      if (!goesOn) recordGameStart(gameId);
     }
   }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot]);
 

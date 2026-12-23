@@ -25,6 +25,7 @@ import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
 import { nextAfterRound } from '../../meta/path';
 import { pathRoundUrl } from '../../utils/gameSlug';
 import { stickerName, streakText } from '../menu/gameTitle';
+import { useLeaveGame } from '../routing/useLeaveGame';
 
 /** The delay of `.level-up-moment` in index.css, so the tone and the pop land together. */
 const LEVEL_UP_DELAY_S = 0.5;
@@ -34,6 +35,7 @@ const cardClass =
 
 export const GameResultScreen: React.FC = () => {
   const navigate = useNavigate();
+  const leaveGame = useLeaveGame();
   const t = useTranslation();
   const { formatText } = useProfileText();
   const score = usePlaySessionStore((state) => state.score);
@@ -117,7 +119,7 @@ export const GameResultScreen: React.FC = () => {
 
   const handleMenu = () => {
     playClick();
-    void navigate('/', { replace: true });
+    leaveGame();
   };
 
   return (

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../../types/game';
 import { TimeMatchView } from '../View';
@@ -193,7 +194,7 @@ describe('TimeMatchView', () => {
   it('sets the hour for a star, and the minutes stay the child’s', () => {
     show();
     const hint = screen.getByTestId('paid-hint-set_hour');
-    fireEvent.click(hint);
+    takeHint('set_hour');
     expect(spendStars).toHaveBeenCalledWith(1);
     expect(hint).toBeDisabled();
     // The hands are on their way.
@@ -204,7 +205,7 @@ describe('TimeMatchView', () => {
     expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
     wait(2300);
     // Half past eleven becomes half past eight: the minutes are left to the child.
-    fireEvent.click(hint);
+    takeHint('set_hour');
     wait(700);
     expect(onAnswer).toHaveBeenCalledTimes(1);
     turn(0, -1);
@@ -215,7 +216,7 @@ describe('TimeMatchView', () => {
     show();
     turn(0, 1);
     const hint = screen.getByTestId('paid-hint-set_hour');
-    fireEvent.click(hint);
+    takeHint('set_hour');
     wait(700);
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: true }]]);
     wait(2300);

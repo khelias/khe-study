@@ -3,6 +3,7 @@
  * from dawn to night, and what the sentence says happens there; at the end a running clock is stopped.
  */
 import React, { useRef } from 'react';
+import { useFirstMove } from '../../components/markFirst';
 import { Picture } from '../../components/pictures/Picture';
 import { PaidHintButtons } from '../../components/shared';
 import { HandOver } from '../../components/world/HandOver';
@@ -37,6 +38,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
   paused = false,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.games.time_match;
   const { style } = problem;
@@ -111,6 +113,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
                 onTurn={turn}
                 onRest={rest}
                 onStop={stop}
+                firstTo={first && phase === 'set' ? goal : null}
               />
               <div
                 data-testid="world-prompt"

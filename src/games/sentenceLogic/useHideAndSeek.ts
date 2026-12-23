@@ -2,12 +2,12 @@
  * A round of Peitus: the child looks for whom the sentence names, then hides the squirrel from the
  * fox. All its time is the game loop's, so a sheet stops it.
  */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import { blownAway, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { SentenceLogicProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
 
@@ -67,24 +67,32 @@ export function useHideAndSeek(
   },
   move: (play: Play, look: number, share: number) => void,
 ) {
+  /** A round left before its end goes on from here; `safe` is how many hides have gone well. */
+  const [kept] = useState(() => keptOf<{ play: Play; safe: number }>('round', problem.uid));
+  const safeRef = useRef(kept?.safe ?? 0);
   const {
     now: play,
     nowRef: playRef,
     sinceRef,
     change,
-  } = usePhases<Play>({
-    phase: 'ask',
-    hiding: false,
-    turn: 0,
-    heap: null,
-    missed: [],
-    gone: [],
-    blown: [],
-    path: [],
-    looked: 0,
-    fox: { to: 0, walks: true },
-  });
-  const safeRef = useRef(0);
+  } = usePhases<Play>(
+    kept?.play ?? {
+      phase: 'ask',
+      hiding: false,
+      turn: 0,
+      heap: null,
+      missed: [],
+      gone: [],
+      blown: [],
+      path: [],
+      looked: 0,
+      fox: { to: 0, walks: true },
+    },
+    (now) =>
+      usePlaySessionStore
+        .getState()
+        .keep('round', problem.uid, { play: now, safe: safeRef.current }),
+  );
 
   /** A clue is asked, or the fox says where it looks. */
   const askNow = (to: Partial<Play>) => {
@@ -106,8 +114,8 @@ export function useHideAndSeek(
         answer(false);
       } else playSound('take', soundEnabled);
     } else if (sinceRef.current >= looked * LOOK.all) {
-      change({ phase: 'safe' });
       safeRef.current += 1;
+      change({ phase: 'safe' });
       answer(true);
     }
   };

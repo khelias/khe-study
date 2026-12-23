@@ -100,6 +100,11 @@ export interface GameConfig {
   arrivalMs?: number;
   /** Where a tip opens: `'top'` for a game with its controls at the bottom edge. Defaults to `'bottom'`. */
   tipSlot?: 'top' | 'bottom';
+  /**
+   * The first time, the game shows its first move (`FirstMove`, or its own way) and opens no sheet of
+   * how to play.
+   */
+  showsFirstMove?: boolean;
   /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
   barOver?: boolean;
   /** The prompt lies low in the picture, so its top is free under the bar (Päev kellaga). */

@@ -437,6 +437,12 @@ export const en = {
     hints: {
       default: 'Try again!',
     },
+    hintOffer: {
+      youHave: 'You have {count}',
+      take: 'Take the hint',
+      tooFew_one: 'It costs {count} star. Finish a round to get stars.',
+      tooFew_other: 'It costs {count} stars. Finish a round to get stars.',
+    },
     tipButton: {
       show: 'Open tip',
       unavailable: 'Tip not available yet',

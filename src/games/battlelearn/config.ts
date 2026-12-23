@@ -1,7 +1,12 @@
 import type { GameConfig } from '../../types/game';
 
 /** The lake fills the screen, with the answers at its foot (ADR 0008). */
-const LAKE_STAGE = { stage: 'immersive', barOver: true, tipSlot: 'top' } as const;
+const LAKE_STAGE = {
+  stage: 'immersive',
+  showsFirstMove: true,
+  barOver: true,
+  tipSlot: 'top',
+} as const;
 
 export const BATTLELEARN_CONFIG: GameConfig = {
   id: 'battlelearn',

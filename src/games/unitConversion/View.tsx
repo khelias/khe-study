@@ -3,6 +3,7 @@
  * units, a trough is filled the same way, and a herd crosses a bridge that holds only so much.
  */
 import React, { useRef } from 'react';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import type { Point } from '../../components/oak/layout';
 import { Piece as OakPiece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
@@ -11,7 +12,14 @@ import { HandOver } from '../../components/world/HandOver';
 import { BACKGROUND } from '../../components/world/pictures';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
-import { restOf, sumOf, type BridgeTask, type HerdAnimal, type Mark } from '../../engine/bridge';
+import {
+  fitting,
+  restOf,
+  sumOf,
+  type BridgeTask,
+  type HerdAnimal,
+  type Mark,
+} from '../../engine/bridge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { getLocale } from '../../i18n';
@@ -90,6 +98,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
   const trough = task.kind === 'trough';
   const kind = load && task.carts ? 'cart' : KIND[task.kind];
   const picks = phase === 'pick';
+  const toShow = useFirstMove() ? fitting(task)[0] : undefined;
   const sum = sumOf(task.pieces, taken);
 
   const speak = (mark: Mark) =>
@@ -167,6 +176,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
               {!load && !trough && phase !== 'walk' && (
                 <span
                   aria-hidden
+                  {...markFirst(toShow !== undefined, 'to')}
                   className="absolute border-x-4 border-white"
                   style={{
                     left: deck.left,
@@ -288,6 +298,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                       .join(', ')}
                     taken={taken.includes(i)}
                     off={!picks}
+                    first={picks && i === toShow}
                     shore={shore.edge}
                     onPick={() => toggle(i)}
                   />

@@ -187,6 +187,8 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
           sessionMode !== 'continuous'
         ) {
           setTimeout(() => {
+            // The child left meanwhile, and may already be at another task.
+            if (usePlaySessionStore.getState().problem?.uid !== problem.uid) return;
             if (entry?.nextProblem) {
               const held = usePlaySessionStore.getState().problem;
               if (held?.type !== problem.type) return;

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { playMoment } from '../engine/audio';
+import { keptOf, usePlaySessionStore } from '../stores/playSessionStore';
 
 /** How an answer button shows the child's pick (board 3A frames 1 and 2). */
 export type AnswerMark = 'right' | 'wrong' | 'shown';
@@ -14,7 +15,8 @@ interface Marks<K> {
  * Marks answers where they are, in place of a toast: the picked right one,
  * every wrong pick, and after a wrong pick the right one, which the child then
  * taps to go on (`showRight: false` leaves the child to find it). A new
- * `problemKey`, compared by identity, clears the marks.
+ * `problemKey`, compared by identity, clears the marks; the wrong picks are still there when a child
+ * who left the round comes back to it.
  */
 export function useAnswerMarks<K>(
   problemKey: unknown,
@@ -22,9 +24,17 @@ export function useAnswerMarks<K>(
   soundEnabled: boolean,
   { showRight = true }: { showRight?: boolean } = {},
 ) {
-  const [marks, setMarks] = useState<Marks<K>>({ key: problemKey, right: null, wrong: [] });
+  const [marks, setMarks] = useState<Marks<K>>(() => ({
+    key: problemKey,
+    right: null,
+    wrong: keptOf<K[]>('marks', problemKey) ?? [],
+  }));
   const current: Marks<K> =
     marks.key === problemKey ? marks : { key: problemKey, right: null, wrong: [] };
+
+  useEffect(() => {
+    usePlaySessionStore.getState().keep('marks', marks.key, marks.wrong);
+  }, [marks]);
 
   /** Marks the right pick; true when it came after a wrong one. */
   const markRight = (answer: K): boolean => {

@@ -1,5 +1,6 @@
 /** The clock: its face, two hands that a finger or the arrow keys turn, and nothing else. */
 import React, { useReducer, useRef } from 'react';
+import { markFirst } from '../../components/markFirst';
 import { handUnder, angleOf, RIM, turned, type DayLayout, type Hand } from './layout';
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
@@ -63,7 +64,29 @@ interface DialProps {
   onTurn: (minutes: number) => void;
   onRest: () => void;
   onStop: () => void;
+  /** The time the hand of the first move turns the hour hand toward. */
+  firstTo: number | null;
 }
+
+/** The first move turns the hour hand no further than this at once, in degrees. */
+const FIRST_TURN = 60;
+
+/** Where the end of the hour hand is at an angle, in shares of the clock's own box. */
+const endOfHour = (angle: number): React.CSSProperties => ({
+  left: `${50 + (Math.sin((angle * Math.PI) / 180) * 46 * 50) / RIM}%`,
+  top: `${50 - (Math.cos((angle * Math.PI) / 180) * 46 * 50) / RIM}%`,
+});
+
+const FirstTurn: React.FC<{ from: number; to: number }> = ({ from, to }) => {
+  const way = ((((to - from) % 360) + 540) % 360) - 180;
+  const turn = Math.sign(way) * Math.min(FIRST_TURN, Math.abs(way));
+  return (
+    <>
+      <span {...markFirst(true)} className="absolute" style={endOfHour(from)} />
+      <span {...markFirst(true, 'to')} className="absolute" style={endOfHour(from + turn)} />
+    </>
+  );
+};
 
 export const Dial: React.FC<DialProps> = ({
   layout,
@@ -77,6 +100,7 @@ export const Dial: React.FC<DialProps> = ({
   onTurn,
   onRest,
   onStop,
+  firstTo,
 }) => {
   const { x, y, r } = layout.dial;
   const rim = (r * RIM) / 100;
@@ -117,6 +141,7 @@ export const Dial: React.FC<DialProps> = ({
   return (
     <div className="absolute z-30" style={place}>
       <Face />
+      {firstTo !== null && <FirstTurn from={time.current / 2} to={firstTo / 2} />}
       {use === 'turn' ? (
         <div
           key="turn"

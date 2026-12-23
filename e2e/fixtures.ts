@@ -210,3 +210,9 @@ export const promptBox = (page: Page) =>
     const cut = pill.scrollWidth > pill.clientWidth + 1 || box.left < 0 || box.right > innerWidth;
     return { bottom: box.bottom, covered, cut };
   });
+
+/** Takes a paid hint: its button says what it does, and the star goes in the offer. */
+export async function takeHint(page: Page, id: string): Promise<void> {
+  await page.getByTestId(`paid-hint-${id}`).click();
+  await page.getByTestId('hint-take').click();
+}

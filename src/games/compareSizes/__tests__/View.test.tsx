@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CompareSizesView } from '../View';
+import { takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { NutPair } from '../../../engine/magpieRace';
 import type { CompareSizesProblem } from '../../../types/game';
@@ -158,7 +159,7 @@ describe('CompareSizesView', () => {
     expect(onAnswer).not.toHaveBeenCalled();
     change({ paused: false });
     const hint = screen.getByTestId('paid-hint-hold_magpie');
-    fireEvent.click(hint);
+    takeHint('hold_magpie');
     expect(spendStars).toHaveBeenCalledWith(1);
     expect(hint).toBeDisabled();
     wait(20_000);

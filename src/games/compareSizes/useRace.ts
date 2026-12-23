@@ -16,7 +16,7 @@ import {
 } from '../../engine/magpieRace';
 import { playMoment, playSound } from '../../engine/audio';
 import { useGameLoop } from '../../hooks/useGameLoop';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { CompareSizesProblem } from '../../types/game';
 import { nutsToOne } from './layout';
@@ -49,6 +49,24 @@ const SHARED_S = 1.7;
 const COUNT = { afterS: 1.1, stepS: 0.06 };
 const LATE_IN_A_ROW = 2;
 
+/** Seconds in this phase, the magpie's share of its flight, and how the child has done so far. */
+interface Clock {
+  since: number;
+  part: number;
+  flight: number;
+  right: number;
+  late: number;
+}
+
+/** A race left before its end: the heaps that lay open are covered again. */
+const goOn = ({ race, clock }: { race: Race; clock: Clock }): { race: Race; clock: Clock } =>
+  race.phase === 'flying'
+    ? {
+        race: { ...race, phase: 'covered' },
+        clock: { ...clock, since: 0, part: 0 },
+      }
+    : { race, clock: { ...clock, since: 0 } };
+
 const stepsOf = ({ child, magpie }: Race): number => {
   const most = Math.max(child, magpie);
   return Math.ceil(most / nutsToOne(most));
@@ -70,27 +88,37 @@ export function useRace(
   },
   move: (part: number, pair: NutPair) => void,
 ) {
-  const [race, setRace] = useState<Race>(() => ({
-    turn: 0,
-    phase: 'covered',
-    pair: problem.pairs[0]!,
-    grab: null,
-    shared: null,
-    flown: 0,
-    child: 0,
-    magpie: 0,
-    held: false,
-    counted: 0,
-  }));
+  const [first] = useState((): { race: Race; clock: Clock } => {
+    const kept = keptOf<{ race: Race; clock: Clock }>('round', problem.uid);
+    if (kept) return goOn(kept);
+    return {
+      race: {
+        turn: 0,
+        phase: 'covered',
+        pair: problem.pairs[0]!,
+        grab: null,
+        shared: null,
+        flown: 0,
+        child: 0,
+        magpie: 0,
+        held: false,
+        counted: 0,
+      },
+      clock: { since: 0, part: 0, flight: firstFlight, right: 0, late: 0 },
+    };
+  });
+  const [race, setRace] = useState(first.race);
   /** The race as the loop knows it: a frame may come before React has drawn the last change. */
   const raceRef = useRef(race);
-  /** Seconds in this phase, and the magpie's share of its flight. */
-  const clockRef = useRef({ since: 0, part: 0, flight: firstFlight, right: 0, late: 0 });
+  const clockRef = useRef(first.clock);
 
   const change = (to: Partial<Race>) => {
     if (to.phase) clockRef.current.since = 0;
     raceRef.current = { ...raceRef.current, ...to };
     setRace(raceRef.current);
+    usePlaySessionStore
+      .getState()
+      .keep('round', problem.uid, { race: raceRef.current, clock: { ...clockRef.current } });
   };
 
   const settle = (grab: Grab | 'late') => {

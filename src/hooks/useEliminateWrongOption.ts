@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { keptOf, usePlaySessionStore } from '../stores/playSessionStore';
 
 const ELIMINATE_COST = 1;
 
@@ -20,18 +21,22 @@ export function wrongOptionIndices<T>(options: readonly T[], answer: T): number[
 /**
  * The paid "eliminate a wrong option" hint. `eliminate()` spends one star and
  * hides a random wrong option that is still shown; it returns whether it did.
- * The list empties when any of `resetDeps` changes (a new problem or question).
+ * The list empties when any of `resetDeps` changes (a new problem or question). What was paid for is
+ * still there when a child who left the round comes back; the first of `resetDeps` names the task.
  */
 export function useEliminateWrongOption<T>(
   wrongOptions: readonly T[],
   resetDeps: readonly unknown[],
   spendStars?: (count: number) => boolean,
 ): { eliminated: readonly T[]; eliminate: () => boolean } {
-  const [state, setState] = useState<EliminationState<T>>({
+  const [state, setState] = useState<EliminationState<T>>(() => ({
     resetDeps,
     generation: 0,
-    eliminated: [],
-  });
+    eliminated: keptOf<readonly T[]>('gone', resetDeps[0]) ?? [],
+  }));
+  useEffect(() => {
+    usePlaySessionStore.getState().keep('gone', state.resetDeps[0], state.eliminated);
+  }, [state]);
   // Read in the handler so a second tap before the re-render sees the first pick.
   const latestRef = useRef(state);
 

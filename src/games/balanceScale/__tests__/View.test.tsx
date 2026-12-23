@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { BalanceScaleView } from '../View';
+import { takeHint } from '../../../test/takeHint';
 import type { BalanceScaleProblem } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -124,7 +125,7 @@ describe('BalanceScaleView', () => {
   it("shows the full pan's sum for a star, and once", () => {
     const spendStars = vi.fn(() => true);
     show(task(), { stars: 3, spendStars });
-    fireEvent.click(screen.getByTestId('paid-hint-show_sum'));
+    takeHint('show_sum');
     expect(screen.getByText('Kokku 7')).toBeTruthy();
     expect(spendStars).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('paid-hint-show_sum')).toBeNull();
@@ -135,7 +136,7 @@ describe('BalanceScaleView', () => {
     show(task(), { stars: 3, spendStars });
     lay(5);
     fireEvent.click(letGo());
-    fireEvent.click(screen.getByTestId('paid-hint-show_sum'));
+    expect(screen.getByTestId('paid-hint-show_sum')).toBeDisabled();
     expect(spendStars).not.toHaveBeenCalled();
   });
 });

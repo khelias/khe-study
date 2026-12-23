@@ -3,7 +3,7 @@
  * itself as a film, and then a running clock is stopped in time. All its time is the game loop's, so
  * a sheet stops it.
  */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import {
   DAWN,
@@ -22,7 +22,7 @@ import {
 } from '../../engine/dayClock';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
 
@@ -54,6 +54,21 @@ const TURN_S = 0.6;
 /** Wrong rests after which a right one is no longer the child's first try. */
 const TRIES = 2;
 
+/** A round left before its end: the hands where they rested, or a clock that gets ready to run again. */
+const goOn = (day: Day): Day => {
+  const { phase, turn } = day;
+  if (phase === 'came') return day;
+  // A hint cut short had not set the hour yet, so it can be asked for again.
+  if (phase === 'set') return { ...day, hinted: day.hinted && sameHour(day.at, day.goal) };
+  return {
+    ...day,
+    phase: 'ready',
+    turn: phase === 'film' ? 0 : phase === 'stopped' ? turn + 1 : turn,
+    shown: null,
+    result: null,
+  };
+};
+
 /** `paint` shows a time on the clock and in the wood; on every frame, past React. */
 export function useDayClock(
   problem: TimeMatchProblem,
@@ -73,24 +88,34 @@ export function useDayClock(
   },
   paint: (minutes: number) => void,
 ) {
+  const [kept] = useState(() => keptOf<{ day: Day; stops: number }>('round', problem.uid));
+  const stopsRef = useRef(kept?.stops ?? 0);
   const {
     now: day,
     nowRef: dayRef,
     sinceRef,
     change,
-  } = usePhases<Day>(() => ({
-    phase: 'set',
-    turn: 0,
-    at: problem.start,
-    rests: 0,
-    reading: null,
-    hinted: false,
-    shown: null,
-    goal: problem.events[0]!.at,
-    result: null,
-  }));
-  const timeRef = useRef(problem.start);
-  const stopsRef = useRef(0);
+  } = usePhases<Day>(
+    () =>
+      kept
+        ? goOn(kept.day)
+        : {
+            phase: 'set',
+            turn: 0,
+            at: problem.start,
+            rests: 0,
+            reading: null,
+            hinted: false,
+            shown: null,
+            goal: problem.events[0]!.at,
+            result: null,
+          },
+    (now) =>
+      usePlaySessionStore
+        .getState()
+        .keep('round', problem.uid, { day: now, stops: stopsRef.current }),
+  );
+  const timeRef = useRef(day.phase === 'ready' ? DAWN : day.at);
   /** The hands on their own way to a time, and what comes when they are there. */
   const glideRef = useRef<{ from: number; to: number; lasts: number; then: () => void } | null>(
     null,
@@ -174,7 +199,7 @@ export function useDayClock(
       if (turn + 1 < EVENTS_IN_DAY) askEvent(turn + 1);
       else playFilm();
     } else if (phase === 'film' && since >= (still ? FILM.stillHold : FILM.hold)) nextOfFilm();
-    else if (phase === 'ready' && since >= LASTS.ready) runTo(0);
+    else if (phase === 'ready' && since >= LASTS.ready) runTo(turn);
     else if (phase === 'run') {
       timeRef.current += dt * problem.pace;
       if (Math.floor(timeRef.current / 60) !== hour) playSound('tap', soundEnabled);

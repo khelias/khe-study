@@ -255,6 +255,16 @@ export function dealBridges(level: number, units: readonly Unit[], rng: RngFunct
 export const sumOf = (pieces: readonly Piece[], taken: readonly number[]): number =>
   taken.reduce((sum, i) => sum + (pieces[i]?.size ?? 0), 0);
 
+/** The fewest pieces that come to exactly the goal, to show a child what to pick; none for a herd. */
+export function fitting({ kind, goal, pieces }: BridgeTask): number[] {
+  if (kind === 'load') return [];
+  return Array.from({ length: 2 ** pieces.length }, (_, some) =>
+    pieces.flatMap((_piece, i) => (some & (1 << i) ? [i] : [])),
+  )
+    .filter((taken) => sumOf(pieces, taken) === goal)
+    .reduce((best, taken) => (best.length > 0 && best.length <= taken.length ? best : taken), []);
+}
+
 /** What the child has laid, poured or sent on the bridge, and who is over already. */
 export interface Laid {
   taken: number[];

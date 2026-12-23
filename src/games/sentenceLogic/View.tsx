@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animal } from '../../components/animals/Animal';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import { Leaves } from '../../components/animals/Leaves';
 import { OnClearing } from '../../components/oak/Clearing';
 import { Piece } from '../../components/oak/Piece';
@@ -58,6 +59,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
   paused = false,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const locale = getLocale();
   const { formatText } = useProfileText();
   const text = t.games.sentence_logic;
@@ -218,6 +220,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                     key={key}
                     type="button"
                     data-testid="hide-heap"
+                    {...markFirst(first && asks && isRight(problem, hiding, turn, i))}
                     data-qa-correct={
                       import.meta.env.DEV ? isRight(problem, hiding, turn, i) : undefined
                     }

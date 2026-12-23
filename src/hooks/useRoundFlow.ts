@@ -62,7 +62,8 @@ export function useRoundFlow(): UseRoundFlowResult {
         : null;
 
     if (session.gameStartTime) {
-      const playTime = Math.floor((Date.now() - session.gameStartTime) / 1000);
+      const played = Date.now() - session.gameStartTime + session.playedBeforeMs;
+      const playTime = Math.floor(played / 1000);
       game.updateStats((stats) => ({
         ...stats,
         totalTimePlayed: stats.totalTimePlayed + playTime,

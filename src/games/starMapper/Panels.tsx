@@ -138,9 +138,14 @@ export interface HintChip {
 export const HintRow: React.FC<{
   hints: readonly HintChip[];
   stars: number;
+  starsLabel: string;
   onHint: (id: string, cost: number) => void;
-}> = ({ hints, stars, onHint }) => (
+}> = ({ hints, stars, starsLabel, onHint }) => (
   <div className="absolute inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] mx-auto flex gap-2 md:w-[560px]">
+    <span className="sky-bar absolute bottom-[calc(100%+8px)] right-0 flex items-center gap-1 px-3 py-1 text-sm font-medium">
+      {starsLabel}
+      <Star size={13} aria-hidden className="sky-gold-fill" />
+    </span>
     {hints.map((h) => (
       <button
         key={h.id}

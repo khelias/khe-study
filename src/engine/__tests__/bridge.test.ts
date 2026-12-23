@@ -6,6 +6,7 @@ import {
 } from '../../curriculum/packs/math/unit_conversions';
 import {
   crossed,
+  fitting,
   dealBridges,
   GAPS,
   lay,
@@ -167,5 +168,10 @@ describe('the bridge', () => {
     expect(crossed(herd, { taken: [1, 2], gone: [0] })).toBe('all');
     expect(mended(herd, { taken: [1], gone: [0] })).toEqual({ taken: [], gone: [] });
     expect(mended(gap, { taken: [0, 2], gone: [] })).toEqual({ taken: [0], gone: [] });
+  });
+
+  it('finds the fewest pieces that fit, and none for a herd', () => {
+    expect(fitting({ ...gap, pieces: [5, 5, 20, 10, 25].map(piece) })).toEqual([2, 3]);
+    expect(fitting(herd)).toEqual([]);
   });
 });

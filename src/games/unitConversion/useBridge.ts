@@ -6,7 +6,7 @@ import { playMoment, playSound } from '../../engine/audio';
 import { crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { UnitConversionProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
 import { splashAfter } from './layout';
@@ -45,9 +45,21 @@ const fresh = (turn: number): Play => ({
   hinted: false,
 });
 
+/** A round left before its end: what was right is over, what was too much is mended. */
+const goOn = (play: Play, tasks: readonly BridgeTask[]): Play => {
+  const { phase, turn } = play;
+  const task = tasks[turn]!;
+  if (phase === 'over' || phase === 'left')
+    return { ...play, phase: 'pick', ...mended(task, play) };
+  if (phase === 'pick' || (phase === 'walk' && task.kind === 'load')) {
+    return { ...play, phase: 'pick' };
+  }
+  return fresh(turn + 1);
+};
+
 /** `walk` moves who crosses, on every frame, past React. */
 export function useBridge(
-  { tasks }: UnitConversionProblem,
+  { uid, tasks }: UnitConversionProblem,
   {
     ready,
     paused,
@@ -61,7 +73,18 @@ export function useBridge(
   },
   walk: (task: BridgeTask, taken: readonly number[], share: number) => void,
 ) {
-  const { now: play, nowRef: playRef, sinceRef, change } = usePhases(() => fresh(0));
+  const {
+    now: play,
+    nowRef: playRef,
+    sinceRef,
+    change,
+  } = usePhases(
+    () => {
+      const kept = keptOf<Play>('round', uid);
+      return kept ? goOn(kept, tasks) : fresh(0);
+    },
+    (now) => usePlaySessionStore.getState().keep('round', uid, now),
+  );
   const taskNow = () => tasks[playRef.current.turn]!;
 
   const wrong = (phase: 'over' | 'left') => {

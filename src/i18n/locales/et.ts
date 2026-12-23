@@ -435,6 +435,12 @@ export const et = {
     hints: {
       default: 'Proovi veel!',
     },
+    hintOffer: {
+      youHave: 'Sul on {count}',
+      take: 'Võta vihje',
+      tooFew_one: 'See maksab {count} tähe. Tähti saad, kui ring on tehtud.',
+      tooFew_other: 'See maksab {count} tähte. Tähti saad, kui ring on tehtud.',
+    },
     tipButton: {
       show: 'Ava näpunäide',
       unavailable: 'Näpunäide pole veel saadaval',

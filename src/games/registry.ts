@@ -84,6 +84,9 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
   /**
    * What the session holds after a right answer while the round goes on, for a game that keeps its
    * board: `problem` as it is by then, or null to leave it. Default: a new problem.
+   * A game whose whole round is one problem must register it (`() => null`). Its round is lost when the
+   * child leaves, unless the view keeps where it is: `keep('round', problem.uid, …)` in
+   * `playSessionStore`, read back with `keptOf`.
    */
   nextProblem?(problem: P, context: NextProblemContext): P | null;
 
@@ -92,6 +95,9 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
    * view that does not reset itself (Word Cascade). Default: the task stays.
    */
   restartTask?(problem: P): P;
+
+  /** The task as it waits for a child who left the round, for a game that moves by itself. */
+  waitingProblem?(problem: P): P;
 
   /** Curriculum skills this binding practices, when its content lives in `src/curriculum/`. */
   skillIds?: SkillId[];

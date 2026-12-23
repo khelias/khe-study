@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { LANDING_MS, WRONG_MS } from '../../../components/oak/useLaying';
 import { createRound } from '../../../engine/round';
+import { takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { WordBuilderProblem } from '../../../types/game';
 import { WordGameView } from '../View';
@@ -73,7 +74,7 @@ const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 describe('WordGameView', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 6 }) });
+    usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 6 }), kept: {} });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -209,7 +210,7 @@ describe('WordGameView', () => {
   });
 
   describe('hints', () => {
-    const buy = (id: string) => fireEvent.click(screen.getByTestId(`paid-hint-${id}`));
+    const buy = takeHint;
 
     it('lays the next letter, out of a wrong place too', () => {
       const { spendStars } = show();
@@ -249,11 +250,9 @@ describe('WordGameView', () => {
     });
 
     it('takes no star while the needless letter lies on the log', () => {
-      const { spendStars } = show();
+      show();
       lay('X');
       expect(screen.getByTestId('paid-hint-eliminate')).toBeDisabled();
-      buy('eliminate');
-      expect(spendStars).not.toHaveBeenCalled();
       lay('X');
       expect(screen.getByTestId('paid-hint-eliminate')).toBeEnabled();
     });

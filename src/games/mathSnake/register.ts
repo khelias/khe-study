@@ -54,6 +54,7 @@ const snakeProblemHooks = {
   // A snake keeps one uid for the whole round, so each sum restarts the
   // response timer on its own, also when two sums are the same.
   questionKey: (p: MathSnakeProblem) => p.taskId,
+  waitingProblem: (p: MathSnakeProblem) => ({ ...p, waiting: true }),
   // The view stays mounted from sum to sum: the snake glides between them.
   renderKey: () => 'snake',
   // The key the weak-fact pick reads, so a missed fact comes back.

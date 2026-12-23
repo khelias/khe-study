@@ -47,6 +47,10 @@ const nextProblem = (
 ): BattleLearnProblem | null =>
   board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, contentPackId);
 
+/** "How many ships?" is asked in the same words for every count. */
+const questionKey = ({ question }: BattleLearnProblem): string =>
+  `${question.prompt} ${question.shipsToCount ?? ''}`;
+
 // BattleLearn (profile-based difficulty in generator)
 gameRegistry.register({
   id: 'battlelearn',
@@ -59,6 +63,7 @@ gameRegistry.register({
   contentPackId: MATH_BATTLELEARN_PACK.id,
   cloneProblem,
   nextProblem,
+  questionKey,
   sessionObjective: battleLearnObjective,
 });
 
@@ -73,6 +78,7 @@ gameRegistry.register({
   contentPackId: MATH_BATTLELEARN_MULTIPLICATION_PACK.id,
   cloneProblem,
   nextProblem,
+  questionKey,
   sessionObjective: battleLearnObjective,
 });
 
@@ -87,5 +93,6 @@ gameRegistry.register({
   contentPackId: MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK.id,
   cloneProblem,
   nextProblem,
+  questionKey,
   sessionObjective: battleLearnObjective,
 });

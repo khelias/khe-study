@@ -3,6 +3,7 @@
  * gives three cones; the catapult sends one to the square the child taps, and only a miss uses it up.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared';
 import { useStarFlight } from '../../components/shared/StarFlight';
@@ -196,6 +197,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
   spendStars,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.battlelearn;
   const ready = SHIPS.useReady();
@@ -387,6 +389,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
                   key={i}
                   type="button"
                   data-testid={`battlelearn-answer-${i}`}
+                  {...markFirst(first && i === question.correctIndex)}
                   data-qa-correct={import.meta.env.DEV ? i === question.correctIndex : undefined}
                   disabled={right || isShut(i)}
                   onClick={() => answer(i)}

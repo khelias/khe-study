@@ -1,5 +1,6 @@
 /** One thing the child picks from the near shore: a tap or a drag to the bridge takes it there. */
 import React from 'react';
+import { markFirst } from '../../components/markFirst';
 import { useDrag } from '../../components/oak/useDrag';
 import type { Amount, HerdAnimal, Piece } from '../../engine/bridge';
 import { ANIMAL, CART, type Cell } from './layout';
@@ -16,6 +17,8 @@ interface PickProps {
   /** It is on the bridge now. */
   taken: boolean;
   off: boolean;
+  /** The hand shows a new child to pick this one. */
+  first: boolean;
   /** Above this it is dropped on the bridge. */
   shore: number;
   onPick: () => void;
@@ -29,6 +32,7 @@ export const Pick: React.FC<PickProps> = ({
   label,
   taken,
   off,
+  first,
   shore,
   onPick,
 }) => {
@@ -47,6 +51,7 @@ export const Pick: React.FC<PickProps> = ({
         if (!wasDrag()) onPick();
       }}
       {...handlers}
+      {...markFirst(first)}
       className="absolute touch-none rounded-lg"
       style={{
         left: x - d / 2,

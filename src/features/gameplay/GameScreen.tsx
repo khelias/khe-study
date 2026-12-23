@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { FirstMove } from '../../components/FirstMove';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useAnswerHandler } from '../../hooks/useAnswerHandler';
@@ -7,6 +8,7 @@ import { useGameTips } from '../../hooks/useGameTips';
 import { useMathSnakeMovement } from '../../hooks/useMathSnakeMovement';
 import { useRoundFlow } from '../../hooks/useRoundFlow';
 import { useGameScreenEffects } from '../../hooks/useGameScreenEffects';
+import { useLeaveGame } from '../routing/useLeaveGame';
 import { LevelSelectorModal } from '../modals/LevelSelectorModal';
 import { GameDescriptionModal } from './GameDescriptionModal';
 import { GameMenu } from './GameMenu';
@@ -14,7 +16,7 @@ import { GameScreenView } from './GameScreenView';
 import { useGameScreenStores } from './useGameScreenStores';
 
 export const GameScreen: React.FC = () => {
-  const navigate = useNavigate();
+  const leaveGame = useLeaveGame();
   // prettier-ignore
   const {
     getLevelForGame, stars, soundEnabled, toggleSound, setLevel,
@@ -33,7 +35,8 @@ export const GameScreen: React.FC = () => {
     (show: boolean) => setDialog(show ? 'description' : null),
     [],
   );
-  const paused = dialog !== null;
+  const hintOpen = usePlaySessionStore((state) => state.hintOpen);
+  const paused = dialog !== null || hintOpen;
   const handleMathSnakeMove = useMathSnakeMovement({ paused, onAnswer: handleAnswer });
 
   const { handleTipReplay, canReopenTip } = useGameTips(gameType, notifications, addNotification);
@@ -53,7 +56,7 @@ export const GameScreen: React.FC = () => {
 
   const handleReturnToMenu = (): void => {
     playClick();
-    void navigate('/', { replace: true });
+    leaveGame();
   };
 
   if (!gameType) return null;
@@ -86,6 +89,8 @@ export const GameScreen: React.FC = () => {
         onTipReplay={handleTipReplay}
         canReopenTip={canReopenTip}
       />
+
+      <FirstMove paused={paused} />
 
       {dialog === 'menu' && (
         <GameMenu

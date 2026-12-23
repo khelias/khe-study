@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ShapeDashView } from '../View';
+import { takeHint } from '../../../test/takeHint';
 import { playMoment, playSound } from '../../../engine/audio';
 import { NUT_POINTS } from '../../../engine/shapeDash';
 import { useGameStore } from '../../../stores/gameStore';
@@ -293,8 +294,8 @@ describe('ShapeDashView', () => {
     expect(screen.queryByTestId('paid-hint-reveal_gate')).toBeNull();
     wait(2000);
     const hint = screen.getByTestId('paid-hint-reveal_gate');
-    fireEvent.click(hint);
-    fireEvent.click(hint);
+    takeHint('reveal_gate');
+    expect(hint).toBeDisabled();
     expect(spendStars.mock.calls).toEqual([[2]]);
     expect(said()).toBe('Ring');
     fireEvent.click(plate('Ring'));

@@ -9,6 +9,7 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
 import { gameIdToSlug } from '../../utils/gameSlug';
+import { FROM_CHOOSE } from '../routing/useLeaveGame';
 import { PackPickerModal } from '../modals/PackPickerModal';
 import { FavouritesDialog } from './FavouritesDialog';
 import { GameTile } from './GameTile';
@@ -28,7 +29,7 @@ export const ChooseScreen: React.FC = () => {
 
   const start = (gameId: string) => {
     playClick();
-    void navigate(`/games/${gameIdToSlug(gameId)}`);
+    void navigate(`/games/${gameIdToSlug(gameId)}`, { state: FROM_CHOOSE });
   };
 
   const favourites = favouriteGameIds.flatMap((id): MenuItem[] => {
@@ -52,6 +53,7 @@ export const ChooseScreen: React.FC = () => {
       title={formatText(t.home.choose)}
       wide
       links
+      keepsPlace
       action={
         <button
           type="button"

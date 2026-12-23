@@ -4,9 +4,11 @@
  * missing. A wrong load stays on the pan to be mended.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { BalanceScaleProblem } from '../../types/game';
 import { playMoment, playSound } from '../../engine/audio';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
 import { Sprite } from '../../components/world/Sprite';
 import { WorldStage } from '../../components/world/WorldStage';
@@ -125,14 +127,22 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   spendStars,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.games.balance_scale;
   const paidHints = GAME_CONFIG[gameType ?? 'balance_scale']?.paidHints ?? [];
 
   // The view stays from task to task; a new one starts with an empty, held pan.
-  const [task, setTask] = useState(() => fresh(problem.uid));
+  const [task, setTask] = useState(() => ({
+    ...fresh(problem.uid),
+    ...keptOf<Partial<ReturnType<typeof fresh>>>('task', problem.uid),
+  }));
   if (task.uid !== problem.uid) setTask(fresh(problem.uid));
   const { load, phase, missed, sumShown } = task;
+  useEffect(() => {
+    const { uid, load, missed, sumShown } = task;
+    usePlaySessionStore.getState().keep('task', uid, { load, missed, sumShown });
+  }, [task]);
 
   const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(settling.current), []);
@@ -144,6 +154,10 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   const perWeight = piecesPerWeight(problem);
   const busy = phase === 'swinging' || phase === 'level';
   const full = isPanFull(problem, load);
+  /** The largest weight that is not too much, for the hand of the first move. */
+  const fits = Math.max(
+    ...problem.weights.filter((weight) => overweight(problem, [...load, weight]) <= 0),
+  );
   const canLetGo = phase === 'held' && load.length > 0;
 
   const change = (next: number[]) => {
@@ -304,6 +318,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
                   key={weight}
                   type="button"
                   data-weight={weight}
+                  {...markFirst(first && weight === fits)}
                   disabled={busy || full}
                   onClick={() => change([...load, weight])}
                   aria-label={text.layWeight.replace('{weight}', String(weight))}

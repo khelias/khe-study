@@ -4,6 +4,7 @@ import { BattleLearnView } from '../View';
 import { generateBattleLearn } from '../generator';
 import { createRng } from '../../../engine/rng';
 import { createRound } from '../../../engine/round';
+import { takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { playMoment, playSound } from '../../../engine/audio';
 import { learnerMeta } from '../../../test/utils';
@@ -205,11 +206,11 @@ describe('BattleLearnView hints', () => {
     show();
     expect(hints()).toEqual(['eliminate']);
     const hint = screen.getByTestId('paid-hint-eliminate');
-    fireEvent.click(hint);
+    takeHint('eliminate');
     answer(
       [0, 2, 3].find((i) => !screen.getByTestId(`battlelearn-answer-${i}`).matches(':disabled'))!,
     );
-    fireEvent.click(hint);
+    takeHint('eliminate');
     expect(hint).toBeDisabled();
     expect(screen.getByTestId('battlelearn-answer-1')).toBeEnabled();
     expect(spendStars).toHaveBeenCalledTimes(2);
@@ -218,9 +219,9 @@ describe('BattleLearnView hints', () => {
   it('opens a square while shooting, without a cone', () => {
     show(task({ cones: 3 }));
     expect(hints()).toEqual(['reveal_empty', 'reveal']);
-    fireEvent.click(screen.getByTestId('paid-hint-reveal'));
+    takeHint('reveal');
     expect(board()).toMatchObject({ cones: 3, revealed: [[0, expect.any(Number)]] });
-    fireEvent.click(screen.getByTestId('paid-hint-reveal_empty'));
+    takeHint('reveal_empty');
     expect(board().revealed).toHaveLength(2);
     expect(board().cones).toBe(3);
   });

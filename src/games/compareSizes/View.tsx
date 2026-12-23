@@ -3,6 +3,7 @@
  * before a magpie flies off with it, and at the end both hoards are counted.
  */
 import React, { useEffect, useRef } from 'react';
+import { markFirst, useFirstMove } from '../../components/markFirst';
 import { Animal } from '../../components/animals/Animal';
 import { Leaves } from '../../components/animals/Leaves';
 import { OnClearing } from '../../components/oak/Clearing';
@@ -144,6 +145,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
   paused = false,
 }) => {
   const t = useTranslation();
+  const first = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.games.compare_sizes;
   const ready = RACE.useReady();
@@ -288,6 +290,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                       <button
                         type="button"
                         data-testid={`race-${side}`}
+                        {...markFirst(first && flying && answer === side)}
                         data-qa-correct={import.meta.env.DEV ? answer === side : undefined}
                         aria-label={heapName(side)}
                         disabled={!flying}

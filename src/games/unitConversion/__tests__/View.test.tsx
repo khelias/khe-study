@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { playSound } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
+import { takeHint } from '../../../test/takeHint';
 import type { UnitConversionProblem } from '../../../types/game';
 import { UnitConversionView } from '../View';
 
@@ -182,11 +183,45 @@ describe('UnitConversionView', () => {
   it('shows for a star how much is missing, and keeps it true', () => {
     show();
     tap('2 meetrit');
-    fireEvent.click(screen.getByRole('button', { name: /Näita, kui palju on puudu/ }));
+    takeHint('show_rest');
     expect(spendStars).toHaveBeenCalledWith(1);
     expect(said()).toContain('Puudu on veel 50\u00a0cm.');
     tap('2 meetrit');
     expect(said()).toContain('Puudu on veel 2\u00a0m 50\u00a0cm.');
+  });
+
+  it('goes on where a round was left: what was right is over, what was too much is mended', () => {
+    usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 8 }) });
+    const comeBack = () => {
+      cleanup();
+      show();
+    };
+    show();
+    tap('2 meetrit', '1 meeter');
+    comeBack();
+    expect(said()).toContain('Ehita täpselt nii pikk sild!');
+    expect(pick('2 meetrit')).toHaveAttribute('aria-pressed', 'true');
+    expect(pick('1 meeter')).toHaveAttribute('aria-pressed', 'false');
+    tap('50 sentimeetrit');
+    comeBack();
+    tap('1 liiter');
+    comeBack();
+    expect(pick('1 liiter')).toHaveAttribute('aria-pressed', 'true');
+    tap('1000 milliliitrit');
+    comeBack();
+    tap('rebane, 3 kilogrammi', 'hiir, 20 grammi');
+    fireEvent.click(screen.getByTestId('bridge-go'));
+    comeBack();
+    expect(pick('hiir, 20 grammi')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('bridge-go')).toBeEnabled();
+  });
+
+  it('shows a new child a log that fits, and where it goes', () => {
+    usePlaySessionStore.setState({ firstMove: true });
+    show();
+    expect(pick('2 meetrit')).toHaveAttribute('data-first-move', 'from');
+    expect(document.querySelectorAll('[data-first-move="from"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-first-move="to"]')).toHaveLength(1);
   });
 
   it('takes a log that is dragged to the bridge, not one let go on the shore', () => {

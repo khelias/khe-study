@@ -9,6 +9,7 @@ export const UNIT_CONVERSION_CONFIG: GameConfig = {
   stage: 'immersive',
   barOver: true,
   tipSlot: 'top',
+  showsFirstMove: true,
   // The last ones are seen to come over first.
   arrivalMs: 1900,
   paidHints: [{ id: 'show_rest', cost: 1, labelKey: 'games.unit_conversion.hintRest' }],

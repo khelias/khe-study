@@ -7,6 +7,7 @@ export const STAR_MAPPER_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'logic',
   stage: 'immersive',
+  showsFirstMove: true,
   paidHints: [
     { id: 'shape', cost: 1, labelKey: 'starMapper.hints.shape' },
     { id: 'nextLine', cost: 2, labelKey: 'starMapper.hints.nextLine' },

@@ -89,18 +89,21 @@ test('the biggest board can be reached on every screen, answering and shooting',
     await expect
       .poll(() => outOfReach(page, CONTROLS), { message: `answering ${viewport.width}` })
       .toEqual([]);
-    const { bottom, covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the question at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-    const top = await page
-      .locator('.lake-label')
-      .first()
-      .evaluate((el) => el.getBoundingClientRect().top);
-    // On its side a phone has the question beside the board.
-    if (viewport.height > 460)
-      expect(bottom, `over the letters at ${viewport.width}`).toBeLessThan(top);
+    // The board moves to its place a moment after the screen changes.
+    await expect(async () => {
+      const { bottom, covered, cut } = await promptBox(page);
+      expect({ covered, cut }, `the question at ${viewport.width}`).toEqual({
+        covered: false,
+        cut: false,
+      });
+      const top = await page
+        .locator('.lake-label')
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().top);
+      // On its side a phone has the question beside the board.
+      if (viewport.height > 460)
+        expect(bottom, `over the letters at ${viewport.width}`).toBeLessThan(top);
+    }).toPass({ timeout: 5_000 });
   }
   await answer(page, true).click();
   await expect(prompt(page)).toHaveText('Kuhu lased?');

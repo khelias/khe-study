@@ -8,6 +8,7 @@ export const TIME_MATCH_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   stage: 'immersive',
+  showsFirstMove: true,
   barOver: true,
   promptLow: true,
   tipSlot: 'top',

@@ -5,10 +5,13 @@ import {
 } from '../engine/adaptiveDifficulty';
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
+import { createRng } from '../engine/rng';
 import { gameRegistry } from '../games/registry';
+import { getLocale } from '../i18n';
 import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
+import { useGameStore } from './gameStore';
 
 type GameState = 'menu' | 'playing' | 'round_over';
 
@@ -60,6 +63,42 @@ const emptySnakeSessionStats = (): SnakeSessionStats => ({
   factHistory: {},
 });
 
+/**
+ * What a view keeps for when the child is back: `round` is where a game that plays its whole round in
+ * one problem is, the others are about the task on the stage.
+ */
+type KeptSlot = 'round' | 'task' | 'marks' | 'gone';
+interface Kept {
+  /** What it is about, compared by identity; about anything else it says nothing. */
+  on: unknown;
+  state: unknown;
+}
+
+const heldByRound = (state: PlaySessionStore) => ({
+  problem: state.problem,
+  score: state.score,
+  currentStreak: state.currentStreak,
+  bestStreak: state.bestStreak,
+  adaptiveDifficulty: state.adaptiveDifficulty,
+  round: state.round,
+  roundAchievements: state.roundAchievements,
+  snakeSessionStats: state.snakeSessionStats,
+  kept: state.kept,
+});
+
+/** A round the child left before its end. */
+interface LeftRound {
+  /** How long it had been played. */
+  playedMs: number;
+  held: ReturnType<typeof heldByRound>;
+}
+
+/** The game, whose round it is, at which level and in which language: another of these is another round. */
+const roundKeyOf = (gameType: string): string => {
+  const { activeLearnerId, getLevelForGame } = useGameStore.getState();
+  return [gameType, activeLearnerId, getLevelForGame(gameType), getLocale()].join(':');
+};
+
 export interface PlaySessionStore {
   // State
   gameState: GameState;
@@ -82,18 +121,41 @@ export interface PlaySessionStore {
   notifications: Notification[];
 
   gameStartTime: number | null;
+  /** How long the round had been played before the child left it and came back. */
+  playedBeforeMs: number;
   /** Set whenever a new question is shown; used to measure per-answer response time. */
   problemStartedAt: number | null;
   /** Set by route when entering a game for the first time (stats.gamesByType was 0); GameScreen auto-shows description then clears this */
   autoShowGameDescription: boolean;
+  /** The first move of a game new to the child is being shown, until it touches the game. */
+  firstMove: boolean;
+  /** A paid hint is offered over the game, which waits. */
+  hintOpen: boolean;
   /** The slot of today's path this round was started from, else null. */
   pathSlot: number | null;
+  /** The question on the stage is answered right, and the next one is on its way. */
+  taskDone: boolean;
+  /** What the views keep for when the child is back. */
+  kept: Readonly<Partial<Record<KeptSlot, Kept>>>;
+  /** Where the round being played is kept when it is left; set as it starts, since its end may raise the level. */
+  roundKey: string | null;
+  /** Rounds left before their end, by `roundKey`, until the app is closed. */
+  leftRounds: Readonly<Record<string, LeftRound>>;
 
   // Actions
+  /** Goes on with the round left before its end, if there is one; says whether it did. */
   startGame: (
     gameType: string,
-    options?: { autoShowGameDescription?: boolean; pathSlot?: number | null },
-  ) => void;
+    options?: {
+      autoShowGameDescription?: boolean;
+      firstMove?: boolean;
+      pathSlot?: number | null;
+    },
+  ) => boolean;
+  endFirstMove: () => void;
+  setHintOpen: (open: boolean) => void;
+  /** Keeps a view's state for `keptOf`, should the child leave the round and come back. */
+  keep: (slot: KeptSlot, on: unknown, state: unknown) => void;
   /**
    * The next round of the same game: lives full, a new task, the score from 0;
    * `pathSlot` when it is the path's next round.
@@ -147,9 +209,16 @@ const initialState = {
   notifications: [] as Notification[],
 
   gameStartTime: null,
+  playedBeforeMs: 0,
   problemStartedAt: null,
   autoShowGameDescription: false,
+  firstMove: false,
+  hintOpen: false,
   pathSlot: null as number | null,
+  taskDone: false,
+  kept: {} as PlaySessionStore['kept'],
+  roundKey: null as string | null,
+  leftRounds: {} as Readonly<Record<string, LeftRound>>,
 };
 
 /** Everything a new round starts from; an unregistered game has no round. */
@@ -163,10 +232,47 @@ const freshRound = (gameType: string) => {
     currentStreak: 0,
     bestStreak: 0,
     gameStartTime: Date.now(),
+    playedBeforeMs: 0,
     round: spec ? rounds.createRound(spec) : null,
     roundResult: null,
     roundAchievements: [] as AchievementUnlock[],
     snakeSessionStats: emptySnakeSessionStats(),
+    taskDone: false,
+    kept: {},
+    roundKey: roundKeyOf(gameType),
+  };
+};
+
+const withLeft = (
+  { leftRounds, roundKey }: PlaySessionStore,
+  left: LeftRound | null,
+): PlaySessionStore['leftRounds'] => {
+  if (roundKey === null) return leftRounds;
+  const { [roundKey]: _before, ...others } = leftRounds;
+  return left ? { ...others, [roundKey]: left } : others;
+};
+
+/** The round to go on with later, or null when nothing in it is worth keeping or it cannot go on. */
+const leaveRound = (state: PlaySessionStore): LeftRound | null => {
+  const { gameType, round, problem, taskDone, kept, gameStartTime, playedBeforeMs } = state;
+  if (!gameType || !round || round.status !== 'playing' || !problem) return null;
+  if (rounds.isTimedRound(round.spec) || (round.answered === 0 && !round.lostLife)) return null;
+  const entry = gameRegistry.get(gameType);
+  // A game that plays its whole round in one problem goes on only from what its view kept.
+  const oneProblem = entry?.nextProblem !== undefined && round.spec.size > 1;
+  if (oneProblem && kept.round?.on !== problem.uid) return null;
+  const next = (): Problem | null =>
+    entry?.nextProblem
+      ? (entry.nextProblem(problem, {
+          level: useGameStore.getState().getLevelForGame(gameType),
+          rng: createRng(Date.now()),
+          contentPackId: entry.contentPackId,
+        }) ?? problem)
+      : null;
+  const task = taskDone ? next() : problem;
+  return {
+    playedMs: playedBeforeMs + (gameStartTime ? Date.now() - gameStartTime : 0),
+    held: { ...heldByRound(state), problem: task && (entry?.waitingProblem?.(task) ?? task) },
   };
 };
 
@@ -185,13 +291,31 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
 
     // Actions
     startGame: (gameType, options) => {
+      const left = get().leftRounds[roundKeyOf(gameType)];
+      const now = Date.now();
       set({
         ...freshRound(gameType),
         gameType,
         adaptiveDifficulty: createAdaptiveDifficulty(),
         autoShowGameDescription: options?.autoShowGameDescription ?? false,
+        firstMove: options?.firstMove ?? false,
         pathSlot: options?.pathSlot ?? null,
+        problemStartedAt: now,
+        ...(left && { ...left.held, playedBeforeMs: left.playedMs }),
       });
+      return left !== undefined;
+    },
+
+    endFirstMove: () => {
+      set({ firstMove: false });
+    },
+
+    setHintOpen: (open) => {
+      set({ hintOpen: open });
+    },
+
+    keep: (slot, on, state) => {
+      if (get().round) set({ kept: { ...get().kept, [slot]: { on, state } } });
     },
 
     startNextRound: (pathSlot) => {
@@ -200,6 +324,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       if (gameType)
         set({
           ...freshRound(gameType),
+          leftRounds: withLeft(get(), null),
           pathSlot: pathSlot === undefined ? get().pathSlot : pathSlot,
         });
     },
@@ -222,10 +347,11 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
           questionKey(prev) === questionKey(clonedProblem);
         set({
           problem: clonedProblem,
+          taskDone: isSameQuestion && get().taskDone,
           problemStartedAt: isSameQuestion ? get().problemStartedAt : Date.now(),
         });
       } else {
-        set({ problem: null, problemStartedAt: null });
+        set({ problem: null, problemStartedAt: null, taskDone: false });
       }
     },
 
@@ -240,8 +366,10 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       set({ currentStreak: newStreak, bestStreak: Math.max(state.bestStreak, newStreak) });
     },
 
-    recordRoundAnswer: (isCorrect, options) =>
-      updateRound((round) => rounds.recordRoundAnswer(round, isCorrect, options)),
+    recordRoundAnswer: (isCorrect, options) => {
+      if (isCorrect) set({ taskDone: true });
+      return updateRound((round) => rounds.recordRoundAnswer(round, isCorrect, options));
+    },
 
     loseRoundLife: () => updateRound(rounds.loseRoundLife),
 
@@ -250,7 +378,11 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     finishTimedRound: () => updateRound(rounds.finishTimedRound),
 
     endRound: (result: RoundResult) => {
-      set({ gameState: 'round_over', roundResult: result });
+      set({
+        gameState: 'round_over',
+        roundResult: result,
+        leftRounds: withLeft(get(), null),
+      });
     },
 
     noteRoundAchievements: (unlocks: AchievementUnlock[]) => {
@@ -259,7 +391,15 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     },
 
     returnToMenu: () => {
+      const left = leaveRound(get());
+      // A new round without an answer yet takes no place from one left earlier.
+      const keepsBefore = !left && get().round?.status === 'playing';
       set({
+        leftRounds: keepsBefore ? get().leftRounds : withLeft(get(), left),
+        roundKey: null,
+        kept: {},
+        taskDone: false,
+        firstMove: false,
         gameState: 'menu',
         gameType: null,
         problem: null,
@@ -354,3 +494,9 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     },
   };
 });
+
+/** What a view kept about `on` before the child left the round, or null. */
+export const keptOf = <T>(slot: KeptSlot, on: unknown): T | null => {
+  const kept = usePlaySessionStore.getState().kept[slot];
+  return kept && Object.is(kept.on, on) ? (kept.state as T) : null;
+};
