@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isLow, layShips, ON_PIER, ROW, SQUARE } from '../layout';
+import { isLow } from '../../../components/world/fit';
+import { layShips, ON_PIER, ROW, SQUARE } from '../layout';
 
 const BAR = 60;
 const screens = [

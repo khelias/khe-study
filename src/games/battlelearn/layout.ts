@@ -2,7 +2,7 @@
  * Where the board, the pier and the lake lie on a screen. The board and the pier have units of their
  * own, 66 to a square's width as `art/ships.py` draws them, and are scaled to the room they get.
  */
-import { LOW_HEIGHT } from '../../components/world/fit';
+import { isLow } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { LAKE } from './pictures';
 
@@ -36,10 +36,6 @@ export interface ShipsLayout {
   pier: Placed & { kind: 'low' | 'tall' };
   lake: Placed;
 }
-
-/** A low, wide screen: the prompt goes over the pier and the board takes the whole height. */
-export const isLow = (safe: { width: number; height: number }): boolean =>
-  safe.height < LOW_HEIGHT && safe.width > safe.height;
 
 export function layShips(
   screen: { width: number; height: number },

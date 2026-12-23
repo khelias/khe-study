@@ -1,0 +1,258 @@
+/**
+ * The squirrel's oak in the lit world (ADR 0008), where the word games lay blocks on a log: what is
+ * asked stands on a stump, and the squirrel climbs a bough towards its nest for each right answer.
+ * It stays mounted through a round.
+ */
+import React from 'react';
+import { playSound } from '../../engine/audio';
+import { extraBlocks, isLaid, wrongBlocks, type Block } from '../../engine/laying';
+import type { GameViewProps } from '../../games/registry';
+import { useEliminateWrongOption } from '../../hooks/useEliminateWrongOption';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
+import type { PaidHint } from '../../types/game';
+import { Picture } from '../pictures/Picture';
+import { PaidHintButtons } from '../shared';
+import { WorldFrame } from '../world/WorldFrame';
+import { at, BLOCK, BLOCK_WIDTH, layOak, STUMP, type BlockKind, type OakLayout } from './layout';
+import { BlockText, OakBlock } from './OakBlock';
+import { Piece } from './Piece';
+import { CLEARING, OAK, type PieceName } from './pictures';
+import { useLaying, type LayingTask } from './useLaying';
+
+/** Boughs to climb when no round is running, as in a view's own test. */
+const CLIMB = 6;
+/** The letter on the stump is a block this much larger. */
+const ASKED = 1.75;
+
+export interface OakGameProps<P> extends Omit<GameViewProps, 'problem'> {
+  problem: P;
+  stars?: number;
+  spendStars?: (count: number) => boolean;
+}
+
+interface OakStageProps extends Omit<GameViewProps, 'problem'> {
+  task: LayingTask;
+  kind: BlockKind;
+  prompt: string;
+  /** The word's picture, or the letter whose pair is looked for. */
+  asked: { picture: string } | { letter: string };
+  askedTestId: string;
+  blockTestId?: string;
+  paidHints?: PaidHint[];
+  stars?: number;
+  spendStars?: (count: number) => boolean;
+}
+
+export const OakStage: React.FC<OakStageProps> = ({
+  task,
+  kind,
+  prompt,
+  asked,
+  askedTestId,
+  blockTestId = 'oak-block',
+  paidHints = [],
+  stars = 0,
+  spendStars,
+  onAnswer,
+  soundEnabled,
+}) => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const text = t.gameScreen.oak;
+  /** One letter's pair is looked for: a tried one is out, and a colour would name the vowel's pair. */
+  const pair = 'letter' in asked;
+  const ready = OAK.useReady();
+  const round = usePlaySessionStore((state) => state.round);
+  const climb = round?.spec.size ?? CLIMB;
+  const climbed = Math.min(round?.progress ?? 0, climb);
+
+  const { laying, stage, tried, open, loose, ...play } = useLaying(task, onAnswer, soundEnabled);
+  const extra = extraBlocks(laying);
+  const { eliminated, eliminate } = useEliminateWrongOption(extra, [task.uid], spendStars);
+
+  const wrong = stage === 'wrong' ? wrongBlocks(laying) : [];
+  const closed = pair ? tried : [];
+  const markOf = (id: string) => {
+    if (wrong.includes(id) || closed.includes(id)) return 'wrong';
+    return (stage === 'right' || stage === 'wrong') && isLaid(laying, id) ? 'right' : null;
+  };
+  const textOf = (ids: readonly string[]) =>
+    laying.blocks.filter((block) => ids.includes(block.id)).map((block) => block.text);
+
+  const hints = paidHints.filter(
+    (hint) => hint.id !== 'eliminate' || laying.blocks.length > laying.parts.length,
+  );
+  const revealed = play.hinted(eliminated);
+  const canEliminate = open && extra.some((id) => !eliminated.includes(id));
+  const buyHint = (id: string) => {
+    if (id === 'eliminate') {
+      if (canEliminate && eliminate()) playSound('take', soundEnabled);
+      return;
+    }
+    const cost = paidHints.find((hint) => hint.id === id)?.cost;
+    if (revealed && cost && spendStars?.(cost)) play.takeHint(revealed);
+  };
+
+  const renderBlock = (block: Block, layout: OakLayout) => {
+    if (eliminated.includes(block.id)) return null;
+    const place = laying.places.indexOf(block.id);
+    const home = loose.indexOf(block);
+    const rest = layout.places[place] ?? layout.loose[home];
+    if (!rest) return null;
+    const isOut = closed.includes(block.id);
+    return (
+      <OakBlock
+        key={`${task.uid} ${block.id}`}
+        text={block.text}
+        kind={kind}
+        coloured={!pair}
+        rest={rest}
+        place={place === -1 ? null : place}
+        places={layout.places}
+        order={place === -1 ? laying.places.length + home : place}
+        testId={home === -1 ? undefined : `${blockTestId}-${home}`}
+        mark={markOf(block.id)}
+        closed={isOut}
+        movable={open && !isOut && !laying.fixed.includes(block.id)}
+        hops={stage === 'right' && place !== -1}
+        onTap={() => play.tap(block.id)}
+        onDrop={(on) => play.drop(block.id, on)}
+      />
+    );
+  };
+
+  return (
+    <div className="absolute inset-0 isolate">
+      <WorldFrame
+        taskKey={task.uid}
+        ready={ready}
+        hints={hints.length}
+        status={
+          stage === 'right'
+            ? text.right.replace('{word}', laying.parts.join(''))
+            : wrong.length > 0
+              ? text.wrong.replace('{texts}', textOf(wrong).join(', '))
+              : ''
+        }
+        prompt={
+          <p
+            className={`text-balance font-bold leading-tight text-ink max-[359px]:text-base ${hints.length > 1 ? 'text-lg sm:text-[21px]' : 'text-[21px]'}`}
+          >
+            {formatText(prompt)}
+          </p>
+        }
+        hint={
+          hints.length > 0 && (
+            <PaidHintButtons
+              hints={hints}
+              stars={stars}
+              isOff={(id) => (id === 'eliminate' ? !canEliminate : revealed === null)}
+              onHintClick={buyHint}
+              placement="inline"
+            />
+          )
+        }
+      >
+        {(screen, safe) => {
+          const layout = layOak(screen, safe, {
+            kind,
+            places: laying.parts.length,
+            loose: loose.length,
+            climb,
+          });
+          const { clearing, trunk, nest, stump } = layout;
+          const squirrel = layout.steps[climbed] ?? nest;
+          const isHome = climbed === climb;
+          return (
+            <>
+              <img
+                src={CLEARING.url}
+                alt=""
+                draggable={false}
+                className="absolute left-0 top-0 max-w-none origin-top-left"
+                style={{
+                  width: CLEARING.width,
+                  height: CLEARING.height,
+                  transform: `translate(${clearing.left}px, ${clearing.top}px) scale(${clearing.scale})`,
+                }}
+              />
+              <div className="absolute left-0 top-0" style={at(stump)}>
+                {'picture' in asked ? (
+                  <>
+                    <Piece name="stump-disc" x={0} y={0} />
+                    <span
+                      data-testid={askedTestId}
+                      className="absolute flex -translate-x-1/2 -translate-y-1/2"
+                      style={{ top: -STUMP.disc }}
+                    >
+                      <Picture of={asked.picture} size={104} />
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Piece name="stump" x={0} y={0} />
+                    <div
+                      data-testid={askedTestId}
+                      className="absolute"
+                      style={{
+                        width: BLOCK_WIDTH.letter,
+                        height: BLOCK.up,
+                        marginLeft: -BLOCK_WIDTH.letter / 2,
+                        marginTop: -BLOCK.up,
+                        transformOrigin: 'bottom',
+                        transform: `translateY(${-STUMP.top + 6}px) scale(${ASKED})`,
+                      }}
+                    >
+                      <Piece name="block-letter" x={BLOCK_WIDTH.letter / 2} y={BLOCK.up} />
+                      <BlockText text={asked.letter} kind="letter" coloured={false} />
+                    </div>
+                  </>
+                )}
+              </div>
+              <Piece name="trunk" x={trunk.x} y={trunk.y} size={trunk.scale} />
+              <Piece name="nest" x={trunk.x} y={nest.y} size={trunk.scale} />
+              {layout.steps.slice(1, -1).map(({ y }) => (
+                <Piece key={y} name="bough" x={trunk.x} y={y} size={trunk.scale} />
+              ))}
+              <div
+                data-testid="oak-squirrel"
+                data-step={climbed}
+                className="oak-climb absolute left-0 top-0"
+                style={at({ ...squirrel, scale: trunk.scale * (isHome ? 0.85 : 1) })}
+              >
+                <Piece
+                  key={climbed}
+                  name={stage === 'wrong' ? 'squirrel-oops' : 'squirrel-happy'}
+                  x={0}
+                  y={0}
+                  className={stage === 'right' ? 'world-hop' : ''}
+                />
+              </div>
+              <Piece
+                name={`log-${kind}-${laying.parts.length}` as PieceName}
+                x={layout.log.x}
+                y={layout.log.y}
+                size={layout.log.scale}
+              />
+              <div
+                data-testid="oak-log"
+                data-qa-answer={import.meta.env.DEV ? laying.parts.join('|') : undefined}
+                className="absolute inset-0"
+              >
+                {laying.blocks.map((block) => renderBlock(block, layout))}
+              </div>
+              <Piece
+                name="leaves"
+                x={layout.leaves.x}
+                y={layout.leaves.y}
+                size={layout.leaves.scale}
+              />
+            </>
+          );
+        }}
+      </WorldFrame>
+    </div>
+  );
+};

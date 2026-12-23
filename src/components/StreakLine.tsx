@@ -9,7 +9,12 @@ import { STREAK_LINE_FROM } from '../hooks/useAnswerHandler';
 import { useTranslation } from '../i18n/useTranslation';
 import { useProfileText } from '../hooks/useProfileText';
 
-export const StreakLine: React.FC = () => {
+interface StreakLineProps {
+  /** Where the game's prompt has the top edge, the line comes under it, on a ground of its own. */
+  underPrompt?: boolean;
+}
+
+export const StreakLine: React.FC<StreakLineProps> = ({ underPrompt = false }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const streak = usePlaySessionStore((state) => state.currentStreak);
@@ -18,10 +23,14 @@ export const StreakLine: React.FC = () => {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute inset-x-0 top-[calc(var(--bar,0px)+0.25rem)] z-10 text-center text-sm font-semibold text-star"
+      className={`pointer-events-none absolute inset-x-0 z-10 text-center text-sm font-semibold text-star ${underPrompt ? 'top-[calc(var(--bar,0px)+4.75rem)]' : 'top-[calc(var(--bar,0px)+0.25rem)]'}`}
     >
       {playing && streak >= STREAK_LINE_FROM && (
-        <p key={streak} data-testid="streak-line" className="streak-line">
+        <p
+          key={streak}
+          data-testid="streak-line"
+          className={`streak-line ${underPrompt ? 'mx-auto w-fit rounded-full bg-surface px-3 py-0.5' : ''}`}
+        >
           {formatText(t.feedback.streakLine).replace('{count}', String(streak))}
         </p>
       )}

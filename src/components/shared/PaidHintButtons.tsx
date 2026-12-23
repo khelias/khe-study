@@ -16,6 +16,8 @@ interface PaidHintButtonsProps {
   stars: number;
   onHintClick: (hintId: string) => void;
   disabled?: boolean;
+  /** A hint that has nothing to do right now. */
+  isOff?: (hintId: string) => boolean;
   placement?: 'fixed' | 'inline';
 }
 
@@ -24,6 +26,7 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
   stars,
   onHintClick,
   disabled = false,
+  isOff,
   placement = 'fixed',
 }) => {
   const t = useTranslation();
@@ -53,7 +56,7 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
   return (
     <div className={containerClass} style={containerStyle}>
       {hints.map((hint) => {
-        const isDisabled = disabled || stars < hint.cost;
+        const isDisabled = disabled || stars < hint.cost || (isOff?.(hint.id) ?? false);
         const rawLabel = getNestedValue(t, hint.labelKey);
         const costText = (
           hint.cost === 1 ? t.common.forStars_one : t.common.forStars_other

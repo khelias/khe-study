@@ -273,6 +273,13 @@ describe('curriculum', () => {
       }
     });
 
+    it('divides Estonian words before the last consonant between two vowels', () => {
+      const wrong = LANGUAGE_SYLLABIFICATION_ET_PACK.items
+        .map((word) => word.syllables)
+        .filter(([, ...later]) => later.some((part) => /^[^aeiouõäöü]{2}/i.test(part)));
+      expect(wrong).toEqual([]);
+    });
+
     it('covers 2-, 3-, and 4-syllable words in each locale', () => {
       for (const pack of [LANGUAGE_SYLLABIFICATION_ET_PACK, LANGUAGE_SYLLABIFICATION_EN_PACK]) {
         const counts = new Set(pack.items.map((w) => w.syllables.length));

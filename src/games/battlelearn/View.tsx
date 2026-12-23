@@ -7,6 +7,7 @@ import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared';
 import { useStarFlight } from '../../components/shared/StarFlight';
 import { Thing } from '../../components/pictures/Thing';
+import { isLow } from '../../components/world/fit';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import {
   hiddenSquare,
@@ -29,7 +30,7 @@ import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { BattleLearnProblem, Ship } from '../../types/game';
 import { GAME_CONFIG } from '../data';
-import { CUP, isLow, layShips, ON_PIER, ROW, SQUARE, type ShipsLayout } from './layout';
+import { CUP, layShips, ON_PIER, ROW, SQUARE, type ShipsLayout } from './layout';
 import { Piece } from './Piece';
 import { LAKE, pieceBox, SHIPS, type PieceName } from './pictures';
 

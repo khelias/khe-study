@@ -111,6 +111,9 @@ export async function expectLevel(page: Page, level: number): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
+/** Which task is on a stage that stays mounted from one to the next. */
+export const taskKey = (page: Page) => page.getByTestId('world-stage').getAttribute('data-task');
+
 /** Answers letter-match right `times` times. */
 export async function answerLetterMatch(page: Page, times: number): Promise<void> {
   for (let answer = 0; answer < times; answer++) {
@@ -118,12 +121,9 @@ export async function answerLetterMatch(page: Page, times: number): Promise<void
     const option = page
       .locator('[data-testid^="standard-answer-"]')
       .filter({ hasText: new RegExp(`^${letter.toLowerCase()}$`) });
-    const clicked = await option.elementHandle();
+    const task = await taskKey(page);
     await option.click();
-    // The game view remounts for each problem, so the tapped button leaves the page.
-    if (answer < times - 1) {
-      await expect.poll(() => clicked?.evaluate((el) => el.isConnected)).toBe(false);
-    }
+    if (answer < times - 1) await expect.poll(() => taskKey(page)).not.toBe(task);
   }
 }
 

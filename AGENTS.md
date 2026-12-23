@@ -56,13 +56,14 @@ parent's page.
   stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Five games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and three in the lit
+Eight games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and six in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
-Laevade uputamine (`battlelearn`) and Kujundite jooks (`shape_dash`). Those
-three are pictures drawn by `art/`, a set per game, on the shared `WorldFrame`
-(`src/components/world/`); CSS moves the first two, the run is a canvas. All
-five declare `GameConfig.stage: 'immersive'`
+Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), and
+Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the
+squirrel's oak (`src/components/oak/`). Those six are pictures drawn by `art/`,
+a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
+moves them, but the run is a canvas. All eight declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -120,7 +121,7 @@ src/
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
   features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
-  components/   shared UI atoms, pictures/, scenes/, world/, raft/, gameViews/
+  components/   shared UI atoms, pictures/, scenes/, world/, oak/, raft/, gameViews/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
@@ -177,7 +178,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   device-level salted hash. Run 7 put the math quizzes on the raft
   (`src/components/raft/`, `GameConfig.stage: 'raft'`), whose buoys replace
   the game bar's goal strip; Kaalud has since left it for the lit world
-  (`src/components/world/`, ADR 0008). Only a wrong answer costs a life in
+  (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
+  and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine and Kujundite jooks, never a miss or a stumble.
 
 ## Rules

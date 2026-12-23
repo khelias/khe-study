@@ -396,15 +396,19 @@ export const en = {
       },
     },
     syllableBuilder: {
-      instruction: 'Put the syllables in order to make a word',
-      correct: 'Correct:',
+      instruction: 'Put the syllables in order',
     },
     letterMatch: {
-      instruction: 'Find the same letter in lowercase',
+      instruction: 'Find the small letter',
     },
     wordBuilder: {
-      instruction: 'Look at the picture and build the word from the letters',
-      preFilled: 'Hint: some letters are already in place!',
+      instruction: 'Build the word',
+    },
+    oak: {
+      block: 'Block {text}',
+      laid: 'Block {text}, on the log in place {place}',
+      right: 'Right: {word}',
+      wrong: 'In the wrong place: {texts}',
     },
     wordCascade: {
       triesLeft_one: '{count} try left',
@@ -471,7 +475,7 @@ export const en = {
     },
     tips: {
       word_builder: [
-        'Try to guess the word from the emoji!',
+        'Look at the picture and think what the word is.',
         'Look at the first letter: it helps you start!',
         'Think about which letters go together!',
       ],
@@ -796,7 +800,7 @@ export const en = {
       title: 'Word master',
       desc: 'Build a word from letters',
       gameDescription:
-        'You see a picture (emoji) and must choose the right letters in order to spell the word. The letters are mixed up – tap them in the correct order. Start with the first letter!',
+        'Lay the letters on the log so they name what is in the picture. Tap a letter or drag it into place. If the word is not right, the right letters stay and you try the others again. The squirrel climbs closer to its nest with each right word.',
       hintRevealNextCost: 'Reveal next letter',
       hintEliminateCost: 'Remove one wrong letter',
     },
@@ -817,7 +821,7 @@ export const en = {
       title: 'Syllable master',
       desc: 'Put syllables together into a word',
       gameDescription:
-        'You see a picture and some syllables. Tap the syllables in the right order to spell the name of what is in the picture. Tapped a wrong one? Tap it in the word and it goes back.',
+        'Lay the syllables on the log so they name what is in the picture. Tap a syllable or drag it into place. If the word is not right, the right syllables stay and you try the others again. The squirrel climbs closer to its nest with each right word.',
     },
     pattern: {
       title: 'Pattern train',
@@ -856,7 +860,7 @@ export const en = {
       title: 'Letter detective',
       desc: 'Find the correct letter',
       gameDescription:
-        'You see a capital letter. Find the same letter in lowercase among the choices. There are three choices at first, later four.',
+        'A capital letter stands on the stump. Lay the same small letter on the log. There are three choices at first, later four. The squirrel climbs closer to its nest with each right letter.',
     },
     unit_conversion: {
       title: 'Units',

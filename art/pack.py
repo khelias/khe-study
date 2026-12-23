@@ -1,5 +1,5 @@
 """Cuts each drawn piece to its picture and writes it as webp, with where it sits on the stage:
-uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run DRAWN_DIR (art/README.md)."""
+uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak DRAWN_DIR (art/README.md)."""
 
 import json
 import sys
@@ -66,14 +66,21 @@ def objects():
         picture.save(to / f"{path.stem}.webp", quality=84, method=6)
 
 
-def flat(to, scale, whole=()):
-    """pieces drawn by a camera without perspective, each kept as its box round the point it stands on, in units"""
+def flat(to, scale, whole=(), shade=None):
+    """pieces drawn by a camera without perspective, each kept as its box round the point it stands on, in units;
+    `shade` says from where to where, right of that point, a piece's long shadow fades away"""
     places = {}
     for path in sorted(drawn.glob("*.png")):
         picture = Image.open(path)
         if path.stem in whole:
             continue
         alpha = solid(picture.getchannel("A"))
+        if shade and (span := shade(path.stem)):
+            start, end = span
+            keep = Image.new("L", (picture.width, 1))
+            across = [(x - picture.width / 2) / scale for x in range(picture.width)]
+            keep.putdata([round(255 * min(1, max(0, (end - x) / (end - start)))) for x in across])
+            alpha = ImageChops.multiply(alpha, keep.resize(alpha.size))
         picture.putalpha(alpha)
         left, top, right, bottom = alpha.getbbox()
         picture.crop((left, top, right, bottom)).save(to / f"{path.stem}.webp", quality=82, method=6)
@@ -87,6 +94,36 @@ def ships():
     to = folder("battlelearn/art", source / "games")
     write_json(to / "places.json", flat(to, 3, ("lake",)))
     Image.open(drawn / "lake.png").convert("RGB").save(to / "lake.webp", quality=74, method=6)
+
+
+def oak():
+    to = folder("oak/art")
+    # Drawn at the scale art/README.md names; the wide ones at a share of it (SIZES in oak.py).
+    def shade(name):
+        """a block's shadow would else lie over the next one's letter"""
+        kind, _, rest = name.partition("-")
+        width = {"letter": 60, "syllable": 96}
+        if kind == "block":
+            return width[rest] / 2 + 6, width[rest] / 2 + 44
+        if kind == "log":
+            what, count = rest.split("-")
+            end = (int(count) * (width[what] + 6) - 6) / 2 + 28
+            return end + 4, end + 60
+        return (84, 190) if kind == "stump" else None
+
+    places = flat(to, 3, ("clearing", "leaves", "trunk"), shade)
+    for name, width in (("leaves", 1700), ("trunk", 420)):
+        picture = Image.open(drawn / f"{name}.png")
+        picture.putalpha(solid(picture.getchannel("A")))
+        left, top, right, bottom = picture.getbbox()
+        if name == "leaves":  # its upper edge is always over the screen's
+            top = max(top, round(picture.height * 0.12))
+        picture.crop((left, top, right, bottom)).save(to / f"{name}.webp", quality=78, method=6)
+        scale = picture.width / width
+        box = (left - picture.width / 2, top - picture.height / 2, right - left, bottom - top)
+        places[name] = [round(n / scale, 1) for n in box]
+    write_json(to / "places.json", places)
+    Image.open(drawn / "clearing.png").convert("RGB").save(to / "clearing.webp", quality=74, method=6)
 
 
 def run():
@@ -115,4 +152,4 @@ def run():
     write_json(to / "places.json", places)
 
 
-{"pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run}[WHAT]()
+{"pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()

@@ -77,7 +77,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
 
   const renderer = problem ? (
     <GameRenderer
-      key={`${problem.type}-${problemRenderKey}-${'target' in problem ? problem.target : ''}`}
+      key={`${problem.type}-${problemRenderKey}`}
       gameType={gameType}
       problem={problem}
       onAnswer={onAnswer}
@@ -123,7 +123,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
           data-stage="immersive"
           className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
         >
-          <StreakLine />
+          <StreakLine underPrompt={barOver} />
           {!problem ? (
             <Loader2 className="animate-spin mx-auto mt-20 text-muted" size={48} />
           ) : (

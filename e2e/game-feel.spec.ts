@@ -5,6 +5,7 @@ import {
   learnerWithRounds,
   LETTER_MATCH_ROUND,
   seedForPlay,
+  taskKey,
   test,
   type Page,
 } from './fixtures';
@@ -57,19 +58,21 @@ test.describe('game feel', () => {
     const wrongOptions = async () => {
       const letter = (await page.getByTestId('letter-match-prompt').textContent())?.trim() ?? '';
       return page
-        .locator('[data-testid^="standard-answer-"]:not([disabled])')
+        .locator('[data-testid^="standard-answer-"]:not([aria-disabled])')
         .filter({ hasNotText: new RegExp(`^${letter.toLowerCase()}$`) });
     };
-    // The same letter stays after a wrong answer, with the wrong one taken out.
+    // The same letter stays after a wrong answer, and the wrong one goes back to the grass, closed.
     await (await wrongOptions()).first().click();
     await expect(lives).toHaveAccessibleName('Elusid alles: 2');
+    await expect(page.locator('[data-testid^="standard-answer-"][aria-disabled]')).toHaveCount(1);
     await (await wrongOptions()).first().click();
     await expect(lives).toHaveAccessibleName('Elusid alles: 1');
     // Level 1 offers two wrong letters; the third life goes on the next letter.
-    const prompt = await page.getByTestId('letter-match-prompt').elementHandle();
+    await expect(page.locator('[data-testid^="standard-answer-"][aria-disabled]')).toHaveCount(2);
+    const task = await taskKey(page);
     await answerLetterMatch(page, 1);
     await expect(page.getByTestId('round-goal')).toContainText('1/8');
-    await expect.poll(() => prompt?.evaluate((el) => el.isConnected)).toBe(false);
+    await expect.poll(() => taskKey(page)).not.toBe(task);
     await (await wrongOptions()).first().click();
 
     const end = page.getByTestId('round-end');
@@ -81,9 +84,7 @@ test.describe('game feel', () => {
     await expect(page.getByTestId('round-goal')).toContainText('0/8');
   });
 
-  test('a wrong answer is marked in place, shows the right one and opens no dialog', async ({
-    page,
-  }) => {
+  test('a wrong answer is marked in place and opens no dialog', async ({ page }) => {
     await seedForPlay(page);
     await openGame(page, '/study/games/letter-match?seed=4');
     const letter = (await page.getByTestId('letter-match-prompt').textContent())?.trim() ?? '';
@@ -95,7 +96,6 @@ test.describe('game feel', () => {
 
     await expect(wrong).toHaveAttribute('data-mark', 'wrong');
     await expect(wrong).toBeDisabled();
-    await expect(right).toHaveAttribute('data-mark', 'shown');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await right.click();
@@ -106,10 +106,10 @@ test.describe('game feel', () => {
     await seedForPlay(page, { unlockedAchievements: [] });
     await openGame(page, '/study/games/letter-match?seed=4');
 
-    const prompt = await page.getByTestId('letter-match-prompt').elementHandle();
+    const task = await taskKey(page);
     await answerLetterMatch(page, 1);
     await expect(page.getByTestId('round-goal')).toContainText('1/8', { timeout: 5_000 });
-    await expect.poll(() => prompt?.evaluate((el) => el.isConnected)).toBe(false);
+    await expect.poll(() => taskKey(page)).not.toBe(task);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await answerLetterMatch(page, LETTER_MATCH_ROUND - 1);
 

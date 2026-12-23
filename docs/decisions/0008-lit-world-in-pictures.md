@@ -17,7 +17,7 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 4. The stage uses ADR-0007's `stage: 'immersive'` with `barOver`, and the view stays mounted through a round (`renderKey`), so the raft crosses the lake from task to task.
 5. A game whose pieces stand anywhere is drawn by a camera without perspective, so a piece looks the same wherever it lies: a ship on any square of the board, a stump anywhere along the run.
 6. The run (Kujundite jooks) draws its pictures on a canvas, since everything on it moves every frame. Three strips of the bog, each repeating without a seam, slide past at their own speeds behind and before it.
-7. Each game has its own set, at most 900 KB, beside its view (`src/games/<mechanic>/art/`; Kaalud's, the first, in `src/components/world/art/`). All are fetched two seconds after the app has started, whichever game is played, so a deploy while it sits open does not take them away. `WorldFrame` gives every game the same place for its question, hints and safe edges.
+7. Each game has its own set, at most 900 KB, beside its view (`src/games/<mechanic>/art/`; Kaalud's, the first, in `src/components/world/art/`). Games with one mechanic in common share a place, its set and its stage: Sõnameister, Silbimeister and Tähedetektiiv lay blocks on a log under the squirrel's oak (`src/components/oak/`). All are fetched two seconds after the app has started, whichever game is played, so a deploy while it sits open does not take them away. `WorldFrame` gives every game the same place for its question, hints and safe edges.
 
 ## Alternatives considered
 
@@ -28,7 +28,8 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 ## Consequences
 
 - Kaalud's answer is no longer a choice among options but a sum the child builds from weights of 1, 2, 5 and 10. The squirrel holds the scale until the child lets go, so the sum comes before the result, and the tilt shows how far off it was. Lives, rounds and levels stay as ADR-0005 has them.
-- Kaalud's pictures are about 350 KB, the ships' 730 KB and the run's 390 KB, in memory before the first task shows and kept offline like every built file.
+- Kaalud's pictures are about 350 KB, the ships' 730 KB, the run's 390 KB and the oak's 560 KB, in memory before the first task shows and kept offline like every built file.
 - A new look for a piece means a new render; a piece cannot turn, only move, tilt and scale.
 - In Laevade uputamine a right answer gives three cones to shoot into the mist and only a miss uses one up. In Kujundite jooks the runner waits at a gate until the child picks a shape, where the old game asked for the answer by jump height at full speed.
-- Until the other games move in, these three look newer than they do.
+- Under the oak a full log is judged at once. A wrong word costs a life and keeps its right blocks, where the old games showed the answer and started the word over; the word found then is no first try. A hint that fills the log costs no life. Vowels are red and consonants blue, except in Tähedetektiiv, where the colour would give the answer away.
+- Until the other games move in, these six look newer than they do.

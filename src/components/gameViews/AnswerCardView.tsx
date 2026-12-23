@@ -1,9 +1,9 @@
 /**
  * AnswerCardView Component
  *
- * Shared answer-card shell: a prompt card, a grid of options and paid hints.
- * The game's view supplies the prompt, how an option renders and which one is
- * correct (letter_match, sentence_logic).
+ * Answer-card shell: a prompt card, a grid of options and paid hints. The
+ * game's view supplies the prompt, how an option renders and which one is
+ * correct (sentence_logic).
  */
 
 import React from 'react';
@@ -28,7 +28,6 @@ interface AnswerCardViewProps<O> extends AnswerCardGameProps<{
   options: readonly O[];
 }> {
   prompt: ReactNode;
-  instruction?: ReactNode;
   isCorrect: (opt: O) => boolean;
   optionId: (opt: O) => string;
   renderOption: (opt: O, idx: number) => ReactNode;
@@ -43,7 +42,6 @@ export const AnswerCardView = <O,>({
   gameType,
   stars = 0,
   prompt,
-  instruction,
   isCorrect,
   optionId,
   renderOption,
@@ -78,11 +76,6 @@ export const AnswerCardView = <O,>({
       <div className="mb-4 sm:mb-6 p-3 sm:p-6 bg-surface rounded-xl border border-b-6 sm:border-b-8 border-rule text-center w-full">
         {prompt}
       </div>
-      {instruction && (
-        <div className="text-xs sm:text-sm font-semibold text-ink-2 mb-2 px-2 text-center">
-          {instruction}
-        </div>
-      )}
       <div className={`grid ${gridClassName} w-full`}>
         {problem.options.map((opt, idx) => {
           const { mark, className, ...markProps } = marks.buttonProps(

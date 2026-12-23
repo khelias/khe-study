@@ -22,6 +22,7 @@ gameRegistry.register<WordBuilderProblem>({
   config: WORD_BUILDER_CONFIG,
   validator: validateWordBuilder,
   skillIds: [LANGUAGE_VOCABULARY_SKILL.id],
+  renderKey: () => 'oak',
   problemKey: (p) => `word:${p.target}`,
   dedupeWord: (p) => p.target,
   cloneProblem: (p) => ({ ...p, shuffled: [...p.shuffled] }),

@@ -45,6 +45,16 @@ their own, at a lower scale.
     uv run --with pillow python art/pack.py run /tmp/run
     npx prettier --write 'src/games/*/art/places.json'
 
+## The squirrel's oak
+
+Sõnameister, Silbimeister and Tähedetektiiv share it. Drawn like the two above,
+60 units to a letter block, but the clearing, which has perspective; `pack.py`
+writes to `src/components/oak/art/` and fades the blocks' long shadows.
+
+    draw art/oak.py -- /tmp/oak 64 3
+    uv run --with pillow python art/pack.py oak /tmp/oak
+    npx prettier --write src/components/oak/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

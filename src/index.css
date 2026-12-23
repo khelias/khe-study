@@ -834,6 +834,33 @@ html {
   text-shadow: 0 1px 3px rgb(11 74 99); /* design-lint-allow shadow: white on water, ADR-0008 */
 }
 
+/* The oak: a block flies to its place on the log and back, and the squirrel climbs. */
+.oak-block {
+  touch-action: none;
+  transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+.oak-dragged {
+  transition: none;
+}
+
+.oak-climb {
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+/* Painted on the wood: the same colours in every word, so a child sees how it is built. */
+.oak-letter {
+  color: #5a3416;
+}
+
+.oak-vowel {
+  color: #b32634;
+}
+
+.oak-consonant {
+  color: #1f4f9c;
+}
+
 /* Across at an even pace, up and down on its own, which together is a throw. */
 .cone-across {
   animation: cone-across linear both;

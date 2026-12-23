@@ -394,15 +394,19 @@ export const et = {
       },
     },
     syllableBuilder: {
-      instruction: 'Pane silbid õigesse järjekorda, et saada sõna',
-      correct: 'Õige:',
+      instruction: 'Pane silbid järjekorda',
     },
     letterMatch: {
-      instruction: 'Leia sama täht väikese tähena',
+      instruction: 'Leia sama väike täht',
     },
     wordBuilder: {
-      instruction: 'Vaata pilti ja pane tähtedest sõna kokku',
-      preFilled: 'Vihje: mõned tähed on juba õiges kohas!',
+      instruction: 'Pane sõna kokku',
+    },
+    oak: {
+      block: 'Klots {text}',
+      laid: 'Klots {text}, palgil kohal {place}',
+      right: 'Õige: {word}',
+      wrong: 'Vales kohas: {texts}',
     },
     wordCascade: {
       triesLeft_one: '{count} katse jäänud',
@@ -794,7 +798,7 @@ export const et = {
       title: 'Sõnameister',
       desc: 'Lao tähtedest sõna kokku',
       gameDescription:
-        'Näed pilti ja segamini tähti. Vali tähed õiges järjekorras, alustades esimesest tähest.',
+        'Pane tähed palgile nii, et neist saab pildil oleva asja nimi. Puuduta tähte või lohista see kohale. Kui sõna ei klapi, jäävad õiged tähed alles ja sa proovid teistega uuesti. Iga õige sõnaga ronib orav pesale lähemale.',
       hintRevealNextCost: 'Näita järgmist tähte',
       hintEliminateCost: 'Eemalda üks vale täht',
     },
@@ -815,7 +819,7 @@ export const et = {
       title: 'Silbimeister',
       desc: 'Pane silbid sõnaks kokku',
       gameDescription:
-        'Näed pilti ja silpe. Puuduta silpe õiges järjekorras, nii et neist saab pildil oleva asja nimi. Kui eksid, puuduta sõnas olevat silpi ja see läheb tagasi.',
+        'Pane silbid palgile nii, et neist saab pildil oleva asja nimi. Puuduta silpi või lohista see kohale. Kui sõna ei klapi, jäävad õiged silbid alles ja sa proovid teistega uuesti. Iga õige sõnaga ronib orav pesale lähemale.',
     },
     pattern: {
       title: 'Mustrirong',
@@ -854,7 +858,7 @@ export const et = {
       title: 'Tähedetektiiv',
       desc: 'Leia õige täht',
       gameDescription:
-        'Näed suurt tähte. Leia valikutest sama täht väikese tähena. Alguses on valikus kolm tähte, hiljem neli.',
+        'Kännul on suur täht. Pane palgile sama väike täht. Alguses on valikus kolm tähte, hiljem neli. Iga õige tähega ronib orav pesale lähemale.',
     },
     unit_conversion: {
       title: 'Mõõtühikud',

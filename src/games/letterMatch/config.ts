@@ -6,4 +6,7 @@ export const LETTER_MATCH_CONFIG: GameConfig = {
   desc: 'Find the correct letter',
   difficulty: 'easy',
   category: 'language',
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
 };

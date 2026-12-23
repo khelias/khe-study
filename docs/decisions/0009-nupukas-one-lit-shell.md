@@ -33,7 +33,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 - The app looks like one place from the home page to the end of a round; the play areas outside the lit world are recoloured but keep their old layout until each moves in.
 - A person who follows a dark system sees a light app.
 - A new game needs its thing drawn in `art/objects.py`; `menuObject.test.ts` fails without it. A new emoji in a pack needs a line in `art/words.json` and a rebuilt sheet; `pictures.test.ts` fails without it.
-- The first visit loads about 3 MB of pictures, kept offline afterwards: 1.5 MB for the shell, the rest a set per game in the world (ADR-0008).
+- The first visit loads about 3.5 MB of pictures, kept offline afterwards: 1.5 MB for the shell, the rest a set per game in the world (ADR-0008).
 - An installed copy keeps the old name and icon until the phone refreshes its manifest or the app is added again. Its address and stored progress stay.
 
 ## References
