@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FINDS,
+  HEAP,
+  HIDES,
+  THINGS,
+  dealHideAndSeek,
+  foxWalk,
+  heapAt,
+  meadowOf,
+  type HideAndSeek,
+  type Hiding,
+} from '../hideAndSeek';
+import { createRng } from '../rng';
+
+const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
+const deals = (levels: readonly number[], check: (deal: HideAndSeek, level: number) => void) => {
+  for (const level of levels) {
+    for (let seed = 1; seed <= 200; seed++) check(dealHideAndSeek(level, createRng(seed)), level);
+  }
+};
+const name = (heap: Hiding) => `${heap.thing} ${heap.way}`;
+const SCREENS = [
+  [320, 568],
+  [390, 844],
+  [430, 700],
+  [768, 1024],
+  [844, 390],
+  [1024, 768],
+  [1480, 924],
+  [1920, 1080],
+] as const;
+
+describe('hide and seek', () => {
+  it('lays enough heaps, no two in one place, and one thing holds two of them', () => {
+    deals(LEVELS, ({ seek, hide }, level) => {
+      const count = level < 3 ? 7 : level < 6 ? 8 : 9;
+      expect(seek.heaps).toHaveLength(count);
+      expect(hide.heaps).toHaveLength(count - 2);
+      for (const { heaps } of [seek, hide]) {
+        expect(new Set(heaps.map(name)).size).toBe(heaps.length);
+        const things = heaps.filter((heap) => heap.way !== 'between').map((heap) => heap.thing);
+        expect(new Set(things).size).toBeLessThan(things.length);
+      }
+    });
+  });
+
+  it('keeps the heaps clear of each other and on the meadow on every screen', () => {
+    const nearest = { gap: Infinity, edge: Infinity };
+    deals([1, 5, 9, 20], ({ seek, hide }) => {
+      for (const [w, h] of SCREENS) {
+        const meadow = meadowOf(w, h);
+        for (const { heaps } of [seek, hide]) {
+          const spots = heaps.map((heap) => heapAt(meadow, heap));
+          spots.forEach((one, i) => {
+            nearest.edge = Math.min(nearest.edge, one.x, meadow.w - one.x, meadow.h - one.y);
+            for (const two of spots.slice(i + 1)) {
+              const gap = Math.hypot(one.x - two.x, (one.y - two.y) * 1.3);
+              nearest.gap = Math.min(nearest.gap, gap);
+            }
+          });
+        }
+      }
+    });
+    expect(nearest.gap).toBeGreaterThanOrEqual(HEAP);
+    expect(nearest.edge).toBeGreaterThan(8);
+  });
+
+  it('asks for five different animals', () => {
+    deals(LEVELS, ({ seek }) => {
+      expect(seek.clues).toHaveLength(FINDS);
+      expect(new Set(seek.clues.map((clue) => clue.heap)).size).toBe(FINDS);
+      for (const { heap } of seek.clues) expect(seek.heaps[heap]).toBeDefined();
+    });
+  });
+
+  it('asks between two things from level 6, and lays no heap at the side of either', () => {
+    deals(LEVELS, ({ seek }, level) => {
+      const middle = seek.heaps.findIndex((heap) => heap.way === 'between');
+      expect(middle >= 0).toBe(level >= 6);
+      if (middle < 0) return;
+      expect(seek.clues.some((clue) => clue.heap === middle)).toBe(true);
+      const near = seek.heaps
+        .filter((one) => one.way === 'beside' || one.way === 'behind')
+        .map((one) => one.thing);
+      expect(near).not.toContain('rock');
+      expect(near).not.toContain('stump');
+    });
+  });
+
+  it('asks "not behind the X" from level 8, first, and one heap alone fits it', () => {
+    deals(LEVELS, ({ seek }, level) => {
+      const nots = seek.clues.flatMap((clue, i) => (clue.not ? [{ ...clue, i }] : []));
+      expect(nots).toHaveLength(level >= 8 ? 1 : 0);
+      for (const { heap, not, i } of nots) {
+        expect(i).toBe(0);
+        const behind = seek.heaps.filter((one) => one.way === 'behind');
+        expect(behind.map((one) => one.thing)).toContain(not);
+        expect(behind.filter((one) => one.thing !== not)).toEqual([seek.heaps[heap]]);
+      }
+    });
+  });
+
+  it('lays the heap between two things clear of both, on every screen', () => {
+    for (const [w, h] of SCREENS) {
+      const meadow = meadowOf(w, h);
+      const { x } = heapAt(meadow, { thing: 'rock', way: 'between', other: 'stump' });
+      const { rock, stump } = meadow.things;
+      expect(x - HEAP / 2).toBeGreaterThan(rock.x + THINGS.rock.w / 2);
+      expect(x + HEAP / 2).toBeLessThan(stump.x - THINGS.stump.w / 2);
+    }
+  });
+
+  it('leaves a safe heap on every go, two goes more than three', () => {
+    deals(LEVELS, ({ hide }) => {
+      expect(hide.looks.length).toBe(HIDES + 2);
+      hide.looks.forEach((looks, go) => {
+        expect(new Set(looks).size).toBe(looks.length);
+        expect(looks.length).toBeLessThan(hide.heaps.length);
+        expect(looks.length).toBe(Math.min(2 + go, 4));
+      });
+    });
+  });
+
+  it('sends the fox to the nearest heap last, and to the squirrel after all the others', () => {
+    const meadow = meadowOf(390, 844);
+    const heaps: Hiding[] = [
+      { thing: 'tree', way: 'under' },
+      { thing: 'toadstool', way: 'front' },
+      { thing: 'tree', way: 'beside' },
+      { thing: 'rock', way: 'on' },
+    ];
+    expect(foxWalk(meadow, heaps, [2, 1, 3], 0)).toEqual([1, 3, 2]);
+    expect(foxWalk(meadow, heaps, [0, 3, 1], 0)).toEqual([1, 3, 0]);
+    expect(foxWalk(meadow, heaps, [0, 1], 9)).toEqual([0, 1]);
+  });
+});

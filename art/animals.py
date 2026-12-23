@@ -1,0 +1,475 @@
+"""The animals and the things three games share (Peitus, Päev kellaga, Kiirem kui harakas), in the squirrel's clay.
+Seen by a camera without perspective, so each fits anywhere on the meadow or by the river.
+Blender -b --python art/animals.py -- OUT_DIR SAMPLES SCALE PIECE...
+SCALE is the pixels per unit, 230 units to a Blender unit as under the oak (art/README.md)."""
+
+import json
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, sky, wood  # noqa: E402
+from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, shoot, tube  # noqa: E402
+
+OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
+PER_UNIT, PITCH, P = 230, 15, math.pi
+R = random.Random(4)
+fur = lambda c: mat(c, 0.75, bump=0.3, scale=120)  # noqa: E731
+smooth = lambda c, rough=0.45: mat(c, rough, coat=0.4)  # noqa: E731
+pink = mat("f2a07a", 0.8)
+
+
+def eye(o, at, r=0.0135, out=(0, -1)):
+    """a black eye with its light; `out` is the way it faces, in x and y"""
+    ball(black, r, at, o, (0.95 - 0.35 * abs(out[0]), 0.6 + 0.35 * abs(out[0]), 1.18))
+    glint = (at[0] + out[0] * r * 0.62 - r * 0.28 * abs(out[1]), at[1] + out[1] * r * 0.62, at[2] + r * 0.45)
+    ball(glow("ffffff", 2), r * 0.32, glint, o, n=12)
+
+
+def face(o, z=0.214, half=0.034, y=-0.0785, r=0.0135, cheeks=True):
+    for s in (-1, 1):
+        eye(o, (s * half, y, z), r)
+        if cheeks:
+            ball(pink, 0.013, (s * (half + 0.024), y + 0.0125, z - 0.026), o, (0.9, 0.45, 0.6))
+
+
+def sitting(turn=-0.22, size=0.86):
+    return group(rot=(0, 0, turn), size=size)
+
+
+def body(o, coat, belly, more=(), wide=1.0, head=0.072, arms=True):
+    """the squirrel's own build: a sitting pear, a big head, small paws"""
+    parts = [
+        ((0, 0, 0.075), 0.062, (1.05 * wide, 0.95 * wide, 1.15)),
+        ((0, -0.004, 0.125), 0.048, (wide, 0.95 * wide, 1)),
+        ((0, -0.014, 0.205), head, (1.12, 1, 0.94)),
+        ((-0.040 * wide, -0.045, 0.018), 0.027, (0.9, 1.6, 0.6)),
+        ((0.040 * wide, -0.045, 0.018), 0.027, (0.9, 1.6, 0.6)),
+    ]
+    if arms:
+        for s in (-1, 1):
+            parts += limb((s * 0.046 * wide, -0.01, 0.135), (s * 0.034, -0.068, 0.108), 0.017, 0.0145)
+    clay([*parts, *more], coat, o)
+    if belly:
+        clay([((0, -0.040 * wide, 0.083), 0.043 * wide, (0.88, 0.55, 1.25))], belly, o)
+
+
+def rabbit():
+    o, coat, light = sitting(), fur("cfc3b4"), mat("fbf3e6", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.028, 0, 0.262), (s * 0.052, 0.012, 0.385), 0.021, 0.015, 9)
+        pinna = ball(mat("f0b3a0", 0.8), 0.05, (s * 0.043, -0.0145, 0.33), o, (0.24, 0.1, 0.9))
+        pinna.rotation_euler = (0.08, s * 0.19, 0)
+    body(o, coat, light, [*ears, ((0, -0.066, 0.188), 0.032, (1.15, 0.9, 0.8))])
+    clay([((0.05, 0.062, 0.06), 0.033, (1, 1, 1))], light, o)
+    clay([((-0.012, -0.083, 0.18), 0.018, (1, 0.8, 0.8)), ((0.012, -0.083, 0.18), 0.018, (1, 0.8, 0.8))], light, o)
+    face(o)
+    ball(mat("d9706a", 0.4, coat=0.6), 0.0085, (0, -0.1, 0.193), o, (1.2, 0.8, 0.8))
+
+
+def mouse():
+    o, coat, light = sitting(size=0.74), fur("8f95a3"), mat("f3efe8", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears.append(((s * 0.07, 0.008, 0.268), 0.045, (1, 0.35, 1)))
+        ball(mat("f0b3a0", 0.8), 0.034, (s * 0.07, -0.006, 0.268), o, (1, 0.25, 1))
+    body(o, coat, light, [*ears, ((0, -0.07, 0.19), 0.034, (0.95, 1.1, 0.8)), ((0, -0.095, 0.187), 0.02, (1, 1.1, 0.8))])
+    face(o)
+    ball(mat("d9706a", 0.4, coat=0.6), 0.0105, (0, -0.118, 0.192), o)
+    tail = [(0.05, 0.04, 0.025), (0.11, 0.05, 0.02), (0.16, 0.035, 0.045), (0.175, 0.03, 0.1), (0.155, 0.03, 0.14)]
+    tube(tail, 0.0075, mat("d99a8c", 0.7), o)
+
+
+def bear():
+    o, coat, light = sitting(size=1.16), fur("7a4a2c"), mat("d9aa74", 0.8)
+    ears = [((s * 0.062, 0.004, 0.268), 0.027, (1, 0.6, 1)) for s in (-1, 1)]
+    for s in (-1, 1):
+        ball(light, 0.017, (s * 0.062, -0.0075, 0.268), o, (1, 0.45, 1))
+    body(o, coat, light, ears, wide=1.24, head=0.078)
+    clay([((0, -0.077, 0.183), 0.031, (1.2, 0.85, 0.85))], light, o)
+    face(o, half=0.036, y=-0.084)
+    ball(mat("2a1710", 0.3, coat=0.8), 0.013, (0, -0.104, 0.196), o, (1.3, 0.8, 0.85))
+
+
+def fox():
+    o, coat, light, dark = sitting(size=0.98), fur("d9561e"), mat("fff4e2", 0.8), mat("3a2018", 0.75)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.046, -0.002, 0.25), (s * 0.068, 0.002, 0.318), 0.032, 0.009, 7)
+        ball(dark, 0.0125, (s * 0.0685, 0.002, 0.318), o, (0.9, 0.8, 1.4))
+        inner = ball(mat("f7d2b4", 0.8), 0.02, (s * 0.055, -0.0215, 0.272), o, (0.62, 0.35, 1.25))
+        inner.rotation_euler = (0.1, s * 0.3, 0)
+    body(o, coat, light, [*ears, *limb((0, -0.06, 0.196), (0, -0.112, 0.184), 0.032, 0.014)])
+    clay([((s * 0.034, -0.063, 0.178), 0.026, (1.1, 0.8, 0.8)) for s in (-1, 1)] + limb((0, -0.075, 0.176), (0, -0.108, 0.176), 0.02, 0.011), light, o)
+    face(o, z=0.22, cheeks=False)
+    ball(mat("2a1710", 0.3, coat=0.8), 0.0105, (0, -0.126, 0.188), o, (1.2, 0.9, 0.9))
+    brush = [((0.055 + 0.026 * i, 0.05 - 0.006 * i, 0.04 + 0.0125 * i + 0.002 * i * i), r, (1, 0.9, 1)) for i, r in enumerate((0.026, 0.036, 0.043, 0.046, 0.043))]
+    clay(brush, coat, o)
+    clay([((0.185, 0.02, 0.137), 0.034, (1, 0.9, 1)), ((0.202, 0.018, 0.165), 0.02, (1, 0.9, 1.1))], light, o)
+    for s in (-1, 1):
+        ball(dark, 0.0165, (s * 0.034, -0.071, 0.106), o, (0.95, 0.95, 0.9))
+
+
+def hedgehog():
+    o, light = sitting(turn=-0.45, size=0.9), mat("e9c79c", 0.8, bump=0.3, scale=120)
+    middle, reach = Vector((0, 0.035, 0.1)), Vector((0.118, 0.115, 0.108))
+    clay(
+        [((0, -0.01, 0.085), 0.082, (1.05, 1, 0.98)), *limb((0, -0.07, 0.092), (0, -0.142, 0.078), 0.05, 0.014)]
+        + [((s * 0.05, -0.06, 0.016), 0.024, (0.9, 1.5, 0.65)) for s in (-1, 1)]
+        + [((s * 0.066, -0.05, 0.125), 0.018, (1, 0.6, 1)) for s in (-1, 1)],
+        light,
+        o,
+    )
+    quills = [mat(c, 0.7) for c in ("5a3a26", "6e4a30", "8a623e")]
+    ball(quills[0], 1, tuple(middle), o, tuple(reach * 0.86), n=36)
+    for i in range(620):
+        z = 1 - 2 * (i + 0.5) / 620
+        a = i * 2.39996
+        way = Vector((math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z))
+        # A rim round the face, and nothing where it sits.
+        if way.y < -0.5 + 0.25 * way.z or way.z < -0.7:
+            continue
+        lie = (way + Vector((0, 0.45, 0.1)) + Vector([R.uniform(-0.13, 0.13) for _ in range(3)])).normalized()
+        at = middle + Vector([a * b * 0.95 for a, b in zip(way, reach)])
+        turn = lie.to_track_quat("Z", "Y").to_euler()
+        cyl(quills[i % 3], 0.0075, 0.052, tuple(at), o, tuple(turn), r2=0.0008, n=6)
+    for s in (-1, 1):
+        eye(o, (s * 0.034, -0.0935, 0.112), 0.0125)
+        ball(pink, 0.012, (s * 0.05, -0.08, 0.084), o, (0.9, 0.45, 0.6))
+    ball(mat("2a1710", 0.3, coat=0.8), 0.0145, (0, -0.156, 0.081), o)
+
+
+def frog():
+    o, coat, light = sitting(turn=-0.3, size=0.92), smooth("5f9e3a", 0.5), mat("dfe7a4", 0.7)
+    parts = [((0, 0, 0.066), 0.07, (1.12, 1.05, 0.9)), ((0, -0.024, 0.128), 0.066, (1.35, 1, 0.76))]
+    for s in (-1, 1):
+        parts.append(((s * 0.046, -0.032, 0.183), 0.0275, (1, 1, 1)))
+        parts += limb((s * 0.074, 0.01, 0.052), (s * 0.108, -0.03, 0.066), 0.034, 0.024)
+        parts += limb((s * 0.108, -0.03, 0.06), (s * 0.1, -0.05, 0.014), 0.022, 0.013)
+        parts += limb((s * 0.046, -0.06, 0.07), (s * 0.05, -0.088, 0.012), 0.016, 0.012)
+        for k in (-1, 0, 1):
+            parts.append(((s * 0.1 + k * 0.015, -0.076, 0.0075), 0.0095, (1, 1.5, 0.7)))
+    clay(parts, coat, o)
+    clay([((0, -0.05, 0.066), 0.049, (1.1, 0.72, 1.05)), ((0, -0.07, 0.106), 0.036, (1.7, 0.6, 0.5))], light, o)
+    for s in (-1, 1):
+        ball(mat("f6e27a", 0.3, coat=0.8), 0.0205, (s * 0.046, -0.046, 0.187), o, (1, 0.7, 1))
+        eye(o, (s * 0.046, -0.0585, 0.187), 0.0125)
+        ball(pink, 0.012, (s * 0.074, -0.066, 0.132), o, (0.9, 0.45, 0.6))
+    smile = [(x, -0.0915 + 5.5 * x * x, 0.117 + 3.4 * x * x) for x in [i * 0.0115 for i in range(-5, 6)]]
+    tube(smile, 0.0028, mat("33591f", 0.6), o)
+
+
+def owl():
+    o, coat, light = sitting(turn=-0.2, size=0.96), fur("8a5f3c"), mat("f0d9b0", 0.8)
+    parts = [((0, 0, 0.1), 0.084, (1, 0.92, 1.18)), ((0, -0.006, 0.198), 0.078, (1.12, 0.94, 0.86))]
+    for s in (-1, 1):
+        parts += limb((s * 0.052, -0.012, 0.245), (s * 0.08, -0.012, 0.292), 0.021, 0.005, 6)
+    clay(parts, coat, o)
+    clay([((0, -0.042, 0.09), 0.056, (0.98, 0.7, 1.25))], light, o)
+    for row, z in enumerate((0.118, 0.092, 0.066)):
+        for x in ((-0.024, 0, 0.024) if row % 2 else (-0.036, -0.012, 0.012, 0.036)):
+            ball(mat("b98a58", 0.8), 0.0065, (x, -0.0815 + 6 * x * x + 0.05 * abs(z - 0.09), z), o, (1.2, 0.5, 0.8), n=12)
+    for s in (-1, 1):
+        clay([((s * 0.082, 0.004, 0.105), 0.05, (0.42, 0.85, 1.3)), ((s * 0.084, 0.018, 0.055), 0.028, (0.42, 0.9, 1.3))], fur("6d4629"), o)
+        disc = ball(light, 0.0425, (s * 0.0385, -0.066, 0.205), o, (1, 0.36, 1))
+        disc.rotation_euler = (0, 0, s * 0.3)
+        ball(mat("f5b52a", 0.25, coat=0.9), 0.0265, (s * 0.0385, -0.0775, 0.205), o, (1, 0.35, 1))
+        eye(o, (s * 0.0375, -0.0855, 0.205), 0.0165)
+        for k in (-1, 0, 1):
+            ball(mat("e9a12c", 0.5), 0.0095, (s * 0.032 + k * 0.014, -0.075, 0.008), o, (0.8, 1.7, 0.8), n=14)
+    beak = cyl(mat("e9a12c", 0.4, coat=0.5), 0.0125, 0.034, (0, -0.094, 0.183), o, (0.55 + P, 0, 0), r2=0.001, n=20)
+    beak.scale = (0.85, 1, 1)
+
+
+def duck():
+    o = group(rot=(0, 0, -0.28), size=0.98)
+    grey, white, green = fur("cfc8bb"), mat("fbf6ea", 0.75), smooth("1f7a4c", 0.4)
+    clay(
+        [((0.03, 0, 0.066), 0.07, (1.5, 0.95, 0.86)), ((-0.05, 0, 0.078), 0.055, (1, 0.95, 1)), *limb((0.11, 0, 0.09), (0.168, 0, 0.13), 0.034, 0.008)],
+        grey,
+        o,
+    )
+    clay([((-0.066, 0, 0.07), 0.05, (0.95, 1, 0.95)), *limb((-0.07, 0, 0.08), (-0.082, 0, 0.142), 0.044, 0.034)], mat("8a5432", 0.75), o)
+    ball(white, 0.0365, (-0.0835, 0, 0.149), o, (1, 1, 0.36))
+    clay([((-0.088, 0, 0.196), 0.05, (1.05, 0.95, 0.98)), *limb((-0.084, 0, 0.158), (-0.087, 0, 0.19), 0.033, 0.036)], green, o)
+    bill = mat("f0b02e", 0.45, coat=0.5)
+    clay([((-0.142, 0, 0.187), 0.022, (1.1, 1.05, 0.5)), ((-0.166, 0, 0.183), 0.02, (1, 1.15, 0.38))], bill, o)
+    for s in (-1, 1):
+        eye(o, (-0.107, s * 0.041, 0.212), 0.0125, out=(0, s))
+        ball(pink, 0.011, (-0.116, s * 0.037, 0.184), o, (0.7, 0.5, 0.6))
+        clay([((0.03, s * 0.062, 0.084), 0.044, (1.35, 0.3, 0.78)), ((0.085, s * 0.056, 0.1), 0.026, (1.7, 0.3, 0.66))], fur("a99f90"), o)
+        ball(smooth("2f63b8"), 0.02, (0.072, s * 0.0725, 0.088), o, (1.25, 0.2, 0.55))
+
+
+def snail():
+    o = group(rot=(0, 0, -0.2), size=0.96)
+    skin, shell, dark = smooth("e2b27a", 0.5), mat("a8602f", 0.4, coat=0.5), mat("6d3a1c", 0.5)
+    parts = limb((-0.095, 0, 0.024), (0.15, 0, 0.012), 0.03, 0.012, 12) + limb((-0.09, 0, 0.028), (-0.118, 0, 0.118), 0.03, 0.035)
+    for s in (-1, 1):
+        parts += limb((-0.122, s * 0.018, 0.14), (-0.14, s * 0.026, 0.198), 0.0095, 0.0075, 7)
+    clay(parts, skin, o)
+    ball(shell, 0.092, (0.038, 0, 0.115), o, (1, 0.62, 1), n=48)
+    turns = []
+    for i in range(90):
+        a, r = i * 0.17, 0.083 * (1 - i / 98)
+        turns.append((0.038 + r * math.cos(a), -0.0585 * math.sqrt(max(0.0, 1 - (r / 0.0935) ** 2)) - 0.002, 0.115 + r * math.sin(a)))
+    tube(turns, 0.0062, dark, o)
+    for s in (-1, 1):
+        ball(mat("fffaf0", 0.4), 0.0165, (-0.141, s * 0.0265, 0.207), o)
+        eye(o, (-0.146, s * 0.0265 - 0.0105, 0.208), 0.0105)
+    ball(pink, 0.0125, (-0.124, -0.0345, 0.108), o, (0.7, 0.4, 0.6))
+    tube([(-0.147, -0.022, 0.108), (-0.139, -0.029, 0.1), (-0.127, -0.0345, 0.1015)], 0.0026, dark, o, smooth=False)
+
+
+def rooster():
+    o = group(rot=(0, 0, -0.3), size=0.94)
+    coat, gold, red = fur("b8562a"), fur("e9a63c"), mat("d2322a", 0.5, coat=0.4)
+    leg = mat("e9a12c", 0.6)
+    for s in (-1, 1):
+        tube([(0.01, s * 0.03, 0.08), (0.006, s * 0.03, 0.01)], 0.0075, leg, o, smooth=False)
+        for a in (-0.5, 0, 0.5):
+            tube([(0.006, s * 0.03, 0.008), (-0.042 * math.cos(a), s * 0.03 + 0.035 * math.sin(a), 0.005)], 0.0055, leg, o, smooth=False)
+    clay([((0.01, 0, 0.12), 0.066, (1.25, 0.92, 0.95)), ((-0.045, 0, 0.14), 0.05, (1, 0.95, 1.1))], coat, o)
+    clay([*limb((-0.052, 0, 0.142), (-0.07, 0, 0.222), 0.052, 0.037), ((-0.076, 0, 0.248), 0.043, (1.02, 0.95, 1))], gold, o)
+    for i, (x, h) in enumerate(((-0.105, 0.021), (-0.082, 0.028), (-0.057, 0.024))):
+        ball(red, h, (x, 0, 0.292 + 0.004 * (i == 1)), o, (0.62, 0.4, 1), n=20)
+    ball(red, 0.018, (-0.107, 0, 0.206), o, (0.6, 0.6, 1.3), n=20)
+    cyl(mat("f0c04a", 0.4, coat=0.5), 0.0145, 0.042, (-0.134, 0, 0.244), o, (0, -P / 2 - 0.1, 0), r2=0.001, n=20)
+    for s in (-1, 1):
+        eye(o, (-0.092, s * 0.0375, 0.257), 0.0115, out=(0, s))
+        clay([((0.02, s * 0.06, 0.128), 0.041, (1.3, 0.3, 0.85)), ((0.064, s * 0.056, 0.115), 0.024, (1.5, 0.3, 0.8))], fur("8f3d1e"), o)
+    for i in range(7):
+        a = 0.35 + i * 0.2
+        far = 0.145 - 0.006 * abs(i - 3)
+        root, tip = Vector((0.075, 0.004 * (i - 3), 0.14)), Vector((0.075 + far * math.cos(a), 0.012 * (i - 3), 0.14 + far * math.sin(a)))
+        middle = root.lerp(tip, 0.55) + Vector((-0.012, 0, 0.034))
+        curl = tip + Vector((0.026, 0, -0.03))
+        tube([tuple(root), tuple(middle), tuple(tip), tuple(curl)], 0.0125, smooth(("1f6b52", "2a4f7a", "1c5a3c")[i % 3], 0.35), o)
+
+
+def bat():
+    o, coat, skin = group((0, 0, 0.13), (0, 0, -0.12), 0.94), fur("5b4a6b"), mat("7f6a92", 0.6)
+    parts = [((0, 0, 0), 0.05, (1, 0.9, 1.15)), ((0, -0.014, 0.066), 0.054, (1.1, 1, 0.94))]
+    for s in (-1, 1):
+        parts += limb((s * 0.032, 0, 0.1), (s * 0.05, 0.004, 0.155), 0.021, 0.006, 6)
+        ball(mat("e3a5a8", 0.8), 0.0155, (s * 0.0405, -0.0165, 0.119), o, (0.62, 0.3, 1.25))
+        bones = [(0.036, 0.024), (0.1, 0.085), (0.205, 0.088), (0.196, 0.012), (0.155, 0.022), (0.137, -0.03), (0.098, -0.008), (0.078, -0.05), (0.036, -0.028)]
+        cut([(s * x, z) for x, z in (bones if s > 0 else bones[::-1])], 0.012, skin, o, th=0.008, bevel=0.003)
+        for a, b in (((0.036, 0.024), (0.1, 0.087)), ((0.1, 0.087), (0.205, 0.09)), ((0.1, 0.087), (0.14, -0.028)), ((0.1, 0.087), (0.08, -0.048))):
+            tube([(s * a[0], 0.006, a[1]), (s * b[0], 0.006, b[1])], 0.0055, coat, o, smooth=False)
+        ball(coat, 0.0115, (s * 0.018, -0.02, -0.058), o)
+    clay(parts, coat, o)
+    clay([((0, -0.036, -0.004), 0.032, (0.95, 0.5, 1.15))], mat("b7a5c4", 0.8), o)
+    for s in (-1, 1):
+        eye(o, (s * 0.024, -0.0645, 0.074), 0.0125)
+        ball(pink, 0.0105, (s * 0.04, -0.054, 0.052), o, (0.9, 0.45, 0.6))
+        cyl(mat("ffffff", 0.3), 0.0042, 0.014, (s * 0.0105, -0.0665, 0.039), o, (P, 0, 0), r2=0.0004, n=10)
+    ball(mat("33263d", 0.4), 0.0075, (0, -0.0695, 0.0605), o, (1.2, 0.8, 0.8))
+
+
+def feather(o, root, tip, wide, face_to, m):
+    """a long flat leaf of a feather from `root` to `tip`"""
+    root, tip = Vector(root), Vector(tip)
+    along = tip - root
+    side = along.cross(Vector(face_to)).normalized()
+    out = side.cross(along).normalized()
+    one = ball(m, 1, tuple(root.lerp(tip, 0.5)), o, (1, 1, 1), n=28)
+    turn = Matrix((side, out, along.normalized())).transposed()
+    one.rotation_euler = turn.to_euler()
+    one.scale = (wide, 0.0075, along.length * 0.56)
+
+
+def magpie(up):
+    """in flight, seen from its left side; it heads right"""
+
+    def draw():
+        o = group((0, 0, 0.15), (0, -0.12, 0.25), 1.12)
+        ink, white, blue, teal = fur("20222b"), mat("fbf8ef", 0.75), smooth("2f55a8", 0.35), smooth("1d5f63", 0.35)
+        clay([((-0.012, 0, 0), 0.052, (1.5, 0.9, 0.86))], white, o)
+        clay([((0.05, 0, 0.026), 0.047, (1.1, 0.95, 0.95)), *limb((0.056, 0, 0.03), (0.106, 0, 0.066), 0.045, 0.044), ((0.114, 0, 0.073), 0.048, (1.06, 0.95, 0.96))], ink, o)
+        clay([((-0.075, 0, 0.012), 0.032, (1.4, 0.85, 0.7))], ink, o)
+        for i, (dy, long) in enumerate(((-0.02, 0.2), (0.02, 0.2), (0, 0.25))):
+            feather(o, (-0.08, dy * 0.5, 0.012), (-0.08 - long, dy * 1.5, -0.012 + 0.004 * i), 0.024, (0, 0.25, 1), (teal, teal, blue)[i])
+        cyl(mat("2c2c33", 0.4, coat=0.6), 0.0135, 0.052, (0.182, 0, 0.066), o, (0, P / 2 + 0.12, 0), r2=0.002, n=18)
+        for s in (-1, 1):
+            eye(o, (0.134, s * 0.0415, 0.086), 0.0122, out=(0, s))
+            rise = 1 if up else -0.75
+            # The long ones behind first, then the short ones over them near the shoulder.
+            for k in range(7):
+                spread = k / 6
+                root = (0.045 - 0.075 * spread, s * 0.04, 0.03)
+                reach = (-0.02 - 0.15 * spread, s * (0.075 - 0.02 * spread), rise * (0.2 - 0.11 * spread))
+                tip = tuple(a + b for a, b in zip(root, reach))
+                feather(o, root, tip, 0.03, (0, s, 0.2), white if k in (2, 3) else ink if k < 2 else blue)
+            for k in range(5):
+                spread = k / 4
+                root = (0.052 - 0.07 * spread, s * 0.046, 0.032)
+                reach = (-0.012 - 0.085 * spread, s * (0.042 - 0.01 * spread), rise * (0.105 - 0.055 * spread))
+                tip = tuple(a + b for a, b in zip(root, reach))
+                feather(o, root, tip, 0.027, (0, s, 0.2), ink if k < 3 else blue)
+
+    return draw
+
+
+# --- the things of the meadow and of the river's day
+
+
+def heap():
+    """fallen leaves over whoever hides there"""
+    leaves = [mat(c, 0.6) for c in ("e2812e", "f0a83a", "cf5a2c", "f3c04e", "b9602f", "a9a23c")]
+    o = group()
+    ball(mat("a4552a", 0.9), 1, (0, 0, 0), o, (0.165, 0.12, 0.185), n=30)
+    for i in range(900):
+        a, z = R.random() * 2 * P, R.random() ** 0.8
+        r = math.sqrt(1 - z * z)
+        way = Vector((r * math.cos(a), r * math.sin(a), z))
+        at = Vector((0.178 * way.x, 0.126 * way.y, 0.192 * way.z + 0.004)) * R.uniform(0.95, 1.05)
+        leaf = ball(leaves[i % 6], R.uniform(0.021, 0.033), tuple(at), o, (1, 0.6, 0.12), n=8)
+        turn = (way + Vector([R.uniform(-0.55, 0.55) for _ in range(3)])).to_track_quat("Z", "Y")
+        leaf.rotation_euler = turn.to_euler()
+    for _ in range(46):
+        a, far = R.random() * 2 * P, R.uniform(1.0, 1.35)
+        leaf = ball(R.choice(leaves), 0.02, (0.178 * far * math.cos(a), 0.126 * far * math.sin(a), 0.005), o, (1, 0.6, 0.12), n=8)
+        leaf.rotation_euler = (R.uniform(-0.2, 0.2), R.uniform(-0.2, 0.2), R.random() * 6)
+
+
+def loose_leaf():
+    o = group((0, 0, 0.05), (0, 0.5, 0.2))
+    half = [(0.036 * math.sin(P * t) ** 0.8 * (1 + 0.16 * (i % 2)), 0.1 * t - 0.05) for i, t in enumerate([k / 12 for k in range(1, 12)])]
+    outline = [(0, -0.05), *half, (0, 0.056), *[(-x, z) for x, z in reversed(half)]]
+    cut(outline, 0, mat("e2812e", 0.6), o, th=0.003, bevel=0.0015)
+    vein = mat("b05a26", 0.7)
+    tube([(0, -0.006, -0.07), (0, -0.006, 0.045)], 0.0022, vein, o, smooth=False)
+    for z in (-0.02, 0.0, 0.02):
+        for s in (-1, 1):
+            tube([(0, -0.006, z - 0.008), (s * 0.022, -0.006, z + 0.01)], 0.0014, vein, o, smooth=False)
+
+
+def tree():
+    o = group()
+    clay(limb((0, 0, 0.02), (0.01, 0, 0.42), 0.06, 0.042, 14) + [((s * 0.055, -0.02, 0.012), 0.035, (1.4, 1, 0.7)) for s in (-1, 1)], bark, o, voxel=0.008)
+    for i, (x, y, z, r) in enumerate(((0, 0, 0.72, 0.27), (-0.2, 0.02, 0.56, 0.2), (0.21, 0, 0.58, 0.21), (0.02, -0.12, 0.54, 0.18), (-0.1, -0.06, 0.76, 0.17), (0.13, -0.05, 0.79, 0.16))):
+        link(bpy.data.objects.new("leaves", crown(("8fae3f", "9dbb48", "84a53a")[i % 3], i)), o, (x, y, z), (0, 0, i * 1.3), (r, r, r * 0.9))
+
+
+def house():
+    o = group(rot=(0, 0, -0.32))
+    plank, trim, red = mat("b9804a", 0.8, bump=0.6, scale=30), mat("f6ecd8", 0.7), mat("b5402e", 0.75, bump=0.4, scale=40)
+    box(mat("9a948a", 0.9, bump=0.6, scale=30), (0.56, 0.44, 0.04), (0, 0, 0.02), o, bevel=0.012)
+    for i in range(7):
+        box(plank, (0.5, 0.38, 0.0455), (0, 0, 0.065 + i * 0.047), o, bevel=0.012)
+    cut([(-0.25, 0.375), (0.25, 0.375), (0, 0.6)], 0.0, plank, o, th=0.36, bevel=0.006)
+    for s in (-1, 1):
+        box(red, (0.4, 0.5, 0.034), (s * 0.147, 0, 0.503), o, (0, s * 0.74, 0), bevel=0.01)
+        for k in range(1, 5):
+            box(mat("993224", 0.8), (0.007, 0.504, 0.04), (s * 0.0745 * k * 0.98, 0, 0.655 - 0.0682 * k), o, (0, s * 0.74, 0), bevel=0.002)
+    box(mat("8a837a", 0.9, bump=0.6, scale=30), (0.075, 0.075, 0.2), (0.14, 0.08, 0.6), o, bevel=0.008)
+    front = -0.195
+    box(trim, (0.155, 0.02, 0.255), (-0.1, front, 0.165), o, bevel=0.005)
+    box(mat("4d7f8c", 0.6), (0.122, 0.02, 0.23), (-0.1, front - 0.008, 0.155), o, bevel=0.005)
+    ball(mat("e9b84a", 0.3, metal=0.8), 0.01, (-0.055, front - 0.024, 0.15), o)
+    box(trim, (0.15, 0.02, 0.15), (0.115, front, 0.215), o, bevel=0.005)
+    box(mat("ffe7a6", 0.2, coat=0.6), (0.12, 0.02, 0.12), (0.115, front - 0.006, 0.215), o, bevel=0.003)
+    for size in ((0.12, 0.02, 0.011), (0.011, 0.02, 0.12)):
+        box(trim, size, (0.115, front - 0.011, 0.215), o, bevel=0.002)
+    ball(trim, 0.034, (0, front + 0.01, 0.465), o, (1, 0.4, 1))
+
+
+def soup():
+    o = group((0, 0, 0.03))
+    iron, soup_ = mat("3a3d44", 0.4, metal=0.5, coat=0.4), mat("e07a24", 0.25, coat=0.9)
+    clay([((0, 0, 0.085), 0.09, (1.1, 1.1, 0.86))], iron, o)
+    cyl(iron, 0.092, 0.026, (0, 0, 0.142), o, n=56, bevel=0.008)
+    cyl(soup_, 0.08, 0.01, (0, 0, 0.152), o, n=56, bevel=0.003)
+    for i, (x, y, c) in enumerate(((-0.035, -0.03, "e9a12c"), (0.03, -0.04, "6f9e3a"), (0.012, 0.02, "e9a12c"), (-0.03, 0.03, "6f9e3a"), (0.048, 0.012, "f3e2b0"), (-0.002, -0.022, "f3e2b0"))):
+        ball(mat(c, 0.4, coat=0.5), 0.0145, (x, y, 0.158), o, (1, 1, 0.6), n=16)
+    for s in (-1, 1):
+        ring = [(s * (0.098 + 0.03 * math.sin(a)), 0, 0.118 + 0.028 * math.cos(a)) for a in [P * i / 8 for i in range(9)]]
+        tube(ring, 0.0075, iron, o)
+    for a in (0.5, 2.6, 4.7):
+        cyl(iron, 0.014, 0.05, (0.055 * math.cos(a), 0.055 * math.sin(a), 0.0), o, r2=0.01, n=14)
+    tube([(0.02, 0.01, 0.15), (0.06, 0.03, 0.25)], 0.0085, wood, o, smooth=False)
+
+
+def train():
+    """a small steam engine; it heads left"""
+    o = group((0, 0, 0.02), (0, 0, 0.16))
+    red, green, brass, iron = mat("c03a2c", 0.4, coat=0.6), mat("2a6b52", 0.4, coat=0.6), mat("e2ad45", 0.3, metal=0.8), mat("2f3138", 0.5, metal=0.3)
+    box(iron, (0.42, 0.13, 0.03), (0, 0, 0.066), o, bevel=0.008)
+    cyl(green, 0.062, 0.24, (-0.075, 0, 0.148), o, (0, P / 2, 0), n=48, bevel=0.01)
+    cyl(iron, 0.064, 0.024, (-0.196, 0, 0.148), o, (0, P / 2, 0), n=48, bevel=0.006)
+    for x in (-0.13, -0.05, 0.03):
+        cyl(brass, 0.0645, 0.012, (x, 0, 0.148), o, (0, P / 2, 0), n=48, bevel=0.003)
+    box(red, (0.13, 0.15, 0.17), (0.125, 0, 0.165), o, bevel=0.01)
+    box(iron, (0.17, 0.18, 0.024), (0.125, 0, 0.26), o, bevel=0.01)
+    box(mat("ffe7a6", 0.2, coat=0.6), (0.075, 0.156, 0.066), (0.125, 0, 0.203), o, bevel=0.006)
+    cyl(iron, 0.021, 0.085, (-0.14, 0, 0.24), o, r2=0.028, n=30, bevel=0.004)
+    cyl(red, 0.034, 0.018, (-0.14, 0, 0.283), o, n=30, bevel=0.005)
+    ball(brass, 0.026, (-0.045, 0, 0.214), o, (1, 1, 1.1))
+    ball(glow("ffe9b0", 3), 0.016, (-0.211, 0, 0.17), o, (0.6, 1, 1))
+    for s in (-1, 1):
+        for x, r in ((-0.15, 0.036), (-0.06, 0.036), (0.1, 0.05)):
+            cyl(iron, r, 0.022, (x, s * 0.074, r), o, (P / 2, 0, 0), n=36, bevel=0.005)
+            cyl(red, r * 0.72, 0.026, (x, s * 0.074, r), o, (P / 2, 0, 0), n=36, bevel=0.004)
+            cyl(brass, r * 0.22, 0.032, (x, s * 0.074, r), o, (P / 2, 0, 0), n=20, bevel=0.003)
+    cut([(-0.205, 0.075), (-0.262, 0.012), (-0.205, 0.012)], 0, red, o, th=0.12, bevel=0.006)
+
+
+def smoke():
+    puff = mat("f6f4ee", 0.95)
+    clay([((0, 0, 0.05), 0.036, (1, 1, 0.9)), ((0.04, 0.01, 0.062), 0.028, (1, 1, 1)), ((-0.034, 0, 0.056), 0.026, (1, 1, 1))], puff, group())
+
+
+ALL = {
+    "hedgehog": hedgehog,
+    "rabbit": rabbit,
+    "frog": frog,
+    "mouse": mouse,
+    "owl": owl,
+    "duck": duck,
+    "snail": snail,
+    "bear": bear,
+    "fox": fox,
+    "rooster": rooster,
+    "bat": bat,
+    "magpie-1": magpie(True),
+    "magpie-2": magpie(False),
+    "heap": heap,
+    "leaf": loose_leaf,
+    "tree": tree,
+    "house": house,
+    "soup": soup,
+    "train": train,
+    "smoke": smoke,
+}
+# Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
+SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "train": (300, 240, 1, 0.1)}
+# These fly or go by the river, where no ground lies right under them.
+AIRY = ("bat", "magpie", "leaf", "smoke")
+
+for name in PIECES or ALL:
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    R.seed(4)
+    ALL[name]()
+    w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
+    flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
+    stands = not name.startswith(AIRY)
+    if stands:
+        catch_shadows()
+    sky()
+    scale = float(SCALE) * part
+    cycles(int(SAMPLES), round(w * scale), round(h * scale))
+    sc.view_settings.exposure = 0.42
+    sc.render.film_transparent = True
+    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
+    # For pack.py: where in the picture the ground is, under its middle, in units.
+    with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
+        json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None}, marks)
+    print("drawn", name, flush=True)

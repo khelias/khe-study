@@ -1,5 +1,5 @@
 """Cuts each drawn piece to its picture and writes it as webp, with where it sits on the stage:
-uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak DRAWN_DIR (art/README.md)."""
+uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak|animals DRAWN_DIR (art/README.md)."""
 
 import json
 import math
@@ -167,4 +167,24 @@ def run():
     write_json(to / "places.json", places)
 
 
-{"pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()
+def animals():
+    to = folder("animals/art")
+    marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
+    shares = {name: mark["share"] for name, mark in marks.items()}
+
+    def shade(name):
+        """The long shadow of what stands on the ground fades from the body's own right edge on."""
+        if marks[name]["ground"] is None:
+            return None
+        picture = Image.open(drawn / f"{name}.png")
+        body = picture.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox()
+        end = (body[2] - picture.width / 2) / (3 * shares[name])
+        return end, end + 62 / shares[name]
+
+    places = flat(to, 3, (), shade, shares)
+    for name, box in places.items():
+        box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
+    write_json(to / "places.json", places)
+
+
+{"animals": animals, "pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()
