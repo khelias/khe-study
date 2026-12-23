@@ -79,11 +79,15 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
   }
 });
 
-test('the statistics question waits until the child is out of the game', async ({ page }) => {
+test('the statistics question is asked on home only and covers nothing there', async ({ page }) => {
   await seedForPlay(page);
   await page.goto('/study/games/letter-match?seed=4');
   await expect(page.getByTestId('game-bar')).toBeVisible({ timeout: 10_000 });
   // As khe-sites' script puts it there, which `fixtures.ts` stubs.
+  await page.addStyleTag({
+    content: `.khe-analytics-consent { position: fixed; left: 50%; bottom: 1rem; z-index: 10000;
+      width: min(318px, 100vw - 2rem); height: 54px; transform: translateX(-50%); }`,
+  });
   await page.evaluate(() => {
     const question = document.createElement('section');
     question.className = 'khe-analytics-consent';
@@ -93,5 +97,34 @@ test('the statistics question waits until the child is out of the game', async (
   await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
   await page.getByTestId('game-bar').getByRole('button').first().click();
   await expect(page.getByTestId('game-bar')).toBeHidden();
-  await expect(page.getByText('Kas lubad statistikat?')).toBeVisible();
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 844, height: 390 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.getByText('Kas lubad statistikat?')).toBeVisible();
+    const covered = await page.evaluate(() => {
+      const question = document.querySelector('.khe-analytics-consent')!.getBoundingClientRect();
+      const parts = 'h1, a, button, [data-testid^="path-slot-"] > *';
+      return Array.from(document.querySelectorAll<HTMLElement>(parts))
+        .filter((part) => {
+          const box = part.getBoundingClientRect();
+          return (
+            box.width > 1 &&
+            getComputedStyle(part).visibility === 'visible' &&
+            box.left < question.right &&
+            box.right > question.left &&
+            box.top < question.bottom &&
+            box.bottom > question.top
+          );
+        })
+        .map((part) => part.textContent);
+    });
+    expect(covered).toEqual([]);
+  }
+  await page.getByRole('link', { name: 'Vali ise' }).click();
+  await expect(page.getByRole('heading', { name: 'Vali ise' })).toBeVisible();
+  await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
 });

@@ -342,16 +342,46 @@
 
 /*
  * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
- * app has its buttons, so it hangs under the bar here. `data-theme` on <html> keeps it light. There it
- * would lie over a game's question, so it waits until the child is out of the game.
+ * app has its buttons. Here it is asked on home only, in one row at the top, and where the bar would lie
+ * under it the bar waits for the answer: lower down it would cover a place on the path.
+ * `data-theme` on <html> keeps it light.
  */
 body .khe-analytics-consent {
-  top: calc(4.5rem + env(safe-area-inset-top));
+  top: max(0.375rem, env(safe-area-inset-top));
   bottom: auto;
 }
 
-body:has([data-stage]) .khe-analytics-consent {
+body:not(:has([data-home-bar])) .khe-analytics-consent,
+body:has([role='dialog']) .khe-analytics-consent {
   display: none;
+}
+
+@media (max-width: 899px) {
+  body:has(.khe-analytics-consent) [data-home-bar] {
+    visibility: hidden;
+  }
+}
+
+/* khe-sites breaks it into two rows here. */
+@media (max-width: 359px) {
+  body .khe-analytics-consent {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  body .khe-analytics-consent a {
+    flex-basis: auto;
+    margin: 0 0.25rem 0 0;
+  }
+
+  body .khe-analytics-consent button {
+    flex: none;
+    min-width: 0;
+    padding: 0 0.625rem;
+  }
 }
 
 body .khe-analytics-consent a {

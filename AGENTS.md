@@ -54,7 +54,7 @@ parent's page.
   games.khe.ee root (`/assets/analytics-consent.js` in `index.html`, kept out of
   the bundle by `vite-ignore`), proxied to games.khe.ee by the dev server and
   stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import;
-  `src/index.css` hides it while a game or its end screen is open
+  `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
 Eight games take the whole screen: star_mapper (Tähistaevas) with its own

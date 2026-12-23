@@ -128,7 +128,7 @@ export const HomeScreen: React.FC = () => {
 
       <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-5xl flex-col justify-between pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] [&>*>*]:pointer-events-auto">
         <div>
-          <div className="flex justify-end gap-2">
+          <div data-home-bar className="flex justify-end gap-2">
             {streak > 0 && (
               <span data-testid="path-streak" className={pill}>
                 <Flame />
