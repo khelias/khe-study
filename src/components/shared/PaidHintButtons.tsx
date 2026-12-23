@@ -5,11 +5,11 @@
  */
 
 import React from 'react';
-import { Star } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Z_INDEX } from '../../utils/zIndex';
 import type { PaidHint } from '../../types/game';
-import { HintIcon } from '../gameIcons';
+import { Thing } from '../pictures/Thing';
+import { HintIcon } from '../HintIcon';
 
 interface PaidHintButtonsProps {
   hints: PaidHint[];
@@ -67,14 +67,14 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
             data-testid={`paid-hint-${hint.id}`}
             onClick={() => !isDisabled && onHintClick(hint.id)}
             disabled={isDisabled}
-            className="group relative flex h-11 w-11 items-center justify-center rounded-full border border-rule-strong bg-surface text-ink transition-colors hover:bg-sunken active:bg-sunken disabled:cursor-not-allowed disabled:border-rule disabled:bg-sunken sm:h-14 sm:w-14"
+            className="group relative ui-icon-btn sm:h-14 sm:w-14"
             title={labelText}
             aria-label={labelText}
           >
-            <HintIcon id={hint.id} size={20} aria-hidden className="group-disabled:text-muted" />
-            <span className="absolute -right-1.5 -top-1.5 inline-flex items-center gap-0.5 rounded-full border border-rule bg-surface px-1.5 py-0.5 text-xs font-semibold leading-none text-ink tabular-nums group-disabled:text-muted">
+            <HintIcon id={hint.id} size={22} strokeWidth={2.5} aria-hidden />
+            <span className="absolute -right-1.5 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-surface py-0.5 ring-2 ring-paper pl-1.5 pr-0.5 text-sm font-bold leading-none text-ink tabular-nums group-disabled:text-muted">
               {hint.cost}
-              <Star size={11} aria-hidden className="fill-star text-star" />
+              <Thing name="star-gold" size={16} />
             </span>
           </button>
         );

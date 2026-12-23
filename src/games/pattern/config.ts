@@ -3,12 +3,8 @@ import type { GameConfig } from '../../types/game';
 export const PATTERN_CONFIG: GameConfig = {
   id: 'pattern',
   title: 'PATTERN TRAIN',
-  icon: 'TrainFront',
-  emoji: '🚂',
   desc: 'Continue the pattern',
   difficulty: 'easy',
   category: 'logic',
-  paidHints: [
-    { id: 'eliminate', icon: '❌', cost: 1, labelKey: 'games.pattern.hintEliminateCost' },
-  ],
+  paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.pattern.hintEliminateCost' }],
 };

@@ -5,10 +5,8 @@
  */
 
 import React, { useState } from 'react';
-import { TrendingUp } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
-import { GAME_CONFIG } from '../../games/data';
 import { useGameStore } from '../../stores/gameStore';
 import { AppModal, AppModalHeader } from '../../components/shared';
 
@@ -37,12 +35,6 @@ export const LevelSelectorModal: React.FC<LevelSelectorModalProps> = ({
     onClose();
   };
 
-  // Get game title (translated)
-  const gameConfig = GAME_CONFIG[gameType];
-  const gameTitle: string = gameConfig
-    ? (t.games[gameConfig.id as keyof typeof t.games]?.title ?? gameConfig.title)
-    : gameType;
-
   // Only reached levels (ADR 0005 point 3).
   const levels = Array.from({ length: highestLevel }, (_, i) => i + 1);
 
@@ -51,56 +43,34 @@ export const LevelSelectorModal: React.FC<LevelSelectorModalProps> = ({
       <AppModalHeader
         title={formatText(String(t.gameScreen.selectLevel))}
         titleId="level-selector-title"
-        icon={<TrendingUp size={20} aria-hidden />}
         onClose={onClose}
         closeLabel={formatText(t.common.close)}
       />
 
-      <div className="p-5 sm:p-6">
-        <div className="mb-6 space-y-5">
-          <div>
-            <div className="fam-row flex items-center justify-between gap-3 py-3">
-              <div className="fam-label">{formatText(String(t.gameScreen.game))}</div>
-              <div className="min-w-0 truncate font-semibold text-ink">{formatText(gameTitle)}</div>
-            </div>
-            <div className="fam-row flex items-center justify-between gap-3 py-3">
-              <div className="fam-label">{formatText(String(t.gameScreen.currentLevel))}</div>
-              <div className="text-lg font-semibold tabular-nums text-ink">{currentLevel}</div>
-            </div>
-          </div>
-
-          <div>
-            <div className="fam-label mb-3">{formatText(String(t.gameScreen.selectNewLevel))}</div>
-            <div className="grid max-h-[300px] grid-cols-5 gap-2 overflow-y-auto overflow-x-hidden p-1">
-              {levels.map((level) => (
-                <button
-                  key={level}
-                  onClick={() => setSelectedLevel(level)}
-                  aria-pressed={selectedLevel === level}
-                  className={[
-                    'fam-btn h-11 px-0 tabular-nums',
-                    selectedLevel === level
-                      ? 'border-2 border-ink bg-sunken'
-                      : level === currentLevel
-                        ? 'bg-sunken'
-                        : '',
-                  ].join(' ')}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
+      <div className="px-5 pb-5">
+        <div className="mb-5 grid max-h-[50dvh] grid-cols-5 gap-2 overflow-y-auto p-1">
+          {levels.map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => setSelectedLevel(level)}
+              aria-pressed={selectedLevel === level}
+              className={`ui-btn min-h-14 px-0 text-xl tabular-nums ${selectedLevel === level ? 'ui-btn-primary' : ''}`}
+            >
+              {level}
+            </button>
+          ))}
         </div>
-
-        <div className="flex gap-3">
-          <button onClick={onClose} className="fam-btn flex-1">
+        <p className="mb-5 text-ink-2">{formatText(t.gameScreen.moreLevels)}</p>
+        <div className="flex gap-2.5">
+          <button type="button" onClick={onClose} className="ui-btn flex-1 px-3">
             {formatText(t.common.cancel)}
           </button>
           <button
+            type="button"
             onClick={handleConfirm}
             disabled={selectedLevel === currentLevel}
-            className="fam-btn fam-btn-primary flex-1"
+            className="ui-btn ui-btn-primary flex-1 px-3"
           >
             {formatText(t.common.confirm)}
           </button>

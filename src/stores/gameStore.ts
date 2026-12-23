@@ -12,7 +12,6 @@ import {
   type MechanicLevelProgress,
   type RoundLevelOutcome,
 } from '../engine/progression';
-import { getTranslations } from '../i18n';
 import { applyAttemptToLearner, type LearnerProfile } from '../learner';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import type { LearnerMeta, ParentFocus, ParentPin, TodayPath } from '../meta/types';
@@ -93,6 +92,7 @@ export interface GameStore {
   getLevelForGame: (gameType: string) => number;
   unlockAchievement: (id: string) => void;
   toggleSound: () => void;
+  /** Deletes every learner's progress; the caller asks first. */
   resetGame: () => void;
   earnStars: (count: number, reason?: string) => { newAchievements: AchievementData[] };
   spendStars: (count: number) => boolean;
@@ -302,22 +302,18 @@ export const useGameStore = create<GameStore>()(
       },
 
       resetGame: () => {
-        const t = getTranslations();
-        const confirmed = confirm(t.errors.confirmReset);
-        if (confirmed) {
-          const fresh = createActiveLearnerProfile();
-          set({
-            learners: [fresh],
-            activeLearnerId: fresh.id,
-            activeLearnerProfile: fresh,
-            soundEnabled: true,
-            hasSeenTutorial: false,
-            favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
-            playedContentByPack: {},
-            demoStarsEnabled: false,
-            parentPin: null,
-          });
-        }
+        const fresh = createActiveLearnerProfile();
+        set({
+          learners: [fresh],
+          activeLearnerId: fresh.id,
+          activeLearnerProfile: fresh,
+          soundEnabled: true,
+          hasSeenTutorial: false,
+          favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
+          playedContentByPack: {},
+          demoStarsEnabled: false,
+          parentPin: null,
+        });
       },
 
       earnStars: (count: number, _reason?: string) => {

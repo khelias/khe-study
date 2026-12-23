@@ -20,21 +20,13 @@ interface GameScreenViewProps {
   onNotificationDismiss: (id: string) => void;
 
   // Header
-  score: number;
   round: RoundState | null;
-  showSettingsMenu: boolean;
-  settingsMenuRef: React.RefObject<HTMLDivElement>;
-  settingsMenuSlot: React.ReactNode;
   onReturnToMenu: () => void;
-  onSettingsClick: () => void;
-  onShopClick: () => void;
-
-  // HUD actions
-  currentLevel: number;
-  gameType: string;
-  onLevelBadgeClick: () => void;
+  onMenuClick: () => void;
 
   // Game area
+  currentLevel: number;
+  gameType: string;
   problem: Problem | null;
   soundEnabled: boolean;
   stars: number;
@@ -53,17 +45,11 @@ interface GameScreenViewProps {
 export const GameScreenView: React.FC<GameScreenViewProps> = ({
   notifications,
   onNotificationDismiss,
-  score,
   round,
-  showSettingsMenu,
-  settingsMenuRef,
-  settingsMenuSlot,
   onReturnToMenu,
-  onSettingsClick,
-  onShopClick,
+  onMenuClick,
   currentLevel,
   gameType,
-  onLevelBadgeClick,
   problem,
   soundEnabled,
   stars,
@@ -81,7 +67,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const entry = gameRegistry.get(gameType);
   const tipPlacement = entry?.config.tipPlacement ?? 'fixed';
   const immersive = entry?.config.stage === 'immersive';
-  const lightImmersive = immersive && entry?.config.lightStage === true;
+  const barOver = entry?.config.barOver === true;
   // A crossing stays mounted from task to task, so it can glide between its marks.
   const problemRenderKey = !problem
     ? undefined
@@ -123,7 +109,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
 
   return (
     <div
-      className={`app-bg flex h-full min-h-0 flex-col ${immersive ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden overscroll-contain font-sans select-none`}
+      className={`app-bg flex h-full min-h-0 flex-col ${barOver ? 'relative ' : ''}${immersive ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden overscroll-contain font-sans select-none`}
     >
       <NotificationSystem
         notifications={notifications}
@@ -132,26 +118,18 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       />
 
       <GameHeader
-        score={score}
         stars={stars}
         round={round}
+        gameType={gameType}
         sessionObjective={sessionObjective}
         onReturnToMenu={onReturnToMenu}
-        onSettingsClick={onSettingsClick}
-        onShopClick={onShopClick}
-        currentLevel={currentLevel}
-        gameType={gameType}
-        onLevelClick={onLevelBadgeClick}
-        showSettingsMenu={showSettingsMenu}
-        settingsMenuRef={settingsMenuRef}
-      >
-        {settingsMenuSlot}
-      </GameHeader>
+        onMenuClick={onMenuClick}
+      />
 
       {immersive ? (
         <div
           data-stage="immersive"
-          className={`relative min-h-0 w-full flex-1 overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${lightImmersive ? 'light-stage' : ''}`}
+          className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
         >
           <StreakLine />
           {!problem ? (
@@ -161,7 +139,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
               {renderer}
               <div
                 data-tip
-                className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${lightImmersive ? 'top-9' : 'top-6'}`}
+                className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}
               >
                 {tip('inline')}
               </div>
@@ -171,7 +149,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       ) : (
         <div
           data-stage="boxed"
-          className="light-stage flex-1 flex flex-col items-center p-3 max-w-2xl mx-auto w-full relative pb-24 pt-3 transition-colors duration-500 sm:p-4 sm:pb-24"
+          className="flex-1 flex flex-col items-center justify-center p-3 max-w-2xl mx-auto w-full relative pb-24 pt-3 transition-colors duration-500 sm:p-4 sm:pb-24"
         >
           <StreakLine />
           {!problem ? (

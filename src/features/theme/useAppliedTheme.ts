@@ -19,7 +19,6 @@ function themeArtImage(theme: ThemeDefinition): string {
 export function themeCssVariables(theme: ThemeDefinition): Record<string, string> {
   return {
     '--app-bg': theme.palette.background,
-    '--app-bg-dark': theme.palette.backgroundDark,
     '--app-bg-image': themeArtImage(theme),
   };
 }

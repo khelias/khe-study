@@ -6,6 +6,7 @@ import {
   getApproachingGateIndex,
   getGateLayout,
 } from '../../engine/shapeDash';
+import { drawPicture } from '../../components/pictures/sheet';
 import type { ShapeDashProblem } from '../../types/game';
 import { PLAYER_SIZE, type ShapeDashLabels } from './layout';
 import type { GameState, Particle } from './runState';
@@ -634,11 +635,13 @@ function drawHUD(
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#fef08a';
-  ctx.fillText(`⭐ ${starsCollected}/${totalStars}`, 12, 44);
+  drawPicture(ctx, '⭐', 20, 40, 18);
+  ctx.fillText(`${starsCollected}/${totalStars}`, 33, 44);
 
   if (hasShield) {
     ctx.fillStyle = '#00ffcc';
-    ctx.fillText(`🛡️ ${labels.shield}`, 12, 62);
+    drawPicture(ctx, '🛡️', 20, 58, 18);
+    ctx.fillText(labels.shield, 33, 62);
   }
 }
 

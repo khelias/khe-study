@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Smart Games** is an educational web platform built as an extensible, testable reference codebase with a real product on top. This document describes the **current** code structure. The **target** structure — five bounded contexts, persona-agnostic learner profile, backend-backed sync — is captured in [`docs/decisions/`](docs/decisions/README.md) and the phased plan in [`ROADMAP.md`](ROADMAP.md). Parts of this document describe code that will be restructured as Phase 1 lands; where that is the case the section notes it and points at the ADR.
+**Nupukas** (repo `khe-study`) is an educational web platform built as an extensible, testable reference codebase with a real product on top. This document describes the **current** code structure. The **target** structure — five bounded contexts, persona-agnostic learner profile, backend-backed sync — is captured in [`docs/decisions/`](docs/decisions/README.md) and the phased plan in [`ROADMAP.md`](ROADMAP.md). Parts of this document describe code that will be restructured as Phase 1 lands; where that is the case the section notes it and points at the ADR.
 
 ## Technology Stack
 
@@ -34,13 +34,18 @@ Directory-level map; file-level details live in the code, not here.
 src/
 ├── components/          # UI components
 │   ├── gameViews/       # AnswerCardView (shared answer-card shell)
+│   ├── pictures/        # The sheet of small pictures, and one drawn thing per game
+│   ├── scenes/          # The home and arrival scenes, fitted to any screen
+│   ├── world/           # Kaalud's stage in the lit world
 │   ├── shared/          # Cross-game UI primitives (GameProblemModal, GameStatsBar, etc.)
-│   └── *.tsx            # Top-level: GameHeader, SettingsMenu, GameCard, NotificationSystem, …
+│   └── *.tsx            # Top-level: GameHeader, NotificationSystem, StreakLine, …
 ├── engine/              # Pure game logic (deterministic, UI-independent, 76% covered)
 ├── features/            # Screen-level composition
-│   ├── gameplay/        # GameScreen (container) + GameScreenView + GameScreenModalHost + game-screen children
-│   ├── menu/            # MenuScreen
-│   ├── modals/          # Stats / Achievements / Shop (+ ThemeShopSection) / LevelSelector / PackPicker / Tutorial modals
+│   ├── gameplay/        # GameScreen (container) + GameScreenView + GameMenu + GameResultScreen
+│   ├── menu/            # HomeScreen (`/`, today's path) + ChooseScreen (`/choose`, the picker)
+│   ├── album/           # AlbumScreen (`/album`, stickers and achievements)
+│   ├── parent/          # ParentScreen (`/parent`)
+│   ├── modals/          # Stats / Shop (+ ThemeShopSection) / LevelSelector / PackPicker / Tutorial / Parent (focus) modals
 │   ├── routing/         # GameRoute: starts a game from its URL slug
 │   └── theme/           # useAppliedTheme + ThemeApplier (CSS variables on <html>)
 ├── curriculum/          # Skills + ContentPacks (what is learned + its data)
@@ -91,7 +96,7 @@ Actions: `earnStars`, `spendStars`, `buyStars` (refused while the demo switch is
 
 ### Themes (`src/meta/`)
 
-Pure rules, no React: `themeCatalog.ts` validates every `themes/<id>/theme.json` collected by `import.meta.glob` and drops invalid ones, `inventory.ts` decides purchase and apply, `contrast.ts` is the WCAG check the catalog test runs on every background. Ownership is the learner's (`meta.ownedThemeIds`), and a purchase is one `set()` of the active learner. `ThemeApplier` (in `App.tsx`) writes `--app-bg`, `--app-bg-dark` and `--app-bg-image` on `<html>` in a layout effect; `.app-bg` in `src/index.css` reads the light or the dark ground by the theme that shows. The App, menu and game-screen roots use `.app-bg`, and so do the shop's theme swatches, each with its own theme's variables inline.
+Pure rules, no React: `themeCatalog.ts` validates every `themes/<id>/theme.json` collected by `import.meta.glob` and drops invalid ones, `inventory.ts` decides purchase and apply, `contrast.ts` is the WCAG check the catalog test runs on every background. Ownership is the learner's (`meta.ownedThemeIds`), and a purchase is one `set()` of the active learner. `ThemeApplier` (in `App.tsx`) writes `--app-bg` and `--app-bg-image` on `<html>` in a layout effect, and `.app-bg` in `src/index.css` reads them. The roots of the app, its pages and the game screen use `.app-bg`, and so do the shop's theme swatches, each with its own theme's variables inline.
 
 ### `playSessionStore` (in-memory, per play)
 
@@ -101,7 +106,7 @@ Owns session state: current `gameType`, `problem`, `score`, the `round` being pl
 
 A game is played in rounds (ADR 0005 point 1). Each registry entry declares its `round` (`src/engine/round.ts`: a goal kind of tasks, board, run, puzzle or timed, and a size from Phase 1.7's growth table). A round has three lives of its own: `useAnswerHandler` counts a right answer toward the goal; a wrong one and a game's own failure (the snake's crash, BattleLearn's five misses) go through `useRoundFlow().failTask`, which takes a life and restarts the task where the entry registers `restartTask`. A timed round (the fact drill) has no lives and is judged by `useRoundFlow().timeUp` when the view's clock stops; it has no levels, so it leaves the level rule alone. When a round ends, `useRoundFlow().finishRound` gives a reached round its stars (`calculateStarReward`, one more when no life was lost), applies the level rule through `recordRoundResult`, collects the achievements of the round and, after the last answer's feedback, shows `GameResultScreen`, the one end screen for every game; its next round starts with three lives. The feedback layer (Phase 1.7 Run 5, board 3A) stays in place: answers are marked on their buttons, a lost life empties its heart in the bar with a pulse (a ring at the last one), achievements wait for the end screen as rows, and the end screen rises with its tone and gives a level-up its own moment. Each moment's tone is `playMoment` in `src/engine/audio.ts`, behind `soundEnabled`; under `prefers-reduced-motion` every movement is a fade.
 
-Today's path (ADR 0005 point 6, Phase 1.7 Run 6) is three rounds a day per learner, picked by `src/meta/path.ts` from `src/games/pathCandidates.ts`: two from a parent's focus when there is one, then the learner's weakest skills, then one game per subject, the same all day, with games marked `GameConfig.needsReading` left out under seven. `TodayPath` sits above the picker and starts a slot as `/games/<slug>?path=<slot>`; `GameRoute` hands the slot to `playSessionStore`, `finishRound` fills it through `completePathSlot` when the round reaches its goal, which adds the next animal sticker (`src/meta/stickers.ts`, drawn in `src/components/stickers/`) to the album and, on the last slot, grows the streak. `GameResultScreen` shows the sticker and leads to the next slot or, when the day is done, to `/album` (`AlbumScreen`). Lapsevanemale in settings opens `ParentModal`: a four-digit PIN for the device, stored as a salted SHA-256 hash (`src/meta/pin.ts`), in front of the focus; a forgotten PIN clears the PIN and every learner's focus, never progress.
+Today's path (ADR 0005 point 6, Phase 1.7 Run 6) is three rounds a day per learner, picked by `src/meta/path.ts` from `src/games/pathCandidates.ts`: two from a parent's focus when there is one, then the learner's weakest skills, then one game per subject, the same all day, with games marked `GameConfig.needsReading` left out under seven. `HomeScreen` shows the three as things standing in its scene and starts a slot as `/games/<slug>?path=<slot>`; `GameRoute` hands the slot to `playSessionStore`, `finishRound` fills it through `completePathSlot` when the round reaches its goal, which adds the next animal sticker (`src/meta/stickers.ts`, drawn in `src/components/stickers/`) to the album and, on the last slot, grows the streak. `GameResultScreen` shows the sticker and leads to the next slot or, when the day is done, to `/album` (`AlbumScreen`). The parent's page (`/parent`) opens `ParentModal` for the focus: a four-digit PIN for the device, stored as a salted SHA-256 hash (`src/meta/pin.ts`), in front of the focus; a forgotten PIN clears the PIN and every learner's focus, never progress.
 
 The split is load-bearing: persistent data survives reloads but is free of transient UI noise; session data disappears automatically when the play ends. `getLevelForGame(gameType)` reads `activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.difficulty ?? 1`; skill mastery owns `factsKnown` for the spaced-repetition picker, not the level.
 
@@ -144,25 +149,25 @@ Top-level hooks in `src/hooks/`. All are idiomatic React hooks — they either e
 - **`useGameTips`** — shows a game's tips (`t.gameScreen.tips[<game id>]`) as toasts, one per press of the tip button and never on their own; none for a config with `tipToast: false`. `getGameTips` is the same lookup for the How to play modal.
 - **`useEliminateWrongOption`** — the paid "eliminate a wrong option" hint shared by the option-list views: checks that a wrong option is left, spends one star, hides a random one, and resets when its reset deps change (new problem, new question).
 - **`useMathSnakeMovement`** — the snake's own movement: a requestAnimationFrame tick (`advanceSnake`) that steps it every `stepMs` and holds it still while it waits, a dialog is open or the tab is hidden, and the input handler that turns it and ends its waiting; `undefined` for non-snake games. **`useSwipe`** turns a pointer drag of 24px or more into a direction.
-- **`useGameScreenEffects`** — bundles five gameplay-screen lifecycle effects (settings-click-outside, initial problem generation, level-progress reset, auto-open game description, escape-to-close).
+- **`useGameScreenEffects`** — bundles the game screen's lifecycle effects (initial problem generation, level-progress reset, auto-open game description).
 - **`useUnlockedAchievementCopies`** — reads unlocked-achievement IDs and enriches them with i18n copy; returns both raw IDs and enriched `AchievementUnlock[]`.
 - **`useWrongStrikes`** — consecutive-wrong tracking used by games with crash-on-N-wrong mechanics.
 - **`useProfileText`** — formats copy through `LearnerProfile` (persona, ageHint). Name predates the profile/learner rename; kept as-is to avoid touching every call site.
 
 ## Game data and registry
 
-The registry makes game additions data-driven: no dispatch on game type outside `src/games/`; `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a `===` / `!==` comparison naming a registered id or problem type anywhere else, and drives a fixture binding through the engine, the play-session store and the tips. What is left is its `COMPARISON_ALLOWLIST`: `answerHandler.ts`, `useAnswerHandler.ts`, `useMathSnakeMovement.ts` and `SettingsMenuContent.tsx`, the snake, fact drill, cascade and BattleLearn answer paths and the picture_pairs variant toggle. The test fails when an allowlisted file stops comparing on type. Each mechanic owns `src/games/<mechanic>/`; `balanceScale/` is the reference:
+The registry makes game additions data-driven: no dispatch on game type outside `src/games/`; `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a `===` / `!==` comparison naming a registered id or problem type anywhere else, and drives a fixture binding through the engine, the play-session store and the tips. What is left is its `COMPARISON_ALLOWLIST`: `answerHandler.ts`, `useAnswerHandler.ts`, `useMathSnakeMovement.ts` and `GameMenu.tsx`, the snake, fact drill, cascade and BattleLearn answer paths and the picture_pairs variant toggle. The test fails when an allowlisted file stops comparing on type. Each mechanic owns `src/games/<mechanic>/`; `balanceScale/` is the reference:
 
 - **`config.ts`**: `BALANCE_SCALE_CONFIG: GameConfig`, the binding's UI metadata, difficulty, category and paid hints, plus optional `mechanic`, `sessionMode`, `tipPlacement` (`'inline'` puts the tip replay button below the view instead of floating it; shape dash) and `stage` (`'immersive'` or `'raft'`, below).
 - **`generator.ts`**: `generateBalanceScale(level, rng)` returns a `BalanceScaleProblem`. Generators match `GeneratorFunction`, `(level, rng?, context?) => Problem`, where `context: GeneratorContext` carries `avoidContentIds`, `contentPackId`, `variant`, `ageHint` and optional `skillChallenge.factsKnown` for closed-set spaced repetition. Balance scale reads its stage specs from `MATH_BALANCE_EQUATIONS_PACK` via `getPackItems`.
 - **`validator.ts`**: `validateBalanceScale: AnswerValidator`, a pure `(problem, userAnswer) => boolean` that rejects any other `problem.type`.
 - **`View.tsx`**: `BalanceScaleView`. `letter_match` and `sentence_logic` have their own `View.tsx` on the shared `AnswerCardView` shell.
-- **`Picture.tsx`**: `BalanceScalePicture`, the menu picture: an 80 by 64 drawing of the play area on `PictureFrame`, coloured only through token utilities so it follows the theme. A mechanic with several bindings has one, for its card; `games/menuPictures.ts` maps each menu entry to its picture and `menuPicture(id)` finds a binding's through its mechanic.
+- **Its thing**: the game's drawn object, `src/components/pictures/objects/<mechanic>.webp` from `art/objects.py`, stands for the game on the home scene, the picker and the round's end. `games/menuObject.ts` finds a binding's through its mechanic.
 - **`register.ts`**: imports the four above and calls `gameRegistry.register({ id, component, generator, config, validator, round, skillIds?, contentPackId?, ...problem hooks })` as a module side effect. The optional problem hooks, typed for the mechanic's own problem: `problemKey` (dedupe key, default `${type}:${uid}`), `dedupeWord` (word games), `contentItemIds` (pack items recorded as played), `cloneProblem` (fresh nested arrays on `setProblem`, default a shallow copy), `questionKey` (the answer timer restarts when it changes; the snake bindings return the equation), `renderKey` (remounts the view when it changes, default `uid`; shape shift adds the puzzle id; star_mapper returns a constant so its WebGL sky stays mounted from task to task), `factKey` (the closed-set fact an answer is recorded under; star_mapper's constellation id) `sessionObjective` (the objective in the game header in place of the round's goal; BattleLearn shows the ships sunk) and `restartTask` (the same task from its start after a failure, for a view that does not reset itself; Word Cascade). A mechanic with several bindings (snake, fact drill, BattleLearn, word cascade) registers each binding here.
 
 Central files:
 
-- **`games/data.ts`**: imports each mechanic's config into `GAME_CONFIG`, plus `MECHANICS` (menu metadata for multi-binding mechanics), `CATEGORIES`, `ICONS` and the `getMechanicIdForGame(gameType)` helper.
+- **`games/data.ts`**: imports each mechanic's config into `GAME_CONFIG`, plus `MECHANICS` (menu metadata for multi-binding mechanics), `CATEGORIES` and the `getMechanicIdForGame(gameType)` helper.
 - **`games/registry.ts`**: the `gameRegistry` singleton and the `GameRegistryEntry`, `GameViewProps` and `AnswerValidator` types. `skillIds` + `contentPackId` are set on curriculum-bound bindings.
 - **`games/registrations.ts`**: imports `src/curriculum/` first so pack lookups resolve, then one `import './<mechanic>/register';` per mechanic: 19 mechanics, 34 bindings. There is no central generator or validator map.
 - **`types/game.ts`**: the `Problem` discriminated union stays central; each mechanic's problem interface is a member.
@@ -202,7 +207,7 @@ A pack with a `starter` and an `advanced` track is one level ladder: levels 1-5 
 
 ### Game views
 
-Each mechanic's view is `src/games/<mechanic>/View.tsx`. `GameRenderer` looks the binding up in `gameRegistry` and passes `{ problem, onAnswer, onMove, soundEnabled, level, gameType, stars, spendStars, onFailure, onTimeUp, paused }`; `onFailure` is a game's own failure that costs a round life and `onTimeUp` stops a timed round; `paused` is true while the game description sheet is open, and the fact drill's clock and Shape Dash's run hold still. A view sits on the light stage of ADR 0004 unless its config sets `stage: 'immersive'` (ADR 0007): then `GameScreenView` gives it the whole height under the header, edge to edge, and floats the tip button over it. Three games do. Kaalud plays in the lit world (ADR 0008): the child loads the short pan from the weights on the pier (`load.ts` holds the rules), lets the scale go, and mends a wrong load. Tähistaevas (`starMapper/`): `sky/astro.ts` holds the pure sky maths and the one projection that the SVG overlay (`sky/SkyOverlay.tsx`), the camera (`sky/useSkyCamera.ts`) and the three.js renderer (`sky/SkyRenderer.ts`, a lazy chunk loaded by `sky/SkyCanvas.tsx`) share; without WebGL the overlay plays on a CSS gradient sky. Its play layer: `figures/` holds line-art creatures for the ten easy constellations, drawn in each figure's tangent plane and fitted to the stars' screen positions each frame by `sky/CreatureLayer.tsx`; `nightClock.ts` is the pure night-before-dawn clock the view feeds frame deltas while a task is open (a time budget from level 5 that fails the task once); `treasures.ts` lists the hidden sky objects a problem may carry (`treasureId`), shown below 40° field of view; `Owl.tsx` is the game's own companion with a speech bubble; `seasons.ts` counts Minu taevas' rings and finds the find that completes a season. The math quizzes Arvude võrdlemine, Mõõtühikud and Kellamäng ride the raft of board 2A (Phase 1.7 Run 7), set by `stage: 'raft'`: `src/components/raft/RaftStage.tsx` carries the game's piece on a raft over a river and reads the round from `playSessionStore`. `GameScreenView` keeps such a view mounted from task to task and `GameHeader` shows the game's name where the goal strip was, since the raft's buoy line is the goal. Each right answer slides the river one stretch under the raft, a lost life rocks it and leaves that buoy red (the round's `misses`), and a reached round brings in the far bank, for which `useRoundFlow` holds the end screen 1.5 s instead of 0.9. Its drawing is content to the design check. `src/components/gameViews/` holds only the `AnswerCardView` shell, which the `letter_match` and `sentence_logic` views fill with their prompt, options and correct answer.
+Each mechanic's view is `src/games/<mechanic>/View.tsx`. `GameRenderer` looks the binding up in `gameRegistry` and passes `{ problem, onAnswer, onMove, soundEnabled, level, gameType, stars, spendStars, onFailure, onTimeUp, paused }`; `onFailure` is a game's own failure that costs a round life and `onTimeUp` stops a timed round; `paused` is true while the game description sheet is open, and the fact drill's clock and Shape Dash's run hold still. A view sits in a centred column unless its config sets `stage: 'immersive'` (ADR 0007): then `GameScreenView` gives it the whole height under the header, edge to edge, and floats the tip button over it. Three games do. Kaalud plays in the lit world (ADR 0008): the child loads the short pan from the weights on the pier (`load.ts` holds the rules), lets the scale go, and mends a wrong load. Tähistaevas (`starMapper/`): `sky/astro.ts` holds the pure sky maths and the one projection that the SVG overlay (`sky/SkyOverlay.tsx`), the camera (`sky/useSkyCamera.ts`) and the three.js renderer (`sky/SkyRenderer.ts`, a lazy chunk loaded by `sky/SkyCanvas.tsx`) share; without WebGL the overlay plays on a CSS gradient sky. Its play layer: `figures/` holds line-art creatures for the ten easy constellations, drawn in each figure's tangent plane and fitted to the stars' screen positions each frame by `sky/CreatureLayer.tsx`; `nightClock.ts` is the pure night-before-dawn clock the view feeds frame deltas while a task is open (a time budget from level 5 that fails the task once); `treasures.ts` lists the hidden sky objects a problem may carry (`treasureId`), shown below 40° field of view; `Owl.tsx` is the game's own companion with a speech bubble; `seasons.ts` counts Minu taevas' rings and finds the find that completes a season. The math quizzes Arvude võrdlemine, Mõõtühikud and Kellamäng ride the raft of board 2A (Phase 1.7 Run 7), set by `stage: 'raft'`: `src/components/raft/RaftStage.tsx` carries the game's piece on a raft over a river and reads the round from `playSessionStore`. `GameScreenView` keeps such a view mounted from task to task and `GameHeader` shows the game's name where the goal strip was, since the raft's buoy line is the goal. Each right answer slides the river one stretch under the raft, a lost life rocks it and leaves that buoy red (the round's `misses`), and a reached round brings in the far bank, for which `useRoundFlow` holds the end screen 1.5 s instead of 0.9. Its drawing is content to the design check. `src/components/gameViews/` holds only the `AnswerCardView` shell, which the `letter_match` and `sentence_logic` views fill with their prompt, options and correct answer.
 
 ### Shared components
 
@@ -210,15 +215,17 @@ Cross-game UI primitives in `src/components/shared/`:
 
 - `GameProblemModal` — pauses gameplay to show a multiple-choice question. Used by BattleLearn. See [`docs/shared-components.md`](docs/shared-components.md).
 - `GameStatsBar` — renders game-specific counters above the global `GameHeader`. No game uses it yet.
-- `PaidHintButtons`, `ResourceBadge` — economy UI.
+- `PaidHintButtons` — the hints that cost a star.
 - `TimeDisplay` — a one-off display primitive.
 - `src/components/world/` — the lit world ([ADR-0008](docs/decisions/0008-lit-world-in-pictures.md)): `WorldStage` fits a stage of 390 by 640 units to the screen and slides the lake behind it, `Sprite` places a picture on it, `pictures.ts` names and preloads them. `art/` draws them in Blender.
 - `AnswerMark` (`AnswerMarkIcon`) with `useAnswerMarks` — the feedback layer's marks in place: a right answer fills its button in `ok` with a tick, a wrong one takes a `bad` border and a cross and shows the right one in an `ok` border, and the hook plays their tones; the answer-card games, Kellaaeg, Ühikud and Pattern use it (Kaalud shows it with the scale itself). `StarFlight` (`useStarFlight`) flies a star won in play to the bar's counter.
-- `KHEIcon`, `SmartGamesLogo` — brand assets.
+- `Page` — a page with a way back and a title (picker, album, parent); `Switch` — an on and off setting.
+- `src/components/pictures/` — `Picture` shows an emoji as its drawing from one sheet and `PictureText` does it inside a text ([ADR-0009](docs/decisions/0009-nupukas-one-lit-shell.md)); `Thing` shows a game's object, a star or a heart. `fetchPictures` loads the sheet once at start.
+- `src/components/scenes/` — `Scene` lays the home or the arrival picture over the screen so that its places stay clear of what lies on it (`fit.ts`), and puts children on `places.json`'s spots.
 
 ### Top-level components
 
-`GameHeader`, `GameCard`, `MechanicCard`, `SettingsMenu` (+ `SettingsMenuContent`), `StudySiteHeader`, `NotificationSystem` (hint and info at the top, tips at the bottom; right, wrong, a streak and an achievement are not toasts), `StreakLine` (right answers in a row at the stage's top edge from three on), `TipButton`, `ControlPad`, `EnhancedAnimations`, `StatsDashboard`, `AccessibilityHelpers`.
+`GameHeader`, `SiteLinks` (khe.ee, privacy, GitHub, LinkedIn and the hosting line at a page's foot), `NotificationSystem` (hint and info at the top, tips at the bottom; right, wrong, a streak and an achievement are not toasts), `StreakLine` (right answers in a row at the stage's top edge from three on), `TipButton`, `ControlPad`, `StatsDashboard`, `AccessibilityHelpers`.
 
 ## Gameplay screen composition
 
@@ -227,21 +234,19 @@ Cross-game UI primitives in `src/components/shared/`:
 ```
 GameScreen.tsx (container, ≤ ~230 LOC)
 ├── reads gameStore + playSessionStore (via flat per-field selectors)
-├── owns local UI state (5 modal open/close flags, 2 refs)
+├── owns local UI state (which dialog is open)
 ├── composes useGameEngine, useGameAudio, useAnswerHandler, useRoundFlow,
-│            useGameTips, useMathSnakeMovement, useGameScreenEffects,
-│            useUnlockedAchievementCopies
+│            useGameTips, useMathSnakeMovement, useGameScreenEffects
 ├── defines handlers (handleAnswer, handleLevelChange, handleReturnToMenu,
-│                      handleNotificationDismiss) and the settingsMenuSlot JSX
+│                      handleNotificationDismiss)
 │
 ├── <GameScreenView {...}/>         — pure view: background, overlays,
 │                                     GameHeader, overlay badges, GameRenderer,
 │                                     TipButton
-└── <GameScreenModalHost {...}/>    — pure modal shell: Stats / Achievements /
-                                      Shop / LevelSelector / GameDescription
+└── <GameMenu/> and the dialogs it opens: LevelSelector, GameDescription
 ```
 
-On a phone (`useCompactPlay`, `(max-width: 767px), (max-height: 520px)`) `App.tsx` drops `StudySiteHeader` on the whole `/games/:gameSlug` route, so the game bar is the only chrome, and `GameHeader` renders one row of at most 56px: home, the round's progress, hearts, stars and the menu. The level, the round's score, the game description and the theme toggle are in `SettingsMenuContent`'s game section; the level and score only on a phone, the description and theme on every width (the desktop header has no info button and, during play, no theme toggle). `SettingsMenu` picks its bottom sheet by the same query. A game that puts its own card over the stage marks it with `data-card-up`, and `src/index.css` then hides the shell's tip button (`[data-tip]`); Tähistaevas does so for its found, atlas and treasure cards, caps the found card at half the screen on a phone, and glides the found figure into the sky between its top panel and the card (`cameraInBand`).
+`GameHeader` is one bar on every width, at most 64px: home, the round's progress (a dot per task up to ten, then a strip), hearts, the stars where there is room for them, and the menu. The score shows at the round's end. `GameMenu` lies over the game with sound, how to play, the level and a link to the parent's page. The app's other pages carry no bar. With `GameConfig.barOver` the bar lies over the picture and `--bar` holds its height. A game that puts its own card over the stage marks it with `data-card-up`, and `src/index.css` then hides the shell's tip button (`[data-tip]`); Tähistaevas does so for its found, atlas and treasure cards, caps the found card at half the screen on a phone, and glides the found figure into the sky between its top panel and the card (`cameraInBand`).
 
 Child components in the same folder: `GameRenderer` (looks up the view from the registry), `GameDescriptionModal`, `GameResultScreen`, and mechanic-specific result details such as `SnakeSessionSummary`.
 
@@ -262,7 +267,7 @@ None in code: everything is free. ADR-0001 names the **Entitlement** bounded con
 - **Engine unit tests** (`src/engine/__tests__/`) — deterministic, no DOM. 76% coverage target 80%+.
 - **Hook + utility tests** — `src/hooks/__tests__/`, `src/utils/__tests__/`, `src/stores/__tests__/`.
 - **Component tests** — colocated `__tests__/` folders using Happy DOM + React Testing Library.
-- **End-to-end** (`e2e/`) — Playwright smoke suite: menu loads with learner-progress game cards, a subject pill shows its games without age-tier filtering, game-card click navigates to the game route, balance-scale answer records in stats, and every `GAME_CONFIG` route renders without runtime console/page errors. `offline.spec.ts` runs on production builds: an offline reload and a played round, an update to a new build, a failed update, and the kill-switch.
+- **End-to-end** (`e2e/`) — Playwright smoke suite: the home scene's places stay clear of its buttons on five screens, the picker's tiles fit and open their games, balance-scale answer records in stats, and every `GAME_CONFIG` route renders without runtime console/page errors. `offline.spec.ts` runs on production builds: an offline reload and a played round, an update to a new build, a failed update, and the kill-switch.
 
 ### Principles
 
@@ -297,8 +302,6 @@ Enforced by CI. Every push to `main` runs the full gate; PRs are expected to lan
    export const BALANCE_SCALE_CONFIG: GameConfig = {
      id: 'balance_scale',
      title: 'SCALES',
-     icon: 'Scale',
-     emoji: '⚖️',
      desc: 'Balance the scales',
      difficulty: 'hard',
      category: 'math',
@@ -322,11 +325,11 @@ Enforced by CI. Every push to `main` runs the full gate; PRs are expected to lan
    });
    ```
    Add the problem hooks the mechanic needs (`problemKey`, `dedupeWord`, `contentItemIds`, `cloneProblem`, `questionKey`, `renderKey`, `sessionObjective`; see above). Then add `import './<mechanic>/register';` to `src/games/registrations.ts`.
-7. **Picture**: `Picture.tsx` draws the play area for the menu (see above); add it to `src/games/menuPictures.ts`, or `menuPictures.test.ts` fails.
+7. **Thing**: draw the game's object in `art/objects.py` (see above), or `menuObject.test.ts` fails. An emoji the sheet lacks gets a line in `art/words.json` (`art/README.md`).
 8. **i18n**: add strings to `src/i18n/locales/et.ts` **and** `en.ts`. A missing key is a compile error. Tips go under `gameScreen.tips.<game id>` and are found by id.
 9. **Tests**: generator and validator tests in the mechanic's `__tests__/` or in `src/games/__tests__/`; extend the Playwright smoke suite if the mechanic is genuinely new.
 
-A curriculum-bound game (one mechanic + one or more skills + a content pack) declares `skillIds` and `contentPackId` on the registry entry, as above. A new binding of an existing mechanic (another snake pack, another fact drill) needs no new mechanic code: a pack, a config in that mechanic's `config.ts` and in `GAME_CONFIG`, and one more `register` call in its `register.ts`; it shares its mechanic's picture. A new menu entry, a game of its own, needs its own `Picture.tsx`.
+A curriculum-bound game (one mechanic + one or more skills + a content pack) declares `skillIds` and `contentPackId` on the registry entry, as above. A new binding of an existing mechanic (another snake pack, another fact drill) needs no new mechanic code: a pack, a config in that mechanic's `config.ts` and in `GAME_CONFIG`, and one more `register` call in its `register.ts`; it shares its mechanic's thing.
 
 ### Adding a locale
 
@@ -351,11 +354,11 @@ WCAG 2.1 AA is the baseline:
 
 ## Numbrimadu (the snake)
 
-The six snake bindings share one mechanic, `math_snake` (`src/games/mathSnake/`, engine in `src/engine/mathSnake.ts`), played for 5 to 10 year olds in the Nupukas forest look on the light stage (`lightStage: true`, [ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)).
+The six snake bindings share one mechanic, `math_snake` (`src/games/mathSnake/`, engine in `src/engine/mathSnake.ts`), played for 5 to 10 year olds in a forest look over the full height ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)).
 
 - **The answers lie on the board as apples.** A sum is shown above it, one apple per offered number. Eating the right one finishes the task, grows the snake by two and lays the next sum; a wrong one costs a round life, takes that apple off and marks the right one, which then finishes the task as `revealed` (progress advances, no attempt recorded). `getSnakeGrowth(level)` sets the apple count (3, then 4 from level 3), the walls (one from level 5, two from level 10) and the step time.
 - **The snake crawls by itself.** `useMathSnakeMovement` ticks it with `requestAnimationFrame` every `getSnakeStepMs(level)` (1400 ms at level 1, 900 ms at the floor) scaled by the child's own speed (`snakeSpeedStore`, `slow`, `normal` or `fast`, kept per device and set with the key in the pad's empty corner; `scaleSnakeStepMs`). A swipe (`useSwipe`), the pad or the arrow keys only turn it, through the `turn` queue; a frame is capped at 100 ms so a stalled tab does not jump it.
-- **It waits for the child.** A new task, a dialog (settings, shop, how to play), a hidden tab and the start after a crash all set `waiting`; the first input ends it and restarts the answer timer. `fitBoard` fits the board to the stage only before the first step.
+- **It waits for the child.** A new task, a dialog (the menu, how to play), a hidden tab and the start after a crash all set `waiting`; the first input ends it and restarts the answer timer. `fitBoard` fits the board to the stage only before the first step.
 - **A crash costs a life** and the snake starts again short at the start; a wall and the snake's own body crash it. The board's edges lead to the other side (`wrapCell`).
 - **The snake is drawn as one body.** `snakePath.ts` turns the cells into a centre line with round turns (`unwrapCells`, `centreline`) and `drawSnake` cuts a tapered body, its back pattern and the head's pose out of a window along that line. `SnakeBody` draws each step with `crawlFrame` on `requestAnimationFrame` (`crawlOf` tells a step from a restart): the turn behind the head grows and the turn at the tail shrinks as the step runs, so both ends move exactly one cell a step and never jump at a turn. It draws a copy on the other side where the body crosses an edge.
 - **Events.** `stepSnake` returns `moved`, `ateRight`, `ateWrong`, `ateRevealed` or `crashed`; the tick turns each into the answer path or `failTask`. `resolveMathSnakeAnswer` applies a right or wrong answer to the board.

@@ -9,5 +9,5 @@
   "tier": "default",
   "cost": 0,
   "default": true,
-  "palette": { "background": "#f6f6f2", "backgroundDark": "#0c0e0f" }
+  "palette": { "background": "#cfe3ea" }
 }

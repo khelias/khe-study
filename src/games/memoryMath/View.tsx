@@ -11,6 +11,7 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { GAME_CONFIG } from '../data';
 import { PaidHintButtons } from '../../components/shared';
 import type { MemoryMathProblem } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
 
 type AnswerHandler = (answer: boolean) => void;
 type CardState = {
@@ -163,7 +164,9 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
         <div className="w-full grid grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 aspect-square relative rounded-2xl sm:rounded-3xl p-3 sm:p-4 bg-gradient-to-br from-blue-50 via-white to-pink-50 border-2 border-blue-200/80 shadow-lg">
           {showCelebration && (
             <div className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none rounded-2xl">
-              <div className="text-5xl sm:text-8xl animate-bounce drop-shadow-lg">🎉</div>
+              <div className="text-5xl sm:text-8xl animate-bounce drop-shadow-lg">
+                <Picture of="🎉" />
+              </div>
             </div>
           )}
 
@@ -191,7 +194,9 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
               >
                 {!isFlipped && (
                   <div className="absolute inset-0 flex items-center justify-center rounded-xl sm:rounded-2xl">
-                    <span className="text-3xl sm:text-4xl opacity-95 drop-shadow-sm">🧠</span>
+                    <span className="text-3xl sm:text-4xl opacity-95 drop-shadow-sm">
+                      <Picture of="🧠" />
+                    </span>
                   </div>
                 )}
 
@@ -206,14 +211,13 @@ export const MemoryGameView: React.FC<MemoryGameViewProps> = ({
                   >
                     {card.content}
                   </span>
-                  <span className="absolute top-1 right-1 text-xs opacity-60" aria-hidden>
-                    {isMath ? '➕' : '✓'}
-                  </span>
                 </div>
 
                 {card.solved && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-2xl sm:text-3xl animate-pulse opacity-80">✨</span>
+                    <span className="text-2xl sm:text-3xl animate-pulse opacity-80">
+                      <Picture of="✨" />
+                    </span>
                   </div>
                 )}
               </button>

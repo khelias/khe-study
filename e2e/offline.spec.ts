@@ -21,7 +21,7 @@ const buildMark = (page: Page) => page.locator('meta[name="e2e-build"]').getAttr
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 const shellCaches = async (page: Page) => (await cacheNames(page)).filter(isShellCache);
 const menuShown = (page: Page) =>
-  expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
+  expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
 
 async function openControlled(page: Page): Promise<void> {
   await page.goto('/study/');
@@ -73,7 +73,7 @@ test('the manifest names the app on its own path, with every icon it lists serve
   };
   expect(manifest).toMatchObject({
     id: '/study/',
-    name: 'Tarkade mängud',
+    name: 'Nupukas',
     scope: '/study/',
     start_url: '/study/',
     display: 'standalone',
@@ -97,6 +97,16 @@ test('offline, the app reloads, opens a game by its address and plays a round', 
   await context.setOffline(true);
   await page.reload();
   await menuShown(page);
+
+  // The scene, the things on it and the words' picture sheet come from the saved build too.
+  for (const picture of ['.scene img', '[data-thing]']) {
+    const drawn = page.locator(picture).first();
+    await expect
+      .poll(() => drawn.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await page.goto('/study/games/word-builder?seed=4');
+  await expect(page.getByTestId('word-builder-emoji').locator('[data-picture]')).toBeVisible();
 
   await page.goto('/study/games/letter-match?seed=4');
   await answerLetterMatch(page, LETTER_MATCH_ROUND);

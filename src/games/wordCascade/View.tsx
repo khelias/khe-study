@@ -13,6 +13,7 @@ import { GAME_CONFIG } from '../data';
 import { ALPHABET } from '../../curriculum/packs/language/vocabulary';
 import { PaidHintButtons } from '../../components/shared';
 import type { WordCascadeProblem } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
 
 // -----------------------------------------------------------------------------
 // Constants (scalable by level where noted)
@@ -276,7 +277,7 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
         className="text-6xl sm:text-8xl mb-2 sm:mb-3 filter drop-shadow-xl"
         aria-hidden="true"
       >
-        {problem.emoji}
+        <Picture of={problem.emoji} />
       </div>
 
       {!gameEnded && (

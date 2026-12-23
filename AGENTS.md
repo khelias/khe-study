@@ -3,7 +3,7 @@
 Workspace-wide rules (push, review, docs, estate ADRs) are in [khe-workspace
 `AGENTS.md`](https://github.com/khelias/khe-workspace/blob/main/AGENTS.md).
 
-Smart Games: small educational games for the Estonian curriculum (reading,
+Nupukas: small educational games for the Estonian curriculum (reading,
 math, logic, memory) with two-axis adaptive difficulty (per-mechanic
 difficulty, per-skill mastery), rounds with three lives of their own, stars
 and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
@@ -16,105 +16,54 @@ Zustand 5, React Router 7, Vitest with happy-dom, Playwright, Knip, ESLint
 with typescript-eslint, and three.js (pinned exactly) for the star game's sky
 only. Node 26 (`.nvmrc`).
 
-The stack moves on its own schedule. Code shared with the other app repos
-comes only as a versioned presentation package. The KHE site header is
-`<SiteHeader>` from `@khelias/ui` (khe-ui), pinned exactly and never
-automerged by Renovate
-([estate ADR-014](https://github.com/khelias/khe-architecture/blob/main/decisions/014-shared-ui-packages.md)).
-`src/components/StudySiteHeader.tsx` wires it to `getLocale`/`setLocale`
-and passes the shared theme toggle from `useThemeOverride`, held once in
-`src/theme/StudyThemeProvider.tsx` so the game menu's toggle is the same state
-([estate ADR-014](https://github.com/khelias/khe-architecture/blob/main/decisions/014-shared-ui-packages.md) point 7).
-The KHE family's values (khe-sites `DESIGN.md`), light and dark, are custom
-properties in `src/index.css` (`--paper`, `--ink`, `--rule`, `--study` and the
-rest): light on `:root`, dark under `prefers-color-scheme: dark` and again
-under `[data-theme="dark"]`, the two dark blocks kept equal by
-`src/__tests__/designTokens.test.ts`
-([ADR 0004](docs/decisions/0004-dark-theme-and-light-stage.md), estate ADR-035
-point 2). One exception: light `--muted` is `#63686b`, not the family's
-`#666b6e`, because the menu sets muted text on `sunken`, where the family
-value is 4.47:1 and `designTokens.test.ts` asks 4.5 (estate ADR-035 point 5).
-They are exposed to Tailwind through `@theme inline` (`bg-paper`,
-`text-ink`, `border-rule`), and the header's `--khe-header-*`
-properties on `.site-header` read them, unlayered so they beat the package
-defaults, with the `.ee` in the Tarkade mängud green, the mark's block Home red
-as in every room, and buttons on the `chip` token without outline or rule. The
-theme choice is
-stored under `khe-theme`, the games hub's key on the same origin, so a choice
-made on the hub carries in; `src/theme/themeHead.ts` puts the first-paint
-script into `<head>`. Each shop theme has a light and a dark
-ground (`palette.background`, `palette.backgroundDark`).
-The menu's footer is `<SiteFooter>` from the same package
-([estate ADR-014](https://github.com/khelias/khe-architecture/blob/main/decisions/014-shared-ui-packages.md) point 7):
-GitHub, LinkedIn, Privacy and the hosting line, with the strings in
-`siteFooter` of `src/i18n/locales`; `src/index.css` places it and sets its
-`--khe-footer-*` values to the family tokens.
-The analytics consent banner is khe-sites', loaded unstamped from the
-games.khe.ee root (`/assets/analytics-consent.js` in `index.html`, kept
-out of the bundle by `vite-ignore`), proxied to games.khe.ee by the dev
-server and stubbed by `e2e/fixtures.ts`, which ESLint makes every
-Playwright spec import
-([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
-The look follows the KHE family layer
-([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)):
-Tarkade mängud is a game inside the Games room, its header is the family
-chrome with the rooms menu (Mängud current, the game's name after the slash,
-the red block mark to the khe.ee front page), its `.ee` and footer focus in the
-family's `study` green. That frame shows only to a visitor who came from
-khe.ee or the games hub. Opened directly or installed, the app shows the
-product view: its own name, the theme toggle and the language switcher, with
-a KHE.ee link in the menu's footer
-([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md) point 11).
-`src/theme/themeHead.ts` puts the script that decides into `<head>`.
-Everything below the header is the game's content and off the family rule
-(estate ADR-035 point 13): its look is decided here and in `docs/decisions/`. It
-still uses the family values today: the menu, dialogs,
-notifications, the header bar and the result screen sit on `paper` with
-Familjen Grotesk titles and headings (`fam-title`, `fam-heading`), lists as rows over
-`rule` hairlines, one filled button per view (`fam-btn-primary`, ink on paper) and outlined ones
-(`fam-btn`), and dialogs, menus and toasts as the one floating layer
-(`fam-float` over `fam-scrim`); these classes live in `src/index.css`. `study`
-is the app's one accent, used for focus and the header's `.ee`; `ok`, `bad`,
-`star` and `heart` are its state colours, each naming a state, never an
-accent. Chrome strings carry no emoji or capitals; a star cost renders the
-lucide star beside the number. The game picker shows each menu entry
-with a drawn picture of its play area: rows with the picture in a `sunken`
-well on phone, and on desktop (768px and up, chosen with `useMediaQuery`)
-subject pills (`fam-chip`) over a grid of tiles on `study` at 10%, the
-room's one accent rather than a colour per game. A picture is
-`src/games/<folder>/Picture.tsx` on the token colours, collected in
-`src/games/menuPictures.ts` by menu entry (a game, or its mechanic's card),
-and `src/games/__tests__/menuPictures.test.ts` fails on a missing one.
-The games' play areas keep their own light look within the check's baseline
-until each moves to the tokens: the game screen's play container is a
-`light-stage`, which carries the light values and in dark shows as a light
-panel inside the dark shell, and a shell part a game renders on the stage
-(the result screen, `AppModal`, `TipButton`) carries `theme-shell` to take the
-theme back ([ADR 0004](docs/decisions/0004-dark-theme-and-light-stage.md)).
-`npm run lint` ends
-with `khe-design-lint` (estate ADR-035 point 8; usage in khe-ui `AGENTS.md`),
-against `khe-design-lint-baseline.json`. The content being off the family
-rule does not take it out of the check: the check reads all of `src/`, the
-baseline only shrinks, and a departure this repo decides on takes an opt-out
-line with its reason.
-`khe-design-lint.json` names the curriculum, the achievements (whose emoji
-are badge pictures), the shop themes, the stickers and the raft's river as
-content, exempt from the emoji, palette and dash rules.
-On a phone (`useCompactPlay`: narrower than 768px or shorter than 521px)
-the game route hides the KHE header (`App.tsx`, estate ADR-035 point 11) and
-`GameHeader` is one 56px bar of home, round, hearts, stars and menu; level
-and score move into the game menu, which on every width holds the game
-description and the theme toggle, and is a bottom sheet on a phone. This
-compact bar is the app's own content design, not a family rule.
-Three games take the whole screen under the header: star_mapper (Tähistaevas)
-with its own night-sky look, Numbrimadu (the six snake bindings) on the
-light values, and Kaalud in the lit world, whose pieces are pictures drawn in
-Blender by `art/` and moved with CSS from `src/components/world/`
+The stack moves on its own schedule.
+
+## Look
+
+The app leaves the KHE family's look and frame
+([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)
+point 17): no KHE header, its own name, mark and type, light only
+([ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)). Links to khe.ee
+are in `src/components/SiteLinks.tsx`, at the foot of the picker and the
+parent's page.
+
+- The values are custom properties on `:root` in `src/index.css` (`--paper`,
+  `--surface`, `--ink`, `--sun` and the rest), exposed through `@theme inline`
+  (`bg-paper`, `text-ink`); `src/__tests__/designTokens.test.ts` holds their
+  contrast. The shell is built from the `ui-*` classes there:
+  `docs/shared-components.md`. `ok`, `bad`, `star` and `heart` each name a
+  state, never an accent; `--sun` is the one thing to press next.
+- Pages: `/` the home scene with today's three games standing in it, `/choose`
+  every game, `/album`, `/parent`. A child's screens hold only what a child
+  needs; settings, learners, language and deleting are the parent's page.
+- Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
+  scenes in `src/components/scenes/`, a thing per game in
+  `src/components/pictures/objects/`, and one sheet of small pictures. An emoji
+  in the data is a picture's name: a screen shows it with `Picture` or
+  `PictureText`, never as a character.
+- The games' play areas that still name Tailwind's palette take the lit
+  world's paints from `src/games/paints.css`, written by
+  `node scripts/build-paints.mjs`. Do not edit that file.
+- `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
+  khe-ui `AGENTS.md`), against `khe-design-lint-baseline.json`, which only
+  shrinks; a departure decided on takes an opt-out on its line with the reason.
+  `khe-design-lint.json` names what is content and exempt from the emoji,
+  palette and dash rules. `@khelias/ui` is here only for this check, pinned
+  exactly.
+- The analytics consent banner is khe-sites', loaded unstamped from the
+  games.khe.ee root (`/assets/analytics-consent.js` in `index.html`, kept out of
+  the bundle by `vite-ignore`), proxied to games.khe.ee by the dev server and
+  stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import
+  ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
+
+Three games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and Kaalud in the lit
+world, whose pieces are pictures moved with CSS from `src/components/world/`
 ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)); its child builds the
-answer from weights instead of choosing it. All declare `GameConfig.stage: 'immersive'`, so
-`GameScreenView` gives them the full height; star_mapper drops the
-`light-stage`, Numbrimadu and Kaalud keep it with `lightStage: true`
-([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
+answer from weights instead of choosing it. They declare
+`GameConfig.stage: 'immersive'`
+([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); Kaalud
+also `barOver`, so the bar lies over its picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
 entry bundle; its colours sit in `.sky-stage` in `src/index.css` with their
@@ -136,10 +85,9 @@ a shared service
 It follows the estate backend pattern
 ([estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md)).
 
-Familjen Grotesk, the family's type
-([khe-sites `DESIGN.md` "Typography"](https://github.com/khelias/khe-sites/blob/main/DESIGN.md#typography)),
-is self-hosted: woff2 files in `src/assets/fonts/`, `@font-face` in
-`src/index.css`, the OFL in `public/fonts/`. The page makes no request to
+Lilita One (titles) and Andika (the rest) are self-hosted: woff2 files in
+`src/assets/fonts/`, `@font-face` in `src/index.css`, their OFL texts and the
+Fluent Emoji licence in `public/licenses/`. The page makes no request to
 Google. `vite build` writes `dist/third-party-licenses.md`.
 
 TypeScript is two packages on purpose: `@typescript/native` (TS 7) supplies
@@ -170,19 +118,21 @@ src/
   meta/         meta-progression: theme catalog, purchase/apply rules (pure),
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
-  features/     UI workflows (gameplay, menu, modals, routing, theme)
-  components/   shared UI atoms + gameViews/
+  features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
+  components/   shared UI atoms, pictures/, scenes/, world/, raft/, gameViews/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
   hooks/ utils/ types/ diagnostics/
 docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
-                0004 dark theme and the light stage, 0005 rounds and
+                0004 the dark theme that ended, 0005 rounds and
                 progress per learner, 0006 the backend language,
-                0007 the immersive play area and WebGL, 0008 the lit world
-art/            draws the lit world's pictures in Blender and computes the app's
-                sounds, both by hand (art/README.md)
-scripts/        build-sky-data.mjs cuts the star game's sky data
+                0007 the immersive play area and WebGL, 0008 the lit world,
+                0009 the shell in it
+art/            draws the lit world's pictures in Blender, cuts the picture sheet
+                and the icons, and computes the app's sounds, all by hand (art/README.md)
+scripts/        build-sky-data.mjs cuts the star game's sky data,
+                build-paints.mjs writes src/games/paints.css
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
 
@@ -190,10 +140,10 @@ e2e/            Playwright suite; offline.spec.ts runs on production builds
 
 A theme is a folder `src/meta/themes/<id>/` with `theme.json` (id equal to
 the folder name, `{ et, en }` name and description, tier, cost, palette with
-a light `background` and a dark `backgroundDark`) and
+a light `background`) and
 optional art named by `art`. No code change: the catalog picks it up through
 `import.meta.glob`, and `src/meta/__tests__/themeCatalogData.test.ts` fails if
-it is invalid or either ground makes that theme mode's text unreadable. Owned themes
+it is invalid or its ground makes text unreadable. Owned themes
 and the applied one are the learner's (`meta.ownedThemeIds`,
 `preferences.theme`).
 
@@ -244,7 +194,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
 6. Per-game logic lives in the game's registry entry (`src/games/<mechanic>/register.ts`:
    config, problem hooks) or its folder, so adding a game needs no code outside
    `src/games/` beyond its problem type and locale strings. A new menu entry
-   also adds its `Picture.tsx` and a `menuPictures` line.
+   also needs its thing drawn in `art/objects.py` (`menuObject.test.ts`).
    `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a
    `===` / `!==` comparison naming a game id or problem type elsewhere, except in
    the files on its `COMPARISON_ALLOWLIST`.
@@ -257,10 +207,10 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
 
 ## Installed app
 
-The app installs to a home screen as Tarkade mängud and plays offline after
+The app installs to a home screen as Nupukas and plays offline after
 the first visit ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)).
 `public/manifest.webmanifest` describes it; the icons in `public/` are
-rendered with `rsvg-convert` from `src/assets/app-icon.svg`. It opens in
+made by `art/icon.py`. It opens in
 Estonian, in a tab and installed, until a language is chosen ([khe-sites ADR-001](https://github.com/khelias/khe-sites/blob/main/docs/decisions/001-khe-ee-pages-are-one-static-page-per-language.md) point 8).
 `serviceWorkerPlugin` in `vite.config.js` compiles `src/offline/sw.ts` into
 `dist/sw.js`, with every built file but the licence texts in its precache,

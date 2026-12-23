@@ -22,6 +22,7 @@ import { renderShapeDashFrame } from './renderer';
 import { awardShapeDashPoints, recordShapeDashRun } from './runPoints';
 import { createInitialRunState, restartRun, type GameState } from './runState';
 import { stepRunFrame } from './simulation';
+import { Picture } from '../../components/pictures/Picture';
 
 type AnswerHandler = (answer: boolean) => void;
 
@@ -413,11 +414,17 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
                 'radial-gradient(circle, rgba(0, 255, 136, 0.4) 0%, rgba(0, 255, 204, 0.2) 100%)',
             }}
           >
-            <span className="text-5xl">🎉</span>
+            <span className="text-5xl">
+              <Picture of="🎉" />
+            </span>
             <span className="text-3xl font-black text-white drop-shadow-lg">
               {shapeDashText.completeLabel}
             </span>
-            <div className="text-4xl">{'⭐'.repeat(displayRating)}</div>
+            <div className="text-4xl">
+              {Array.from({ length: displayRating }, (_, i) => (
+                <Picture key={i} of="⭐" />
+              ))}
+            </div>
             <span className="text-xl font-bold text-white drop-shadow-md">
               {shapeDashText.scoreLabel}: {displayScore}
             </span>
@@ -434,7 +441,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
                 'radial-gradient(circle, rgba(255, 51, 102, 0.5) 0%, rgba(255, 0, 0, 0.3) 100%)',
             }}
           >
-            <span className="text-5xl">💥</span>
+            <span className="text-5xl">
+              <Picture of="💥" />
+            </span>
             <span className="text-xl font-bold text-white drop-shadow-md text-center px-4">
               {tapToRetry}
             </span>

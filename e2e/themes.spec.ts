@@ -4,7 +4,7 @@ const GAME_STORE_KEY = 'smart_adv_v45_pro';
 const LOCALE_STORAGE_KEY = 'app_locale';
 const SEEDED_FLAG = 'e2e_themes_seeded';
 
-const CLASSIC_BG = '#f6f6f2';
+const CLASSIC_BG = '#cfe3ea';
 const SEA_BG = '#e0f2fe';
 
 // Seed once per tab: addInitScript reruns on reload and would otherwise wipe
@@ -37,7 +37,7 @@ async function appBgImage(page: Page): Promise<string> {
 
 async function openShop(page: Page) {
   await page.goto('/study/');
-  await page.getByRole('button', { name: /^Tähed \d+$/ }).click();
+  await page.getByRole('button', { name: /^Tähed \d+, ava pood$/ }).click();
   await expect(page.getByRole('heading', { name: 'Teemad' })).toBeVisible();
 }
 

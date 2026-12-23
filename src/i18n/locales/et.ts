@@ -41,14 +41,7 @@ export const et = {
     skipToContent: 'Liigu sisu juurde',
   },
 
-  // KHE site header
-  siteHeader: {
-    homeLabel: 'KHE.ee avaleht',
-    languageLabel: 'Keel',
-    darkTheme: 'Tume teema',
-  },
-
-  // The site footer (@khelias/ui)
+  // The links at a page's foot
   siteFooter: {
     linksLabel: 'Lehe lingid',
     privacy: 'Privaatsus',
@@ -61,7 +54,6 @@ export const et = {
     gameError: 'Mängus tekkis viga. Proovi lehte värskendada.',
     refreshPage: 'Värskenda lehte',
     unknownGameType: 'Tundmatu mängutüüp',
-    confirmReset: 'Kas kustutada kõik salvestatud tulemused?',
   },
 
   // Feedback messages
@@ -123,16 +115,25 @@ export const et = {
     },
   },
 
+  // Home, the picker and the game's own menu
+  home: {
+    whoPlays: 'Kes mängib?',
+    choose: 'Vali ise',
+  },
+  gameMenu: {
+    playOn: 'Mängi edasi',
+    home: 'Koju',
+    pairsWithWords: 'Pildid ja sõnad',
+  },
+  // Where a narrow tile may break a game's name
+  tileBreaks: 'detektiiv|mälu|sprint|uss|meister',
+
   // Menu
   menu: {
-    title: 'Tarkade mängud',
+    title: 'Nupukas',
     stats: 'Statistika',
-    achievements: 'Saavutused',
-    tutorial: 'Õpetus',
     settings: 'Seaded',
-    reset: 'Kustuta tulemused',
     sound: 'Heli',
-    score: 'Skoor',
     stars: 'Tähed',
     favourites: 'Lemmikud',
   },
@@ -148,7 +149,6 @@ export const et = {
     correct: 'Õige',
     wrong: 'Vale',
     timeUp: 'Aeg läbi!',
-    returnToMenu: 'Tagasi menüüsse',
     highScore: 'Parim tulemus',
     newRecord: 'Uus rekord!',
     snakeSummary: {
@@ -165,11 +165,9 @@ export const et = {
 
   // Stats
   stats: {
-    title: 'Statistika',
     gamesPlayed: 'Mängitud mänge',
     accuracy: 'Täpsus',
     bestStreak: 'Parim seeria',
-    highestLevel: 'Kõrgeim tase',
     totalStars: 'Kokku teenitud tähed',
     spendableStars: 'Kasutatavad tähed',
     spendableStarsHint: 'Saad kasutada vihjete ja teemade jaoks.',
@@ -186,12 +184,7 @@ export const et = {
 
   // Achievements
   achievements: {
-    title: 'Saavutused',
-    unlocked: 'Avatud',
-    locked: 'Lukus',
     progress: 'Edenemine',
-    modalTitle: 'Saavutused',
-    collectedLabel: 'saavutust kogutud',
     items: {
       first_game: {
         title: 'Esimene samm',
@@ -314,30 +307,16 @@ export const et = {
 
   // Menu specific
   menuSpecific: {
-    heading: 'Vali ise',
-    starsLabel: 'tähte',
-    showAchievements: 'Näita saavutusi',
-    showStats: 'Näita statistikat',
-    toggleSoundOn: 'Lülita heli sisse',
-    toggleSoundOff: 'Lülita heli välja',
     demoStars: 'Tasuta tähed poes',
     deleteProgress: 'Kustuta salvestatud tulemused',
-    showTutorial: 'Näita juhendit',
-    tutorial: 'Juhend',
-    starCollector: 'Tähtede koguja',
     newGame: 'Uus',
     language: 'Keel',
     editFavourites: 'Muuda lemmikuid',
-    editFavouritesTitle: 'Vali mängud lemmikute sektsiooni',
+    editFavouritesTitle: 'Vali lemmikud',
     save: 'Salvesta',
-    allFilter: 'Kõik',
-    subjects: 'Valdkonnad',
     choosePack: 'Vali harjutus',
     packCount_one: '{count} harjutus',
     packCount_other: '{count} harjutust',
-    picturePairsVariantLabel: 'Pildipaaride režiim',
-    picturePairsVariantEmojiOnly: 'Emoji ↔ emoji',
-    picturePairsVariantEmojiWord: 'Sõna ↔ emoji',
     learnersHeading: 'Õppija',
     addLearner: 'Lisa uus õppija',
     addLearnerTitle: 'Lisa õppija',
@@ -348,12 +327,6 @@ export const et = {
     removeLearnerConfirm: 'Kindlasti kustutada õppija {name}?',
     deleteProgressTitle: 'Kustuta tulemused',
     deleteProgressConfirm: 'Kas kustutada kõik salvestatud tulemused? Seda ei saa tagasi võtta.',
-    sectionProfile: 'Profiil',
-    sectionGame: 'Mäng',
-    sectionProgress: 'Edenemine',
-    sectionPreferences: 'Eelistused',
-    sectionSystem: 'Süsteem',
-    settingsTitle: 'Seaded',
   },
 
   // Mechanics — one entry per shared engine. The menu groups bindings by
@@ -379,37 +352,25 @@ export const et = {
 
   // Tutorial
   tutorial: {
-    welcome: {
-      title: 'Tere tulemast!',
-      content: 'See on õppemäng, kus saad harjutada lugemist, matemaatikat ja loogikat!',
-    },
-    selectAge: {
-      title: 'Tase kohandub',
+    path: {
+      title: 'Tänane rada',
       content:
-        'Alusta sobivast mängust. Iga oskuse tase liigub edasi eraldi ja menüü näitab sinu praegust harjutustaset.',
+        'Avalehel ootab iga päev kolm mängu: need, mis vajavad kõige rohkem harjutamist, või see, mille valid siin lehel ise.',
     },
-    selectGame: {
-      title: 'Vali mäng',
-      content: 'Vali mäng, mida soovid mängida. Igal mängul on oma teema ja raskusaste.',
+    rounds: {
+      title: 'Kolm elu',
+      content: 'Vale vastus võtab ühe elu. Uus ring algab jälle kolme eluga.',
     },
-    answerCorrectly: {
-      title: 'Vasta õigesti',
+    levels: {
+      title: 'Tase tõuseb',
       content:
-        'Mäng käib ringidena. Iga õnnestunud ring annab tähti ja kolm ringi tõstavad taseme.',
+        'Kolm õnnestunud ringi tõstavad mängu taseme. Igal mängul on oma tase, seda näed mängu menüüst.',
     },
-    beCareful: {
-      title: 'Ole ettevaatlik',
+    rewards: {
+      title: 'Kleepsud ja tähed',
       content:
-        'Igas ringis on kolm elu ja vale vastus võtab ühe. Uus ring algab jälle kolme eluga.',
+        'Raja ring toob albumisse kleepsu, iga õnnestunud ring annab tähti. Tähtede eest saab poest uue tausta ja mängus vihjeid.',
     },
-    collectAchievements: {
-      title: 'Kogu saavutusi',
-      content: 'Kogu medaleid ja jälgi oma statistikat menüü ülevalt!',
-    },
-    close: 'Sulge juhend',
-    back: 'Tagasi',
-    next: 'Järgmine',
-    startGame: 'Alusta mängu!',
   },
 
   // Game screen
@@ -420,13 +381,6 @@ export const et = {
     roundLives: 'Elusid alles: {count}',
     changeLevel: 'Muuda taset',
     gameDescriptionTitle: 'Kuidas mängida',
-    starProgress: {
-      one: '1/5 tähte',
-      two: '2/5 tähte',
-      three: '3/5 tähte',
-      four: '4/5 tähte',
-      last: 'Viimane täht!',
-    },
     sentenceLogic: {
       selectCorrectPicture: 'Vali õige pilt',
       scene: 'Stseen',
@@ -491,9 +445,7 @@ export const et = {
       restartLabel: 'Alusta uuesti',
     },
     selectLevel: 'Vali tase',
-    currentLevel: 'Praegune tase',
-    selectNewLevel: 'Vali uus tase',
-    game: 'Mäng',
+    moreLevels: 'Uusi tasemeid tuleb mängides juurde.',
     hints: {
       wordBuilder: 'Sõna algab tähega',
       syllableBuilder: 'Sõna algab silbiga',
@@ -511,10 +463,6 @@ export const et = {
       compare_sizes: 'Võrdle suurusi hoolikalt!',
       shape_dash: 'Hüppa tühikuklahviga või puudutades; vali kujundiväravas õige vastus!',
       default: 'Proovi veel!',
-    },
-    hintButton: {
-      show: 'Näita vihjet',
-      used: 'Vihje on juba kasutatud',
     },
     tipButton: {
       show: 'Ava näpunäide',
@@ -693,21 +641,9 @@ export const et = {
   shop: {
     starsBadge: 'Tähed {value}, ava pood',
     title: 'Pood',
-    yourStarBalance: 'Sinu tähed',
-    starBalanceDescription:
-      'Iga õnnestunud ring annab vähemalt viis tähte. Nende eest saad vihjeid ja teemasid.',
-    lifetimeStars: 'Kokku teenitud',
     notEnoughStars: 'Pole piisavalt tähti',
-    buyStars: 'Tasuta tähed',
-    buyStarsDescription: 'Mängu näitamiseks. Need tähed ei lähe saavutuste alla.',
     buy50Stars: 'Lisa {count} tähte',
     themes: 'Teemad',
-    themesDescription:
-      'Teema muudab menüü ja mängude tausta. Ostetud teema jääb sulle ja teemat saad vahetada igal ajal.',
-    tierCommon: 'Tavaline',
-    tierRare: 'Haruldane',
-    tierSpecial: 'Eriline',
-    buyTheme: 'Osta',
     useTheme: 'Kasuta',
     themeInUse: 'Kasutusel',
     buyThemeLabel: 'Osta teema {name}, hind {cost} tähte',
@@ -774,7 +710,6 @@ export const et = {
     streak_other: '{count} päeva järjest',
     play: 'Mängi',
     playGame: 'Mängi: {game}',
-    done: 'Tehtud',
     round: '{n}. ring',
     roundDone: '{n}. ring, tehtud',
     newSticker: 'Uus kleeps albumisse: {sticker}',
@@ -785,13 +720,10 @@ export const et = {
   },
   album: {
     title: 'Minu album',
-    count_one: '{count} kleeps',
-    count_other: '{count} kleepsu',
     pathStickers: 'Raja kleepsud',
     achievementStickers: 'Saavutuste kleepsud',
     today: 'täna',
     yesterday: 'eile',
-    back: 'Tagasi menüüsse',
     stickers: {
       fox: 'Rebane',
       hedgehog: 'Siil',
@@ -805,6 +737,8 @@ export const et = {
     },
   },
   parent: {
+    focus: 'Mida rada harjutab',
+    howItWorks: 'Kuidas Nupukas töötab',
     entry: 'Lapsevanemale',
     title: 'Mida {name} harjutab?',
     intro: 'Kaks ringi tänasest rajast tulevad valitud teemast.',

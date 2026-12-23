@@ -1,0 +1,125 @@
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setLocale } from '../../../i18n';
+import { useGameStore } from '../../../stores/gameStore';
+import { HomeScreen } from '../HomeScreen';
+import { localDay } from '../../../meta/path';
+import { setLearnerMeta } from '../../../test/utils';
+
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <p data-testid="address">{pathname + search}</p>;
+};
+
+const renderHome = () =>
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<HomeScreen />} />
+        <Route path="*" element={<Address />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+describe('HomeScreen', () => {
+  const today = localDay(Date.now());
+
+  beforeEach(() => {
+    setLocale('et');
+    useGameStore.setState({ soundEnabled: false });
+    setLearnerMeta({
+      stars: 12,
+      path: {
+        day: today,
+        slots: [
+          { gameId: 'balance_scale', stickerId: 'fox' },
+          { gameId: 'letter_match', stickerId: null },
+          { gameId: 'pattern', stickerId: null },
+        ],
+      },
+      streak: { days: 2, lastDay: localDay(Date.now() - 86_400_000) },
+      focus: null,
+    });
+  });
+
+  it("stands each round's thing on its place, a done one's sticker instead", () => {
+    renderHome();
+    expect(screen.getByRole('heading', { name: 'Tänane rada' })).toBeInTheDocument();
+    const slots = [0, 1, 2].map((slot) => screen.getByTestId(`path-slot-${slot}`));
+    expect(slots.map((slot) => slot.dataset.state)).toEqual(['done', 'next', 'later']);
+    expect(slots[0]!.querySelector('[data-thing]')).toBeNull();
+    expect(slots[1]!.querySelector('[data-thing="letter-match"]')).not.toBeNull();
+    expect(slots[2]!.querySelector('[data-thing="pattern"]')).not.toBeNull();
+  });
+
+  it('plays the next round from its slot', () => {
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Mängi: Tähedetektiiv' }));
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=1/);
+  });
+
+  it('plays the next round from its thing in the scene', () => {
+    renderHome();
+    fireEvent.click(screen.getByTestId('path-next'));
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=1/);
+  });
+
+  it.each([
+    ['on the first day', { days: 0, lastDay: null }],
+    ['after a missed day', { days: 5, lastDay: localDay(Date.now() - 3 * 86_400_000) }],
+  ])('shows no streak %s', (_, streak) => {
+    setLearnerMeta({ streak });
+    renderHome();
+    expect(screen.queryByTestId('path-streak')).toBeNull();
+  });
+
+  it('shows the streak and the stars, which open the shop', () => {
+    renderHome();
+    expect(screen.getByTestId('path-streak')).toHaveTextContent('2 päeva järjest');
+    fireEvent.click(screen.getByRole('button', { name: 'Tähed 12, ava pood' }));
+    expect(screen.getByRole('dialog', { name: 'Pood' })).toBeInTheDocument();
+  });
+
+  it('picks a new path on a new day', () => {
+    setLearnerMeta({
+      path: { day: '2020-01-01', slots: [{ gameId: 'pattern', stickerId: 'fox' }] },
+    });
+    renderHome();
+    const path = useGameStore.getState().activeLearnerProfile.meta.path!;
+    expect(path.day).toBe(today);
+    expect(path.slots).toHaveLength(3);
+    expect(screen.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'next');
+  });
+
+  it('says the day is done when every round has its sticker', () => {
+    setLearnerMeta({
+      path: {
+        day: today,
+        slots: ['fox', 'owl', 'bear'].map((stickerId) => ({ gameId: 'pattern', stickerId })),
+      },
+    });
+    renderHome();
+    expect(screen.getByRole('heading', { name: 'Tänane rada tehtud!' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mängi/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Vali ise' })).toHaveClass('ui-btn-primary');
+  });
+
+  it("names the parent's focus over the path", () => {
+    setLearnerMeta({ focus: { kind: 'subject', subject: 'math' } });
+    renderHome();
+    expect(screen.getByTestId('path-focus')).toHaveTextContent('Täna harjutad: Matemaatika');
+  });
+
+  it('switches the learner, whose own stars it then shows', () => {
+    const first = useGameStore.getState().activeLearnerId;
+    useGameStore.getState().addLearner({ displayName: 'Mari' });
+    useGameStore.getState().setActiveLearner(first);
+    renderHome();
+    fireEvent.click(screen.getByTestId('learner-chip'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mari' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('learner-chip')).toHaveTextContent('Mari');
+    expect(screen.getByRole('button', { name: 'Tähed 0, ava pood' })).toBeInTheDocument();
+  });
+});

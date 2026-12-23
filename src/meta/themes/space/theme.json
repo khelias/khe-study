@@ -8,6 +8,6 @@
   "audience": "kid",
   "tier": "special",
   "cost": 90,
-  "palette": { "background": "#ede9fe", "backgroundDark": "#130f24" },
+  "palette": { "background": "#ede9fe" },
   "art": "background.svg"
 }

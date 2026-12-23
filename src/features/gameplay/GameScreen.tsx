@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -7,10 +7,10 @@ import { useGameTips } from '../../hooks/useGameTips';
 import { useMathSnakeMovement } from '../../hooks/useMathSnakeMovement';
 import { useRoundFlow } from '../../hooks/useRoundFlow';
 import { useGameScreenEffects } from '../../hooks/useGameScreenEffects';
-import { useUnlockedAchievementCopies } from '../../hooks/useUnlockedAchievementCopies';
-import { SettingsMenu } from '../../components/SettingsMenu';
+import { LevelSelectorModal } from '../modals/LevelSelectorModal';
+import { GameDescriptionModal } from './GameDescriptionModal';
+import { GameMenu } from './GameMenu';
 import { GameScreenView } from './GameScreenView';
-import { GameScreenModalHost } from './GameScreenModalHost';
 import { useGameScreenStores } from './useGameScreenStores';
 import './gameScreen.css';
 
@@ -18,8 +18,8 @@ export const GameScreen: React.FC = () => {
   const navigate = useNavigate();
   // prettier-ignore
   const {
-    getLevelForGame, stars, stats, soundEnabled, toggleSound, setLevel,
-    spendStars, gameType, problem, score, round, notifications, addNotification,
+    getLevelForGame, stars, soundEnabled, toggleSound, setLevel,
+    spendStars, gameType, problem, round, notifications, addNotification,
     removeNotification, startNextRound,
   } = useGameScreenStores();
 
@@ -28,38 +28,20 @@ export const GameScreen: React.FC = () => {
   const { playClick } = useGameAudio(soundEnabled);
   const { handleAnswer } = useAnswerHandler();
   const { failTask, timeUp } = useRoundFlow();
-  const { ids: unlockedAchievementIds, enriched: unlockedAchievements } =
-    useUnlockedAchievementCopies();
 
-  // Local UI state
-  const [showGameDescription, setShowGameDescription] = useState(false);
-  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
-  const [showStats, setShowStats] = useState(false);
-  const [showAchievements, setShowAchievements] = useState(false);
-  const [showShop, setShowShop] = useState(false);
-  const [showLevelSelector, setShowLevelSelector] = useState(false);
-  const dialogOpen =
-    showGameDescription ||
-    showSettingsMenu ||
-    showStats ||
-    showAchievements ||
-    showShop ||
-    showLevelSelector;
-  const handleMathSnakeMove = useMathSnakeMovement({ paused: dialogOpen, onAnswer: handleAnswer });
-  const hasAutoShownDescriptionRef = useRef(false);
-  const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const [dialog, setDialog] = useState<'menu' | 'description' | 'level' | null>(null);
+  const setShowGameDescription = useCallback(
+    (show: boolean) => setDialog(show ? 'description' : null),
+    [],
+  );
+  const paused = dialog !== null;
+  const handleMathSnakeMove = useMathSnakeMovement({ paused, onAnswer: handleAnswer });
 
   const { handleTipReplay, canReopenTip } = useGameTips(gameType, notifications, addNotification);
 
   useGameScreenEffects({
-    showSettingsMenu,
-    settingsMenuRef,
-    setShowSettingsMenu,
-    showGameDescription,
     setShowGameDescription,
-    hasAutoShownDescriptionRef,
     generateUniqueProblemForGame,
-    playClick,
   });
 
   // Another level starts a new round at it.
@@ -67,7 +49,7 @@ export const GameScreen: React.FC = () => {
     if (!gameType) return;
     setLevel(gameType, newLevel);
     startNextRound();
-    setShowLevelSelector(false);
+    setDialog(null);
   };
 
   const handleReturnToMenu = (): void => {
@@ -79,53 +61,21 @@ export const GameScreen: React.FC = () => {
 
   const currentLevel = getLevelForGame(gameType);
 
-  const settingsMenuSlot = (
-    <SettingsMenu
-      soundEnabled={soundEnabled}
-      gameType={gameType}
-      onToggleSound={() => {
-        playClick();
-        toggleSound();
-      }}
-      onReturnToMenu={handleReturnToMenu}
-      onClose={() => setShowSettingsMenu(false)}
-      onShowAchievements={() => setShowAchievements(true)}
-      onShowStats={() => setShowStats(true)}
-      onShowShop={() => setShowShop(true)}
-      unlockedAchievements={unlockedAchievements}
-      isGameScreen={true}
-      level={currentLevel}
-      onLevelClick={() => setShowLevelSelector(true)}
-      score={score}
-      onShowDescription={() => {
-        playClick();
-        setShowGameDescription(true);
-      }}
-    />
-  );
+  const show = (next: typeof dialog) => {
+    playClick();
+    setDialog(next);
+  };
 
   return (
     <>
       <GameScreenView
         notifications={notifications}
         onNotificationDismiss={removeNotification}
-        score={score}
         round={round}
-        showSettingsMenu={showSettingsMenu}
-        settingsMenuRef={settingsMenuRef as React.RefObject<HTMLDivElement>}
-        settingsMenuSlot={settingsMenuSlot}
         onReturnToMenu={handleReturnToMenu}
-        onSettingsClick={() => {
-          setShowSettingsMenu(!showSettingsMenu);
-          playClick();
-        }}
-        onShopClick={() => {
-          setShowShop(true);
-          playClick();
-        }}
+        onMenuClick={() => show('menu')}
         currentLevel={currentLevel}
         gameType={gameType}
-        onLevelBadgeClick={() => setShowLevelSelector(true)}
         problem={problem}
         soundEnabled={soundEnabled}
         stars={stars}
@@ -134,32 +84,37 @@ export const GameScreen: React.FC = () => {
         onTimeUp={timeUp}
         onAnswer={handleAnswer}
         onMove={handleMathSnakeMove}
-        paused={showGameDescription}
+        paused={paused}
         onTipReplay={handleTipReplay}
         canReopenTip={canReopenTip}
       />
 
-      <GameScreenModalHost
-        showStats={showStats}
-        stats={stats}
-        unlockedAchievements={unlockedAchievements}
-        onCloseStats={() => setShowStats(false)}
-        showAchievements={showAchievements}
-        unlockedAchievementIds={unlockedAchievementIds}
-        onCloseAchievements={() => setShowAchievements(false)}
-        showShop={showShop}
-        onCloseShop={() => setShowShop(false)}
-        showLevelSelector={showLevelSelector}
-        currentLevel={currentLevel}
-        gameType={gameType}
-        onCloseLevelSelector={() => setShowLevelSelector(false)}
-        onLevelChange={handleLevelChange}
-        showGameDescription={showGameDescription}
-        onCloseGameDescription={() => {
-          playClick();
-          setShowGameDescription(false);
-        }}
-      />
+      {dialog === 'menu' && (
+        <GameMenu
+          gameType={gameType}
+          level={currentLevel}
+          soundEnabled={soundEnabled}
+          onToggleSound={() => {
+            playClick();
+            toggleSound();
+          }}
+          onShowDescription={() => show('description')}
+          onLevelClick={() => show('level')}
+          onReturnToMenu={handleReturnToMenu}
+          onClose={() => show(null)}
+        />
+      )}
+      {dialog === 'level' && (
+        <LevelSelectorModal
+          currentLevel={currentLevel}
+          gameType={gameType}
+          onClose={() => setDialog(null)}
+          onLevelChange={handleLevelChange}
+        />
+      )}
+      {dialog === 'description' && (
+        <GameDescriptionModal gameType={gameType} onClose={() => show(null)} />
+      )}
     </>
   );
 };

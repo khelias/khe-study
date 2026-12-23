@@ -50,7 +50,6 @@ function attachRuntimeFailureCapture(page: Page): {
 }
 
 async function waitForGameReady(page: Page): Promise<void> {
-  // The menu button is in the game bar on every width; the level button only on desktop.
   await expect(page.getByRole('button', { name: /^(seaded|settings)$/i })).toBeVisible({
     timeout: 10_000,
   });

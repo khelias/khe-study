@@ -30,7 +30,7 @@ export const WorldStage: React.FC<WorldStageProps> = ({
   const { progress, size } = useCrossing();
   const safeRef = useRef<HTMLDivElement>(null);
   const [screen, setScreen] = useState({ width: STAGE.width, height: STAGE.height });
-  const [safe, setSafe] = useState({ left: 0, ...STAGE });
+  const [safe, setSafe] = useState({ left: 0, top: 0, ...STAGE });
 
   useLayoutEffect(() => {
     const element = safeRef.current;
@@ -41,6 +41,7 @@ export const WorldStage: React.FC<WorldStageProps> = ({
       setScreen({ width: world.clientWidth, height: world.clientHeight });
       setSafe({
         left: element.offsetLeft,
+        top: element.offsetTop,
         width: element.clientWidth,
         height: element.clientHeight,
       });
@@ -53,7 +54,7 @@ export const WorldStage: React.FC<WorldStageProps> = ({
   }, []);
 
   const inSafe = fitStage(safe.width, safe.height);
-  const fit = { ...inSafe, left: inSafe.left + safe.left };
+  const fit = { ...inSafe, left: inSafe.left + safe.left, top: inSafe.top + safe.top };
   const lake = fitLake(screen, fit, size ? progress / size : 0);
 
   return (
@@ -99,17 +100,17 @@ export const WorldStage: React.FC<WorldStageProps> = ({
           </div>
         </div>
       )}
-      {/* Clear of a phone's notch and home bar; the lake behind goes to the edges. */}
+      {/* Clear of the game bar, a phone's notch and its home bar; the lake behind goes to the edges. */}
       <div
         ref={safeRef}
-        className="pointer-events-none absolute bottom-[env(safe-area-inset-bottom)] left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] top-0"
+        className="pointer-events-none absolute bottom-[env(safe-area-inset-bottom)] left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] top-[var(--bar,0px)]"
       >
         <div
-          className={`absolute right-[68px] text-center ${fit.beside && safe.height < 460 ? 'left-1/2 top-5' : 'left-[68px] top-9 flex min-h-11 flex-col justify-center'}`}
+          className={`absolute right-[68px] text-center ${fit.beside && safe.height < 460 ? 'left-1/2 top-1' : 'left-[68px] top-2 flex min-h-11 flex-col justify-center'}`}
         >
           <div className="world-say mx-auto w-fit rounded-lg px-4 py-1.5">{prompt}</div>
         </div>
-        {hint && <div className="pointer-events-auto absolute left-3 top-9">{hint}</div>}
+        {hint && <div className="pointer-events-auto absolute left-3 top-2">{hint}</div>}
       </div>
     </div>
   );

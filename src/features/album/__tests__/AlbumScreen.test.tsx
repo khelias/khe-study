@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { ACHIEVEMENTS } from '../../../engine/achievements';
@@ -28,8 +28,8 @@ describe('AlbumScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Minu album' })).toBeInTheDocument();
     const stickers = screen.getAllByTestId('album-sticker');
     expect(stickers.map((s) => s.textContent)).toEqual([
-      'RebaneKaalud, täna',
-      'SiilTähedetektiiv, eile',
+      expect.stringMatching(/Rebane.*Kaalud, täna$/),
+      expect.stringMatching(/Siil.*Tähedetektiiv, eile$/),
     ]);
 
     const path = screen.getByRole('region', { name: 'Raja kleepsud' });
@@ -40,5 +40,19 @@ describe('AlbumScreen', () => {
     expect(achievements).toHaveTextContent(`1 / ${Object.keys(ACHIEVEMENTS).length}`);
     expect(screen.getByTestId('album-achievement')).toHaveTextContent('Esimene samm');
     expect(screen.getByRole('link', { name: 'Tagasi menüüsse' })).toHaveAttribute('href', '/');
+  });
+
+  it('says what an achievement still ahead takes', () => {
+    setLearnerMeta({ album: [], achievements: [] });
+    render(
+      <MemoryRouter>
+        <AlbumScreen />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId('album-achievement')).toBeNull();
+    const ahead = screen.getAllByTestId('album-achievement-ahead');
+    expect(ahead).toHaveLength(Object.keys(ACHIEVEMENTS).length);
+    fireEvent.click(within(ahead[0]!).getByRole('button'));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/0 \/ \d+/);
   });
 });

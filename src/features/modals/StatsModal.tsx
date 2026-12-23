@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trophy, Star, Wallet } from 'lucide-react';
+import { Thing } from '../../components/pictures/Thing';
 import { GAME_CONFIG } from '../../games/data';
 import { StatsDashboard, GameTypeStats } from '../../components/StatsDashboard';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -25,7 +26,7 @@ const GameValueRow: React.FC<{ gameType: string; value: number }> = ({ gameType,
   const gameTitle: string = t.games[config.id as keyof typeof t.games]?.title ?? config.title;
   const curriculumSummary = getGameCurriculumSummary(gameType, getLocale());
   return (
-    <div className="fam-row flex items-center justify-between gap-3 px-2 py-3">
+    <div className="ui-row flex items-center justify-between gap-3 px-2 py-3">
       <div className="min-w-0">
         <div className="text-sm font-semibold text-ink">{formatText(gameTitle)}</div>
         {curriculumSummary && (
@@ -56,19 +57,19 @@ export const StatsModal: React.FC<StatsModalProps> = ({ stats, unlockedAchieveme
 
       <div className="space-y-6 p-5 sm:p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
-          <div className="fam-row px-2 py-3">
+          <div className="ui-row px-2 py-3">
             <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink">
               <Wallet size={18} className="text-muted" aria-hidden />
               {formatText(t.stats.spendableStars)}
             </div>
             <div className="flex items-center gap-1.5 text-3xl font-semibold tabular-nums text-ink">
               {spendableStars}
-              <Star size={22} className="fill-star text-star" aria-hidden />
+              <Thing name="star-gold" size={32} />
             </div>
             <p className="mt-1 text-xs text-muted">{formatText(t.stats.spendableStarsHint)}</p>
           </div>
           {/* Neutral on purpose: lifetime stars are a record, not a second wallet. */}
-          <div className="fam-row px-2 py-3">
+          <div className="ui-row px-2 py-3">
             <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink">
               <Star size={18} className="text-muted" aria-hidden />
               {formatText(t.stats.totalStars)}
@@ -88,7 +89,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ stats, unlockedAchieveme
 
         {stats.maxLevels && Object.keys(stats.maxLevels).length > 0 && (
           <section className="border-t border-rule-strong pt-5">
-            <h3 className="fam-heading mb-2">{t.statsModal.highestLevels}</h3>
+            <h3 className="ui-heading mb-2">{t.statsModal.highestLevels}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
               {Object.entries(stats.maxLevels).map(([gameType, level]) => (
                 <GameValueRow key={gameType} gameType={gameType} value={level} />
@@ -99,7 +100,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ stats, unlockedAchieveme
 
         {highScores && Object.keys(highScores).length > 0 && (
           <section className="border-t border-rule-strong pt-5">
-            <h3 className="fam-heading mb-2 flex items-center gap-2">
+            <h3 className="ui-heading mb-2 flex items-center gap-2">
               <Trophy size={20} className="text-muted" aria-hidden />
               {formatText(t.game.highScore || 'High scores')}
             </h3>

@@ -6,6 +6,7 @@ import {
   type AnswerCardGameProps,
 } from '../../components/gameViews/AnswerCardView';
 import type { SentenceLogicProblem } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
 
 // The generator's scene options carry more than SentenceLogicProblem declares.
 type SceneOption = {
@@ -39,12 +40,12 @@ const renderScene = (opt: SceneOption, optIdx: number): React.ReactNode => {
           <div
             className={`${baseSize} filter drop-shadow-2xl animate-pulse-slow flex-shrink-0 ${isSubjectLeft ? 'order-2' : 'order-1'}`}
           >
-            {anchorEmoji}
+            <Picture of={anchorEmoji} />
           </div>
           <div
             className={`${baseSize} filter drop-shadow-2xl animate-bounce-subtle flex-shrink-0 ${isSubjectLeft ? 'order-1' : 'order-2'}`}
           >
-            {subjectEmoji}
+            <Picture of={subjectEmoji} />
           </div>
         </div>
       </div>
@@ -150,7 +151,7 @@ const renderScene = (opt: SceneOption, optIdx: number): React.ReactNode => {
             pointerEvents: 'none',
           }}
         >
-          {anchorEmoji}
+          <Picture of={anchorEmoji} />
         </div>
 
         {/* Subject - position varies based on spatial relationship */}
@@ -163,7 +164,7 @@ const renderScene = (opt: SceneOption, optIdx: number): React.ReactNode => {
             pointerEvents: 'none',
           }}
         >
-          {subjectEmoji}
+          <Picture of={subjectEmoji} />
         </div>
       </div>
     </div>

@@ -1,0 +1,118 @@
+/** Every game to pick from, by subject, with the child's favourites first. */
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
+import { Page } from '../../components/shared';
+import { GAME_CONFIG, MECHANICS } from '../../games/data';
+import { useGameAudio } from '../../hooks/useGameAudio';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useGameStore } from '../../stores/gameStore';
+import { gameIdToSlug } from '../../utils/gameSlug';
+import { PackPickerModal } from '../modals/PackPickerModal';
+import { FavouritesDialog } from './FavouritesDialog';
+import { GameTile } from './GameTile';
+import { CATEGORY_ITEMS, type MenuItem } from './menuItems';
+import { subjectName } from './focusTopic';
+
+export const ChooseScreen: React.FC = () => {
+  const navigate = useNavigate();
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const favouriteGameIds = useGameStore((state) => state.favouriteGameIds);
+  const gamesByType = useGameStore((state) => state.activeLearnerProfile.meta.stats.gamesByType);
+  const getLevelForGame = useGameStore((state) => state.getLevelForGame);
+  const { playClick } = useGameAudio(useGameStore((state) => state.soundEnabled));
+  const [mechanicId, setMechanicId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+
+  const start = (gameId: string) => {
+    playClick();
+    void navigate(`/games/${gameIdToSlug(gameId)}`);
+  };
+
+  const favourites = favouriteGameIds.flatMap((id): MenuItem[] => {
+    const game = GAME_CONFIG[id];
+    return game ? [{ kind: 'game', game }] : [];
+  });
+  const sections = [
+    ...(favourites.length > 0
+      ? [{ id: 'favourites', name: formatText(t.menu.favourites), items: favourites }]
+      : []),
+    ...CATEGORY_ITEMS.map(({ category, items }) => ({
+      id: category.id,
+      name: formatText(subjectName(t, category.id)),
+      items,
+    })),
+  ];
+  const mechanic = mechanicId ? MECHANICS[mechanicId] : undefined;
+
+  return (
+    <Page
+      title={formatText(t.home.choose)}
+      wide
+      links
+      action={
+        <button
+          type="button"
+          onClick={() => {
+            playClick();
+            setEditing(true);
+          }}
+          className="ui-icon-btn shrink-0"
+          aria-label={formatText(t.menuSpecific.editFavourites)}
+          title={formatText(t.menuSpecific.editFavourites)}
+        >
+          <Pencil size={20} strokeWidth={2.5} aria-hidden />
+        </button>
+      }
+    >
+      {sections.map(({ id, name, items }) => (
+        <section key={id} aria-labelledby={`choose-${id}`} className="mb-7">
+          <h2 id={`choose-${id}`} className="ui-heading mb-2.5">
+            {name}
+          </h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:gap-3.5">
+            {items.map((item) => {
+              const key = item.kind === 'game' ? item.game.id : item.mechanic.id;
+              return (
+                <li key={key}>
+                  <GameTile
+                    item={item}
+                    onClick={() => {
+                      if (item.kind === 'game') {
+                        start(item.game.id);
+                        return;
+                      }
+                      playClick();
+                      setMechanicId(item.mechanic.id);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+
+      {editing && <FavouritesDialog onClose={() => setEditing(false)} />}
+      {mechanic && (
+        <PackPickerModal
+          mechanicConfig={mechanic}
+          bindings={Object.values(GAME_CONFIG)
+            .filter((conf) => conf.mechanic === mechanic.id)
+            .map((conf) => ({
+              config: conf,
+              level: getLevelForGame(conf.id),
+              isNew: !gamesByType?.[conf.id],
+            }))}
+          onSelect={(gameId) => {
+            setMechanicId(null);
+            start(gameId);
+          }}
+          onClose={() => setMechanicId(null)}
+        />
+      )}
+    </Page>
+  );
+};

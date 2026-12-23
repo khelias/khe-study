@@ -2,38 +2,33 @@
 
 Cookbook for the two cross-game UI primitives in `src/components/shared/`: `GameProblemModal` (pauses gameplay to show a multiple-choice question) and `GameStatsBar` (renders game-specific counters on top of the global `GameHeader`). `GameProblemModal` ships in BattleLearn; `GameStatsBar` has no consumer yet. Use them when a new game needs either pattern.
 
-### 0. The family classes
+### 0. The shell's classes
 
-Both components, and every new piece of the shell, are built from the family classes in
-`src/index.css` and the token colours (`bg-paper`, `text-ink`, `text-muted`, `border-rule`, and
-`ok`, `bad`, `star`, `heart` for states only), never Tailwind's palette, so `khe-design-lint`
-stays at 0 for the shell:
+Both components, and every new piece of the shell, are built from the `ui-*` classes in
+`src/index.css` and the token colours (`bg-paper`, `bg-surface`, `text-ink`, `text-muted`,
+`border-rule`, and `ok`, `bad`, `star`, `heart` for states only), never Tailwind's palette, so
+`khe-design-lint` stays at 0 for the shell ([ADR 0009](decisions/0009-nupukas-one-lit-shell.md)):
 
 ```tsx
 <AppModal labelledBy="title">
-  {/* fam-float over fam-scrim */}
+  {/* ui-float over ui-scrim */}
   <AppModalHeader title="Pood" titleId="title" closeLabel="Sulge" onClose={onClose} />
   <ul>
-    <li className="fam-row flex items-center gap-3 py-3">
-      <Star size={18} aria-hidden className="fill-star text-star" />
-      <span className="flex-1 font-semibold text-ink">Tähed</span>
-      <span className="fam-pill">Uus</span>
+    <li className="ui-row flex items-center gap-3 py-3">
+      <Thing name="star-gold" size={24} />
+      <span className="flex-1 font-bold">Tähed</span>
     </li>
   </ul>
-  <h3 className="fam-heading">Teemad</h3>
-  <p className="fam-label">Kokku teenitud</p>
-  <button className="fam-btn fam-btn-primary">Osta</button>
-  <button className="fam-btn">Tühista</button>
+  <h3 className="ui-heading">Teemad</h3>
+  <p className="ui-label">Kokku teenitud</p>
+  <button className="ui-btn ui-btn-primary">Osta</button>
+  <button className="ui-btn">Tühista</button>
 </AppModal>
 ```
 
-One `fam-btn-primary` per view; `fam-icon-btn` for a 44px icon button; `fam-list-row` for a
-pressable list row; `fam-chip` for a filter pill with `aria-pressed`.
-
-A game's view sits on the game screen's `light-stage`, which keeps the light values in the dark
-theme until the game moves to the tokens. A shell part rendered inside a game's view takes the
-theme back with `theme-shell` on its root; `AppModal` (and so `GameProblemModal`), `GameResultScreen` and `TipButton` already carry it
-([ADR 0004](decisions/0004-dark-theme-and-light-stage.md)).
+One `ui-btn-primary` (the sun) per view; `ui-btn-bad` for deleting; `ui-icon-btn` for a round icon
+button; `ui-pill` for what lies over a scene. An emoji in
+content is shown with `Picture` or `PictureText`, never as a character.
 
 ### 1. GameProblemModal - When Your Game Has Questions
 
@@ -146,7 +141,7 @@ const stats: GameStat[] = [
 interface GameStat {
   id: string; // Unique identifier
   icon?: LucideIcon; // Lucide icon (optional)
-  emoji?: string; // Emoji: game content only, the shell shows lucide icons (estate ADR-035)
+  emoji?: string; // Emoji: game content only
   label?: string; // Label text (optional)
   value: string | number; // Display value
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info';
@@ -160,7 +155,7 @@ interface GameStat {
 #### GameStatsBar Variants
 
 Each stat is a pill on `surface` with a 1px edge; only the states that mean right or wrong take
-a state colour (`src/index.css`, estate ADR-035):
+a state colour (`src/index.css`):
 
 ```tsx
 {

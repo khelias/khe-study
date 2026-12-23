@@ -1,15 +1,14 @@
 import React, { useLayoutEffect } from 'react';
-import { Outlet, Routes, Route, useMatch } from 'react-router-dom';
+import { Outlet, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './engine/errorBoundary';
 import { usePlaySessionStore } from './stores/playSessionStore';
-import { MenuScreen } from './features/menu/MenuScreen';
+import { ChooseScreen } from './features/menu/ChooseScreen';
+import { HomeScreen } from './features/menu/HomeScreen';
 import { AlbumScreen } from './features/album/AlbumScreen';
+import { ParentScreen } from './features/parent/ParentScreen';
 import { GameRoute } from './features/routing/GameRoute';
 import { LocaleInUrl } from './features/routing/LocaleInUrl';
-import { StudySiteHeader } from './components/StudySiteHeader';
 import { ThemeApplier } from './features/theme/ThemeApplier';
-import { StudyThemeProvider } from './theme/StudyThemeProvider';
-import { useCompactPlay } from './hooks/useCompactPlay';
 
 // Games play only under /games/:slug, so reaching another page (the back button included) ends the one running.
 const OutsideGame: React.FC = () => {
@@ -24,31 +23,22 @@ const OutsideGame: React.FC = () => {
   return gameState === 'menu' ? <Outlet /> : null;
 };
 
-const App: React.FC = () => {
-  const inGame = useMatch('/games/:gameSlug') !== null;
-  const compact = useCompactPlay();
-
-  return (
-    <ErrorBoundary>
-      <ThemeApplier />
-      <LocaleInUrl />
-      <StudyThemeProvider>
-        <div className="flex h-dvh flex-col overflow-hidden app-bg font-sans">
-          {/* A phone plays under the game's own bar alone (estate ADR-035 point 11). */}
-          {!(inGame && compact) && <StudySiteHeader showThemeToggle={!inGame} />}
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <Routes>
-              <Route element={<OutsideGame />}>
-                <Route path="/" element={<MenuScreen />} />
-                <Route path="/album" element={<AlbumScreen />} />
-              </Route>
-              <Route path="/games/:gameSlug" element={<GameRoute />} />
-            </Routes>
-          </div>
-        </div>
-      </StudyThemeProvider>
-    </ErrorBoundary>
-  );
-};
+const App: React.FC = () => (
+  <ErrorBoundary>
+    <ThemeApplier />
+    <LocaleInUrl />
+    <div className="app-bg h-dvh overflow-hidden font-sans">
+      <Routes>
+        <Route element={<OutsideGame />}>
+          <Route path="/" element={<HomeScreen />} />
+          <Route path="/choose" element={<ChooseScreen />} />
+          <Route path="/album" element={<AlbumScreen />} />
+          <Route path="/parent" element={<ParentScreen />} />
+        </Route>
+        <Route path="/games/:gameSlug" element={<GameRoute />} />
+      </Routes>
+    </div>
+  </ErrorBoundary>
+);
 
 export default App;

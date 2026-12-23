@@ -4,17 +4,11 @@
     "src/curriculum/packs/language/spatialSentences.ts": {
       "gradient": 20
     },
-    "src/games/balanceScale/config.ts": {
-      "emoji": 2
-    },
     "src/games/battlelearn/View.tsx": {
       "emoji": 6,
       "gradient": 5,
       "palette": 20,
       "shadow": 5
-    },
-    "src/games/battlelearn/config.ts": {
-      "emoji": 12
     },
     "src/games/battlelearn/questions.ts": {
       "emoji": 2
@@ -26,14 +20,8 @@
       "radius": 4,
       "shadow": 17
     },
-    "src/games/compareSizes/config.ts": {
-      "emoji": 2
-    },
     "src/games/compareSizes/generator.ts": {
       "emoji": 2
-    },
-    "src/games/data.ts": {
-      "emoji": 8
     },
     "src/games/factDrill/View.tsx": {
       "caps": 3,
@@ -42,17 +30,11 @@
       "shadow": 1,
       "tracking": 1
     },
-    "src/games/factDrill/config.ts": {
-      "emoji": 8
-    },
     "src/games/letterCase.ts": {
       "caps": 3
     },
     "src/games/letterMatch/View.tsx": {
       "palette": 4
-    },
-    "src/games/letterMatch/config.ts": {
-      "emoji": 1
     },
     "src/games/letterMatch/generator.ts": {
       "caps": 1
@@ -60,28 +42,19 @@
     "src/games/letterMatch/register.ts": {
       "caps": 1
     },
-    "src/games/mathSnake/config.ts": {
-      "emoji": 12
-    },
     "src/games/memoryMath/View.tsx": {
-      "emoji": 4,
+      "emoji": 3,
       "gradient": 3,
       "palette": 24,
       "radius": 5,
       "shadow": 7
-    },
-    "src/games/memoryMath/config.ts": {
-      "emoji": 2
     },
     "src/games/pattern/View.tsx": {
       "emoji": 1,
       "gradient": 2,
       "palette": 24,
       "radius": 6,
-      "shadow": 6
-    },
-    "src/games/pattern/config.ts": {
-      "emoji": 2
+      "shadow": 5
     },
     "src/games/picturePairs/View.tsx": {
       "emoji": 3,
@@ -90,19 +63,13 @@
       "radius": 5,
       "shadow": 6
     },
-    "src/games/picturePairs/config.ts": {
-      "emoji": 2
-    },
     "src/games/roboPath/View.tsx": {
       "blur": 1,
-      "emoji": 15,
+      "emoji": 11,
       "gradient": 6,
       "palette": 59,
       "radius": 3,
       "shadow": 14
-    },
-    "src/games/roboPath/config.ts": {
-      "emoji": 1
     },
     "src/games/sentenceLogic/View.tsx": {
       "caps": 1,
@@ -112,18 +79,12 @@
       "shadow": 6,
       "tracking": 2
     },
-    "src/games/sentenceLogic/config.ts": {
-      "emoji": 1
-    },
     "src/games/shapeDash/View.tsx": {
       "emoji": 3,
       "gradient": 2,
       "palette": 11,
       "radius": 3,
       "shadow": 8
-    },
-    "src/games/shapeDash/config.ts": {
-      "emoji": 3
     },
     "src/games/shapeDash/particles.ts": {
       "palette": 5
@@ -142,37 +103,22 @@
       "radius": 1,
       "shadow": 6
     },
-    "src/games/shapeShift/config.ts": {
-      "emoji": 3
-    },
-    "src/games/starMapper/config.ts": {
-      "emoji": 1
-    },
     "src/games/syllableBuilder/View.tsx": {
       "emoji": 1,
       "palette": 19,
       "radius": 2,
       "shadow": 1
     },
-    "src/games/syllableBuilder/config.ts": {
-      "emoji": 1
-    },
     "src/games/timeMatch/View.tsx": {
       "palette": 5,
       "radius": 1,
       "shadow": 1
-    },
-    "src/games/timeMatch/config.ts": {
-      "emoji": 2
     },
     "src/games/unitConversion/View.tsx": {
       "gradient": 1,
       "palette": 14,
       "radius": 6,
       "shadow": 3
-    },
-    "src/games/unitConversion/config.ts": {
-      "emoji": 2
     },
     "src/games/wordBuilder/View.tsx": {
       "emoji": 1,
@@ -181,25 +127,16 @@
       "radius": 2,
       "shadow": 2
     },
-    "src/games/wordBuilder/config.ts": {
-      "emoji": 3
-    },
     "src/games/wordCascade/View.tsx": {
       "palette": 21,
       "radius": 1,
       "shadow": 5
-    },
-    "src/games/wordCascade/config.ts": {
-      "emoji": 4
     },
     "src/games/wordCascade/generator.ts": {
       "emoji": 2
     },
     "src/hooks/useProfileText.ts": {
       "caps": 1
-    },
-    "src/types/game.ts": {
-      "emoji": 2
     }
   }
 }

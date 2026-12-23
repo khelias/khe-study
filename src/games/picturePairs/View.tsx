@@ -12,6 +12,7 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { GAME_CONFIG } from '../data';
 import { PaidHintButtons } from '../../components/shared';
 import type { PicturePairsProblem, PicturePairsCard } from '../../types/game';
+import { Picture } from '../../components/pictures/Picture';
 
 type AnswerHandler = (answer: boolean) => void;
 
@@ -26,19 +27,6 @@ interface PicturePairsViewProps {
 
 type CardState = PicturePairsCard & { flipped?: boolean; solved?: boolean };
 
-/** Emoji face: separate component so iOS always gets a fresh mount when card flips (avoids blank after peek). */
-const EmojiFace: React.FC<{ content: string }> = ({ content }) => (
-  <span
-    className="emoji-font text-2xl sm:text-4xl md:text-5xl leading-none shrink-0 min-w-[1.5rem] min-h-[1.5rem] inline-block"
-    style={{ fontFamily: 'Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, sans-serif' }}
-    role="img"
-    aria-label={content}
-  >
-    {content}
-  </span>
-);
-
-/** Single card: key includes flipped so iOS remounts and repaints emoji when flipping after peek. */
 const MemoCard: React.FC<{
   card: CardState;
   index: number;
@@ -70,7 +58,7 @@ const MemoCard: React.FC<{
       {!isFlipped && (
         <div className="absolute inset-0 flex items-center justify-center rounded-xl sm:rounded-2xl">
           <span className="text-2xl sm:text-3xl opacity-90 drop-shadow-sm" aria-hidden>
-            🖼️
+            <Picture of="🖼️" />
           </span>
         </div>
       )}
@@ -78,7 +66,7 @@ const MemoCard: React.FC<{
       {isFlipped && (
         <div className="flex items-center justify-center min-w-0 max-w-full max-h-full px-1">
           {isEmoji ? (
-            <EmojiFace content={card.content} />
+            <Picture of={card.content} className="text-[min(13vw,3.5rem)]" />
           ) : (
             <span className="font-bold text-pink-900 break-all leading-tight text-center line-clamp-3">
               {card.content}
@@ -89,7 +77,9 @@ const MemoCard: React.FC<{
 
       {card.solved && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <span className="text-xl sm:text-2xl animate-pulse opacity-80">✨</span>
+          <span className="text-xl sm:text-2xl animate-pulse opacity-80">
+            <Picture of="✨" />
+          </span>
         </div>
       )}
     </button>
@@ -251,7 +241,9 @@ export const PicturePairsView: React.FC<PicturePairsViewProps> = ({
           )}
           {showCelebration && (
             <div className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none rounded-2xl">
-              <div className="text-5xl sm:text-8xl animate-bounce drop-shadow-lg">🎉</div>
+              <div className="text-5xl sm:text-8xl animate-bounce drop-shadow-lg">
+                <Picture of="🎉" />
+              </div>
             </div>
           )}
 

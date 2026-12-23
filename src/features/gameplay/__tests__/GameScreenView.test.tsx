@@ -1,4 +1,3 @@
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { GameScreenView } from '../GameScreenView';
@@ -9,17 +8,11 @@ const view = (gameType: string) => {
     <GameScreenView
       notifications={[]}
       onNotificationDismiss={noop}
-      score={0}
       round={null}
-      showSettingsMenu={false}
-      settingsMenuRef={createRef<HTMLDivElement>() as React.RefObject<HTMLDivElement>}
-      settingsMenuSlot={null}
       onReturnToMenu={noop}
-      onSettingsClick={noop}
-      onShopClick={noop}
+      onMenuClick={noop}
       currentLevel={1}
       gameType={gameType}
-      onLevelBadgeClick={noop}
       problem={null}
       soundEnabled={false}
       stars={0}
@@ -36,25 +29,22 @@ const view = (gameType: string) => {
 };
 
 describe('the play area', () => {
-  it('is the light stage for a boxed game', () => {
-    const { container } = view('compare_sizes');
-    const stage = container.querySelector('[data-stage]');
-    expect(stage?.getAttribute('data-stage')).toBe('boxed');
-    expect(stage?.classList.contains('light-stage')).toBe(true);
+  const stageOf = (gameType: string) => view(gameType).container.querySelector('[data-stage]');
+
+  it('is a column under the bar for a boxed game', () => {
+    expect(stageOf('compare_sizes')).toHaveAttribute('data-stage', 'boxed');
   });
 
-  it('is a light stage of the full height for Kaalud, in the lit world', () => {
-    const { container } = view('balance_scale');
-    const stage = container.querySelector('[data-stage]');
-    expect(stage?.getAttribute('data-stage')).toBe('immersive');
-    expect(stage?.classList.contains('light-stage')).toBe(true);
+  it('is all the height under the bar for an immersive game', () => {
+    const stage = stageOf('star_mapper');
+    expect(stage).toHaveAttribute('data-stage', 'immersive');
+    expect(stage).toHaveClass('flex-1');
+    expect(stage).not.toHaveClass('under-bar');
   });
 
-  it('takes the full height without the light stage for an immersive game', () => {
-    const { container } = view('star_mapper');
-    const stage = container.querySelector('[data-stage]');
-    expect(stage?.getAttribute('data-stage')).toBe('immersive');
-    expect(stage?.classList.contains('light-stage')).toBe(false);
-    expect(stage?.classList.contains('flex-1')).toBe(true);
+  it('goes under the bar for Kaalud, in the lit world', () => {
+    const stage = stageOf('balance_scale');
+    expect(stage).toHaveAttribute('data-stage', 'immersive');
+    expect(stage).toHaveClass('under-bar', 'inset-0');
   });
 });

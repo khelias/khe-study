@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { THEME_CATALOG } from '../../../meta/themeCatalog';
@@ -55,8 +55,7 @@ describe('ThemeShopSection', () => {
 
     const buy = screen.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' });
     expect(buy).toBeDisabled();
-    const card = buy.closest('li')!;
-    expect(within(card).getByText('Pole piisavalt tähti')).toBeInTheDocument();
+    expect(buy).toHaveAttribute('title', 'Pole piisavalt tähti');
   });
 
   it('switches back to an owned theme', () => {
@@ -67,12 +66,5 @@ describe('ThemeShopSection', () => {
 
     expect(useGameStore.getState().activeLearnerProfile.preferences.theme).toBe('sea');
     expect(screen.getByRole('button', { name: 'Teema Meri on kasutusel' })).toBeDisabled();
-  });
-
-  it('shows tier badges for paid themes only', () => {
-    render(<ThemeShopSection />);
-    expect(screen.getByText('Tavaline')).toBeInTheDocument();
-    expect(screen.getByText('Haruldane')).toBeInTheDocument();
-    expect(screen.getByText('Eriline')).toBeInTheDocument();
   });
 });

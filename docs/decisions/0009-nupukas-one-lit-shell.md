@@ -1,0 +1,43 @@
+# ADR-0009: Nupukas has a look of its own, light, in the lit world
+
+- **Status:** Accepted (2026-12-23)
+- **Supersedes:** [ADR-0004](0004-dark-theme-and-light-stage.md)
+- **Superseded by:** none
+- **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md) (point 7 amended), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0008](0008-lit-world-in-pictures.md), [estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md) point 17
+
+## Context
+
+Kaalud moved into the lit world (ADR-0008) while everything around it stayed as it was: the KHE header with its rooms menu, a paper-white menu of rows, line icons, emoji drawn by each phone's own system, a dark theme that showed the games as light panels in a dark frame. The operator named these misfits as the app's worst fault. A child of five also met settings, statistics and a language switch in the same menu as the games.
+
+## Decision
+
+1. **The app is Nupukas**, with its own mark (an acorn), type (Lilita One for titles, Andika for the rest, whose letters are the shapes a child learns to write) and values, all in `src/index.css`. It carries no KHE header; the links to khe.ee are at the foot of the picker and the parent's page.
+2. **Light only.** The world is lit by one sun, and a play area lies on the same values as the shell, so `light-stage`, `theme-shell`, the dark blocks, the toggle and the shop themes' dark ground are gone.
+3. **One home scene with three standing places.** Today's path is a path in the picture: the games stand on it as drawn things (`src/components/scenes/`, `src/components/pictures/objects/`) with their numbers, and a tap on the next one plays it, as the button below does. The places come from Blender with the scene, so any game can stand on any of them and the path rules (ADR-0005 point 6) need not know the picture. Every round ends in one arrival scene, with the game's thing in it.
+4. **A child's menu and a parent's page.** Inside a game the menu holds what a child needs: sound, how to play, the level. Learners, today's focus, statistics, language, demo stars and deleting progress are on `/parent`. Only the focus asks for the PIN, as before.
+5. **Small pictures are one sheet in the build.** Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until the sheet has loaded.
+6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it.
+
+## Alternatives considered
+
+**Keep the family shell round lit games.** Rejected: it is the misfit being mended.
+
+**Keep the dark theme.** Rejected: a second set of pictures lit for night, or day pictures in a dark frame.
+
+**A scene per game on the home page.** Rejected: 19 games in any order would need a scene for every combination, or a map that hides today's three among the rest.
+
+**Emoji drawn as SVG, or each picture as a file.** Rejected: SVG emoji are flat among lit things, and some 330 files are 330 requests for the offline worker to save.
+
+## Consequences
+
+- The app looks like one place from the home page to the end of a round; 18 play areas are recoloured but keep their old layout until each moves in.
+- A person who follows a dark system sees a light app.
+- A new game needs its thing drawn in `art/objects.py`; `menuObject.test.ts` fails without it. A new emoji in a pack needs a line in `art/words.json` and a rebuilt sheet; `pictures.test.ts` fails without it.
+- The first visit loads about 1.8 MB of pictures, kept offline afterwards.
+- An installed copy keeps the old name and icon until the phone refreshes its manifest or the app is added again. Its address and stored progress stay.
+
+## References
+
+- `src/index.css`, `src/__tests__/designTokens.test.ts`
+- `src/components/scenes/`, `src/components/pictures/`, `src/features/menu/HomeScreen.tsx`, `src/features/parent/ParentScreen.tsx`
+- `art/README.md`, `scripts/build-paints.mjs`

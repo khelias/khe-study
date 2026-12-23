@@ -3,21 +3,13 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../contrast';
 import { THEME_CATALOG } from '../themeCatalog';
-import { DARK, HEADING_TEXT, LIGHT, SMALL_TEXT } from '../../test/tokenValues';
+import { HEADING_TEXT, SMALL_TEXT, TOKENS } from '../../test/tokenValues';
 
 const themesDir = resolve(process.cwd(), 'src/meta/themes');
 const themeFolders = readdirSync(themesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .filter((name) => existsSync(resolve(themesDir, name, 'theme.json')));
-
-/** The app's text colours of one theme mode that sit directly on the themed ground. */
-function expectReadable(values: typeof LIGHT | typeof DARK, background: string) {
-  expect(contrastRatio(values[HEADING_TEXT], background), HEADING_TEXT).toBeGreaterThanOrEqual(7);
-  for (const text of SMALL_TEXT) {
-    expect(contrastRatio(values[text], background), text).toBeGreaterThanOrEqual(4.5);
-  }
-}
 
 describe('shipped theme catalog', () => {
   it('loads every theme.json without dropping any', () => {
@@ -31,12 +23,12 @@ describe('shipped theme catalog', () => {
   });
 
   it.each(THEME_CATALOG.map((t) => [t.id, t.palette.background] as const))(
-    '%s keeps app text readable on its light ground',
-    (_id, background) => expectReadable(LIGHT, background),
-  );
-
-  it.each(THEME_CATALOG.map((t) => [t.id, t.palette.backgroundDark] as const))(
-    '%s keeps app text readable on its dark ground',
-    (_id, background) => expectReadable(DARK, background),
+    '%s keeps app text readable on its ground',
+    (_id, background) => {
+      expect(contrastRatio(TOKENS[HEADING_TEXT], background)).toBeGreaterThanOrEqual(7);
+      for (const text of SMALL_TEXT) {
+        expect(contrastRatio(TOKENS[text], background), text).toBeGreaterThanOrEqual(4.5);
+      }
+    },
   );
 });

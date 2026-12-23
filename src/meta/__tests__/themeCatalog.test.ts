@@ -15,7 +15,7 @@ const validRaw = {
   audience: 'kid',
   tier: 'common',
   cost: 30,
-  palette: { background: '#e0f2fe', backgroundDark: '#0a1a24' },
+  palette: { background: '#e0f2fe' },
   art: 'background.svg',
 };
 
@@ -36,7 +36,7 @@ function theme(overrides: Partial<ThemeDefinition>): ThemeDefinition {
     tier: 'common',
     cost: 10,
     isDefault: false,
-    palette: { background: '#ffffff', backgroundDark: '#0b0d0d' },
+    palette: { background: '#ffffff' },
     ...overrides,
   };
 }
@@ -90,16 +90,10 @@ describe('parseTheme', () => {
   });
 
   it('requires a hex background colour', () => {
-    expect(
-      errorsFor({ ...validRaw, palette: { background: 'blue', backgroundDark: '#0a1a24' } }),
-    ).toEqual([expect.stringContaining('palette.background')]);
-    expect(errorsFor({ ...validRaw, palette: undefined })).toHaveLength(2);
-  });
-
-  it('requires a hex dark background colour', () => {
-    expect(errorsFor({ ...validRaw, palette: { background: '#e0f2fe' } })).toEqual([
-      expect.stringContaining('palette.backgroundDark'),
+    expect(errorsFor({ ...validRaw, palette: { background: 'blue' } })).toEqual([
+      expect.stringContaining('palette.background'),
     ]);
+    expect(errorsFor({ ...validRaw, palette: undefined })).toHaveLength(1);
   });
 
   it('requires a non-negative integer cost', () => {
@@ -190,8 +184,7 @@ describe('theme lookup and resolution', () => {
   it('falls back to a built-in default when the catalog has none', () => {
     const fallback = getDefaultTheme([]);
     expect(fallback.isDefault).toBe(true);
-    expect(fallback.palette.background).toBe('#f6f6f2');
-    expect(fallback.palette.backgroundDark).toBe('#0c0e0f');
+    expect(fallback.palette.background).toBe('#cfe3ea');
   });
 
   it('resolves an owned applied theme', () => {

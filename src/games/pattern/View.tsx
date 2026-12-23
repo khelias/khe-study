@@ -15,6 +15,7 @@ import { AnswerMarkIcon } from '../../components/shared/AnswerMark';
 import { useAnswerMarks } from '../../hooks/useAnswerMarks';
 import type { PatternProblem } from '../../types/game';
 import { useEliminateWrongOption, wrongOptionIndices } from '../../hooks/useEliminateWrongOption';
+import { Picture, PictureText } from '../../components/pictures/Picture';
 
 type AnswerHandler = GameViewProps['onAnswer'];
 
@@ -117,14 +118,14 @@ export const PatternTrainView: React.FC<PatternTrainViewProps> = ({
             } ${trainState === 'leave' ? 'opacity-0 translate-x-10' : ''}`}
           >
             <div className="flex items-end justify-center shrink-0 text-5xl sm:text-6xl leading-none translate-y-1 sm:translate-y-1.5">
-              🚂
+              <Picture of="🚂" />
             </div>
             {problem.sequence.map((item, i) => (
               <div
                 key={`${item}-${i}`}
                 className="relative w-12 h-16 sm:w-16 sm:h-20 rounded-2xl bg-white/90 border-2 border-teal-200 shadow-md flex items-center justify-center text-2xl sm:text-4xl shrink-0"
               >
-                <span className="drop-shadow-sm">{item}</span>
+                <PictureText>{item}</PictureText>
                 <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
                   <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
                   <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
@@ -147,11 +148,13 @@ export const PatternTrainView: React.FC<PatternTrainViewProps> = ({
           role="status"
           className="mt-3 w-full max-w-md rounded-xl border-2 border-ok px-3 py-2 text-center text-base text-ink"
         >
-          {formatText(
-            t.gameScreen.pattern.feedbackReason
-              .replace('{pattern}', patternPreview)
-              .replace('{answer}', problem.answer),
-          )}
+          <PictureText>
+            {formatText(
+              t.gameScreen.pattern.feedbackReason
+                .replace('{pattern}', patternPreview)
+                .replace('{answer}', problem.answer),
+            )}
+          </PictureText>
         </p>
       )}
 
@@ -188,7 +191,7 @@ export const PatternTrainView: React.FC<PatternTrainViewProps> = ({
                 transition-all duration-200 shadow-md ${className}
               `}
             >
-              {opt}
+              <PictureText>{opt}</PictureText>
               <AnswerMarkIcon mark={mark} />
             </button>
           );

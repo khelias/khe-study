@@ -4,8 +4,6 @@ export const SYLLABLE_BUILDER_CONFIG: GameConfig = {
   needsReading: true,
   id: 'syllable_builder',
   title: 'SYLLABLE MASTER',
-  icon: 'Layers',
-  emoji: '📖',
   desc: 'Put syllables together into a word',
   difficulty: 'easy',
   category: 'language',

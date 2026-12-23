@@ -8,9 +8,6 @@ import type { FactStats } from '../learner/types';
 export interface Category {
   id: string;
   name: string;
-  emoji: string;
-  description: string;
-  color: string;
 }
 
 // Game difficulty levels
@@ -35,7 +32,6 @@ export type PositionType = (typeof POSITION)[keyof typeof POSITION];
 /** Paid hint: must be game-specific and give a real advantage in that game (e.g. eliminate wrong option, show outline). */
 export interface PaidHint {
   id: string;
-  icon: string; // emoji
   cost: number; // stars required
   labelKey: string; // translation key for label (e.g., 'games.shape_shift.hintOutlineCost')
 }
@@ -56,8 +52,6 @@ export type SessionMode = 'single' | 'continuous';
 export interface GameConfig {
   id: string;
   title: string;
-  icon: string;
-  emoji?: string; // Game emoji used in menu/favourites (e.g. 🧠, 🐍)
   desc: string;
   difficulty: Difficulty;
   category: string;
@@ -94,9 +88,8 @@ export interface GameConfig {
   tipPlacement?: 'fixed' | 'inline';
   /**
    * `'immersive'` gives the play area the whole height under the header, edge
-   * to edge, without the light stage; the game paints its own look
-   * (ADR-0007). Defaults to `'boxed'`, the light stage of ADR-0004. `'raft'` is
-   * that stage with the view on the raft (board 2A): its buoys are the round's
+   * to edge, and the game paints its own look (ADR-0007). Defaults to
+   * `'boxed'`, a column on the themed ground. `'raft'` is that stage with the view on the raft (board 2A): its buoys are the round's
    * goal, so the game bar shows the game's name instead.
    */
   stage?: 'boxed' | 'immersive' | 'raft';
@@ -107,8 +100,8 @@ export interface GameConfig {
   crossing?: boolean;
   /** Where a tip opens: `'top'` for a game with its controls at the bottom edge. Defaults to `'bottom'`. */
   tipSlot?: 'top' | 'bottom';
-  /** An immersive stage on the light values in either theme, for a paper look (Numbrimadu). */
-  lightStage?: boolean;
+  /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
+  barOver?: boolean;
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -132,8 +125,6 @@ export interface MechanicConfig {
   title: string;
   /** Default English desc; runtime resolves t.mechanics.<id>.desc first. */
   desc: string;
-  icon: string;
-  emoji?: string;
   category: string;
 }
 

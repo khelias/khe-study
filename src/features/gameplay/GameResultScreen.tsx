@@ -1,14 +1,11 @@
 /**
- * GameResultScreen Component
- *
- * The round's end, one screen for every game (ADR 0005 point 1): goal reached
- * or lives out, the stars earned, the rounds toward the next level, this
- * round's achievements, and the next round or the menu.
+ * The round's end, one screen for every game (ADR 0005 point 1): the far shore with the game's thing
+ * on its stump, what the round brought (stars, a sticker, a level, achievements), and the next round.
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Home } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Flame, HeartCrack, Star, Trophy } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -18,7 +15,12 @@ import { playMoment } from '../../engine/audio';
 import { isSnakeGameType } from '../../engine/mathSnake';
 import { roundLevelLine } from '../../engine/progression';
 import { isTimedRound, roundAccuracy } from '../../engine/round';
+import { menuObject } from '../../games/menuObject';
 import { SnakeSessionSummary } from './SnakeSessionSummary';
+import { Flame } from '../../components/pictures/Picture';
+import { Thing } from '../../components/pictures/Thing';
+import { PLACES } from '../../components/scenes/fit';
+import { Scene, Standing } from '../../components/scenes/Scene';
 import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
 import { nextAfterRound } from '../../meta/path';
 import { pathRoundUrl } from '../../utils/gameSlug';
@@ -26,6 +28,9 @@ import { stickerName, streakText } from '../menu/gameTitle';
 
 /** The delay of `.level-up-moment` in index.css, so the tone and the pop land together. */
 const LEVEL_UP_DELAY_S = 0.5;
+
+const cardClass =
+  'ui-card flex min-h-16 items-center gap-3 px-4 py-2 text-lg font-bold leading-snug';
 
 export const GameResultScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -54,15 +59,25 @@ export const GameResultScreen: React.FC = () => {
     else playMoment('roundEnd', sound);
   }, [result]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(0);
+  useLayoutEffect(() => setBelow(panelRef.current?.offsetHeight ?? 0), [result]);
+
   if (!result || !gameType || !round) return null;
 
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
   const highScore = getHighScore(gameType);
   const isNewRecord = score > 0 && score >= highScore;
-  const gameTitle = t.games[gameType as keyof typeof t.games]?.title;
+  const dayDone = result.path !== null && result.path.dayStreak !== null;
 
-  const title = reached ? t.roundEnd.reachedTitle : isTimed ? t.game.timeUp : t.roundEnd.lostTitle;
+  const title = dayDone
+    ? t.path.dayDone
+    : reached
+      ? t.roundEnd.reachedTitle
+      : isTimed
+        ? t.game.timeUp
+        : t.roundEnd.lostTitle;
   const line = roundLevelLine(result.level, result);
   const levelLine =
     line.kind === 'leveledUp'
@@ -73,7 +88,6 @@ export const GameResultScreen: React.FC = () => {
             .replace('{count}', String(line.roundsLeft))
             .replace('{level}', String(line.nextLevel));
 
-  const dayDone = result.path !== null && result.path.dayStreak !== null;
   const after = nextAfterRound({
     path: todayPath,
     pathSlot,
@@ -96,7 +110,7 @@ export const GameResultScreen: React.FC = () => {
       // GameRoute starts the round, the same game included.
       void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true });
     } else {
-      if (gameType) recordGameStart(gameType);
+      recordGameStart(gameType);
       startNextRound(after.pathSlot);
     }
   };
@@ -107,172 +121,136 @@ export const GameResultScreen: React.FC = () => {
   };
 
   return (
-    <div
-      data-testid="round-end"
-      className="theme-shell fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-paper px-4 py-8 animate-in fade-in"
-    >
-      <div className="round-end-rise my-auto w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-4">
-            {dayDone && todayPath ? (
-              <div data-testid="path-day-stickers" className="flex items-center gap-3">
-                {todayPath.slots.map((slot, i) => (
-                  <Sticker key={i} id={slot.stickerId} size={84} tilt={[-5, 4, -3][i]} />
-                ))}
-              </div>
-            ) : result.path ? (
-              <Sticker id={result.path.stickerId} size={140} tilt={-6} />
-            ) : reached ? (
-              <Trophy size={40} className="text-star" aria-hidden />
-            ) : (
-              <HeartCrack size={40} className="text-heart" aria-hidden />
-            )}
-          </div>
-          {gameTitle && <p className="fam-label mb-1">{formatText(gameTitle)}</p>}
-          <h2 className="fam-title">{formatText(dayDone ? t.path.dayDone : title)}</h2>
-          {result.path && !dayDone && (
-            <p data-testid="path-sticker" className="mt-3 text-lg font-semibold text-ink">
-              {formatText(
-                t.path.newSticker.replace('{sticker}', stickerName(t, result.path.stickerId)),
-              )}
-            </p>
-          )}
-          {dayDone && result.path?.dayStreak && (
-            <>
-              <p
-                data-testid="path-day-streak"
-                className="mt-4 flex items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--star)_14%,var(--surface))] px-4 py-3 text-xl font-semibold text-ink"
-              >
-                <Flame size={26} aria-hidden className="fill-star text-star" />
-                {formatText(streakText(t, result.path.dayStreak))}
-              </p>
-              <p className="mt-2 text-[15px] text-ink-2">{formatText(t.path.tomorrow)}</p>
-            </>
-          )}
+    <div data-testid="round-end" className="fixed inset-0 z-50 animate-in fade-in">
+      <Scene name="arrival" below={below}>
+        {PLACES.arrival[0] && (
+          <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />
+        )}
+      </Scene>
+      <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
+        <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">
+          <h2 className="ui-title ui-title-cut">{formatText(title)}</h2>
           {result.starsEarned > 0 && (
-            <p className="mt-3 flex items-center gap-1.5 text-lg font-semibold text-ink">
-              <Star size={20} aria-hidden className="fill-star text-star" />
-              {formatText(
-                result.starsEarned === 1
-                  ? t.roundEnd.starsEarned_one
-                  : t.roundEnd.starsEarned_other,
-              ).replace('{count}', String(result.starsEarned))}
+            <p className="mt-2.5 inline-flex h-14 items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-5 text-2xl font-bold tabular-nums">
+              <Thing name="star-gold" size={42} />
+              <span aria-hidden>+{result.starsEarned}</span>
+              <span className="sr-only">
+                {formatText(
+                  (result.starsEarned === 1
+                    ? t.roundEnd.starsEarned_one
+                    : t.roundEnd.starsEarned_other
+                  ).replace('{count}', String(result.starsEarned)),
+                )}
+              </span>
             </p>
-          )}
-          {!isTimed && (
-            <p
-              data-testid="round-end-level"
-              className={
-                line.kind === 'leveledUp'
-                  ? 'level-up-moment relative mt-4 flex items-center gap-3 rounded-xl border-2 border-study bg-[color-mix(in_srgb,var(--study)_12%,var(--surface))] px-4 py-3 text-xl font-semibold text-ink'
-                  : 'mt-2 text-[15px] text-ink-2'
-              }
-            >
-              {line.kind === 'leveledUp' && (
-                <>
-                  <ArrowUp size={24} aria-hidden className="text-study" />
-                  <Star
-                    size={20}
-                    aria-hidden
-                    className="absolute -top-2.5 right-3 fill-star text-star"
-                  />
-                  <Star
-                    size={13}
-                    aria-hidden
-                    className="absolute -bottom-2 right-10 fill-star text-star"
-                  />
-                  <Star
-                    size={11}
-                    aria-hidden
-                    className="absolute -top-1.5 right-16 fill-star text-star"
-                  />
-                </>
-              )}
-              {formatText(levelLine)}
-            </p>
-          )}
-          {isTimed && !reached && (
-            <p className="mt-2 text-[15px] text-ink-2">{formatText(t.roundEnd.timedGoal)}</p>
           )}
         </div>
 
-        {result.achievements.length > 0 && (
-          <ul className="mb-6 border-t border-rule">
-            {result.achievements.map((a) => (
-              <li
-                key={a.id}
-                data-testid="round-end-achievement"
-                className="fam-row flex items-center gap-3 px-2 py-3"
+        <div
+          ref={panelRef}
+          className="mt-auto flex min-h-0 flex-col pt-3 low:ml-auto low:w-[284px]"
+        >
+          <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain [&>*]:shrink-0">
+            {dayDone && todayPath && (
+              <div className="ui-card flex flex-col items-center gap-2 px-4 py-4 text-center">
+                <div data-testid="path-day-stickers" className="flex items-center gap-3">
+                  {todayPath.slots.map((slot, i) => (
+                    <span key={i} className="rounded-full bg-sunken p-1">
+                      <Sticker id={slot.stickerId} size={68} tilt={[-5, 4, -3][i]} />
+                    </span>
+                  ))}
+                </div>
+                {result.path?.dayStreak && (
+                  <p
+                    data-testid="path-day-streak"
+                    className="flex items-center gap-2 text-xl font-bold"
+                  >
+                    <Flame />
+                    {formatText(streakText(t, result.path.dayStreak))}
+                  </p>
+                )}
+                <p className="text-ink-2">{formatText(t.path.tomorrow)}</p>
+              </div>
+            )}
+            {result.path && !dayDone && (
+              <p data-testid="path-sticker" className={cardClass}>
+                <Sticker id={result.path.stickerId} size={64} tilt={-6} />
+                <span>
+                  {formatText(
+                    t.path.newSticker.replace('{sticker}', stickerName(t, result.path.stickerId)),
+                  )}
+                </span>
+              </p>
+            )}
+            {reached && !isTimed && (
+              <p
+                data-testid="round-end-level"
+                className={`${cardClass} ${line.kind === 'leveledUp' ? 'level-up-moment text-xl' : ''}`}
               >
-                <AchievementSticker icon={a.icon} size={44} />
-                <span className="flex flex-col">
-                  <span className="font-semibold text-ink">{formatText(a.title)}</span>
-                  <span className="text-sm text-ink-2">
+                <Thing name="star-gold" size={line.kind === 'leveledUp' ? 56 : 40} />
+                {formatText(levelLine)}
+              </p>
+            )}
+            {isTimed && !reached && <p className={cardClass}>{formatText(t.roundEnd.timedGoal)}</p>}
+            {result.achievements.map((achievement) => (
+              <p key={achievement.id} data-testid="round-end-achievement" className={cardClass}>
+                <AchievementSticker icon={achievement.icon} size={52} />
+                <span>
+                  {formatText(achievement.title)}
+                  <span className="block text-[15px] font-normal text-ink-2">
                     {formatText(t.roundEnd.newAchievement)}
                   </span>
                 </span>
-              </li>
+              </p>
             ))}
-          </ul>
-        )}
+            {isSnakeGameType(gameType) && <SnakeSessionSummary stats={snakeSessionStats} />}
+            <dl className="ui-card grid grid-cols-2 gap-x-3 px-4 py-2">
+              <Figure label={formatText(t.game.score)} value={score} />
+              <Figure
+                label={formatText(isNewRecord ? t.game.newRecord : t.game.highScore)}
+                value={Math.max(score, highScore)}
+              />
+              {isTimed && (
+                <>
+                  <Figure
+                    label={formatText(t.gameScreen.factDrill.bestStreakLabel)}
+                    value={bestStreak}
+                  />
+                  <Figure
+                    label={formatText(t.gameScreen.factDrill.finalAccuracyLabel)}
+                    value={`${roundAccuracy(round)}%`}
+                  />
+                </>
+              )}
+            </dl>
+          </div>
 
-        {isSnakeGameType(gameType) && <SnakeSessionSummary stats={snakeSessionStats} />}
-
-        <StatPair
-          left={{ label: formatText(t.game.score), value: score }}
-          right={{
-            label: formatText(t.game.highScore),
-            value: highScore > 0 ? highScore : '-',
-            note: isNewRecord ? formatText(t.game.newRecord) : undefined,
-          }}
-        />
-
-        {isTimed && (
-          <StatPair
-            left={{ label: formatText(t.gameScreen.factDrill.bestStreakLabel), value: bestStreak }}
-            right={{
-              label: formatText(t.gameScreen.factDrill.finalAccuracyLabel),
-              value: `${roundAccuracy(round)}%`,
-            }}
-          />
-        )}
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={handleNextRound}
-            className="fam-btn fam-btn-primary flex-1"
-          >
-            {formatText(nextLabel)}
-          </button>
-          <button type="button" onClick={handleMenu} className="fam-btn flex-1">
-            {formatText(t.game.returnToMenu)}
-          </button>
+          <div className="mt-1 flex shrink-0 gap-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+            <button
+              type="button"
+              onClick={handleMenu}
+              aria-label={formatText(t.gameMenu.home)}
+              className="ui-icon-btn h-16 w-16 shrink-0"
+            >
+              <Home size={28} strokeWidth={2.5} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={handleNextRound}
+              className="ui-btn ui-btn-primary min-h-16 flex-1 px-3"
+            >
+              {formatText(nextLabel)}
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
 };
 
-interface Stat {
-  label: string;
-  value: string | number;
-  note?: string;
-}
-
-const StatCell: React.FC<{ stat: Stat; className?: string }> = ({ stat, className = '' }) => (
-  <div className={`px-4 text-center ${className}`}>
-    <div className="fam-label mb-1">{stat.label}</div>
-    <div className="flex items-baseline justify-center gap-1.5">
-      <span className="text-3xl font-semibold text-ink tabular-nums">{stat.value}</span>
-      {stat.note && <span className="text-sm font-semibold text-star">{stat.note}</span>}
-    </div>
-  </div>
-);
-
-const StatPair: React.FC<{ left: Stat; right: Stat }> = ({ left, right }) => (
-  <div className="mb-8 grid grid-cols-2 border-y border-rule py-4">
-    <StatCell stat={left} />
-    <StatCell stat={right} className="border-l border-rule" />
+const Figure: React.FC<{ label: string; value: string | number }> = ({ label, value }) => (
+  <div className="flex flex-wrap items-baseline justify-center gap-x-2">
+    <dt className="ui-label">{label}</dt>
+    <dd className="text-xl font-bold tabular-nums">{value}</dd>
   </div>
 );

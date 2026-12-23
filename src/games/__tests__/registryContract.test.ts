@@ -166,8 +166,8 @@ describe('no dispatch on game type outside src/games/', () => {
   const rel = (file: string) => relative(SRC, file).replace(/\\/g, '/');
   const EXCLUDED = ['games', 'i18n'].map((dir) => join(SRC, dir));
   const COMPARISON_ALLOWLIST = [
-    'components/SettingsMenuContent.tsx',
     'engine/answerHandler.ts',
+    'features/gameplay/GameMenu.tsx',
     'hooks/useAnswerHandler.ts',
     'hooks/useMathSnakeMovement.ts',
   ];

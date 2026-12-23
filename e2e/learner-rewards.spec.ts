@@ -1,15 +1,14 @@
 import { expect, learnerProfile, seedStore, test, type Page } from './fixtures';
 
-const CLASSIC_BG = '#f6f6f2';
+const CLASSIC_BG = '#cfe3ea';
 const SEA_BG = '#e0f2fe';
 
 const appBg = (page: Page) =>
   page.evaluate(() => document.documentElement.style.getPropertyValue('--app-bg').trim());
 
 async function switchLearner(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Seaded' }).click();
-  await page.getByRole('menuitem', { name: /Õppija/ }).click();
-  await page.getByRole('menuitemradio', { name }).click();
+  await page.getByTestId('learner-chip').click();
+  await page.getByRole('dialog').getByRole('button', { name }).click();
 }
 
 test('two learners keep their own stars and themes', async ({ page }) => {
@@ -49,15 +48,15 @@ test('the shop gives free stars only while the demo switch is on', async ({ page
 
   await page.getByRole('button', { name: 'Tähed 3' }).click();
   await expect(page.getByRole('heading', { name: 'Teemad' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tasuta tähed' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Lisa 50 tähte/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Seaded' }).click();
-  const demo = page.getByRole('menuitemcheckbox', { name: 'Tasuta tähed poes' });
+  await page.goto('/study/parent');
+  const demo = page.getByRole('switch', { name: 'Tasuta tähed poes' });
   await expect(demo).toHaveAttribute('aria-checked', 'false');
   await demo.click();
   await expect(demo).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('button', { name: 'Seaded' }).click();
+  await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
 
   await page.getByRole('button', { name: 'Tähed 3' }).click();
   await page.getByRole('button', { name: /Lisa 50 tähte/ }).click();
@@ -65,10 +64,6 @@ test('the shop gives free stars only while the demo switch is on', async ({ page
   await expect(page.getByRole('button', { name: 'Tähed 53' })).toBeVisible();
 
   // The switch belongs to the device: a reload keeps it.
-  await page.reload();
-  await page.getByRole('button', { name: 'Seaded' }).click();
-  await expect(page.getByRole('menuitemcheckbox', { name: 'Tasuta tähed poes' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  await page.goto('/study/parent');
+  await expect(demo).toHaveAttribute('aria-checked', 'true');
 });
