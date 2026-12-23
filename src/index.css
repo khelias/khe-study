@@ -349,6 +349,10 @@ body .khe-analytics-consent {
   bottom: auto;
 }
 
+body .khe-analytics-consent a {
+  min-height: 0;
+}
+
 /*
  * The feedback layer (board 3A): an answer marks itself where it is, a life lost empties its heart
  * in the bar, a streak is one line at the stage's top edge, a star won in play flies to its
