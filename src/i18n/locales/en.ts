@@ -274,7 +274,7 @@ export const en = {
       },
       compare_master: {
         title: 'Compare Master',
-        desc: 'Reach Number Compare level 5',
+        desc: 'Reach level 5 in Faster than the magpie',
       },
       scale_master: {
         title: 'Scale Master',
@@ -445,7 +445,6 @@ export const en = {
       roboPath: 'Robot must reach the cell with green window!',
       mathSnake: 'Eat the apple with the right answer!',
       unitConversion: 'Calculate!',
-      compare_sizes: 'Compare the sizes carefully!',
       default: 'Try again!',
     },
     tipButton: {

@@ -175,6 +175,17 @@ describe('CompareSizesView', () => {
     expect(said()).toBe('10 + 2 > 11');
   });
 
+  it('stays as it is once the round is lost', () => {
+    show(heaps(pair(1, 5), pair(4, 2)));
+    wait(UNCOVERED_MS);
+    fireEvent.click(heap('left'));
+    usePlaySessionStore.setState({ round: { status: 'lost' } as never });
+    const lost = said();
+    wait(8000);
+    expect(said()).toBe(lost);
+    expect(screen.queryByTestId('race-child')).toBeNull();
+  });
+
   it('counts both hoards after the eighth right grab', () => {
     show(heaps(pair(1, 5), pair(2, 6)));
     wait(UNCOVERED_MS);

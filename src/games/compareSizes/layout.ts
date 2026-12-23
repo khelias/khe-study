@@ -99,12 +99,14 @@ const WAY = [
 
 /**
  * Where the magpie is at a share of its flight to `goal`: a heap, or `null` for between the two. It
- * turns to the left one only as it sets off there, or its beak would give the answer away.
+ * turns to the left one only as it sets off there, or its beak would give the answer away. `still`
+ * leaves out the swaying before that, for less motion.
  */
 export function magpieAt(
   { home, stumps, unit }: RaceLayout,
   goal: 'left' | 'right' | null,
   part: number,
+  still: boolean,
 ): Point & { turned: boolean } {
   const p = clamp(part, 0, 1);
   const next = Math.max(
@@ -115,10 +117,11 @@ export function magpieAt(
   const share = (p - from.at) / (to.at - from.at);
   const on = (key: 'across' | 'down' | 'sway' | 'rise') =>
     from[key] + (to[key] - from[key]) * share;
+  const swings = still ? 0 : unit;
   const end = goal ? stumps[goal] : { x: home.x, y: stumps.left.y };
   return {
-    x: home.x + (end.x - home.x) * on('across') + on('sway') * unit,
-    y: home.y + (end.y - 96 * unit - home.y) * on('down') + on('rise') * unit,
+    x: home.x + (end.x - home.x) * on('across') + on('sway') * swings,
+    y: home.y + (end.y - 96 * unit - home.y) * on('down') + on('rise') * swings,
     turned: goal === 'left' && on('across') > 0,
   };
 }

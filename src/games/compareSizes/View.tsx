@@ -11,6 +11,7 @@ import { Piece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { answerOf, SIDES, type Grab, type NutPair, type Side } from '../../engine/magpieRace';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { CompareSizesProblem } from '../../types/game';
@@ -146,6 +147,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
   const { formatText } = useProfileText();
   const text = t.games.compare_sizes;
   const ready = RACE.useReady();
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
   const hints = GAME_CONFIG.compare_sizes?.paidHints ?? [];
 
   const layoutRef = useRef<RaceLayout | null>(null);
@@ -156,7 +158,8 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
     (part, pair) => {
       const layout = layoutRef.current;
       const magpie = magpieRef.current;
-      if (layout && magpie) magpie.style.transform = fly(magpieAt(layout, goalOf(pair), part));
+      if (layout && magpie)
+        magpie.style.transform = fly(magpieAt(layout, goalOf(pair), part, still));
     },
   );
   const { pair, phase, shared } = race;
@@ -310,7 +313,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                               race={race}
                               side={side}
                               layout={layout}
-                              magpie={magpieAt(layout, goal, race.flown)}
+                              magpie={magpieAt(layout, goal, race.flown, still)}
                             />
                             <Leaves x={face.x} y={face.y - 20 * unit} size={unit} />
                             {label && !shared && (
@@ -341,7 +344,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                 style={{
                   transform: counting
                     ? `translate(${hoards.right}px, ${over}px)`
-                    : fly(magpieAt(layout, null, 0)),
+                    : fly(magpieAt(layout, null, 0, still)),
                 }}
               >
                 <Animal name="magpie-1" x={0} y={0} size={SIZE.magpie * unit} className="wing-up" />

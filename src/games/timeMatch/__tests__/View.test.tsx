@@ -237,4 +237,56 @@ describe('TimeMatchView', () => {
     wait(20_000);
     expect(said()).toBe('Supp saab valmis!');
   });
+
+  it('stops the film and the running clock under a sheet too', () => {
+    const change = show();
+    setDay();
+    const now = () => screen.getByTestId('world-stage').parentElement!.style.cssText;
+    change({ paused: true });
+    const film = now();
+    wait(5000);
+    expect(now()).toBe(film);
+    change({ paused: false });
+    fireEvent.click(screen.getByTestId('day-skip'));
+    wait(2500);
+    change({ paused: true });
+    const run = now();
+    wait(5000);
+    fireEvent.pointerDown(dial());
+    expect(now()).toBe(run);
+    expect(onAnswer).toHaveBeenCalledTimes(5);
+    change({ paused: false });
+    wait(1000);
+    expect(now()).not.toBe(run);
+  });
+
+  it('says how much too late, and stays as it is once the round is lost', () => {
+    show();
+    setDay();
+    fireEvent.click(screen.getByTestId('day-skip'));
+    // An hour past half past seven.
+    wait(1700 + TO_GOAL_MS + 2600);
+    usePlaySessionStore.setState({ round: { status: 'lost' } as never });
+    fireEvent.pointerDown(dial());
+    expect(said()).toMatch(/liiga hilja/);
+    wait(5000);
+    expect(said()).toMatch(/liiga hilja/);
+  });
+
+  it('goes from one thing to the next without turning the day, for less motion', () => {
+    const media = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      } as never);
+    show();
+    setDay();
+    wait(100);
+    expect(said()).toContain('Kukk kireb!');
+    wait(5 * 1500);
+    expect(said()).toBe('Nüüd jookseb kell ise!');
+    media.mockRestore();
+  });
 });

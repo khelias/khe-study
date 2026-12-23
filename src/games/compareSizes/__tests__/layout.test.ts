@@ -52,11 +52,18 @@ describe('magpieAt', () => {
   it('shows only late which heap it is after, and ends over it', () => {
     const layout = lay(390, 844);
     for (const part of [0, 0.3, 0.6]) {
-      expect(magpieAt(layout, 'left', part)).toEqual(magpieAt(layout, 'right', part));
+      expect(magpieAt(layout, 'left', part, false)).toEqual(magpieAt(layout, 'right', part, false));
     }
-    expect(magpieAt(layout, 'left', 1).x).toBeCloseTo(layout.stumps.left.x);
-    expect(magpieAt(layout, null, 1).x).toBeCloseTo(195);
-    expect(magpieAt(layout, 'left', 3)).toEqual(magpieAt(layout, 'left', 1));
+    expect(magpieAt(layout, 'left', 1, false).x).toBeCloseTo(layout.stumps.left.x);
+    expect(magpieAt(layout, null, 1, false).x).toBeCloseTo(195);
+    expect(magpieAt(layout, 'left', 3, false)).toEqual(magpieAt(layout, 'left', 1, false));
+  });
+
+  it('waits without swaying for less motion', () => {
+    const layout = lay(390, 844);
+    expect(magpieAt(layout, 'left', 0.2, false).x).not.toBeCloseTo(layout.home.x);
+    expect(magpieAt(layout, 'left', 0.2, true)).toMatchObject(layout.home);
+    expect(magpieAt(layout, 'left', 1, true)).toEqual(magpieAt(layout, 'left', 1, false));
   });
 });
 

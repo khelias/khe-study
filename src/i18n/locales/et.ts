@@ -272,7 +272,7 @@ export const et = {
       },
       compare_master: {
         title: 'Võrdlusmeister',
-        desc: 'Jõua Arvude võrdlemise tasemele 5',
+        desc: 'Jõua mängus „Kiirem kui harakas“ tasemele 5',
       },
       scale_master: {
         title: 'Kaalumeister',
@@ -443,7 +443,6 @@ export const et = {
       roboPath: 'Robot peab jõudma rohelise aknaga lahtrisse!',
       mathSnake: 'Söö õun, mille peal on õige vastus!',
       unitConversion: 'Arvuta ümber!',
-      compare_sizes: 'Võrdle suurusi hoolikalt!',
       default: 'Proovi veel!',
     },
     tipButton: {
