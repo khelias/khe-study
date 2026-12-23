@@ -14,7 +14,7 @@ import { sameFocus } from '../../meta/path';
 import { checkPin, createPin, PIN_LENGTH } from '../../meta/pin';
 import type { ParentFocus } from '../../meta/types';
 import { AppModal, AppModalHeader } from '../../components/shared';
-import { gameTitle } from '../menu/gameTitle';
+import { gameTitle, learnerName } from '../menu/gameTitle';
 import { focusTopic, skillName, subjectName } from '../menu/focusTopic';
 
 type Stage = 'set' | 'repeat' | 'enter' | 'forgot' | 'focus';
@@ -112,7 +112,7 @@ const PinPad: React.FC<PinPadProps> = ({ title, message, onComplete, footer }) =
 const FocusChooser: React.FC = () => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const learnerName = useGameStore((state) => state.activeLearnerProfile.displayName);
+  const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const focus = useGameStore((state) => state.activeLearnerProfile.meta.focus);
   const ageHint = useGameStore((state) => state.activeLearnerProfile.ageHint);
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
@@ -143,7 +143,7 @@ const FocusChooser: React.FC = () => {
       <p className="mb-3 text-[15px] text-ink-2">{formatText(t.parent.intro)}</p>
       <fieldset>
         <legend className="sr-only">
-          {formatText(t.parent.title.replace('{name}', learnerName))}
+          {formatText(t.parent.title.replace('{name}', learnerName(t, name)))}
         </legend>
         {option(t.parent.auto, null, t.parent.autoHint)}
         {focusSubjectsFor(ageHint).map(({ subject, skillIds }) => (
@@ -162,7 +162,7 @@ const FocusChooser: React.FC = () => {
       {path && (
         <div className="mt-5 rounded-xl bg-sunken p-4" data-testid="parent-preview">
           <p className="ui-label mb-1">
-            {formatText(t.parent.preview.replace('{name}', learnerName))}
+            {formatText(t.parent.preview.replace('{name}', learnerName(t, name)))}
           </p>
           {focus && (
             <p className="font-semibold">
@@ -185,7 +185,7 @@ interface ParentModalProps {
 export const ParentModal: React.FC<ParentModalProps> = ({ onClose }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const learnerName = useGameStore((state) => state.activeLearnerProfile.displayName);
+  const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const parentPin = useGameStore((state) => state.parentPin);
   const setParentPin = useGameStore((state) => state.setParentPin);
   const clearParentPin = useGameStore((state) => state.clearParentPin);
@@ -236,7 +236,7 @@ export const ParentModal: React.FC<ParentModalProps> = ({ onClose }) => {
 
   const title =
     stage === 'focus'
-      ? t.parent.title.replace('{name}', learnerName)
+      ? t.parent.title.replace('{name}', learnerName(t, name))
       : stage === 'forgot'
         ? t.parent.forgot
         : t.parent.entry;

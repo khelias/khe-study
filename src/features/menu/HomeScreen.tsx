@@ -18,7 +18,7 @@ import { Sticker } from '../../components/stickers/Sticker';
 import { pathRoundUrl } from '../../utils/gameSlug';
 import { ShopModal } from '../modals/ShopModal';
 import { focusTopic } from './focusTopic';
-import { gameTitle, streakText } from './gameTitle';
+import { gameTitle, streakText, learnerName } from './gameTitle';
 import { LearnerDialog } from './LearnerDialog';
 import { PathPin, type SlotState } from './PathPin';
 
@@ -30,7 +30,7 @@ export const HomeScreen: React.FC = () => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const meta = useGameStore((state) => state.activeLearnerProfile.meta);
-  const learnerName = useGameStore((state) => state.activeLearnerProfile.displayName);
+  const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const learnerId = useGameStore((state) => state.activeLearnerId);
   const ensureTodayPath = useGameStore((state) => state.ensureTodayPath);
   const { playClick } = useGameAudio(useGameStore((state) => state.soundEnabled));
@@ -151,7 +151,7 @@ export const HomeScreen: React.FC = () => {
               onClick={() => show('learner')}
               className={pill}
             >
-              <span className="truncate">{learnerName}</span>
+              <span className="truncate">{learnerName(t, name)}</span>
             </button>
           </div>
           <h1 className="ui-title ui-title-cut squat:sr-only mt-3 max-w-[60%]">

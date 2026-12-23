@@ -19,7 +19,8 @@ export interface AchievementData {
 }
 
 export const DEFAULT_FAVOURITE_GAME_IDS: string[] = [];
-const DEFAULT_LEARNER_NAME = 'Learner';
+/** What a learner nobody has named is stored as; `learnerName` shows it in the app's language. */
+export const DEFAULT_LEARNER_NAME = 'Learner';
 
 /** Fresh learner profile with no recorded mastery. */
 export function createActiveLearnerProfile(

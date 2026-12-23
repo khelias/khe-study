@@ -341,6 +341,15 @@
 }
 
 /*
+ * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
+ * app has its buttons, so it hangs under the bar here. `data-theme` on <html> keeps it light.
+ */
+body .khe-analytics-consent {
+  top: calc(4.5rem + env(safe-area-inset-top));
+  bottom: auto;
+}
+
+/*
  * The feedback layer (board 3A): an answer marks itself where it is, a life lost empties its heart
  * in the bar, a streak is one line at the stage's top edge, a star won in play flies to its
  * counter, and the round's end sheet rises. Under reduced motion each of these fades instead.

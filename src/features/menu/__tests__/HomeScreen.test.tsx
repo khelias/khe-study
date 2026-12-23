@@ -81,6 +81,12 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('dialog', { name: 'Pood' })).toBeInTheDocument();
   });
 
+  it('calls a learner nobody has named by the word for one', () => {
+    expect(useGameStore.getState().activeLearnerProfile.displayName).toBe('Learner');
+    renderHome();
+    expect(screen.getByTestId('learner-chip')).toHaveTextContent('Õppija');
+  });
+
   it('picks a new path on a new day', () => {
     setLearnerMeta({
       path: { day: '2020-01-01', slots: [{ gameId: 'pattern', stickerId: 'fox' }] },

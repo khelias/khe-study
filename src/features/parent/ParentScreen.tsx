@@ -11,6 +11,7 @@ import { focusTopic } from '../menu/focusTopic';
 import { ParentModal } from '../modals/ParentModal';
 import { StatsModal } from '../modals/StatsModal';
 import { TutorialModal } from '../modals/TutorialModal';
+import { learnerName } from '../menu/gameTitle';
 
 const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
   { locale: 'et', name: 'Eesti' },
@@ -64,7 +65,7 @@ export const ParentScreen: React.FC = () => {
                 className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 text-left text-[17px]"
               >
                 <span className={`truncate ${learner.id === activeId ? 'font-bold' : ''}`}>
-                  {learner.displayName}
+                  {learnerName(t, learner.displayName)}
                 </span>
                 {learner.id === activeId && (
                   <Check size={22} strokeWidth={3} aria-hidden className="shrink-0 text-study" />
@@ -73,9 +74,15 @@ export const ParentScreen: React.FC = () => {
               {learners.length > 1 && (
                 <button
                   type="button"
-                  aria-label={formatText(`${t.menuSpecific.removeLearner}: ${learner.displayName}`)}
+                  aria-label={formatText(
+                    `${t.menuSpecific.removeLearner}: ${learnerName(t, learner.displayName)}`,
+                  )}
                   onClick={() =>
-                    setDialog({ kind: 'remove', id: learner.id, name: learner.displayName })
+                    setDialog({
+                      kind: 'remove',
+                      id: learner.id,
+                      name: learnerName(t, learner.displayName),
+                    })
                   }
                   className="flex h-14 w-14 shrink-0 items-center justify-center text-muted"
                 >
@@ -99,7 +106,7 @@ export const ParentScreen: React.FC = () => {
 
       <section aria-labelledby="parent-practice" className="mb-6">
         <h2 id="parent-practice" className="ui-heading mb-2.5 truncate">
-          {formatText(activeName)}
+          {formatText(learnerName(t, activeName))}
         </h2>
         <div className="ui-card overflow-hidden">
           {opener(t.parent.focus, 'focus', focus ? focusTopic(t, focus) : t.parent.auto)}

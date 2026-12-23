@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { AppModal, AppModalHeader } from '../../components/shared';
+import { learnerName } from './gameTitle';
 
 /** Who plays now, and the way to the parent's page. */
 export const LearnerDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -35,7 +36,7 @@ export const LearnerDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
               }}
               className="ui-btn w-full justify-between"
             >
-              <span className="truncate">{learner.displayName}</span>
+              <span className="truncate">{learnerName(t, learner.displayName)}</span>
               {active && <Check size={22} strokeWidth={3} aria-hidden className="text-study" />}
             </button>
           );
