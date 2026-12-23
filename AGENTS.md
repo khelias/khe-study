@@ -65,7 +65,8 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
 (`time_match`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak
 (`src/components/oak/`). Those nine are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run is a canvas. All eleven declare `GameConfig.stage: 'immersive'`
+moves them, but the run is a canvas. An animal is a strip of frames
+(`art/alive.py`, `Alive`), with one for each way it goes. All eleven declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports

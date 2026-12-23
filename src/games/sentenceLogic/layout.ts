@@ -59,7 +59,11 @@ export function buttonOf({ x, y }: Point, unit: number) {
 
 export interface Step extends Point {
   scale: number;
-  turned: boolean;
+}
+
+interface FoxStep extends Step {
+  /** It goes and looks to the right. */
+  right: boolean;
 }
 
 /** The squirrel's leap into a heap. */
@@ -67,22 +71,21 @@ export const leapAt = ({ home, unit }: MeadowLayout, to: Point, share: number): 
   x: home.x + (to.x - home.x) * share,
   y: home.y + (to.y - home.y) * share - Math.sin(share * Math.PI) * 90 * unit,
   scale: 1 - share * 0.4,
-  turned: false,
 });
 
 /** Where the fox stands to look in a heap: on the side it came from. */
-function foxStands(layout: MeadowLayout, path: readonly Hiding[], i: number): Step {
+function foxStands(layout: MeadowLayout, path: readonly Hiding[], i: number): FoxStep {
   const { unit } = layout;
   const heap = path[i];
   if (!heap) {
     // Out of sight to the left, on a level with the first heap.
     const first = path[0] ? spotOf(layout, path[0]).y : layout.home.y;
-    return { x: -120 * unit, y: first, scale: 1, turned: false };
+    return { x: -120 * unit, y: first, scale: 1, right: true };
   }
   const to = spotOf(layout, heap);
   const from = path[i - 1] ? spotOf(layout, path[i - 1]!).x : -Infinity;
-  const turned = to.x < from;
-  return { x: to.x + (turned ? 40 : -40) * unit, y: to.y + 8 * unit, scale: 1, turned };
+  const right = to.x >= from;
+  return { x: to.x + (right ? -40 : 40) * unit, y: to.y + 8 * unit, scale: 1, right };
 }
 
 /** The fox on its way to the heap `i` of its path, in three hops. */
@@ -91,7 +94,7 @@ export function foxAt(
   path: readonly Hiding[],
   i: number,
   share: number,
-): Step {
+): FoxStep {
   const from = foxStands(layout, path, i - 1);
   const to = foxStands(layout, path, i);
   const hop = Math.abs(Math.sin(share * 3 * Math.PI)) * 14 * layout.unit;

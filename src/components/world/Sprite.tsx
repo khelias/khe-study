@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
-import { pictureUrl, pieceBox, type PieceName } from './pictures';
+import type { Act } from '../../engine/alive';
+import { Drawn } from './Drawn';
+import { MARKS, pictureUrl, pieceBox, pieceFrames, type PieceName } from './pictures';
 
 interface SpriteProps {
   name: PieceName;
   /** Where the piece's foot stands; left out, the piece stays where it was drawn. */
   at?: { x: number; y: number };
   size?: number;
+  /** What a living piece does. */
+  act?: Act;
   /** Leaves a plain block when the picture fails to load, for a piece the child has to hit. */
   standIn?: boolean;
   className?: string;
@@ -17,12 +21,14 @@ export const Sprite: React.FC<SpriteProps> = ({
   name,
   at,
   size = 1,
+  act,
   standIn = false,
   className = '',
   style,
 }) => {
   const [failed, setFailed] = useState(false);
-  const place = { ...pieceBox(name, at, size), ...style };
+  const box = pieceBox(name, at, size);
+  const place = { ...box, ...style };
   if (failed) {
     return standIn ? (
       <span
@@ -32,14 +38,15 @@ export const Sprite: React.FC<SpriteProps> = ({
       />
     ) : null;
   }
+  const foot = (at ?? MARKS.foot).y - box.top;
   return (
-    <img
-      src={pictureUrl(name)}
-      alt=""
-      draggable={false}
+    <Drawn
+      url={pictureUrl(name)}
+      frames={pieceFrames(name)}
+      act={act}
       onError={() => setFailed(true)}
-      className={`pointer-events-none absolute max-w-none ${className}`}
-      style={place}
+      className={className}
+      style={{ transformOrigin: `50% ${foot}px`, ...place }}
     />
   );
 };

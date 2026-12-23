@@ -4,6 +4,7 @@
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useHeld } from './held';
 
 export interface Room {
   left: number;
@@ -75,6 +76,7 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
       data-testid="world-stage"
       data-task={taskKey}
       data-ready={ready}
+      data-held={useHeld() || undefined}
       className={`world absolute inset-0 overflow-clip ${className}`}
     >
       {ready ? (

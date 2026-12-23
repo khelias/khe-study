@@ -341,6 +341,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
           key={POSES[phase]}
           name={POSES[phase]}
           at={SQUIRREL}
+          act={phase === 'level' ? 'sing' : undefined}
           className={phase === 'level' ? 'world-hop' : ''}
         />
         {sumShown && (

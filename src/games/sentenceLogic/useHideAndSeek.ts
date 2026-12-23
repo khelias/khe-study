@@ -34,6 +34,8 @@ export interface Play {
   /** The heaps the fox goes through, and in how many of them it has looked. */
   path: number[];
   looked: number;
+  /** Which heap of its path the fox goes to or stands at, and whether it still walks. */
+  fox: { to: number; walks: boolean };
 }
 
 /** Seconds of the phases that end by themselves. */
@@ -74,6 +76,7 @@ export function useHideAndSeek(
     blown: [],
     path: [],
     looked: 0,
+    fox: { to: 0, walks: true },
   });
   /** The round as the loop knows it: a frame may come before React has drawn the last change. */
   const playRef = useRef(play);
@@ -139,7 +142,10 @@ export function useHideAndSeek(
     if (now.phase === 'leap') move(now, 0, Math.min(1, since / LASTS.leap!));
     else if (now.phase === 'hunt') {
       const look = Math.min(now.path.length - 1, Math.floor(since / LOOK.all));
-      move(now, look, Math.min(1, (since - look * LOOK.all) / LOOK.walk));
+      const share = Math.min(1, (since - look * LOOK.all) / LOOK.walk);
+      const walks = share < 1;
+      if (now.fox.to !== look || now.fox.walks !== walks) change({ fox: { to: look, walks } });
+      move(now, look, share);
     }
   });
 

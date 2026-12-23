@@ -13,8 +13,9 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alive  # noqa: E402
 from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, sky, wood  # noqa: E402
-from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, shoot, tube  # noqa: E402
+from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, tube  # noqa: E402
 
 PER_UNIT, PITCH, P = 230, 15, math.pi
 R = random.Random(4)
@@ -447,6 +448,15 @@ ALL = {
     "train": train,
     "smoke": smoke,
 }
+# Those that blink, look round and sing, and those that walk: `-walk` to the left, `-walk-right` to the right.
+LIVELY = ("hedgehog", "rabbit", "frog", "mouse", "owl", "duck", "snail", "bear", "fox", "rooster")
+LIVING = {
+    **{name: (name, alive.POSES, False) for name in LIVELY},
+    "bat": ("bat", alive.STEPS, False),
+    **{f"{name}-walk": (name, alive.STEPS, False) for name in ("hedgehog", "frog", "bear", "fox")},
+    "fox-right": ("fox", alive.POSES, True),
+    "fox-walk-right": ("fox", alive.STEPS, True),
+}
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
 SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "train": (300, 240, 1, 0.1)}
 # These fly or go by the river, where no ground lies right under them.
@@ -454,12 +464,15 @@ AIRY = ("bat", "magpie", "leaf", "smoke")
 
 if __name__ == "__main__":  # objects.py draws some of these too
     OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
-    for name in PIECES or ALL:
+    for name in PIECES or {**ALL, **LIVING}:
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         R.seed(4)
-        ALL[name]()
-        w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
+        who, frames, right = LIVING.get(name, (name, None, False))
+        ALL[who]()
+        pose = frames and alive.living(who, frames, right)
+        # A strip is drawn at 2.5 pixels a unit where a single picture has 3.
+        w, h, part, up = SIZES.get(name, (240, 240, 2.5 / 3 if frames else 1, 0.1))
         flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
         stands = not name.startswith(AIRY)
         if stands:
@@ -469,7 +482,7 @@ if __name__ == "__main__":  # objects.py draws some of these too
         cycles(int(SAMPLES), round(w * scale), round(h * scale))
         sc.view_settings.exposure = 0.42
         sc.render.film_transparent = True
-        shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
+        alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
         # For pack.py: where in the picture the ground is, under its middle, in units.
         with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
             json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None}, marks)

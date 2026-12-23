@@ -1,4 +1,5 @@
 import React from 'react';
+import { HeldContext } from '../../components/world/held';
 import { gameRegistry } from '../../games/registry';
 import type { Problem, Direction } from '../../types/game';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -32,7 +33,7 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
   stars,
   spendStars,
   onTimeUp,
-  paused,
+  paused = false,
 }) => {
   const t = useTranslation();
 
@@ -50,17 +51,19 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
   // Render the game component
   const Component = gameEntry.component;
   return (
-    <Component
-      problem={problem}
-      onAnswer={onAnswer}
-      onMove={onMove}
-      soundEnabled={soundEnabled}
-      level={level}
-      gameType={gameType}
-      stars={stars}
-      spendStars={spendStars}
-      onTimeUp={onTimeUp}
-      paused={paused}
-    />
+    <HeldContext value={paused}>
+      <Component
+        problem={problem}
+        onAnswer={onAnswer}
+        onMove={onMove}
+        soundEnabled={soundEnabled}
+        level={level}
+        gameType={gameType}
+        stars={stars}
+        spendStars={spendStars}
+        onTimeUp={onTimeUp}
+        paused={paused}
+      />
+    </HeldContext>
   );
 };

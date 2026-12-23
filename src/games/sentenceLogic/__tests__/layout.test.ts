@@ -45,11 +45,11 @@ describe('the ways', () => {
     expect(leapAt(layout, to, 1).y).toBeCloseTo(to.y);
   });
 
-  it('brings the fox in from the left, and turns it where it goes back', () => {
+  it('brings the fox in from the left, and looks where it goes', () => {
     expect(foxAt(layout, path, 0, 0).x).toBeLessThan(-100);
-    expect(foxAt(layout, path, 0, 1)).toMatchObject({ turned: false });
+    expect(foxAt(layout, path, 0, 1)).toMatchObject({ right: true });
     const back = foxAt(layout, path, 1, 1);
-    expect(back.turned).toBe(true);
+    expect(back.right).toBe(false);
     expect(back.x).toBeGreaterThan(spotOf(layout, path[1]!).x);
     expect(foxAt(layout, path, 1, 0).x).toBeCloseTo(foxAt(layout, path, 0, 1).x);
   });

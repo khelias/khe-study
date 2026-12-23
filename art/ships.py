@@ -12,6 +12,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alive  # noqa: E402
 from scenery import (  # noqa: E402
     black,
     brass,
@@ -35,7 +36,7 @@ from scenery import (  # noqa: E402
     squirrel,
     wood,
 )
-from kit import ball, box, clamp, cut, cyl, cycles, fin, glow, lin, link, mat, sc, shoot, tube  # noqa: E402
+from kit import ball, box, clamp, cut, cyl, cycles, fin, glow, lin, link, mat, sc, tube  # noqa: E402
 
 OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 C, SQUARE, PITCH = 0.28, 66, 54
@@ -320,6 +321,9 @@ ALL = {
 }
 
 
+LIVING = {"squirrel-happy": alive.POSES, "squirrel-oops": alive.BLINK}
+
+
 def clear():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -329,6 +333,8 @@ for name in PIECES or ALL:
     clear()
     R.seed(5)
     ALL[name]()
+    frames = LIVING.get(name)
+    pose = frames and alive.living("squirrel", frames)
     wide = name == "lake"
     size = 1040 if name.startswith(("net", "pier")) else 460 if name.startswith("ship") else 240
     w, h = (LAKE_W, LAKE_H) if wide else (size, size)
@@ -339,9 +345,9 @@ for name in PIECES or ALL:
         below = box(mat("3f7f86", 0.6), (30, 30, 0.01), (0, 0, -0.04), None, bevel=0)
         below.visible_camera = False
     sky()
-    scale = float(SCALE) * (0.4 if wide else 1)
+    scale = float(SCALE) * (0.4 if wide else 2.5 / 3 if frames else 1)
     cycles(int(SAMPLES), round(w * scale), round(h * scale))
     sc.view_settings.exposure = 0.42
     sc.render.film_transparent = not wide
-    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
+    alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
     print("drawn", name, flush=True)

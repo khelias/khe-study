@@ -60,6 +60,12 @@ export interface Box {
 
 export const pictureUrl = (name: PieceName): string => URLS[name];
 
+/** How many frames a piece's picture has side by side. */
+export const pieceFrames = (name: PieceName): number => {
+  const place: readonly number[] = places.pieces[name];
+  return place[4] ?? 1;
+};
+
 /** The box a piece's picture fills when its foot stands at `at`; the picture reaches a little below it. */
 export function pieceBox(name: PieceName, at = MARKS.foot, size = 1): Box {
   const [left = 0, top = 0, width = 0, height = 0] = places.pieces[name];

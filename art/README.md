@@ -16,6 +16,18 @@ scenes share: materials, trees, land, water, the squirrel, the sun. Below,
 Keep each folder below for its own set, since `pack.py` writes every picture in
 it. The arguments after `--` are named at the top of each script.
 
+## Living pieces
+
+An animal or the squirrel is drawn as frames, `NAME@0.png`, `NAME@1.png` and
+so on, which `pack.py` lays side by side in one picture. `alive.py` bends the
+solid model into them: `POSES` for one that stays, `STEPS` for a walk to the
+left (`-walk`) or the right (`-walk-right`). Each script's `LIVING` says which
+pieces are drawn so. A frame that is already in the folder is not drawn again,
+so a changed one needs a new folder.
+
+`pack.py` leaves the pieces of a game that are not in the folder as they were, so one
+piece can be drawn anew on its own.
+
 ## Kaalud
 
 The pieces land in `src/components/world/art/`, with `places.json` saying where
@@ -96,7 +108,7 @@ The acorn is the app's mark, not a thing on a page, so it is drawn on its own:
 stickers. `sheet.py` downloads the missing ones from the pinned commit into the
 folder given, adds our squirrel and writes `src/components/pictures/sheet.webp`.
 
-    uv run --with pillow python art/sheet.py /tmp/fluent /tmp/world/squirrel-happy.png
+    uv run --with pillow python art/sheet.py /tmp/fluent /tmp/world/squirrel-happy@0.png
 
 ## The sounds
 

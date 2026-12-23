@@ -218,6 +218,7 @@ export const OakStage: React.FC<OakStageProps> = ({
                   name={stage === 'wrong' ? 'squirrel-oops' : 'squirrel-happy'}
                   x={0}
                   y={0}
+                  act={stage === 'right' ? 'sing' : undefined}
                   className={stage === 'right' ? 'world-hop' : ''}
                 />
               </div>

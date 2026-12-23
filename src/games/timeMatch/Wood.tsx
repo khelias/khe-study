@@ -1,11 +1,11 @@
 /** The wood of the home scene by day and by night, lit by the properties `paintDay` sets. */
-import React from 'react';
+import React, { useState } from 'react';
 import { Animal } from '../../components/animals/Animal';
 import { SCENE } from '../../components/scenes/fit';
 import { Picture } from '../../components/pictures/Picture';
 import type { DayEventId } from '../../engine/dayClock';
 import { placeIn, type DayLayout } from './layout';
-import { HAPPENINGS, HOME_URL, sizeOf } from './pictures';
+import { HAPPENINGS, HOME_URL, sizeOf, type Happening } from './pictures';
 
 const STARS = Array.from({ length: 36 }, (_, i) => ({
   left: (i * 61.8) % 100,
@@ -70,15 +70,23 @@ export const Wood: React.FC<{
           />
         );
       })}
-      {happening && (
-        <Animal
-          key={shown}
-          name={happening.name}
-          {...placeIn(layout, happening.at)}
-          size={sizeOf(happening) * scene.scale}
-          className={`day-${happening.move}`}
-        />
-      )}
+      {happening && <Happens key={shown} happening={happening} layout={layout} />}
     </div>
+  );
+};
+
+/** A thing of the day comes to its place, and stays there while its time is told. */
+const Happens: React.FC<{ happening: Happening; layout: DayLayout }> = ({ happening, layout }) => {
+  const { name, at, move, then, walk, act } = happening;
+  const [there, setThere] = useState(false);
+  return (
+    <Animal
+      name={(!there && walk) || name}
+      act={act}
+      {...placeIn(layout, at)}
+      size={sizeOf(happening) * layout.scene.scale}
+      className={`day-${(there && then) || move}`}
+      onAnimationEnd={() => setThere(true)}
+    />
   );
 };

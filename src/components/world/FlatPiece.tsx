@@ -3,8 +3,10 @@
  * point it stands on, in the game's units, so it looks right wherever it is put.
  */
 import React from 'react';
+import type { Act } from '../../engine/alive';
+import { Drawn } from './Drawn';
 
-/** Left, top, width and height from the point the piece stands on. */
+/** Left, top, width and height from the point the piece stands on, and the frames of a living one. */
 export type PieceBox = readonly number[];
 
 const NOWHERE: PieceBox = [0, 0, 0, 0];
@@ -15,8 +17,11 @@ export interface FlatPieceProps {
   x: number;
   y: number;
   size?: number;
+  /** What a living piece does. */
+  act?: Act;
   className?: string;
   style?: React.CSSProperties;
+  onAnimationEnd?: () => void;
 }
 
 export const FlatPiece: React.FC<FlatPieceProps> = ({
@@ -25,16 +30,18 @@ export const FlatPiece: React.FC<FlatPieceProps> = ({
   x,
   y,
   size = 1,
-  className = '',
+  act,
+  className,
   style,
+  onAnimationEnd,
 }) => {
-  const [left = 0, top = 0, width = 0, height = 0] = box;
+  const [left = 0, top = 0, width = 0, height = 0, frames] = box;
   return (
-    <img
-      src={url}
-      alt=""
-      draggable={false}
-      className={`pointer-events-none absolute max-w-none ${className}`}
+    <Drawn
+      url={url}
+      frames={frames}
+      act={act}
+      className={className}
       style={{
         left: x + left * size,
         top: y + top * size,
@@ -43,6 +50,7 @@ export const FlatPiece: React.FC<FlatPieceProps> = ({
         transformOrigin: `${-left * size}px ${-top * size}px`,
         ...style,
       }}
+      onAnimationEnd={onAnimationEnd}
     />
   );
 };

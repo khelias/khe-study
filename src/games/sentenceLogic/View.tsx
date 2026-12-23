@@ -40,8 +40,7 @@ const STIR = { next: 1.3, again: 10.4 };
 /** Over everything that stands on the meadow. */
 const OVER = 2000;
 
-const step = ({ x, y, scale, turned }: Step) =>
-  `translate(${x}px, ${y}px) scale(${turned ? -scale : scale}, ${scale})`;
+const step = ({ x, y, scale }: Step) => `translate(${x}px, ${y}px) scale(${scale})`;
 const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 interface SentenceLogicViewProps extends Omit<GameViewProps, 'problem'> {
@@ -87,7 +86,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
       }
     },
   );
-  const { phase, hiding, turn, heap: tapped, gone, blown, path, looked } = play;
+  const { phase, hiding, turn, heap: tapped, gone, blown, path, looked, fox } = play;
   const { heaps } = hiding ? problem.hide : problem.seek;
   const looks = problem.hide.looks[turn] ?? [];
   const asks = phase === 'ask' || phase === 'choose';
@@ -182,6 +181,8 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
           const { meadow, unit, home } = layout;
           const at = tapped === null ? undefined : heaps[tapped];
           const spot = at && spotOf(layout, at);
+          const walks = fox.walks && !still;
+          const foxNow = foxAt(layout, pathOf(path), fox.to, walks ? 0 : 1);
           return (
             <OnClearing layout={layout} layoutRef={layoutRef}>
               {THINGS.map((thing) => {
@@ -239,6 +240,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   x={spot.x}
                   y={spot.y}
                   size={SIZE.animal * unit}
+                  act="sing"
                   className="hide-pops"
                   style={{ zIndex: spot.z + 60 }}
                 />
@@ -261,9 +263,18 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   ref={squirrelRef}
                   aria-hidden
                   className="absolute left-0 top-0"
-                  style={{ transform: step({ ...home, scale: 1, turned: false }), zIndex: OVER }}
+                  style={{ transform: step({ ...home, scale: 1 }), zIndex: OVER }}
                 >
-                  <Piece name="squirrel-happy" x={0} y={0} size={SIZE.squirrel * unit} />
+                  <Piece
+                    name={
+                      phase === 'leap' && spot && spot.x > home.x
+                        ? 'squirrel-happy-right'
+                        : 'squirrel-happy'
+                    }
+                    x={0}
+                    y={0}
+                    size={SIZE.squirrel * unit}
+                  />
                 </div>
               )}
               {spot && (phase === 'caught' || phase === 'safe') && (
@@ -272,6 +283,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   x={spot.x}
                   y={spot.y}
                   size={SIZE.squirrel * unit}
+                  act={phase === 'safe' ? 'sing' : undefined}
                   className={phase === 'safe' ? 'world-hop' : 'hide-pops'}
                   style={{ zIndex: spot.z + 60 }}
                 />
@@ -283,14 +295,16 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   aria-hidden
                   className="absolute left-0 top-0"
                   style={{
-                    // At the heap it last looked in, or on its way to the first.
-                    transform: step(
-                      foxAt(layout, pathOf(path), Math.max(0, looked - 1), looked && 1),
-                    ),
+                    transform: step(foxNow),
                     zIndex: OVER,
                   }}
                 >
-                  <Animal name="fox" x={0} y={0} size={SIZE.animal * unit} />
+                  <Animal
+                    name={`fox${walks ? '-walk' : ''}${foxNow.right ? '-right' : ''}`}
+                    x={0}
+                    y={0}
+                    size={SIZE.animal * unit}
+                  />
                 </div>
               )}
             </OnClearing>

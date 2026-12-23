@@ -25,28 +25,73 @@ def folder(name, under=components):
     return to
 
 
+def drawings():
+    """each piece's name and pictures: one, or the frames NAME@0.png, NAME@1.png and so on of a living one"""
+    found = {}
+    for path in drawn.glob("*.png"):
+        name, _, frame = path.stem.partition("@")
+        found.setdefault(name, []).append((int(frame or 0), path))
+    return [(name, [Image.open(path) for _, path in sorted(found[name])]) for name in sorted(found)]
+
+
+def cut_strip(pictures, box):
+    """the same box of every frame, side by side, each with a clear edge so that none shows in the next one"""
+    left, top, right, bottom = box
+    if len(pictures) > 1:
+        left, right = left - 2, right + 2
+    wide = right - left
+    strip = Image.new("RGBA", (wide * len(pictures), bottom - top))
+    for i, picture in enumerate(pictures):
+        strip.paste(picture.crop((left, top, right, bottom)), (i * wide, 0))
+    return strip, (left, top, wide, bottom - top)
+
+
+def union(boxes):
+    lefts, tops, rights, bottoms = zip(*boxes)
+    return min(lefts), min(tops), max(rights), max(bottoms)
+
+
+def place_of(box, scale, frames):
+    """left, top, width and height in units, and how many frames where there are more than one"""
+    return [round(n / scale, 1) for n in box] + ([frames] if frames > 1 else [])
+
+
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n")
 
 
+def merged(to, before, places):
+    """the places of the pieces drawn this time over those of the others that still have a picture"""
+    kept = {name: box for name, box in before.items() if (to / f"{name}.webp").exists()}
+    return dict(sorted({**kept, **places}.items()))
+
+
+def write_places(to, places):
+    path = to / "places.json"
+    write_json(path, merged(to, json.loads(path.read_text()) if path.exists() else {}, places))
+
+
 def pieces():
     to, places = folder("world/art"), {}
-    for path in sorted(drawn.glob("*.png")):
-        picture = Image.open(path)
-        if path.stem == "background":
-            picture.convert("RGB").save(to / "background.webp", quality=80, method=6)
+    for name, pictures in drawings():
+        if name == "background":
+            pictures[0].convert("RGB").save(to / "background.webp", quality=80, method=6)
             continue
-        scale = picture.width / 390
-        alpha = solid(picture.getchannel("A"))
+        scale = pictures[0].width / 390
         fade = Image.new("L", (390, 1), 255)
         for x in range(20):
             fade.putpixel((389 - x, 0), x * 255 // 20)  # the raft's shadow runs off the stage on the right
-        alpha = ImageChops.multiply(alpha, fade.resize(alpha.size))
-        picture.putalpha(alpha)
-        left, top, right, bottom = alpha.getbbox()
-        picture.crop((left, top, right, bottom)).save(to / f"{path.stem}.webp", quality=84, method=6)
-        places[path.stem] = [round(n / scale, 1) for n in (left, top, right - left, bottom - top)]
-    write_json(to / "places.json", {"marks": json.loads((drawn / "marks.json").read_text()), "pieces": places})
+        for picture in pictures:
+            alpha = solid(picture.getchannel("A"))
+            picture.putalpha(ImageChops.multiply(alpha, fade.resize(alpha.size)))
+        strip, box = cut_strip(pictures, union(p.getchannel("A").getbbox() for p in pictures))
+        strip.save(to / f"{name}.webp", quality=84, method=6)
+        places[name] = place_of(box, scale, len(pictures))
+    before = json.loads((to / "places.json").read_text())
+    marks = drawn / "marks.json"  # comes with the beam
+    before["marks"] = json.loads(marks.read_text()) if marks.exists() else before["marks"]
+    before["pieces"] = merged(to, before["pieces"], places)
+    write_json(to / "places.json", before)
 
 
 def scenes():
@@ -73,41 +118,46 @@ def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None):
     at a share of the scale, `tiles` which stand side by side and so keep all
     their width, and `feet` how far under its point a piece is seen"""
     places = {}
-    for path in sorted(drawn.glob("*.png")):
-        picture = Image.open(path)
-        if path.stem in whole:
+    for name, pictures in drawings():
+        if name in whole:
             continue
-        scale = full * (shares or {}).get(path.stem, 1)
-        alpha = solid(picture.getchannel("A"))
-        if shade and (span := shade(path.stem)):
+        width, height = pictures[0].size
+        scale = full * (shares or {}).get(name, 1)
+        keep = Image.new("L", (width, 1), 255)
+        if shade and (span := shade(name, pictures)):
             start, end = span
-            keep = Image.new("L", (picture.width, 1))
-            across = [(x - picture.width / 2) / scale for x in range(picture.width)]
+            across = [(x - width / 2) / scale for x in range(width)]
             keep.putdata([round(255 * min(1, max(0, (end - x) / (end - start)))) for x in across])
-            alpha = ImageChops.multiply(alpha, keep.resize(alpha.size))
-        picture.putalpha(alpha)
-        left, top, right, bottom = alpha.getbbox()
-        if path.stem in tiles:
-            left, right = 0, picture.width
-        if path.stem in (feet or {}):
-            bottom = min(bottom, math.ceil(picture.height / 2 + feet[path.stem] * scale))
-        picture.crop((left, top, right, bottom)).save(to / f"{path.stem}.webp", quality=82, method=6)
-        middle = (picture.width / 2, picture.height / 2)
-        box = (left - middle[0], top - middle[1], right - left, bottom - top)
-        places[path.stem] = [round(n / scale, 1) for n in box]
+        keep = keep.resize((width, height))
+        for picture in pictures:
+            picture.putalpha(ImageChops.multiply(solid(picture.getchannel("A")), keep))
+        left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
+        if name in tiles:
+            left, right = 0, width
+        if name in (feet or {}):
+            bottom = min(bottom, math.ceil(height / 2 + feet[name] * scale))
+        strip, (left, top, *size) = cut_strip(pictures, (left, top, right, bottom))
+        strip.save(to / f"{name}.webp", quality=82, method=6)
+        places[name] = place_of((left - width / 2, top - height / 2, *size), scale, len(pictures))
     return places
+
+
+def background(name, to):
+    if (drawn / f"{name}.png").exists():
+        Image.open(drawn / f"{name}.png").convert("RGB").save(to / f"{name}.webp", quality=74, method=6)
 
 
 def ships():
     to = folder("battlelearn/art", source / "games")
-    write_json(to / "places.json", flat(to, 3, ("lake",)))
-    Image.open(drawn / "lake.png").convert("RGB").save(to / "lake.webp", quality=74, method=6)
+    shares = {name: 2.5 / 3 for name, pictures in drawings() if len(pictures) > 1}  # as in ships.py
+    write_places(to, flat(to, 3, ("lake",), shares=shares))
+    background("lake", to)
 
 
 def oak():
     to = folder("oak/art")
     # Drawn at the scale art/README.md names; the wide ones at a share of it (SIZES in oak.py).
-    def shade(name):
+    def shade(name, _):
         """a block's shadow would else lie over the next one's letter"""
         kind, _, rest = name.partition("-")
         width = {"letter": 60, "syllable": 96}
@@ -121,6 +171,8 @@ def oak():
 
     places = flat(to, 3, ("clearing", "leaves", "trunk"), shade)
     for name, width in (("leaves", 1700), ("trunk", 420)):
+        if not (drawn / f"{name}.png").exists():
+            continue
         picture = Image.open(drawn / f"{name}.png")
         picture.putalpha(solid(picture.getchannel("A")))
         left, top, right, bottom = picture.getbbox()
@@ -130,8 +182,8 @@ def oak():
         scale = picture.width / width
         box = (left - picture.width / 2, top - picture.height / 2, right - left, bottom - top)
         places[name] = [round(n / scale, 1) for n in box]
-    write_json(to / "places.json", places)
-    Image.open(drawn / "clearing.png").convert("RGB").save(to / "clearing.webp", quality=74, method=6)
+    write_places(to, places)
+    background("clearing", to)
 
 
 def run():
@@ -164,7 +216,7 @@ def run():
         scale = strip.width / 1520
         box = (-strip.width / 2, top - strip.height / 2, strip.width, bottom - top)
         places[name] = [round(n / scale, 1) for n in box]
-    write_json(to / "places.json", places)
+    write_places(to, places)
 
 
 def animals():
@@ -172,19 +224,18 @@ def animals():
     marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
     shares = {name: mark["share"] for name, mark in marks.items()}
 
-    def shade(name):
+    def shade(name, pictures):
         """The long shadow of what stands on the ground fades from the body's own right edge on."""
         if marks[name]["ground"] is None:
             return None
-        picture = Image.open(drawn / f"{name}.png")
-        body = picture.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox()
-        end = (body[2] - picture.width / 2) / (3 * shares[name])
+        body = union(p.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox() for p in pictures)
+        end = (body[2] - pictures[0].width / 2) / (3 * shares[name])
         return end, end + 62 / shares[name]
 
     places = flat(to, 3, (), shade, shares)
     for name, box in places.items():
         box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
-    write_json(to / "places.json", places)
+    write_places(to, places)
 
 
 {"animals": animals, "pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()

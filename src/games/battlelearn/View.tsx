@@ -370,6 +370,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
           key={found}
           name={closed.length > 0 && answering ? 'squirrel-oops' : 'squirrel-happy'}
           {...spots.squirrel}
+          act={right || gameWon ? 'sing' : undefined}
           className={right || gameWon ? 'world-hop' : ''}
         />
         <Piece name={flight ? 'catapult-fired' : 'catapult'} {...spots.catapult} />

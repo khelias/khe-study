@@ -778,6 +778,23 @@ html {
   }
 }
 
+/* A living piece breathes, on its feet, while the box round it moves. */
+.alive {
+  transform-origin: inherit;
+  animation: alive 3.2s ease-in-out infinite;
+}
+
+@keyframes alive {
+  50% {
+    transform: scale(0.99, 1.02);
+  }
+}
+
+/* Under a sheet everything in a lit game waits, as its clock does. */
+.world[data-held] * {
+  animation-play-state: paused !important;
+}
+
 /* A heap of leaves thrown off what it hid. */
 .leaf-flies {
   animation: leaf-flies 0.9s cubic-bezier(0.2, 0.6, 0.5, 1) both;
@@ -955,41 +972,31 @@ html {
 
 @keyframes day-swim {
   from {
-    transform: translateX(90%);
+    transform: translateX(150%);
   }
   35% {
-    transform: translateX(20%) rotate(3deg);
+    transform: translateX(80%) rotate(3deg);
   }
   70% {
-    transform: translateX(-60%) rotate(-3deg);
+    transform: translateX(20%) rotate(-3deg);
   }
 }
 
 .day-drive {
-  animation: day-drive 1.8s ease-in-out both;
+  animation: day-drive 1.3s ease-out both;
 }
 
 @keyframes day-drive {
   from {
-    transform: translateX(-130%);
-  }
-  60% {
-    transform: translateX(60%);
+    transform: translateX(180%);
   }
 }
 
-.day-sleep {
-  animation: day-sleep 1.8s ease-in-out both;
+.day-lies {
+  animation: day-lies 0.6s ease-in-out both;
 }
 
-@keyframes day-sleep {
-  from {
-    transform: translateX(-120%);
-  }
-  50% {
-    transform: none;
-  }
-  80%,
+@keyframes day-lies {
   to {
     transform: rotate(18deg);
   }

@@ -276,6 +276,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                 x={counting ? hoards.left : squirrel.x}
                 y={counting ? over : squirrel.y}
                 size={SIZE.squirrel * unit}
+                act={shared && !wrong ? 'sing' : undefined}
                 className={shared && !wrong ? 'world-hop' : ''}
               />
               {!counting &&
@@ -369,7 +370,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     <React.Fragment key={side}>
                       <span className="relative block h-6 w-8">
                         {side === 'left' ? (
-                          <Piece name="squirrel-happy" x={14} y={23} size={0.34} />
+                          <Piece name="squirrel-happy" act="stand" x={14} y={23} size={0.34} />
                         ) : (
                           <Animal name="magpie-1" x={19} y={20} size={0.22} />
                         )}

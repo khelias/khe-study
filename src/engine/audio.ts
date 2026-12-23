@@ -69,8 +69,17 @@ export function fetchSounds(): void {
   }
 }
 
+/** iOS mutes a page by the phone's silent switch unless it says that it plays media, which also stops other music. */
+function playsMedia(): void {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
+}
+
 function getAudioContext(): AudioContext | null {
-  if (!audioContext && window.AudioContext) audioContext = new AudioContext();
+  if (!audioContext && window.AudioContext) {
+    playsMedia();
+    audioContext = new AudioContext();
+  }
   return audioContext;
 }
 

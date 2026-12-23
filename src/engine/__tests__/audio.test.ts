@@ -53,6 +53,16 @@ const arriving = (url: string) =>
   Promise.resolve({ arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url).buffer) });
 
 describe('the sounds', () => {
+  it('play with an iPhone on silent, from the first one on', async () => {
+    const session = { type: 'auto' };
+    vi.stubGlobal('navigator', { audioSession: session });
+    const { playSound } = await loaded();
+    expect(session.type).toBe('auto');
+    playSound('tap');
+    expect(session.type).toBe('playback');
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     started.length = 0;
     now = 1;

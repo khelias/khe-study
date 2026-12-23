@@ -14,6 +14,7 @@ import numpy as np
 from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alive  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
     catch_shadows,
@@ -34,7 +35,7 @@ from scenery import (  # noqa: E402
     squirrel,
     wood,
 )
-from kit import ball, box, clamp, cyl, cycles, fin, glow, lin, link, mat, sc, shoot, tube  # noqa: E402
+from kit import ball, box, clamp, cyl, cycles, fin, glow, lin, link, mat, sc, tube  # noqa: E402
 
 OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 PER_UNIT, PITCH, P = 230, 15, math.pi
@@ -307,6 +308,12 @@ ALL = {
     **{f"log-syllable-{n}": log("syllable", n) for n in (2, 3, 4)},
     **{f"squirrel-{pose}": climber(pose) for pose in ("happy", "oops")},
 }
+# The squirrel blinks, looks round and cheers; it faces right to leap to the right.
+LIVING = {
+    "squirrel-happy": (alive.POSES, False),
+    "squirrel-oops": (alive.POSES, False),
+    "squirrel-happy-right": (alive.POSES, True),
+}
 # Width and height of the pictures larger than 300 by 300 units, and their share of the scale.
 SIZES = {
     "clearing": (*CLEARING, 0.42),
@@ -316,11 +323,13 @@ SIZES = {
     "log": (620, 300, 1),
 }
 
-for name in PIECES or ALL:
+for name in PIECES or {**ALL, **LIVING}:
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     R.seed(9)
-    ALL[name]()
+    ALL[name.removesuffix("-right")]()
+    frames, right = LIVING.get(name, (None, False))
+    pose = frames and alive.living("squirrel", frames, right)
     w, h, part = SIZES.get(name.split("-")[0], (300, 300, 1))
     if name != "clearing":
         flat_camera(w, h, PER_UNIT, PITCH)
@@ -333,6 +342,6 @@ for name in PIECES or ALL:
     cycles(int(SAMPLES), round(w * scale), round(h * scale))
     sc.view_settings.exposure = 0.42
     sc.render.film_transparent = name != "clearing"
-    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
+    alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
     clear_air()
     print("drawn", name, flush=True)
