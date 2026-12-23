@@ -274,13 +274,11 @@ describe('TimeMatchView', () => {
   });
 
   it('goes from one thing to the next without turning the day, for less motion', () => {
-    const media = vi
-      .spyOn(window, 'matchMedia')
-      .mockReturnValue({
-        matches: true,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      } as never);
+    const media = vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as never);
     show();
     setDay();
     wait(100);
