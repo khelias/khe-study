@@ -1,0 +1,28 @@
+import { partOfDay, type TimeStyle } from '../../engine/dayClock';
+import type { Translations } from '../../i18n';
+
+const digits = (hour: number, minute: number) => `${hour}:${String(minute).padStart(2, '0')}`;
+
+/**
+ * A time as a child reads it: "pool seitse", "6:30" or "18:30". Words count the way each language
+ * does: Estonian toward the next hour, English from the current one, both "quarter to" the next.
+ */
+export function sayTime(minutes: number, style: TimeStyle, t: Translations): string {
+  const hour = Math.floor(minutes / 60) % 24;
+  const minute = Math.round(minutes) % 60;
+  if (style === 'day') return digits(hour, minute);
+  const { hours, oClock, quarterPast, halfPast, quarterTo } = t.games.time_match;
+  const template = { 0: oClock, 15: quarterPast, 30: halfPast, 45: quarterTo }[minute];
+  if (style === 'dial' || !template) return digits(hour % 12 || 12, minute);
+  return template
+    .replace('{hour}', hours[hour % 12] ?? '')
+    .replace('{nextHour}', hours[(hour + 1) % 12] ?? '');
+}
+
+/** "kell pool seitse hommikul"; on a clock of 24 hours the part of the day needs no words. */
+export const sayWhen = (minutes: number, style: TimeStyle, t: Translations): string => {
+  const { at, atPart, parts } = t.games.time_match;
+  return (style === 'day' ? at : atPart)
+    .replace('{time}', sayTime(minutes, style, t))
+    .replace('{part}', parts[partOfDay(minutes)]);
+};

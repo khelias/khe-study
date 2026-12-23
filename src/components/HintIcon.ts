@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import {
+  Clock3,
   DoorOpen,
   Equal,
   Eye,
@@ -33,6 +34,7 @@ const HINT_ICONS: Record<string, LucideIcon> = {
   show_sum: Equal,
   hold_magpie: Hourglass,
   blow_leaves: Wind,
+  set_hour: Clock3,
 };
 
 export function HintIcon({ id, ...props }: LucideProps & { id: string }) {

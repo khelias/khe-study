@@ -1,5 +1,5 @@
 /**
- * Growth of the raft's math quizzes (growth table, Phase 1.7 Run 7): each pack
+ * Growth of the math games that began on the raft (growth table, Phase 1.7 Run 7): each pack
  * is one level ladder where level N+1 is never easier than N and every
  * authored stage is reached, and each generator plays its level's stage.
  */
@@ -175,7 +175,7 @@ describe('time_match growth', () => {
   it('is never easier a level up, and every stage is reached', () => {
     expectNeverEasier((level) => {
       const s = stageAt(level);
-      return [-s.stepMinutes, s.optionCount, s.labelStyle === 'digital' ? 1 : 0];
+      return [-s.stepMinutes, ['words', 'dial', 'day'].indexOf(s.style)];
     });
     expectEveryStageReached(MATH_TIME_READING_PACK.items, stageAt);
   });
@@ -185,9 +185,8 @@ describe('time_match growth', () => {
       const stage = stageAt(level);
       for (const seed of SEEDS) {
         const problem = generateTimeMatch(level, createRng(seed));
-        expect(problem.options).toHaveLength(stage.optionCount);
-        expect(problem.minutes % stage.stepMinutes).toBe(0);
-        expect(problem.labelStyle).toBe(stage.labelStyle);
+        expect(problem.events.every(({ at }) => at % stage.stepMinutes === 0)).toBe(true);
+        expect(problem.style).toBe(stage.style);
       }
     }
   });

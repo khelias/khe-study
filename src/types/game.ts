@@ -2,6 +2,7 @@
  * Core game type definitions
  */
 
+import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { NutPair } from '../engine/magpieRace';
 import type { FactStats } from '../learner/types';
@@ -101,6 +102,8 @@ export interface GameConfig {
   tipSlot?: 'top' | 'bottom';
   /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
   barOver?: boolean;
+  /** The prompt lies low in the picture, so its top is free under the bar (Päev kellaga). */
+  promptLow?: boolean;
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -307,15 +310,8 @@ export interface MathSnakeProblem extends BaseProblem {
 }
 
 // Time match problem
-export interface TimeMatchProblem extends BaseProblem {
+export interface TimeMatchProblem extends BaseProblem, DayClock {
   type: 'time_match';
-  minutes: number;
-  display: { hour: number; minute: number };
-  /** Canonical 12-hour times ("3:05"); the view turns them into labels. */
-  options: string[];
-  answer: string;
-  /** Spoken labels ("pool 4") or the digital face ("3:05"). */
-  labelStyle: 'spoken' | 'digital';
 }
 
 // Syllable builder problem

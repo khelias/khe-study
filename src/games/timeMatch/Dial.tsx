@@ -1,0 +1,166 @@
+/** The clock: its face, two hands that a finger or the arrow keys turn, and nothing else. */
+import React, { useReducer, useRef } from 'react';
+import { handUnder, angleOf, RIM, turned, type DayLayout, type Hand } from './layout';
+
+const TICKS = Array.from({ length: 60 }, (_, i) => i);
+const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+const Face: React.FC = () => (
+  <svg
+    viewBox={`${-RIM} ${-RIM} ${2 * RIM} ${2 * RIM}`}
+    aria-hidden
+    className="day-dial pointer-events-none absolute inset-0"
+  >
+    <circle r={RIM} className="day-rim" />
+    <circle r="98" className="day-face" />
+    {TICKS.map((i) => (
+      <line
+        key={i}
+        y1={i % 5 ? -90 : -87}
+        y2="-94"
+        strokeWidth={i % 5 ? 1 : 2.6}
+        stroke="var(--ink)"
+        transform={`rotate(${i * 6})`}
+      />
+    ))}
+    {HOURS.map((n) => (
+      <text
+        key={n}
+        x={Math.sin((n * Math.PI) / 6) * 73}
+        y={-Math.cos((n * Math.PI) / 6) * 73 + 7}
+        textAnchor="middle"
+        fontSize="20"
+        fill="var(--ink)"
+        fontFamily="var(--display)"
+      >
+        {n}
+      </text>
+    ))}
+    <g className="day-minute">
+      <line y1="12" y2="-90" strokeWidth="4.5" strokeLinecap="round" />
+      <circle cy="-91" r="7.5" />
+    </g>
+    <g className="day-hour">
+      <line y1="8" y2="-46" strokeWidth="11" strokeLinecap="round" />
+      <circle cy="-46" r="11" />
+    </g>
+    <circle r="8" fill="var(--ink)" />
+  </svg>
+);
+
+interface DialProps {
+  layout: DayLayout;
+  /** The hands can be turned, or the running clock stopped. */
+  use: 'turn' | 'stop';
+  off: boolean;
+  label: string;
+  /** A time in words, for a screen reader. */
+  says: (minutes: number) => string;
+  time: React.RefObject<number>;
+  step: number;
+  /** Focused when it comes, for a child who plays by keys. */
+  autoFocus: boolean;
+  onTurn: (minutes: number) => void;
+  onRest: () => void;
+  onStop: () => void;
+}
+
+export const Dial: React.FC<DialProps> = ({
+  layout,
+  use,
+  off,
+  label,
+  says,
+  time,
+  step,
+  autoFocus,
+  onTurn,
+  onRest,
+  onStop,
+}) => {
+  const { x, y, r } = layout.dial;
+  const rim = (r * RIM) / 100;
+  /** The finger that took a hand has it until it lets go; a palm beside it does nothing. */
+  const heldRef = useRef<{ pointer: number; hand: Hand; angle: number } | null>(null);
+  const [, hear] = useReducer((times: number) => times + 1, 0);
+
+  /** Where a finger is from the clock's middle, in radii. */
+  const finger = (event: React.PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - box.left - box.width / 2) / r,
+      y: (event.clientY - box.top - box.height / 2) / r,
+    };
+  };
+  const letGo = (event: React.PointerEvent) => {
+    if (heldRef.current?.pointer !== event.pointerId) return;
+    heldRef.current = null;
+    onRest();
+  };
+  const press = (event: React.KeyboardEvent) => {
+    const by = { ArrowRight: step, ArrowLeft: -step, ArrowUp: 60, ArrowDown: -60 }[event.key];
+    if (by) {
+      onTurn(by);
+      hear();
+    } else if (event.key === 'Enter' || event.key === ' ') onRest();
+    else return;
+    event.preventDefault();
+  };
+
+  const place = { left: x - rim, top: y - rim, width: 2 * rim, height: 2 * rim };
+  const shared = {
+    'data-testid': 'day-dial',
+    'aria-label': label,
+    'aria-disabled': off,
+    className: 'absolute inset-0 rounded-full',
+  };
+  return (
+    <div className="absolute z-30" style={place}>
+      <Face />
+      {use === 'turn' ? (
+        <div
+          key="turn"
+          {...shared}
+          className={`${shared.className} touch-none ${off ? '' : 'cursor-grab'}`}
+          role="slider"
+          tabIndex={0}
+          aria-valuemin={0}
+          aria-valuemax={24 * 60}
+          aria-valuenow={Math.round(time.current)}
+          aria-valuetext={says(time.current)}
+          onKeyDown={press}
+          onPointerDown={(event) => {
+            if (heldRef.current || event.button !== 0) return;
+            const at = finger(event);
+            heldRef.current = {
+              pointer: event.pointerId,
+              hand: handUnder(at, time.current),
+              angle: angleOf(at),
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const held = heldRef.current;
+            if (held?.pointer !== event.pointerId) return;
+            const angle = angleOf(finger(event));
+            onTurn(turned(held.hand, held.angle, angle));
+            held.angle = angle;
+          }}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
+        />
+      ) : (
+        // The clock stops where the child presses it. Only a key's click counts: a finger let go
+        // later would stop the next run.
+        <button
+          key="stop"
+          type="button"
+          autoFocus={autoFocus}
+          {...shared}
+          onPointerDown={onStop}
+          onClick={(event) => event.detail === 0 && onStop()}
+        />
+      )}
+    </div>
+  );
+};

@@ -77,17 +77,4 @@ test.describe('one level step per raft game', () => {
     await expect.poll(value).toBeGreaterThanOrEqual(50);
     expect(await value()).toBeLessThanOrEqual(100);
   });
-
-  test('Kellamäng: level 5 reads the clock in digits where level 4 says it in words', async ({
-    page,
-  }) => {
-    const options = page.locator('[data-testid=raft-stage] + div > button');
-    await seedForPlay(page, learnerAtLevel('time_match', 4, 5));
-    await openGame(page, '/study/games/time-match?seed=3');
-    await expect(options.first()).not.toHaveText(/^\d{1,2}:\d{2}$/);
-
-    await stepToLevel(page, 5);
-    await expect(options.first()).toHaveText(/^\d{1,2}:\d{2}$/);
-    await expect(options).toHaveCount(4);
-  });
 });

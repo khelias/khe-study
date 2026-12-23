@@ -25,15 +25,15 @@ const EVENTS: readonly { id: DayEventId; from: number; to: number }[] = [
 /** How a time is said: in words, as a dial with its part of the day, or as a day of 24 hours. */
 export type TimeStyle = 'words' | 'dial' | 'day';
 
-interface PackMinutes {
+interface PackTimes {
+  style: TimeStyle;
   /** The minutes of an hour the pack asks for. */
   minutes: readonly number[];
   /** How finely the hands are set. */
   step: number;
 }
 
-export interface DayClock extends PackMinutes {
-  style: TimeStyle;
+export interface DayClock extends PackTimes {
   /** What the hands show when the round starts. */
   start: number;
   events: { id: DayEventId; at: number }[];
@@ -59,8 +59,6 @@ const AHEAD = { least: 150, over: 150 };
 export const dayTime = (minutes: number): number => ((minutes % DAY) + DAY) % DAY;
 const dialTime = (minutes: number): number => ((minutes % DIAL) + DIAL) % DIAL;
 
-const styleOf = (level: number): TimeStyle => (level < 5 ? 'words' : level < 10 ? 'dial' : 'day');
-
 /** The times on the pack's minutes, both ends included. */
 const timesBetween = (from: number, to: number, minutes: readonly number[]): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((at) =>
@@ -73,7 +71,7 @@ const timesBetween = (from: number, to: number, minutes: readonly number[]): num
  */
 function dealEvents(
   start: number,
-  { minutes }: PackMinutes,
+  { minutes }: PackTimes,
   rng: RngFunction,
 ): DayClock['events'] | null {
   const events: DayClock['events'] = [];
@@ -90,13 +88,12 @@ function dealEvents(
   return events;
 }
 
-export function dealDayClock(level: number, pack: PackMinutes, rng: RngFunction): DayClock {
+export function dealDayClock(level: number, pack: PackTimes, rng: RngFunction): DayClock {
   const start = randomInt(8, 15, rng) * 60;
   let events = dealEvents(start, pack, rng);
   while (!events) events = dealEvents(start, pack, rng);
 
   return {
-    style: styleOf(level),
     ...pack,
     start,
     events,
@@ -115,12 +112,15 @@ export function readHands(minutes: number, goal: number): 'right' | 'half' | 'wr
   return dialTime(minutes) === dialTime(goal) ? 'half' : 'wrong';
 }
 
+export const sameHour = (a: number, b: number): boolean =>
+  Math.floor(dayTime(a) / 60) === Math.floor(dayTime(b) / 60);
+
 export type DayPart = 'night' | 'morning' | 'day' | 'evening';
 
 export function partOfDay(minutes: number): DayPart {
   const hour = dayTime(minutes) / 60;
   if (hour < 5 || hour >= 23) return 'night';
-  if (hour < 10) return 'morning';
+  if (hour < 11) return 'morning';
   return hour < 17 ? 'day' : 'evening';
 }
 

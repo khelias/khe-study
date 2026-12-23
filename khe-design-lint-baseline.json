@@ -56,11 +56,6 @@
       "radius": 1,
       "shadow": 6
     },
-    "src/games/timeMatch/View.tsx": {
-      "palette": 5,
-      "radius": 1,
-      "shadow": 1
-    },
     "src/games/unitConversion/View.tsx": {
       "gradient": 1,
       "palette": 14,

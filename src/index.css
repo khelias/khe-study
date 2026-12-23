@@ -854,6 +854,166 @@ html {
   }
 }
 
+/* Päev kellaga: the home scene from dawn to night. `paintDay` sets the time, on every frame. */
+.day-night {
+  /* prettier-ignore */
+  background: linear-gradient(#27346e, #3b4a8c 45%, #4a5c98); /* design-lint-allow gradient: the wood's night, ADR-0008 */
+  mix-blend-mode: multiply;
+  opacity: var(--night);
+}
+
+.day-dusk {
+  /* prettier-ignore */
+  background: linear-gradient(#ff7a3c, #ffb46b 60%, transparent); /* design-lint-allow gradient: a low sun, ADR-0008 */
+  mix-blend-mode: soft-light;
+  opacity: var(--dusk);
+}
+
+.day-lamp {
+  /* prettier-ignore */
+  background: radial-gradient(#c98236, transparent 68%); /* design-lint-allow gradient: the camp's fire, ADR-0008 */
+  mix-blend-mode: screen;
+  opacity: var(--lamps);
+}
+
+.day-stars {
+  opacity: var(--stars);
+}
+
+.day-sun {
+  opacity: var(--sun-on);
+  transform: var(--sun-at);
+}
+
+.day-moon {
+  opacity: var(--moon-on);
+  transform: var(--moon-at);
+}
+
+.world.day {
+  background: var(--sunken);
+}
+
+.day-face {
+  fill: var(--surface);
+}
+
+.day-rim {
+  fill: #8a5a3c; /* design-lint-allow palette: the clock's wooden rim, ADR-0008 */
+}
+
+.day-hour {
+  fill: #d2572f; /* design-lint-allow palette: the short hand, told from the long one by its colour too */
+  stroke: #d2572f; /* design-lint-allow palette: the short hand */
+  transform: rotate(var(--hour));
+}
+
+.day-minute {
+  fill: #1f5a45; /* design-lint-allow palette: the long hand */
+  stroke: #1f5a45; /* design-lint-allow palette: the long hand */
+  transform: rotate(var(--minute));
+}
+
+.day-hour circle,
+.day-minute circle {
+  stroke: none;
+}
+
+.day-crow {
+  animation: day-crow 1.5s ease-in-out both;
+}
+
+@keyframes day-crow {
+  25%,
+  75% {
+    transform: rotate(-14deg) scale(1.18);
+  }
+  50% {
+    transform: none;
+  }
+}
+
+.day-hop {
+  animation: day-hop 1.5s ease-in-out both;
+}
+
+@keyframes day-hop {
+  25% {
+    transform: translateY(-45%);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-30%);
+  }
+}
+
+.day-swim {
+  animation: day-swim 1.8s ease-in-out both;
+}
+
+@keyframes day-swim {
+  from {
+    transform: translateX(90%);
+  }
+  35% {
+    transform: translateX(20%) rotate(3deg);
+  }
+  70% {
+    transform: translateX(-60%) rotate(-3deg);
+  }
+}
+
+.day-drive {
+  animation: day-drive 1.8s ease-in-out both;
+}
+
+@keyframes day-drive {
+  from {
+    transform: translateX(-130%);
+  }
+  60% {
+    transform: translateX(60%);
+  }
+}
+
+.day-sleep {
+  animation: day-sleep 1.8s ease-in-out both;
+}
+
+@keyframes day-sleep {
+  from {
+    transform: translateX(-120%);
+  }
+  50% {
+    transform: none;
+  }
+  80%,
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+.day-fly {
+  animation: day-fly 1.8s ease-in-out both;
+}
+
+@keyframes day-fly {
+  from {
+    transform: translate(-160%, 30%);
+  }
+  30% {
+    transform: translate(-60%, -40%);
+  }
+  60% {
+    transform: translate(40%, 20%);
+  }
+  80% {
+    transform: translate(110%, -30%);
+  }
+}
+
 /* The bog under the run: the sky down to the mist its strips fade into. */
 .world.bog {
   /* prettier-ignore */

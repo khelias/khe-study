@@ -123,7 +123,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
           data-stage="immersive"
           className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
         >
-          <StreakLine underPrompt={barOver} />
+          <StreakLine overPicture={barOver} underPrompt={barOver && !entry?.config.promptLow} />
           {!problem ? (
             <Loader2 className="animate-spin mx-auto mt-20 text-muted" size={48} />
           ) : (

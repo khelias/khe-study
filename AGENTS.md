@@ -57,15 +57,15 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Ten games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and eight in the lit
+Eleven games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and nine in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
-harakas (`compare_sizes`), Peitus (`sentence_logic`), and Sõnameister,
-Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`). Those eight are pictures drawn by `art/`,
+harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
+(`time_match`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak
+(`src/components/oak/`). Those nine are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run is a canvas. All ten declare `GameConfig.stage: 'immersive'`
+moves them, but the run is a canvas. All eleven declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -179,11 +179,12 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
   device-level salted hash. Run 7 put the math quizzes on the raft
   (`src/components/raft/`, `GameConfig.stage: 'raft'`), whose buoys replace
-  the game bar's goal strip; Kaalud has since left it for the lit world
-  (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
+  the game bar's goal strip; all but Mõõtühikud have since left it for the lit
+  world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks and Kiirem kui harakas, never a miss, a
-  fall or a late grab. The run's
+  fall or a late grab; in Päev kellaga hands left at a wrong time cost none
+  either. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13).
 
 ## Rules

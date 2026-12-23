@@ -3,6 +3,7 @@ import { getPackItems } from '../../curriculum';
 import {
   MATH_TIME_READING_PACK,
   getTimeReadingStage,
+  stageMinutes,
   type TimeReadingStageItem,
 } from '../../curriculum/packs/math/time_reading';
 import {
@@ -25,10 +26,7 @@ const minutesAt = (level: number) => {
     getPackItems<TimeReadingStageItem>(MATH_TIME_READING_PACK.id),
     level,
   );
-  const step = stage.stepMinutes;
-  const minutes =
-    stage.allowedMinutes ?? Array.from({ length: 60 / step }, (_, index) => index * step);
-  return { minutes, step };
+  return { style: stage.style, minutes: stageMinutes(stage), step: stage.stepMinutes };
 };
 const deals = (check: (clock: DayClock, level: number) => void) => {
   for (let level = 1; level <= 20; level++) {
@@ -114,7 +112,7 @@ describe('a day by the clock', () => {
 
   it('parts the day', () => {
     const at = (hour: number) => partOfDay(hour * 60);
-    expect([0, 4.9, 5, 9.9, 10, 16.9, 17, 22.9, 23].map(at)).toEqual([
+    expect([0, 4.9, 5, 10.9, 11, 16.9, 17, 22.9, 23].map(at)).toEqual([
       'night',
       'night',
       'morning',

@@ -50,7 +50,6 @@ import type {
   ShapeDashProblem,
   BattleLearnProblem,
   UnitConversionProblem,
-  TimeMatchProblem,
   MemoryMathProblem,
   RoboPathProblem,
   SyllableBuilderProblem,
@@ -78,6 +77,7 @@ import {
 import {
   MATH_TIME_READING_PACK,
   getTimeReadingStage,
+  stageMinutes,
 } from '../../curriculum/packs/math/time_reading';
 import {
   MATH_BALANCE_EQUATIONS_PACK,
@@ -860,44 +860,15 @@ describe('Generators', () => {
   });
 
   describe('time_match', () => {
-    it('should generate a valid time matching problem from the curriculum stage', () => {
-      const rng = createRng(12345);
-      const generator = Generators.time_match;
-      if (!generator) throw new Error('time_match generator not found');
-      const problem = generator(1, rng) as TimeMatchProblem;
-      const stage = getTimeReadingStage(MATH_TIME_READING_PACK.items, 1);
-
-      expect(problem.type).toBe('time_match');
-      expect(stage.focus).toBe('full_hour');
-      expect(problem.minutes).toBe(0);
-      expect(problem.minutes % stage.stepMinutes).toBe(0);
-      expect(problem.options).toHaveLength(stage.optionCount);
-      expect(problem.options).toContain(problem.answer);
-    });
-
-    it('should use constrained before/after-hour minute choices at level 8', () => {
-      const rng = createRng(54321);
-      const generator = Generators.time_match;
-      if (!generator) throw new Error('time_match generator not found');
-      const problem = generator(8, rng) as TimeMatchProblem;
-      const stage = getTimeReadingStage(MATH_TIME_READING_PACK.items, 8);
-
-      expect(stage.focus).toBe('near_hour');
-      expect(stage.allowedMinutes).toContain(problem.minutes);
-      expect(problem.options).toHaveLength(stage.optionCount);
-    });
-
-    it('should move to dense digital options at later levels', () => {
-      const rng = createRng(54321);
-      const generator = Generators.time_match;
-      if (!generator) throw new Error('time_match generator not found');
-      const problem = generator(10, rng) as TimeMatchProblem;
-      const stage = getTimeReadingStage(MATH_TIME_READING_PACK.items, 10);
-
-      expect(stage.focus).toBe('digital');
-      expect(stage.stepMinutes).toBe(5);
-      expect(problem.minutes % stage.stepMinutes).toBe(0);
-      expect(problem.options).toHaveLength(stage.optionCount);
+    it('deals a day on the minutes of its stage', () => {
+      for (const level of [1, 3, 8, 12]) {
+        const stage = getTimeReadingStage(MATH_TIME_READING_PACK.items, level);
+        for (let seed = 0; seed < 20; seed++) {
+          const problem = generateTimeMatch(level, createRng(seed));
+          expect(problem).toMatchObject({ type: 'time_match', style: stage.style });
+          for (const { at } of problem.events) expect(stageMinutes(stage)).toContain(at % 60);
+        }
+      }
     });
   });
 

@@ -79,7 +79,11 @@ import {
   getUnitConversionsByCategory,
 } from '../packs/math/unit_conversions';
 import { MATH_COMPARE_NUMBERS_PACK, getCompareNumberStage } from '../packs/math/compare_numbers';
-import { MATH_TIME_READING_PACK, getTimeReadingStage } from '../packs/math/time_reading';
+import {
+  MATH_TIME_READING_PACK,
+  getTimeReadingStage,
+  stageMinutes,
+} from '../packs/math/time_reading';
 import {
   MATH_BALANCE_EQUATIONS_PACK,
   getBalanceEquationProgression,
@@ -620,29 +624,21 @@ describe('curriculum', () => {
       expect(level12.maxValue).toBe(100);
     });
 
-    it('time reading pack defines learning outcomes, minute precision, and option stages', () => {
-      const level1 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 1);
-      const level2 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 2);
-      const level3 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 3);
-      const level5 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 5);
-      const level6 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 6);
-      const level8 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 8);
-      const level10 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 10);
-      const level13 = getTimeReadingStage(MATH_TIME_READING_PACK.items, 13);
+    it('time reading pack defines learning outcomes, minute precision and how a time is said', () => {
+      const at = (level: number) => getTimeReadingStage(MATH_TIME_READING_PACK.items, level);
 
       expect(MATH_TIME_READING_PACK.items).toHaveLength(8);
-      expect(level1).toMatchObject({ focus: 'full_hour', stepMinutes: 60, optionCount: 3 });
-      expect(level2).toMatchObject({ focus: 'half_hour', stepMinutes: 30, optionCount: 3 });
-      expect(level3).toMatchObject({ focus: 'quarter_hour', stepMinutes: 15, optionCount: 4 });
-      expect(level5).toMatchObject({ focus: 'ten_minutes', stepMinutes: 10, optionCount: 4 });
-      expect(level6).toMatchObject({ focus: 'five_minutes', stepMinutes: 5, optionCount: 5 });
-      expect(level8).toMatchObject({ focus: 'near_hour', stepMinutes: 5, optionCount: 5 });
-      expect(level10).toMatchObject({ focus: 'digital', stepMinutes: 5, optionCount: 6 });
-      expect(level13).toMatchObject({ focus: 'mixed_review', stepMinutes: 5, optionCount: 6 });
+      expect(at(1)).toMatchObject({ focus: 'full_hour', stepMinutes: 60, style: 'words' });
+      expect(at(2)).toMatchObject({ focus: 'half_hour', stepMinutes: 30, style: 'words' });
+      expect(at(3)).toMatchObject({ focus: 'quarter_hour', stepMinutes: 15, style: 'words' });
+      expect(at(5)).toMatchObject({ focus: 'ten_minutes', stepMinutes: 10, style: 'dial' });
+      expect(at(6)).toMatchObject({ focus: 'five_minutes', stepMinutes: 5, style: 'dial' });
+      expect(at(8)).toMatchObject({ focus: 'near_hour', stepMinutes: 5, style: 'dial' });
+      expect(at(10)).toMatchObject({ focus: 'digital', stepMinutes: 5, style: 'day' });
+      expect(at(13)).toMatchObject({ focus: 'mixed_review', stepMinutes: 5, style: 'day' });
+      expect(stageMinutes(at(3))).toEqual([0, 15, 30, 45]);
+      expect(stageMinutes(at(5))).toEqual([0, 10, 20, 30, 40, 50]);
       expect(MATH_TIME_READING_PACK.items.every((item) => 60 % item.stepMinutes === 0)).toBe(true);
-      expect(
-        MATH_TIME_READING_PACK.items.every((item) => item.distractorMinuteOffsets.length > 0),
-      ).toBe(true);
       expect(MATH_TIME_READING_PACK.items.every((item) => item.learningOutcome.et.length > 0)).toBe(
         true,
       );

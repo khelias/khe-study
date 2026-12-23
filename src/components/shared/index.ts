@@ -4,7 +4,6 @@
  * Central export point for shared components.
  */
 
-export { TimeDisplay } from './TimeDisplay';
 export { AppModal, AppModalHeader } from './AppModal';
 export { Page } from './Page';
 export { Switch } from './Switch';

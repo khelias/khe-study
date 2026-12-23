@@ -10,11 +10,16 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useProfileText } from '../hooks/useProfileText';
 
 interface StreakLineProps {
-  /** Where the game's prompt has the top edge, the line comes under it, on a ground of its own. */
+  /** Over a game's picture the line has a ground of its own. */
+  overPicture?: boolean;
+  /** Where the game's prompt has the top edge, the line comes under it. */
   underPrompt?: boolean;
 }
 
-export const StreakLine: React.FC<StreakLineProps> = ({ underPrompt = false }) => {
+export const StreakLine: React.FC<StreakLineProps> = ({
+  overPicture = false,
+  underPrompt = false,
+}) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const streak = usePlaySessionStore((state) => state.currentStreak);
@@ -29,7 +34,7 @@ export const StreakLine: React.FC<StreakLineProps> = ({ underPrompt = false }) =
         <p
           key={streak}
           data-testid="streak-line"
-          className={`streak-line ${underPrompt ? 'mx-auto w-fit rounded-full bg-surface px-3 py-0.5' : ''}`}
+          className={`streak-line ${overPicture ? 'mx-auto w-fit rounded-full bg-surface px-3 py-0.5' : ''}`}
         >
           {formatText(t.feedback.streakLine).replace('{count}', String(streak))}
         </p>

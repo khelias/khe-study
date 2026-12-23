@@ -1,3 +1,4 @@
+import type { TimeStyle } from '../../../engine/dayClock';
 import type { ContentPack, LocaleCode } from '../../types';
 import { MATH_TIME_READING_SKILL } from '../../skills/math';
 
@@ -11,23 +12,16 @@ export type TimeReadingFocus =
   | 'digital'
   | 'mixed_review';
 
-/**
- * How the answers read: `spoken` as a child says the time ("pool 4", "half past
- * 3"), `digital` as a 12-hour clock face ("3:05").
- */
-export type TimeLabelStyle = 'spoken' | 'digital';
-
 export interface TimeReadingStageItem {
   kind: 'stage';
   minLevel: number;
   maxLevel?: number;
   focus: TimeReadingFocus;
   learningOutcome: Record<LocaleCode, string>;
-  labelStyle: TimeLabelStyle;
+  /** In words, as a 12-hour clock face, or as a day of 24 hours. */
+  style: TimeStyle;
   stepMinutes: number;
   allowedMinutes?: readonly number[];
-  optionCount: number;
-  distractorMinuteOffsets: readonly number[];
 }
 
 const ITEMS: readonly TimeReadingStageItem[] = [
@@ -37,11 +31,9 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 1,
     focus: 'full_hour',
     learningOutcome: { et: 'Täistunni lugemine', en: 'Read full hours' },
-    labelStyle: 'spoken',
+    style: 'words',
     stepMinutes: 60,
     allowedMinutes: [0],
-    optionCount: 3,
-    distractorMinuteOffsets: [60, 120],
   },
   {
     kind: 'stage',
@@ -49,11 +41,9 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 2,
     focus: 'half_hour',
     learningOutcome: { et: 'Täis- ja pooltunni eristamine', en: 'Read full and half hours' },
-    labelStyle: 'spoken',
+    style: 'words',
     stepMinutes: 30,
     allowedMinutes: [0, 30],
-    optionCount: 3,
-    distractorMinuteOffsets: [30, 60, 90],
   },
   {
     kind: 'stage',
@@ -61,11 +51,9 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 4,
     focus: 'quarter_hour',
     learningOutcome: { et: 'Veerandtundide lugemine', en: 'Read quarter hours' },
-    labelStyle: 'spoken',
+    style: 'words',
     stepMinutes: 15,
     allowedMinutes: [0, 15, 30, 45],
-    optionCount: 4,
-    distractorMinuteOffsets: [15, 30, 45],
   },
   {
     kind: 'stage',
@@ -73,10 +61,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 5,
     focus: 'ten_minutes',
     learningOutcome: { et: '10-minutilise täpsusega aeg', en: 'Read time to 10 minutes' },
-    labelStyle: 'digital',
+    style: 'dial',
     stepMinutes: 10,
-    optionCount: 4,
-    distractorMinuteOffsets: [10, 20, 30],
   },
   {
     kind: 'stage',
@@ -84,10 +70,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 7,
     focus: 'five_minutes',
     learningOutcome: { et: '5-minutilise täpsusega aeg', en: 'Read time to 5 minutes' },
-    labelStyle: 'digital',
+    style: 'dial',
     stepMinutes: 5,
-    optionCount: 5,
-    distractorMinuteOffsets: [5, 10, 15, 30],
   },
   {
     kind: 'stage',
@@ -98,11 +82,9 @@ const ITEMS: readonly TimeReadingStageItem[] = [
       et: 'Aeg vahetult enne ja pärast täistundi',
       en: 'Read times just before and after the hour',
     },
-    labelStyle: 'digital',
+    style: 'dial',
     stepMinutes: 5,
     allowedMinutes: [0, 5, 10, 50, 55],
-    optionCount: 5,
-    distractorMinuteOffsets: [5, 10, 15, 60],
   },
   {
     kind: 'stage',
@@ -110,13 +92,11 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 12,
     focus: 'digital',
     learningOutcome: {
-      et: 'Osutitega kella aeg numbritega',
-      en: 'Match the clock hands to digital time',
+      et: '24 tunni kellaaeg osutitega kellal',
+      en: 'Set the clock hands to a 24-hour time',
     },
-    labelStyle: 'digital',
+    style: 'day',
     stepMinutes: 5,
-    optionCount: 6,
-    distractorMinuteOffsets: [5, 10, 15, 30, 60],
   },
   {
     kind: 'stage',
@@ -126,10 +106,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
       et: 'Segatud kordus 5-minutilise täpsusega',
       en: 'Mixed review to 5 minutes',
     },
-    labelStyle: 'digital',
+    style: 'day',
     stepMinutes: 5,
-    optionCount: 6,
-    distractorMinuteOffsets: [5, 10, 15, 20, 30, 45, 60],
   },
 ];
 
@@ -146,11 +124,15 @@ export function getTimeReadingStage(
   return stage;
 }
 
+/** The minutes of an hour a stage asks for. */
+export const stageMinutes = ({ allowedMinutes, stepMinutes }: TimeReadingStageItem) =>
+  allowedMinutes ?? Array.from({ length: 60 / stepMinutes }, (_, i) => i * stepMinutes);
+
 export const MATH_TIME_READING_PACK: ContentPack<TimeReadingStageItem> = {
   id: 'math.time_reading.core',
   skillId: MATH_TIME_READING_SKILL.id,
   locale: 'et',
-  version: '1.2.0',
+  version: '2.0.0',
   title: {
     et: 'Kellaaja lugemise astmed',
     en: 'Reading time stages',
