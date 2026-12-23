@@ -28,7 +28,7 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 ## Consequences
 
 - Kaalud's answer is no longer a choice among options but a sum the child builds from weights of 1, 2, 5 and 10. The squirrel holds the scale until the child lets go, so the sum comes before the result, and the tilt shows how far off it was. Lives, rounds and levels stay as ADR-0005 has them.
-- Kaalud's pictures are about 470 KB, the ships' 820 KB, the run's 700 KB, the oak's 690 KB and the animals' 1.3 MB, in memory before the first task shows and kept offline like every built file.
+- Kaalud's pictures are about 470 KB, the ships' 820 KB, the run's 700 KB, the oak's 670 KB, the train's 890 KB, the bridge's 150 KB and the animals' 2.4 MB, in memory before the first task shows and kept offline like every built file.
 - A new look for a piece means a new render; a piece can turn or bend only in the frames drawn for it, else it moves, tilts and scales.
 - In Laevade uputamine a right answer gives three cones to shoot into the mist and only a miss uses one up. In Kujundite jooks the runner waits at a gate until the child picks a shape, where the old game asked for the answer by jump height at full speed. Between the gates are five stretches, each with a move of its own (stumps, lily leaves, ropes, a slide and a glide), since a run of nothing but jumps soon felt the same.
 - Under the oak a full log is judged at once. A wrong word costs a life and keeps its right blocks, where the old games showed the answer and started the word over; the word found then is no first try. A hint that fills the log costs no life. Vowels are red and consonants blue, except in Tähedetektiiv, where the colour would give the answer away.

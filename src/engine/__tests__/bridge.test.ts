@@ -73,17 +73,25 @@ describe('the bridge', () => {
     });
   });
 
-  it('can be filled exactly, in more than one unit, and has two pieces too many', () => {
+  it('can be filled exactly in one way, in more than one unit, and never with its two traps', () => {
     deals((tasks, level) => {
       for (const task of tasks) {
         if (task.kind === 'load') continue;
         const right = choices(task.pieces).filter(
           (taken) => sumOf(task.pieces, taken) === task.goal,
         );
-        expect(right.length).toBeGreaterThan(0);
-        expect(right.every((taken) => taken.length > 1)).toBe(true);
-        const most = Math.max(...right.map((taken) => taken.length));
-        expect(task.pieces.length - most).toBeLessThanOrEqual(2);
+        expect(right).toHaveLength(1);
+        expect(right[0]!.length).toBeGreaterThan(1);
+        const isTrap = (_: Piece, i: number) => !right[0]!.includes(i);
+        const traps = task.pieces.filter(isTrap);
+        expect(traps).toHaveLength(2);
+        // One has the number of a right piece in another unit.
+        const isAlike = ({ mark: [trap] }: Piece) =>
+          right[0]!.some((i) => {
+            const [{ count, unit }] = task.pieces[i]!.mark;
+            return count === trap.count && unit !== trap.unit;
+          });
+        expect(traps.some(isAlike)).toBe(true);
         expect(new Set(task.pieces.map(({ mark }) => mark[0].unit)).size).toBeGreaterThan(1);
         expect(task.pieces.length).toBeLessThanOrEqual(level < 15 ? 5 : 6);
       }
@@ -170,8 +178,8 @@ describe('the bridge', () => {
     expect(mended(gap, { taken: [0, 2], gone: [] })).toEqual({ taken: [0], gone: [] });
   });
 
-  it('finds the fewest pieces that fit, and none for a herd', () => {
-    expect(fitting({ ...gap, pieces: [5, 5, 20, 10, 25].map(piece) })).toEqual([2, 3]);
+  it('finds the pieces that fit, and none for a herd', () => {
+    expect(fitting({ ...gap, pieces: [5, 1, 20, 10, 27].map(piece) })).toEqual([2, 3]);
     expect(fitting(herd)).toEqual([]);
   });
 });

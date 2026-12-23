@@ -34,6 +34,7 @@ import { generateShapeShift } from '../shapeShift/generator';
 import { generateBattleLearn } from '../battlelearn/generator';
 import { generateShapeDash } from '../shapeDash/generator';
 import type { GeneratorFunction } from '../../types/game';
+import { dealt } from '../../engine/__tests__/dealt';
 import { pairsAt } from '../../engine/magpieMemory';
 import { createRng } from '../../engine/rng';
 import { setLocale } from '../../i18n';
@@ -553,6 +554,21 @@ describe('Generators', () => {
           }
         }
       }
+    });
+  });
+
+  describe('the boards against the magpie', () => {
+    it.each([
+      ['sums', generateMemoryMath],
+      ['pictures and words', generatePicturePairs],
+    ])('have two faces of every pair, and no two pairs alike, in %s', (_, generate) => {
+      dealt((level, rng) => generate(level, rng).boards)((boards, level) => {
+        for (const board of boards) {
+          expect(board).toHaveLength(2 * pairsAt(level));
+          expect(new Set(board.map(({ pair }) => pair)).size).toBe(pairsAt(level));
+          expect(new Set(board.map(({ text }) => text)).size).toBe(board.length);
+        }
+      });
     });
   });
 

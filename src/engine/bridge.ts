@@ -142,6 +142,12 @@ const sameNumber = (pieces: readonly Piece[], units: readonly Unit[]): Piece[] =
       .map((unit): Piece => ({ size: count * SIZE_OF[unit], mark: [{ count, unit }] })),
   );
 
+/** Every choice of pieces that comes to exactly the goal. */
+const waysTo = (pieces: readonly Piece[], goal: number): number[][] =>
+  Array.from({ length: 2 ** pieces.length }, (_, some) =>
+    pieces.flatMap((_piece, i) => (some & (1 << i) ? [i] : [])),
+  ).filter((taken) => sumOf(pieces, taken) === goal);
+
 function dealFill(
   place: FillPlace,
   who: Traveller,
@@ -175,12 +181,14 @@ function dealFill(
     );
     if (!alike || !near) continue;
     const traps = [alike, { size: near, mark: only(near, getRandom(wholeIn(near, units), rng)!) }];
-    if (traps.some(({ size }) => size === goal)) continue;
+    const pieces = [...right, ...traps];
+    // No trap helps to fill it, alone or with others.
+    if (waysTo(pieces, goal).length > 1) continue;
     return {
       kind: place,
       goal,
       mark: markIn(goal, units),
-      pieces: shuffle([...right, ...traps], rng),
+      pieces: shuffle(pieces, rng),
       who,
     };
   }
@@ -255,15 +263,9 @@ export function dealBridges(level: number, units: readonly Unit[], rng: RngFunct
 export const sumOf = (pieces: readonly Piece[], taken: readonly number[]): number =>
   taken.reduce((sum, i) => sum + (pieces[i]?.size ?? 0), 0);
 
-/** The fewest pieces that come to exactly the goal, to show a child what to pick; none for a herd. */
-export function fitting({ kind, goal, pieces }: BridgeTask): number[] {
-  if (kind === 'load') return [];
-  return Array.from({ length: 2 ** pieces.length }, (_, some) =>
-    pieces.flatMap((_piece, i) => (some & (1 << i) ? [i] : [])),
-  )
-    .filter((taken) => sumOf(pieces, taken) === goal)
-    .reduce((best, taken) => (best.length > 0 && best.length <= taken.length ? best : taken), []);
-}
+/** The pieces that come to exactly the goal, to show a child what to pick; none for a herd. */
+export const fitting = ({ kind, goal, pieces }: BridgeTask): number[] =>
+  kind === 'load' ? [] : (waysTo(pieces, goal)[0] ?? []);
 
 /** What the child has laid, poured or sent on the bridge, and who is over already. */
 export interface Laid {

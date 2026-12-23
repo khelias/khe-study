@@ -24,8 +24,10 @@ import type { GameViewProps } from '../registry';
 import {
   buttonOf,
   foxAt,
+  foxFacing,
   layMeadow,
   leapAt,
+  leaperFacing,
   onScreen,
   SIZE,
   spotOf,
@@ -269,11 +271,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   style={{ transform: step({ ...home, scale: 1 }), zIndex: OVER }}
                 >
                   <Piece
-                    name={
-                      phase === 'leap' && spot && spot.x > home.x
-                        ? 'squirrel-happy-right'
-                        : 'squirrel-happy'
-                    }
+                    name={phase === 'leap' && spot ? leaperFacing(home, spot) : 'squirrel-happy'}
                     x={0}
                     y={0}
                     size={SIZE.squirrel * unit}
@@ -302,12 +300,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                     zIndex: OVER,
                   }}
                 >
-                  <Animal
-                    name={`fox${walks ? '-walk' : ''}${foxNow.right ? '-right' : ''}`}
-                    x={0}
-                    y={0}
-                    size={SIZE.animal * unit}
-                  />
+                  <Animal name={foxFacing(foxNow, walks)} x={0} y={0} size={SIZE.animal * unit} />
                 </div>
               )}
             </OnClearing>

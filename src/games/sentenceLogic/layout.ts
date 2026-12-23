@@ -66,6 +66,13 @@ interface FoxStep extends Step {
   right: boolean;
 }
 
+/** The picture that looks the way the fox goes; a mirrored one would have its light on the wrong side. */
+export const foxFacing = ({ right }: Pick<FoxStep, 'right'>, walks: boolean) =>
+  `fox${walks ? '-walk' : ''}${right ? '-right' : ''}` as const;
+
+export const leaperFacing = (home: Point, to: Point) =>
+  to.x > home.x ? 'squirrel-happy-right' : 'squirrel-happy';
+
 /** The squirrel's leap into a heap. */
 export const leapAt = ({ home, unit }: MeadowLayout, to: Point, share: number): Step => ({
   x: home.x + (to.x - home.x) * share,

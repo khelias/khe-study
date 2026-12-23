@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Hiding } from '../../../engine/hideAndSeek';
-import { buttonOf, foxAt, layMeadow, leapAt, spotOf } from '../layout';
+import { buttonOf, foxAt, foxFacing, layMeadow, leapAt, leaperFacing, spotOf } from '../layout';
 
 const lay = (width: number, height: number, left = 0) =>
   layMeadow({ width: width + 2 * left, height }, { left, top: 60, width, height: height - 60 });
@@ -43,6 +43,9 @@ describe('the ways', () => {
     expect(leapAt(layout, to, 0)).toMatchObject({ ...layout.home, scale: 1 });
     expect(leapAt(layout, to, 1).x).toBeCloseTo(to.x);
     expect(leapAt(layout, to, 1).y).toBeCloseTo(to.y);
+    const { home } = layout;
+    expect(leaperFacing(home, { ...home, x: home.x + 9 })).toBe('squirrel-happy-right');
+    expect(leaperFacing(home, { ...home, x: home.x - 9 })).toBe('squirrel-happy');
   });
 
   it('brings the fox in from the left, and looks where it goes', () => {
@@ -50,6 +53,10 @@ describe('the ways', () => {
     expect(foxAt(layout, path, 0, 1)).toMatchObject({ right: true });
     const back = foxAt(layout, path, 1, 1);
     expect(back.right).toBe(false);
+    expect(foxFacing(foxAt(layout, path, 0, 1), true)).toBe('fox-walk-right');
+    expect(foxFacing(foxAt(layout, path, 0, 1), false)).toBe('fox-right');
+    expect(foxFacing(back, true)).toBe('fox-walk');
+    expect(foxFacing(back, false)).toBe('fox');
     expect(back.x).toBeGreaterThan(spotOf(layout, path[1]!).x);
     expect(foxAt(layout, path, 1, 0).x).toBeCloseTo(foxAt(layout, path, 0, 1).x);
   });

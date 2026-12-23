@@ -1,6 +1,6 @@
 # ADR-0005: Play in rounds; progress, rewards and lives belong to the learner
 
-- **Status:** Accepted (2026-10-24), amended 2026-11-28 and 2026-12-23
+- **Status:** Accepted (2026-10-24), amended 2026-11-28, 2026-12-23 and 2026-12-24
 - **Supersedes:** none
 - **Superseded by:** none
 - **Related:** [ADR-0001](0001-bounded-contexts.md), [ADR-0002](0002-learner-profile.md), [estate ADR-004](https://github.com/khelias/khe-architecture/blob/main/decisions/004-app-backend-and-identity.md), [estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)
