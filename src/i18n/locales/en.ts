@@ -206,7 +206,7 @@ export const en = {
       },
       pattern_pro: {
         title: 'Pattern Pro',
-        desc: 'Reach Pattern Train level 5',
+        desc: 'Reach level 5 in Song Train',
       },
       score_100: {
         title: '100 Points',
@@ -405,10 +405,6 @@ export const en = {
       letterLabel: 'Letter {letter}',
       tapThisLetter: 'Letter {letter}, tap this one',
     },
-    pattern: {
-      instruction: 'Finish the pattern',
-      feedbackReason: 'The pattern repeats {pattern}. Next should be {answer}.',
-    },
     memoryMath: {
       pairsLabel: 'Pairs',
     },
@@ -459,9 +455,9 @@ export const en = {
         'Say the word out loud as you build it!',
       ],
       pattern: [
-        'Say the pictures out loud: apple, pear, apple, pear. What comes next?',
-        'Find the place where the pattern starts again.',
-        'Look at the last carriage and think what came after it last time.',
+        'Sing along: bear, frog, bear, frog. Who sings next?',
+        'Find the place where the song starts over.',
+        'The button with the speaker sings the train to you again.',
       ],
       sentence_logic: [
         'The little word matters: behind the rock and on the rock are two places.',
@@ -800,11 +796,27 @@ export const en = {
         'Lay the syllables on the log so they name what is in the picture. Tap a syllable or drag it into place. If the word is not right, the right syllables stay and you try the others again. The squirrel climbs closer to its nest with each right word.',
     },
     pattern: {
-      title: 'Pattern train',
-      desc: 'Continue the pattern',
+      title: 'Song Train',
+      desc: 'Get the train to sing in order',
       gameDescription:
-        "The train's carriages carry pictures that repeat in a set order. Choose, from three carriages, the one that comes next at the end of the train.",
-      hintEliminateCost: 'Remove one wrong',
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and press "Go!". Later a magpie swaps one animal, and you find who is in the wrong car.',
+      hintPlace: 'Show a right place',
+      listen: 'Listen to the song!',
+      repeats: 'Notice how it repeats.',
+      whoGoes: 'Who is missing?',
+      rides: 'The train is off!',
+      muddled: 'The song got mixed up!',
+      fits: 'The song fits!',
+      own: 'Make your own song!',
+      trick: 'The magpie is up to something!',
+      find: 'Who is in the wrong car?',
+      rightPlace: 'The {who} is in the right place.',
+      belongs: 'The {who} goes here!',
+      car: 'Car {n}: {who}',
+      emptyCar: 'Car {n} is empty',
+      hear: 'Hear it again',
+      go: 'Go!',
+      goOn: 'Next',
     },
     sentence_logic: {
       title: 'Hide and seek',

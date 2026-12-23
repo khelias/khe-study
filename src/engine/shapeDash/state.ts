@@ -3,7 +3,6 @@
  * are the run's own units, heights are over the boards, and `x` is a thing's middle.
  */
 import type { ShapeDashProblem } from '../../types/game';
-import { clamp } from '../../utils/clamp';
 
 /**
  * `gate` and `home` wait. `stand` is on a leaf or before the first one, `hop` between two, `grab` the
@@ -84,12 +83,6 @@ export interface Step {
   pressed: boolean;
   say: (event: RunEvent) => void;
 }
-
-/** From 0 to 1, slow at both ends. */
-export const smooth = (part: number): number => {
-  const p = clamp(part, 0, 1);
-  return p * p * (3 - 2 * p);
-};
 
 /** The nuts the squirrel has with it. */
 export const nutsInHand = (state: RunState): number => state.nuts.size - state.lost;

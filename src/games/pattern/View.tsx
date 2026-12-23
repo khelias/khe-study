@@ -1,211 +1,268 @@
 /**
- * PatternTrainView Component
- *
- * Game view for pattern recognition games.
- * Header shows only generic game name (in GameScreen). Tips and paid hints available.
+ * Laulurong in the lit world (ADR 0008): a train of singers goes round a clearing and their pattern
+ * is its song, so a wrong one is heard as well as seen. The child fills the empty cars, makes a song
+ * of its own, and finds whom the magpie swapped.
  */
-
-import type { GameViewProps } from '../registry';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from '../../i18n/useTranslation';
-import { useProfileText } from '../../hooks/useProfileText';
-import { GAME_CONFIG } from '../data';
+import React, { useRef } from 'react';
+import { Volume2 } from 'lucide-react';
+import { Magpie } from '../../components/animals/Magpie';
+import { useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
-import { AnswerMarkIcon } from '../../components/shared/AnswerMark';
-import { useAnswerMarks } from '../../hooks/useAnswerMarks';
+import { HandOver } from '../../components/world/HandOver';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import { animalName } from '../../curriculum/packs/language/spatialSentences';
+import { SINGERS, type Singer, type SongTask } from '../../engine/songTrain';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useProfileText } from '../../hooks/useProfileText';
+import { getLocale } from '../../i18n';
+import { useTranslation } from '../../i18n/useTranslation';
 import type { PatternProblem } from '../../types/game';
-import { useEliminateWrongOption, wrongOptionIndices } from '../../hooks/useEliminateWrongOption';
-import { Picture, PictureText } from '../../components/pictures/Picture';
+import { GAME_CONFIG } from '../data';
+import type { GameViewProps } from '../registry';
+import { BESIDE, carAt, layTrain, laySingers, type TrainLayout } from './layout';
+import { pictureUrl, RAILWAY } from './pictures';
+import { SingerButton } from './Singers';
+import { paintTrain } from './paintTrain';
+import { Steam, Train } from './Train';
+import { isFull, mineOf, useSong, type Song } from './useSong';
 
-type AnswerHandler = GameViewProps['onAnswer'];
-
-interface PatternTrainViewProps {
+interface PatternViewProps extends Omit<GameViewProps, 'problem'> {
   problem: PatternProblem;
-  onAnswer: AnswerHandler;
-  soundEnabled: boolean;
-  gameType?: string;
   stars?: number;
   spendStars?: (count: number) => boolean;
 }
 
-export const PatternTrainView: React.FC<PatternTrainViewProps> = ({
+export const PatternView: React.FC<PatternViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
-  gameType,
   stars = 0,
   spendStars,
+  paused = false,
 }) => {
   const t = useTranslation();
+  const locale = getLocale();
   const { formatText } = useProfileText();
-  const [trainState, setTrainState] = useState<'enter' | 'idle' | 'leave'>('enter');
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const problemUid = problem.uid;
-  const answerIdx = problem.options.indexOf(problem.answer);
-  const marks = useAnswerMarks<number>(problemUid, answerIdx, soundEnabled);
-  const patternPreview = useMemo(() => problem.patternCycle.join(' '), [problem.patternCycle]);
+  const text = t.games.pattern;
+  const ready = RAILWAY.useReady();
+  const hints = GAME_CONFIG.pattern?.paidHints ?? [];
+  /** Whoever asks for less motion hears the song from a train that stands. */
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
 
-  const gameId = gameType ?? 'pattern';
-  const config = GAME_CONFIG[gameId];
-  const paidHints = config?.paidHints ?? [];
-
-  // Reset state when problem changes (render-time prop comparison).
-  const [lastSyncedUid, setLastSyncedUid] = useState<string>(problemUid);
-  if (lastSyncedUid !== problemUid) {
-    setLastSyncedUid(problemUid);
-    setTrainState('enter');
-    setSelectedOption(null);
-  }
-
-  // After the reset above sets trainState to 'enter', schedule the
-  // transition to 'idle'. Fires every time trainState becomes 'enter'.
-  useEffect(() => {
-    if (trainState !== 'enter') return;
-    const timer = setTimeout(() => setTrainState('idle'), 600);
-    return () => clearTimeout(timer);
-  }, [trainState]);
-
-  // A long train is wider than a phone, so bring the empty wagon into view.
-  const trackRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const track = trackRef.current;
-    if (trainState === 'idle' && track) track.scrollLeft = track.scrollWidth;
-  }, [trainState]);
-
-  const { eliminated: eliminatedOptions, eliminate } = useEliminateWrongOption(
-    wrongOptionIndices(problem.options, problem.answer),
-    [problemUid],
-    spendStars,
+  const layoutRef = useRef<TrainLayout | null>(null);
+  const trainRef = useRef<HTMLDivElement>(null);
+  const roll = (share: number) => {
+    if (trainRef.current && layoutRef.current)
+      paintTrain(trainRef.current, layoutRef.current, still ? 0 : share);
+  };
+  const { song, shareRef, seat, tapCar, go, hear, goOn, help } = useSong(
+    problem,
+    { ready, paused, soundEnabled, onAnswer },
+    roll,
   );
-  const handlePaidHint = (hintId: string) => {
-    if (hintId === 'eliminate') eliminate();
+  const { phase, turn, own, seats, sings, leaving, known, leaves, puffs } = song;
+  const task = problem.tasks[turn]!;
+  const mine = mineOf(song, task);
+  const picks = phase === 'listen' || phase === 'seat';
+  const seating = picks && mine.length > 0;
+  const kinds: readonly Singer[] = own
+    ? SINGERS
+    : SINGERS.filter((who) => task.right.includes(who));
+
+  /** The car a new child is shown to fill. */
+  const shown = useFirstMove() && phase === 'seat' ? mine.find((i) => !seats[i]) : undefined;
+
+  const nameOf = (who: Singer) => animalName(who, locale);
+  const labelOf = (who: Singer | null, i: number) =>
+    (who ? text.car.replace('{who}', nameOf(who)) : text.emptyCar).replace('{n}', String(i + 1));
+  const [first = '', more = ''] = saying(song, task, text, nameOf).map((line) => formatText(line));
+  const buyHint = () => {
+    const cost = hints[0]?.cost;
+    if (cost) help(() => spendStars?.(cost) ?? false);
   };
 
-  const handleChoice = (opt: string, idx: number): void => {
-    if (marks.markOf(idx) === 'wrong' || trainState === 'leave') return;
-
-    setSelectedOption(idx);
-
-    const isCorrect = opt === problem.answer;
-
-    if (isCorrect) {
-      const revealed = marks.markRight(idx);
-      setTrainState('leave');
-      setTimeout(() => {
-        onAnswer(true, { revealed });
-        setSelectedOption(null);
-      }, 700);
-    } else {
-      marks.markWrong(idx);
-      setTimeout(() => {
-        onAnswer(false);
-        setSelectedOption(null);
-      }, 350);
-    }
-  };
+  const button = 'pointer-events-auto rounded-full font-bold text-ink active:scale-95';
 
   return (
-    <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
-      <div className="w-full max-w-4xl">
-        <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white via-teal-50 to-emerald-50 border-2 sm:border-3 border-teal-200 shadow-lg px-3 sm:px-6 py-4 sm:py-6 overflow-hidden">
-          <div className="absolute inset-x-6 bottom-4 h-1.5 sm:h-2 bg-gradient-to-r from-slate-400 via-slate-500 to-slate-400 rounded-full opacity-80"></div>
-          <div className="absolute inset-x-8 bottom-2 h-1 bg-slate-300 rounded-full opacity-60"></div>
-
-          <div
-            ref={trackRef}
-            className={`flex items-end gap-2 sm:gap-3 overflow-x-auto pb-6 sm:pb-8 transition-transform duration-700 ease-out ${
-              trainState === 'enter' ? 'opacity-0 -translate-x-6' : ''
-            } ${trainState === 'leave' ? 'opacity-0 translate-x-10' : ''}`}
-          >
-            <div className="flex items-end justify-center shrink-0 text-5xl sm:text-6xl leading-none translate-y-1 sm:translate-y-1.5">
-              <Picture of="🚂" />
-            </div>
-            {problem.sequence.map((item, i) => (
-              <div
-                key={`${item}-${i}`}
-                className="relative w-12 h-16 sm:w-16 sm:h-20 rounded-2xl bg-white/90 border-2 border-teal-200 shadow-md flex items-center justify-center text-2xl sm:text-4xl shrink-0"
-              >
-                <PictureText>{item}</PictureText>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
-                </div>
-              </div>
-            ))}
-            <div className="relative w-12 h-16 sm:w-16 sm:h-20 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-100/80 shadow-md flex items-center justify-center text-2xl sm:text-4xl shrink-0">
-              <span className="font-black text-amber-700">?</span>
-              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
-                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
-                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-slate-700 rounded-full"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {marks.markOf(answerIdx) === 'shown' && (
-        <p
-          role="status"
-          className="mt-3 w-full max-w-md rounded-xl border-2 border-ok px-3 py-2 text-center text-base text-ink"
-        >
-          <PictureText>
-            {formatText(
-              t.gameScreen.pattern.feedbackReason
-                .replace('{pattern}', patternPreview)
-                .replace('{answer}', problem.answer),
-            )}
-          </PictureText>
-        </p>
-      )}
-
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full max-w-md mt-4 sm:mt-5">
-        {problem.options.map((opt, idx) => {
-          const isEliminated = eliminatedOptions.includes(idx);
-          if (isEliminated) {
-            return (
-              <div
-                key={idx}
-                className="h-16 sm:h-24 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-100/50"
-                aria-hidden
-              />
-            );
-          }
-          const leaving = trainState === 'leave';
-          const { mark, className, disabled, ...markProps } = marks.buttonProps(
-            idx,
-            leaving
-              ? 'bg-white border-teal-200'
-              : selectedOption === idx
-                ? 'bg-emerald-200 border-emerald-400 scale-[1.02] shadow-lg'
-                : 'bg-white border-teal-200 hover:border-teal-400 hover:bg-teal-50 active:scale-95',
-            'bg-white border-teal-200',
-          );
+    <div
+      className="absolute inset-0 isolate"
+      data-qa-goal={
+        import.meta.env.DEV
+          ? `${phase} ${task.kind === 'swap' ? task.bad : task.right.join()}`
+          : undefined
+      }
+    >
+      <WorldFrame
+        taskKey={`${problem.uid} ${turn} ${own}`}
+        ready={ready}
+        status={[first, more].filter(Boolean).join(' ')}
+        prompt={null}
+        hint={
+          <PaidHintButtons
+            hints={hints}
+            stars={stars}
+            isOff={() => own || !(seating || (phase === 'find' && known.length === 0))}
+            onHintClick={buyHint}
+            placement="inline"
+          />
+        }
+      >
+        {(screen, safe) => {
+          const layout = layTrain(screen, safe);
+          const { size, ring, back, buttons, middle, loop, low, words } = layout;
+          const cells = laySingers(layout, kinds.length);
           return (
-            <button
-              key={idx}
-              {...markProps}
-              disabled={disabled || leaving}
-              onClick={() => handleChoice(opt, idx)}
-              className={`
-                h-16 sm:h-24 rounded-2xl border-2 text-3xl sm:text-5xl flex items-center justify-center
-                transition-all duration-200 shadow-md ${className}
-              `}
-            >
-              <PictureText>{opt}</PictureText>
-              <AnswerMarkIcon mark={mark} />
-            </button>
+            <HandOver layout={layout} layoutRef={layoutRef} paint={() => roll(shareRef.current)}>
+              {[back, ring].map(
+                (at) =>
+                  at && (
+                    <img
+                      key={at === back ? 'back' : 'ring'}
+                      src={pictureUrl(loop)}
+                      alt=""
+                      draggable={false}
+                      className={`absolute max-w-none ${back && at === ring ? 'clearing-fades' : ''}`}
+                      style={{ ...at, height: 'auto' }}
+                    />
+                  ),
+              )}
+              <Train
+                trainRef={trainRef}
+                layout={layout}
+                turn={`${turn} ${own}`}
+                cars={seats.map((who, i) => ({
+                  who,
+                  label: labelOf(who, i),
+                  empty: picks && !who,
+                  sings: sings === i || phase === 'joy',
+                  leaves: leaving.includes(i),
+                  known: known.includes(i) && phase === 'find',
+                  first: i === shown,
+                  covered: leaves === 'on',
+                  blown: leaves === 'off',
+                }))}
+                onCar={tapCar}
+              />
+              <div
+                data-testid="world-prompt"
+                className="world-say pointer-events-none absolute z-[1070] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-lg px-4 py-1 text-center font-bold leading-tight text-ink"
+                style={{ left: words.x, top: words.top, maxWidth: words.most }}
+              >
+                <p className="text-balance text-[21px] max-[359px]:text-lg">{first}</p>
+                {more && <p className="text-balance text-base">{more}</p>}
+              </div>
+              {!still && <Steam layout={layout} puffs={puffs} />}
+              {phase === 'covers' && (
+                <div
+                  aria-hidden
+                  className="magpie-passes pointer-events-none absolute left-0 z-[1150]"
+                  style={
+                    {
+                      top: middle.y,
+                      '--from': `${-140 * size}px`,
+                      '--over': `${middle.x}px`,
+                      '--to': `${screen.width + 140 * size}px`,
+                    } as React.CSSProperties
+                  }
+                >
+                  <Magpie size={size * 1.3} />
+                </div>
+              )}
+              {seating &&
+                kinds.map((who, i) => (
+                  <SingerButton
+                    key={`${turn} ${own} ${who}`}
+                    who={who}
+                    name={nameOf(who)}
+                    cell={cells[i]!}
+                    first={shown !== undefined && task.right[shown] === who}
+                    onPick={() => seat(who)}
+                    onDrop={(x, y) => {
+                      const car = carAt(layout, x, y);
+                      if (car !== null && mine.includes(car)) seat(who, car);
+                    }}
+                  />
+                ))}
+              {(seating || phase === 'find') && (
+                <div
+                  className={`pointer-events-none absolute z-[1060] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 ${low ? 'flex-wrap' : ''}`}
+                  style={{
+                    left: buttons.x,
+                    top: buttons.y,
+                    width: low ? BESIDE : undefined,
+                  }}
+                >
+                  <button
+                    type="button"
+                    data-testid="train-hear"
+                    aria-label={text.hear}
+                    onClick={hear}
+                    className={`${button} world-say grid size-12 place-items-center`}
+                  >
+                    <Volume2 size={26} aria-hidden />
+                  </button>
+                  {seating && (
+                    <button
+                      type="button"
+                      data-testid="train-go"
+                      disabled={phase !== 'seat' || !isFull(song)}
+                      onClick={go}
+                      className={`${button} world-go h-13 px-6 text-xl ${low ? 'order-last' : ''}`}
+                    >
+                      {text.go}
+                    </button>
+                  )}
+                  {own && (
+                    <button
+                      type="button"
+                      data-testid="train-on"
+                      onClick={goOn}
+                      className={`${button} world-say h-12 px-5 text-lg`}
+                    >
+                      {text.goOn}
+                    </button>
+                  )}
+                </div>
+              )}
+            </HandOver>
           );
-        })}
-      </div>
-
-      {paidHints.length > 0 && (
-        <PaidHintButtons
-          hints={paidHints}
-          stars={stars}
-          onHintClick={handlePaidHint}
-          disabled={trainState === 'leave'}
-        />
-      )}
+        }}
+      </WorldFrame>
     </div>
   );
 };
+
+/** What to do or what happened, and a smaller line under it. */
+function saying(
+  { phase, turn, own, seats, tapped }: Song,
+  task: SongTask,
+  text: ReturnType<typeof useTranslation>['games']['pattern'],
+  nameOf: (who: Singer) => string,
+): string[] {
+  if (own) return [text.own];
+  switch (phase) {
+    case 'listen':
+      return turn === 0 ? [text.listen, text.repeats] : [text.listen];
+    case 'seat':
+      return [text.whoGoes];
+    case 'ride':
+      return [text.rides];
+    case 'halt':
+    case 'home':
+      return [text.muddled];
+    case 'joy':
+      return [text.fits];
+    case 'covers':
+      return [text.trick];
+    case 'find':
+      return [text.find];
+    case 'nope': {
+      const who = tapped === null ? null : seats[tapped];
+      return who ? [text.rightPlace.replace('{who}', nameOf(who))] : [text.find];
+    }
+    case 'mend':
+      return task.kind === 'swap'
+        ? [text.belongs.replace('{who}', nameOf(task.right[task.bad]!))]
+        : [];
+  }
+}

@@ -1,5 +1,6 @@
 import { sameCell } from '../../engine/mathSnake';
 import type { SnakeCell } from '../../types/game';
+import { smooth } from '../../utils/smooth';
 
 export type Point = [number, number];
 
@@ -132,8 +133,7 @@ const walker = (samples: readonly Sample[]) => {
 const NECK = 0.6;
 const TIP = 0.14;
 const widthAt = (share: number): number => {
-  const k = Math.min(1, Math.max(0, (share - 0.3) / 0.7));
-  return TIP + (NECK - TIP) * (1 - k * k * (3 - 2 * k));
+  return TIP + (NECK - TIP) * (1 - smooth((share - 0.3) / 0.7));
 };
 const TAIL_CAP_SAMPLES = 6;
 /** The head faces the way the body ran this far behind it, so it turns over a turn instead of snapping. */

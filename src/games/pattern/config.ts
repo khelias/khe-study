@@ -2,9 +2,16 @@ import type { GameConfig } from '../../types/game';
 
 export const PATTERN_CONFIG: GameConfig = {
   id: 'pattern',
-  title: 'PATTERN TRAIN',
-  desc: 'Continue the pattern',
+  title: 'SONG TRAIN',
+  desc: 'Put the singers in order',
   difficulty: 'easy',
   category: 'logic',
-  paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.pattern.hintEliminateCost' }],
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  showsFirstMove: true,
+  promptLow: 'sideways',
+  // The last song fits, and everybody rejoices first.
+  arrivalMs: 1900,
+  paidHints: [{ id: 'show_place', cost: 1, labelKey: 'games.pattern.hintPlace' }],
 };

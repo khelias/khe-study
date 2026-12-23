@@ -1,6 +1,6 @@
 # ADR-0008: The lit world is Blender pictures the browser moves
 
-- **Status:** Accepted (2026-12-23), amended 2026-12-23
+- **Status:** Accepted (2026-12-23), amended 2026-12-24
 - **Supersedes:** none
 - **Superseded by:** none
 - **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0009](0009-nupukas-one-lit-shell.md) (everything around the games)
@@ -17,7 +17,7 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 4. The stage uses ADR-0007's `stage: 'immersive'` with `barOver`, and the view stays mounted through a round (`renderKey`), so the raft crosses the lake from task to task.
 5. A game whose pieces stand anywhere is drawn by a camera without perspective, so a piece looks the same wherever it lies: a ship on any square of the board, a stump anywhere along the run.
 6. The run (Kujundite jooks) draws its pictures on a canvas, since everything on it moves every frame. Three strips of the bog, each repeating without a seam, slide past behind it at their own speeds, and follow the camera when it rises with the squirrel. The canvas covers the screen and is drawn no finer than an old tablet can fill.
-7. Each game has its own set, at most 900 KB (the animals', at most 5 MB), beside its view (`src/games/<mechanic>/art/`; Kaalud's, the first, in `src/components/world/art/`). Games with one mechanic in common share a place, its set and its stage: Sõnameister, Silbimeister and Tähedetektiiv lay blocks on a log under the squirrel's oak (`src/components/oak/`). The run ends at that oak and borrows its trunk and nest. The animals, the leaf heap and the magpie are one more set (`src/components/animals/`), for games on the oak's clearing and Sild, whose river is Kaalud's lake between two banks of the run's. All are fetched two seconds after the app has started, whichever game is played, so a deploy while it sits open does not take them away. `WorldFrame` gives every game the same place for its question, hints and safe edges.
+7. Each game has its own set, at most 900 KB (the animals', at most 5 MB), beside its view (`src/games/<mechanic>/art/`; Kaalud's, the first, in `src/components/world/art/`). Games with one mechanic in common share a place, its set and its stage: Sõnameister, Silbimeister and Tähedetektiiv lay blocks on a log under the squirrel's oak (`src/components/oak/`). The run ends at that oak and borrows its trunk and nest. The animals, the leaf heap and the magpie are one more set (`src/components/animals/`), for games on the oak's clearing, for Laulurong and for Sild, whose river is Kaalud's lake between two banks of the run's. All are fetched two seconds after the app has started, whichever game is played, so a deploy while it sits open does not take them away. `WorldFrame` gives every game the same place for its question, hints and safe edges.
 
 ## Alternatives considered
 
@@ -36,4 +36,5 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 - The sentences that say where something is are a hide and seek (Peitus) on one meadow of five things, where the old game had twenty scenes of small pictures: fewer words, but each sentence is about what the child sees, and in the second half it reads where the fox looks (`kivi taha`) and hides elsewhere.
 - Reading a clock is setting one (Päev kellaga): the child turns the hands, the light of the home scene turns with them, and a thing of the day happens at its time, where the old game asked which of four labels a clock showed. Morning and evening are now part of the answer, and the clock's hands are drawn in the page, since a picture cannot turn.
 - Converting units is building a bridge (Sild): the logs on the shore show only their marks, in mixed units, and how long each is shows when it is laid, where the old game asked for one number among four. The child adds up in two units at once, so a mistake is a log of the wrong length and not a wrong digit. The raft of the old quizzes went with it.
-- Until the other games move in, these ten look newer than they do.
+- Continuing a pattern is a train that sings (Laulurong): every animal has its own note, so a wrong one is heard as well as seen, and the train stops at it. The child fills several cars at once, and later finds the one a magpie swapped, where the old game asked for the next picture among three. The engine and a wagon are drawn from 48 and 24 sides instead of turned, since a turned picture has its light on the wrong side. Patterns that grow are left out: eight cars are too few to tell one from a mistake.
+- Until the other games move in, these eleven look newer than they do.

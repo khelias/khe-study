@@ -6,9 +6,11 @@ import {
   Eye,
   Hourglass,
   Lightbulb,
+  Music,
   Palette,
   Puzzle,
   Route,
+  Ruler,
   Spline,
   Target,
   Type,
@@ -35,6 +37,8 @@ const HINT_ICONS: Record<string, LucideIcon> = {
   hold_magpie: Hourglass,
   blow_leaves: Wind,
   set_hour: Clock3,
+  show_rest: Ruler,
+  show_place: Music,
 };
 
 export function HintIcon({ id, ...props }: LucideProps & { id: string }) {

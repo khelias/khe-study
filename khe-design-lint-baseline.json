@@ -24,13 +24,6 @@
       "radius": 5,
       "shadow": 7
     },
-    "src/games/pattern/View.tsx": {
-      "emoji": 1,
-      "gradient": 2,
-      "palette": 24,
-      "radius": 6,
-      "shadow": 5
-    },
     "src/games/picturePairs/View.tsx": {
       "emoji": 3,
       "gradient": 3,

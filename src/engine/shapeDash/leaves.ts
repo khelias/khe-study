@@ -1,6 +1,7 @@
 /** Hopping over a pool from leaf to leaf: some dive, and the others sink under one who stays. */
 import type { ShapeDashLeaves } from '../../types/game';
-import { fall, go, goRun, smooth, type RunState, type Step } from './state';
+import { fall, go, goRun, type RunState, type Step } from './state';
+import { smooth } from '../../utils/smooth';
 
 const HOP_S = 0.4;
 const HOP_UP = 58;

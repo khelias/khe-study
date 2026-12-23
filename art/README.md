@@ -87,6 +87,17 @@ Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;
     uv run --with pillow python art/pack.py bridge /tmp/bridge
     npx prettier --write src/games/unitConversion/art/places.json
 
+## The railway
+
+Laulurong's two clearings with their rails, a tall and a wide one, and the engine
+and a wagon from every side, in the animals' units; `pack.py` lays the sides in a
+grid and writes to `src/games/pattern/art/`. The half axes of the rails and
+the camera's 40 degrees are also in the game's `layout.ts`.
+
+    draw art/railway.py -- /tmp/railway 64 2
+    uv run --with pillow python art/pack.py railway /tmp/railway
+    npx prettier --write src/games/pattern/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where
@@ -122,8 +133,10 @@ folder given, adds our squirrel and writes `src/components/pictures/sheet.webp`.
 ## The sounds
 
 `art/sounds.py` computes every sound of the app (wood, water, a kannel's
-strings) into `src/assets/sounds/`; `src/engine/audio.ts` says when each is
+strings, the song train's singers) into `src/assets/sounds/`; `src/engine/audio.ts` says when each is
 played. No recording is used, so no licence is needed. It runs on a Mac, whose
 `afconvert` writes the files:
 
     uv run --with numpy python art/sounds.py
+
+Names after it make only those.

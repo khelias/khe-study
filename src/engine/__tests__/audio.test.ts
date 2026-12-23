@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SINGERS } from '../songTrain';
 
 interface Started {
   url: string;
@@ -97,6 +98,14 @@ describe('the sounds', () => {
     audio.playMoment('right', false);
     audio.playChord(false);
     expect(started).toEqual([]);
+  });
+
+  it('has a voice for every singer, and sings flat when it is wrong', async () => {
+    const audio = await loaded();
+    for (const who of SINGERS) audio.playSinger(who);
+    audio.playSinger('bear', true, true);
+    expect(names()).toEqual([...SINGERS, 'bear']);
+    expect(started.map(({ rate }) => rate)).toEqual([1, 1, 1, 1, 1, 1, 0.9]);
   });
 
   it('starts a delayed moment later on the audio clock', async () => {

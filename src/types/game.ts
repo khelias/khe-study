@@ -3,6 +3,7 @@
  */
 
 import type { BridgeTask } from '../engine/bridge';
+import type { SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { NutPair } from '../engine/magpieRace';
@@ -107,8 +108,11 @@ export interface GameConfig {
   showsFirstMove?: boolean;
   /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
   barOver?: boolean;
-  /** The prompt lies low in the picture, so its top is free under the bar (Päev kellaga). */
-  promptLow?: boolean;
+  /**
+   * The prompt lies low in the picture, so its top is free under the bar: always (Päev kellaga), or
+   * on a phone on its side only (Laulurong).
+   */
+  promptLow?: boolean | 'sideways';
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -178,17 +182,10 @@ export interface WordBuilderProblem extends BaseProblem {
   preFilledPositions?: number[]; // Indices of pre-filled positions for longer words
 }
 
-// Pattern problem
-export type PatternRuleId =
-  'repeat_ab' | 'repeat_abc' | 'repeat_abcd' | 'repeat_aab' | 'repeat_aabb' | 'repeat_aabc';
-
+// Laulurong: a round of trains whose singers follow a pattern
 export interface PatternProblem extends BaseProblem {
   type: 'pattern';
-  sequence: string[];
-  answer: string;
-  options: string[];
-  patternRule: PatternRuleId;
-  patternCycle: string[];
+  tasks: SongTask[];
 }
 
 // Peitus: a round of finding who the sentence names, then of hiding from the fox

@@ -23,8 +23,6 @@ import {
   MATH_BATTLELEARN_PACK,
   type BattleLearnCurriculumItem,
 } from '../../curriculum/packs/math/battlelearn';
-import { getPatternTemplatesForLevel } from '../../curriculum/packs/math/pattern_sequences';
-import { MATH_PATTERN_SEQUENCES_PACK } from '../../curriculum/packs/math/pattern_sequences';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -148,17 +146,5 @@ describe('one level ladder over starter and advanced tracks', () => {
     ]) {
       expect(() => generate(40, createRng(9))).not.toThrow();
     }
-  });
-
-  describe('pattern', () => {
-    it('uses the harder templates from level 5', () => {
-      const items = MATH_PATTERN_SEQUENCES_PACK.items;
-      const easy = new Set(getPatternTemplatesForLevel(items, 4, false).map((t) => t.id));
-      const hard = new Set(getPatternTemplatesForLevel(items, 5, true).map((t) => t.id));
-      for (const seed of SEEDS) {
-        expect(easy.has(generatePattern(4, createRng(seed)).patternRule)).toBe(true);
-        expect(hard.has(generatePattern(5, createRng(seed)).patternRule)).toBe(true);
-      }
-    });
   });
 });

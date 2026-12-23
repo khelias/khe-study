@@ -1,4 +1,4 @@
-"""The animals and the things three games share (Peitus, Päev kellaga, Kiirem kui harakas), in the squirrel's clay.
+"""The animals and the things that games share, in the squirrel's clay.
 Seen by a camera without perspective, so each fits anywhere on the meadow or by the river.
 Blender -b --python art/animals.py -- OUT_DIR SAMPLES SCALE PIECE...
 SCALE is the pixels per unit, 230 units to a Blender unit as under the oak (art/README.md)."""
@@ -454,7 +454,7 @@ LIVING = {
     **{name: (name, alive.POSES, False) for name in LIVELY},
     "bat": ("bat", alive.STEPS, False),
     **{f"{name}-walk": (name, alive.STEPS, False) for name in ("hedgehog", "frog", "bear", "fox")},
-    **{f"{name}-right": (name, alive.POSES, True) for name in LIVELY if name != "bear"},
+    **{f"{name}-right": (name, alive.POSES, True) for name in LIVELY},
     **{f"{name}-walk-right": (name, alive.STEPS, True) for name in LIVELY if name != "bear"},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.

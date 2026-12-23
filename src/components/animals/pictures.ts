@@ -1,4 +1,4 @@
-/** The animals and things three games share, drawn by `art/animals.py`; a unit is the oak's. */
+/** The animals and things that games share, drawn by `art/animals.py`; a unit is the oak's. */
 import { byName } from '../world/pictureSet';
 import places from './art/places.json';
 

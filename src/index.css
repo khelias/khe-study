@@ -871,6 +871,92 @@ html {
   background: #a5dcf0;
 }
 
+/* Laulurong: the singers look the way their car goes and hop on their note, and the magpie passes. */
+[data-right='true'] .rider-left,
+[data-right='false'] .rider-right {
+  display: none;
+}
+
+/* A clearing smaller than the screen melts into the one behind it. */
+.clearing-fades {
+  --melt: #0000, #000 9% 91%, #0000;
+  --ends: linear-gradient(var(--melt)); /* design-lint-allow gradient: a mask */
+  --sides: linear-gradient(90deg, var(--melt)); /* design-lint-allow gradient: a mask */
+  mask-image: var(--ends), var(--sides);
+  mask-composite: intersect;
+}
+
+.rider-sings {
+  transform: scale(1.08);
+  animation: rider-sings 0.4s ease-out;
+}
+
+@keyframes rider-sings {
+  35% {
+    transform: translateY(var(--up)) scale(1.12);
+  }
+  85% {
+    transform: scale(1.12, 0.94);
+  }
+}
+
+.rider-leaves {
+  animation: rider-leaves 0.45s ease-out both;
+}
+
+@keyframes rider-leaves {
+  50% {
+    transform: translate(10px, -46px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(20px, -10px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.car-waits {
+  background: rgb(255 255 255 / 70%);
+  animation: car-waits 1.4s ease-in-out infinite;
+}
+
+@keyframes car-waits {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.steam-rises {
+  animation: steam-rises 1.2s ease-out both;
+}
+
+@keyframes steam-rises {
+  from {
+    transform: scale(0.4);
+    opacity: 0.95;
+  }
+  to {
+    transform: translate(14px, -46px) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.magpie-passes {
+  animation: magpie-passes 2.3s ease-in-out both;
+}
+
+@keyframes magpie-passes {
+  from {
+    transform: translateX(var(--from));
+  }
+  45% {
+    transform: translate(var(--over), 20px);
+  }
+  to {
+    transform: translate(var(--to), -120px);
+  }
+}
+
 /* Päev kellaga: the home scene from dawn to night. `paintDay` sets the time, on every frame. */
 .day-night {
   /* prettier-ignore */

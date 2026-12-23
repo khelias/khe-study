@@ -3,8 +3,9 @@
  * let go on the way up, it flies off just before the top.
  */
 import type { ShapeDashSlope } from '../../types/game';
-import { go, goRun, smooth, type RunState, type Step } from './state';
+import { go, goRun, type RunState, type Step } from './state';
 import { clamp } from '../../utils/clamp';
+import { smooth } from '../../utils/smooth';
 
 /** The slope as `art/run.py` draws it: the climb, waves that go down a step each, and the way out. */
 export const SLOPE = { climb: 330, wave: 330, step: 35, dip: 68, out: 60 };

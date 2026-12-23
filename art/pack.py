@@ -1,5 +1,5 @@
 """Cuts each drawn piece to its picture and writes it as webp, with where it sits on the stage:
-uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak|animals|bridge DRAWN_DIR (art/README.md)."""
+uv run --with pillow python art/pack.py SET DRAWN_DIR, a SET being one of the functions at the end (art/README.md)."""
 
 import json
 import math
@@ -14,9 +14,9 @@ source = Path(__file__).resolve().parents[1] / "src"
 components = source / "components"
 
 
-def solid(alpha):
+def solid(alpha, faint=FAINT):
     """without the faintest part of a shadow, whose cut edge would show"""
-    return alpha.point(lambda a: max(0, a - FAINT) * 255 // (255 - FAINT))
+    return alpha.point(lambda a: max(0, a - faint) * 255 // (255 - faint))
 
 
 def folder(name, under=components):
@@ -244,4 +244,33 @@ def bridge():
     write_places(to, flat(to, 3, shares={"shore": 0.42}, tiles=("shore",)))
 
 
-{"animals": animals, "bridge": bridge, "pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()
+def railway():
+    to, places = folder("pattern/art", source / "games"), {}
+    for name, pictures in drawings():
+        if name.startswith("ring"):
+            pictures[0].convert("RGB").save(to / f"{name}.webp", quality=64, method=6)
+            continue
+        # Each way it turns, in rows of COLUMNS; what shadow is left fades before the drawing's edge.
+        side = pictures[0].width
+        edge = [min(255, min(x, side - 1 - x) * 255 // round(side * 0.07)) for x in range(side)]
+        across, down = Image.new("L", (side, 1)), Image.new("L", (1, side))
+        across.putdata(edge)
+        down.putdata(edge)
+        fade = ImageChops.multiply(across.resize((side, side)), down.resize((side, side)))
+        for picture in pictures:
+            alpha = solid(picture.getchannel("A"), 26)
+            picture.putalpha(ImageChops.multiply(alpha, fade))
+        left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
+        left, top, right, bottom = left - 1, top - 1, right + 1, bottom + 1
+        wide, high = right - left, bottom - top
+        grid = Image.new("RGBA", (wide * COLUMNS, high * -(-len(pictures) // COLUMNS)))
+        for i, picture in enumerate(pictures):
+            grid.paste(picture.crop((left, top, right, bottom)), (i % COLUMNS * wide, i // COLUMNS * high))
+        grid.save(to / f"{name}.webp", quality=60, method=6)
+        places[name] = place_of((left - side / 2, top - side / 2, wide, high), 2, len(pictures))
+    write_places(to, places)
+
+
+COLUMNS = 8  # as in the train's paintTrain.ts
+SETS = (animals, bridge, objects, oak, pieces, railway, run, scenes, ships)
+{make.__name__: make for make in SETS}[WHAT]()

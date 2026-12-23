@@ -66,12 +66,7 @@ import {
   SHAPE_DASH_SHAPES,
   getShapeDashShapeLabel,
 } from '../packs/math/geometry_shapes';
-import {
-  MATH_PATTERN_SEQUENCES_PACK,
-  getPatternTemplates,
-  getPatternTemplatesForLevel,
-  getPatternThemes,
-} from '../packs/math/pattern_sequences';
+import { MATH_PATTERN_SEQUENCES_PACK, cyclesFor } from '../packs/math/pattern_sequences';
 import {
   MATH_UNIT_CONVERSIONS_PACK,
   getUnitConversionItems,
@@ -575,25 +570,14 @@ describe('curriculum', () => {
       }
     });
 
-    it('pattern sequence pack has themes and progression templates', () => {
-      const themes = getPatternThemes(MATH_PATTERN_SEQUENCES_PACK.items);
-      const templates = getPatternTemplates(MATH_PATTERN_SEQUENCES_PACK.items);
-      expect(themes).toHaveLength(5);
-      expect(themes.every((theme) => theme.symbols.length === 4)).toBe(true);
-      expect(templates.map((template) => template.id).sort()).toEqual([
-        'repeat_aab',
-        'repeat_aabb',
-        'repeat_aabc',
-        'repeat_ab',
-        'repeat_abc',
-        'repeat_abcd',
-      ]);
-      expect(getPatternTemplatesForLevel(MATH_PATTERN_SEQUENCES_PACK.items, 1, false)).toHaveLength(
-        2,
-      );
-      expect(getPatternTemplatesForLevel(MATH_PATTERN_SEQUENCES_PACK.items, 6, true)).toHaveLength(
-        4,
-      );
+    it('pattern pack asks for longer patterns as the level rises', () => {
+      const { items } = MATH_PATTERN_SEQUENCES_PACK;
+      expect(cyclesFor(items, 1)).toHaveLength(2);
+      expect(cyclesFor(items, 4)).toHaveLength(3);
+      expect(cyclesFor(items, 5)).toHaveLength(4);
+      expect(cyclesFor(items, 20)).toEqual(cyclesFor(items, 5));
+      // A car behind another by a whole pattern has the same singer, so eight cars show it twice.
+      expect(items.every(({ cycle }) => cycle.length <= 4)).toBe(true);
     });
 
     it('unit conversion pack groups supported measurement categories', () => {

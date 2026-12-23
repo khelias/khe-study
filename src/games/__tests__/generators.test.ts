@@ -65,11 +65,6 @@ import {
   getVocabularyWordsForLevel,
 } from '../../curriculum/packs/language/vocabulary';
 import {
-  MATH_PATTERN_SEQUENCES_PACK,
-  getPatternTemplates,
-  getPatternThemes,
-} from '../../curriculum/packs/math/pattern_sequences';
-import {
   MATH_TIME_READING_PACK,
   getTimeReadingStage,
   stageMinutes,
@@ -505,79 +500,12 @@ describe('Generators', () => {
   });
 
   describe('pattern', () => {
-    it('should generate valid pattern problem', () => {
-      const rng = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-      const problem = generator(1, rng) as PatternProblem;
-
-      expect(problem.type).toBe('pattern');
-      expect(problem.sequence).toBeInstanceOf(Array);
-      expect(typeof problem.answer).toBe('string');
-      expect(problem.options).toBeInstanceOf(Array);
-      expect(problem.patternRule).toBeDefined();
-      expect(problem.patternCycle.length).toBeGreaterThan(0);
-    });
-
-    it('should include correct answer in options', () => {
-      const rng = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-      const problem = generator(1, rng) as PatternProblem;
-
-      expect(problem.options).toContain(problem.answer);
-    });
-
-    it('should generate consistent problems with same seed', () => {
-      const rng1 = createRng(12345);
-      const rng2 = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-
-      const problem1 = generator(1, rng1) as PatternProblem;
-      const problem2 = generator(1, rng2) as PatternProblem;
-
-      expect(problem1.sequence).toEqual(problem2.sequence);
-      expect(problem1.answer).toBe(problem2.answer);
-    });
-
-    it('should have at least 3 options', () => {
-      const rng = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-      const problem = generator(1, rng) as PatternProblem;
-
-      expect(problem.options.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('should increase pattern complexity with level', () => {
-      const rng1 = createRng(12345);
-      const rng2 = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-
-      const problem1 = generator(1, rng1) as PatternProblem;
-      const problem5 = generator(5, rng2) as PatternProblem;
-
-      expect(problem5.sequence.length).toBeGreaterThanOrEqual(problem1.sequence.length);
-    });
-
-    it('should source symbols and rules from the pattern sequence pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-      const problem = generator(3, rng) as PatternProblem;
-      const symbols = new Set(
-        getPatternThemes(MATH_PATTERN_SEQUENCES_PACK.items).flatMap((theme) => theme.symbols),
-      );
-      const ruleIds = new Set(
-        getPatternTemplates(MATH_PATTERN_SEQUENCES_PACK.items).map((template) => template.id),
-      );
-
-      expect(ruleIds.has(problem.patternRule)).toBe(true);
-      for (const symbol of [...problem.sequence, problem.answer, ...problem.options]) {
-        expect(symbols.has(symbol)).toBe(true);
-      }
+    it('deals the round’s trains in one problem, the same for the same seed', () => {
+      const deal = (level: number) =>
+        Generators.pattern!(level, createRng(12345)) as PatternProblem;
+      expect(deal(1).type).toBe('pattern');
+      expect(deal(1).tasks).toHaveLength(7);
+      expect(deal(6)).toEqual(deal(6));
     });
   });
 
@@ -806,22 +734,6 @@ describe('Generators', () => {
 
       // Wrong answer should not match
       expect('wrong').not.toBe(problem.target);
-    });
-
-    it('should validate pattern answer correctly', () => {
-      const rng = createRng(12345);
-      const generator = Generators.pattern;
-      if (!generator) throw new Error('pattern generator not found');
-      const problem = generator(1, rng) as PatternProblem;
-
-      // Correct answer should be in options
-      expect(problem.options).toContain(problem.answer);
-
-      // Wrong answer should not match
-      const wrongOptions = problem.options.filter((opt) => opt !== problem.answer);
-      if (wrongOptions.length > 0) {
-        expect(wrongOptions[0]).not.toBe(problem.answer);
-      }
     });
   });
 

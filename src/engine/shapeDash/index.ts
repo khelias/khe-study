@@ -10,7 +10,6 @@ import { atTop, comeToSlope, grassAt, stepSlope } from './slope';
 import {
   go,
   nutsInHand,
-  smooth,
   startRun,
   type RunEvent,
   type RunState,
@@ -18,6 +17,7 @@ import {
   type Touch,
 } from './state';
 import { meetThings } from './stumps';
+import { smooth } from '../../utils/smooth';
 
 export { nutsInHand, startRun };
 export type { RunEvent, RunState, Touch };

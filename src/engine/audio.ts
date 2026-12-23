@@ -1,7 +1,8 @@
 /**
- * The app's sounds: wood, water and a kannel's strings, made by `art/sounds.py`. A sound that has
+ * The app's sounds: wood, water, a kannel's strings and the animals' voices, made by `art/sounds.py`. A sound that has
  * not arrived yet, or cannot be decoded, stays silent; the game never waits for one.
  */
+import type { Singer } from './songTrain';
 
 /** What a game does. */
 export type SoundType =
@@ -18,7 +19,11 @@ export type SoundType =
   | 'tilt'
   | 'splash'
   | 'hop'
-  | 'nut';
+  | 'nut'
+  | 'whistle'
+  | 'puff'
+  | 'leaves'
+  | 'magpie';
 
 /** The feedback layer's moments (board 3A), each with a file of its name. */
 export type Moment =
@@ -46,6 +51,10 @@ const SOUND_FILES: Record<SoundType, string> = {
   splash: 'splash',
   hop: 'hop',
   nut: 'nut',
+  whistle: 'whistle',
+  puff: 'puff',
+  leaves: 'leaves',
+  magpie: 'magpie',
 };
 
 const VOLUME = 0.45;
@@ -112,6 +121,10 @@ export const playSound = (type: SoundType, active = true): void => play(SOUND_FI
 /** Plays a moment, `delay` seconds from now on the audio clock. */
 export const playMoment = (moment: Moment, active = true, delay = 0): void =>
   play(moment, active, { delay });
+
+/** An animal's own note, each of them drawn at its height; a wrong one is sung flat. */
+export const playSinger = (who: Singer, active = true, flat = false): void =>
+  play(who, active, { rate: flat ? 0.9 : 1 });
 
 /** Two octaves of the major pentatonic scale over the drawn note, so any run of notes sounds right. */
 const PENTATONIC_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];

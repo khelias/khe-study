@@ -204,7 +204,7 @@ export const et = {
       },
       pattern_pro: {
         title: 'Mustriproff',
-        desc: 'Jõua Mustrirongi tasemele 5',
+        desc: 'Jõua Laulurongi tasemele 5',
       },
       score_100: {
         title: 'Sada punkti',
@@ -403,10 +403,6 @@ export const et = {
       letterLabel: 'Täht {letter}',
       tapThisLetter: 'Täht {letter}, puuduta seda',
     },
-    pattern: {
-      instruction: 'Jätka mustrit',
-      feedbackReason: 'Muster kordub {pattern}. Järgmine peab olema {answer}.',
-    },
     memoryMath: {
       pairsLabel: 'Paarid',
     },
@@ -457,9 +453,9 @@ export const et = {
         'Mõtle, kuidas sõna kõlab, kui loed seda!',
       ],
       pattern: [
-        'Ütle pildid valjusti: õun, pirn, õun, pirn. Mis tuleb järgmisena?',
-        'Otsi kohta, kus muster hakkab otsast peale.',
-        'Vaata viimast vagunit ja mõtle, mis tuli selle järel eelmine kord.',
+        'Laula kaasa: karu, konn, karu, konn. Kes laulab järgmisena?',
+        'Otsi üles koht, kus laul hakkab otsast peale.',
+        'Kõlariga nupp laulab rongi uuesti ette.',
       ],
       sentence_logic: [
         'Väike sõna loeb: kivi taga ja kivi peal on kaks eri kohta.',
@@ -798,11 +794,27 @@ export const et = {
         'Pane silbid palgile nii, et neist saab pildil oleva asja nimi. Puuduta silpi või lohista see kohale. Kui sõna ei klapi, jäävad õiged silbid alles ja sa proovid teistega uuesti. Iga õige sõnaga ronib orav pesale lähemale.',
     },
     pattern: {
-      title: 'Mustrirong',
-      desc: 'Jätka mustrit',
+      title: 'Laulurong',
+      desc: 'Pane laulurong õigesti laulma',
       gameDescription:
-        'Rongi vagunitel on pildid, mis korduvad kindlas järjekorras. Vali kolmest vagunist see, mis tuleb rongi lõppu järgmisena.',
-      hintEliminateCost: 'Eemalda üks vale',
+        'Rongi vagunites istuvad loomad, kes laulavad kordamööda, ja laul kordub. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja vajuta „Sõida!”. Hiljem vahetab harakas ühe looma ära ja sina leiad, kes on vales vagunis.',
+      hintPlace: 'Näita õiget kohta',
+      listen: 'Kuula laulu!',
+      repeats: 'Pane tähele, kuidas see kordub.',
+      whoGoes: 'Kes on puudu?',
+      rides: 'Rong sõidab!',
+      muddled: 'Laul läks sassi!',
+      fits: 'Laul klapib!',
+      own: 'Tee oma laul!',
+      trick: 'Harakas teeb vempe!',
+      find: 'Kes on vales vagunis?',
+      rightPlace: 'Siin on {who} õiges kohas.',
+      belongs: 'Siia käib {who}!',
+      car: '{n}. vagun: {who}',
+      emptyCar: '{n}. vagun on tühi',
+      hear: 'Kuula uuesti',
+      go: 'Sõida!',
+      goOn: 'Edasi',
     },
     sentence_logic: {
       title: 'Peitus',
