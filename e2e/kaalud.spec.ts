@@ -3,6 +3,8 @@ import {
   kaaludAnswer,
   learnerAtLevel,
   loadKaalud,
+  outOfReach,
+  SCREENS,
   seedForPlay,
   stepToLevel,
   test,
@@ -132,30 +134,8 @@ test('a tip leaves the weights and the button free', async ({ page }) => {
   await expect(stage(page).getByRole('status')).not.toBeEmpty({ timeout: 5_000 });
 });
 
-const SCREENS = [
-  { width: 320, height: 568 },
-  { width: 390, height: 664 },
-  { width: 768, height: 1024 },
-  { width: 844, height: 390 },
-  { width: 1280, height: 800 },
-];
-
-/** The controls a finger cannot hit, because they are outside the screen or under another one. */
-const missed = (page: Page) =>
-  page.evaluate(() => {
-    const controls = document.querySelectorAll<HTMLElement>(
-      '[data-weight], [data-laid], [data-testid="let-go"], [data-testid^="paid-hint"], [data-tip] button',
-    );
-    return Array.from(controls)
-      .filter((control) => {
-        const { left, right, top, bottom } = control.getBoundingClientRect();
-        const inside =
-          left >= -1 && top >= 0 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
-        const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-        return !inside || !hit || !control.contains(hit);
-      })
-      .map((control) => control.getAttribute('aria-label') ?? control.textContent);
-  });
+const CONTROLS =
+  '[data-weight], [data-laid], [data-testid="let-go"], [data-testid^="paid-hint"], [data-tip] button';
 
 // Level 10 has the most pieces: three known weights on one pan, one and the child's six on the other.
 // Level 12 has the longest prompt, and lays two pieces per tap.
@@ -168,7 +148,7 @@ for (const { level, taps } of [
       for (const viewport of SCREENS) {
         await page.setViewportSize(viewport);
         const screen = `${when}, ${viewport.width} by ${viewport.height}`;
-        await expect.poll(() => missed(page), { message: screen }).toEqual([]);
+        await expect.poll(() => outOfReach(page, CONTROLS), { message: screen }).toEqual([]);
         expect(await stage(page).evaluate((el) => el.scrollLeft + el.scrollTop), screen).toBe(0);
       }
     };

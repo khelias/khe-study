@@ -14,7 +14,6 @@ import { isSnakeGameType } from '../engine/mathSnake';
 import { LEGACY_GAME_SKILL_IDS } from '../learner';
 import { isClosedSetSkill } from '../learner/skillClassification';
 import { GAME_CONFIG } from '../games/data';
-import { generateBattleLearnQuestion } from '../games/battlelearn/questions';
 import { gameRegistry } from '../games/registry';
 import { useRoundFlow } from './useRoundFlow';
 import { playMoment } from '../engine/audio';
@@ -100,7 +99,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
   const addScore = usePlaySessionStore((state) => state.addScore);
   const updateAdaptiveDifficulty = usePlaySessionStore((state) => state.updateAdaptiveDifficulty);
   const submitAnswer = usePlaySessionStore((state) => state.submitAnswer);
-  const score = usePlaySessionStore((state) => state.score);
   const recordSnakeFact = usePlaySessionStore((state) => state.recordSnakeFact);
   const trackSnakeLength = usePlaySessionStore((state) => state.trackSnakeLength);
   const trackSnakeStreak = usePlaySessionStore((state) => state.trackSnakeStreak);
@@ -174,7 +172,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
 
         if (result.shouldIncrementScore) {
           addScore(result.points);
-          updateHighScore(gameType, score + result.points);
+          updateHighScore(gameType, usePlaySessionStore.getState().score);
         }
 
         // The snake's eat already changed its board (growth, the next sum).
@@ -189,24 +187,24 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
           sessionMode !== 'continuous'
         ) {
           setTimeout(() => {
-            // BattleLearn keeps its board: the next question goes on the board as it
-            // is now, with the shots fired since this answer.
-            if (problem.type === 'battlelearn') {
-              const board = usePlaySessionStore.getState().problem;
-              if (board?.type === 'battlelearn' && !board.gameWon) {
-                const contentPackId = entry?.contentPackId;
-                setProblem(
-                  generateBattleLearnQuestion(board, currentLevel, getRng(), contentPackId),
-                );
-              }
-            } else {
-              const newProblem = generateUniqueProblemForGame(
-                gameType,
-                currentLevel,
-                adaptiveDifficulty,
-              );
-              if (newProblem) setProblem(newProblem);
+            if (entry?.nextProblem) {
+              const held = usePlaySessionStore.getState().problem;
+              if (held?.type !== problem.type) return;
+              const { contentPackId } = entry;
+              const next = entry.nextProblem(held, {
+                level: currentLevel,
+                rng: getRng(),
+                contentPackId,
+              });
+              if (next) setProblem(next);
+              return;
             }
+            const newProblem = generateUniqueProblemForGame(
+              gameType,
+              currentLevel,
+              adaptiveDifficulty,
+            );
+            if (newProblem) setProblem(newProblem);
           }, 600);
         }
 
@@ -254,7 +252,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       getLevelForGame,
       getRng,
       generateUniqueProblemForGame,
-      score,
       updateHighScore,
       recordSnakeFact,
       trackSnakeLength,

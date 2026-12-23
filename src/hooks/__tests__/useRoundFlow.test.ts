@@ -14,6 +14,7 @@ import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
 import { createMathSnakeProblem } from '../../engine/mathSnake';
 import { calculateStarReward } from '../../engine/progression';
+import { GATE_POINTS } from '../../engine/shapeDash';
 import { createLearnerProfileFromLegacyProgress } from '../../learner';
 import type { Problem } from '../../types/game';
 
@@ -215,15 +216,29 @@ describe('rounds through the answer handler', () => {
     }
   });
 
-  it('Shape Dash: a crash costs a life; the finish reaches the goal and adds no score of its own', () => {
-    const { result } = startWith('shape_dash');
+  it('Kujundite jooks: one run lasts the round, a wrong shape costs a life, the fifth gate ends it', () => {
+    const { result, rerender, problem } = startWith('shape_dash');
+    const pass = (revealed = false) => {
+      act(() => result.current.answer.handleAnswer(true, { revealed }));
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+      rerender();
+    };
 
     act(() => result.current.answer.handleAnswer(false));
-    expect(round()?.lives).toBe(2);
-    act(() => result.current.answer.handleAnswer(true));
+    expect(round()).toMatchObject({ lives: 2, progress: 0, status: 'playing' });
+    pass(true);
+    for (let gate = 2; gate <= 4; gate++) {
+      pass();
+      expect(round()).toMatchObject({ lives: 2, progress: gate, status: 'playing' });
+      expect(usePlaySessionStore.getState().problem?.uid).toBe(problem.uid);
+    }
+    pass();
 
     expect(round()?.status).toBe('reached');
-    expect(usePlaySessionStore.getState().score).toBe(0);
+    expect(usePlaySessionStore.getState().score).toBe(5 * GATE_POINTS);
+    expect(useGameStore.getState().getHighScore('shape_dash')).toBe(5 * GATE_POINTS);
   });
 
   it('Robo Path and Star Mapper: a failed attempt costs a life on the same task', () => {
@@ -272,7 +287,7 @@ describe('rounds through the answer handler', () => {
     expect(usePlaySessionStore.getState().gameState).toBe('round_over');
   });
 
-  it('BattleLearn: five misses are a failure that costs a life and keeps the board', () => {
+  it('BattleLearn: a lost life keeps the board', () => {
     const { result, problem } = startWith('battlelearn');
 
     act(() => {

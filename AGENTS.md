@@ -56,14 +56,15 @@ parent's page.
   stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Three games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and Kaalud in the lit
-world, whose pieces are pictures moved with CSS from `src/components/world/`
-([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)); its child builds the
-answer from weights instead of choosing it. They declare
-`GameConfig.stage: 'immersive'`
-([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); Kaalud
-also `barOver`, so the bar lies over its picture. The star game's WebGL sky is
+Five games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and three in the lit
+world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
+Laevade uputamine (`battlelearn`) and Kujundite jooks (`shape_dash`). Those
+three are pictures drawn by `art/`, a set per game, on the shared `WorldFrame`
+(`src/components/world/`); CSS moves the first two, the run is a canvas. All
+five declare `GameConfig.stage: 'immersive'`
+([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
+ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
 entry bundle; its colours sit in `.sky-stage` in `src/index.css` with their
@@ -176,7 +177,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   device-level salted hash. Run 7 put the math quizzes on the raft
   (`src/components/raft/`, `GameConfig.stage: 'raft'`), whose buoys replace
   the game bar's goal strip; Kaalud has since left it for the lit world
-  (`src/components/world/`, ADR 0008).
+  (`src/components/world/`, ADR 0008). Only a wrong answer costs a life in
+  Laevade uputamine and Kujundite jooks, never a miss or a stumble.
 
 ## Rules
 

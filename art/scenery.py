@@ -246,3 +246,49 @@ def haze(near, far, most):
         join(mist.outputs[0], mix.inputs[2])
         out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
         join(mix.outputs[0], out.inputs[0])
+
+
+def clear_air():
+    """takes `haze` out again, before the next picture of the same run"""
+    for m in bpy.data.materials:
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF") if nt else None
+        if b:
+            out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+            nt.links.new(b.outputs[0], out.inputs[0])
+
+
+def flat_camera(w, h, per_unit, pitch, target=(0, 0, 0)):
+    """a camera without perspective: a piece looks the same wherever the browser puts it. The picture is `w` by `h`
+    units, `per_unit` of them to one Blender unit, with `target` in its middle"""
+    cam = bpy.data.cameras.new("flat")
+    cam.type = "ORTHO"
+    cam.sensor_fit = "HORIZONTAL" if w >= h else "VERTICAL"
+    cam.ortho_scale = max(w, h) / per_unit
+    cam.clip_end = 200
+    a = math.radians(pitch)
+    eye = link(bpy.data.objects.new("flat", cam), None, Vector(target) + Vector((0, -math.cos(a), math.sin(a))) * 30)
+    eye.rotation_euler = (math.pi / 2 - a, 0, 0)
+    sc.camera = eye
+
+
+def catch_shadows(z=0.0):
+    """the ground under a piece: only its shadow stays in the picture"""
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, size=4)
+    o = fin(bm, mat("3f7f86", 0.6), "ground", None, (0, 0, z), (0, 0, 0))
+    o.is_shadow_catcher = True
+    return o
+
+
+def group(at=(0, 0, 0), rot=(0, 0, 0), size=1, par=None):
+    return link(bpy.data.objects.new("group", None), par, at, rot, size)
+
+
+def put_under(o, draw):
+    """what `draw` makes stands under `o`"""
+    before = set(sc.collection.objects)
+    draw()
+    for one in set(sc.collection.objects) - before:
+        if not one.parent:
+            one.parent = o

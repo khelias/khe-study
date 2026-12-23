@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { useGameStore } from '../../../stores/gameStore';
@@ -47,10 +47,13 @@ describe('ParentModal', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Matemaatika' }));
     expect(meta().focus).toEqual({ kind: 'subject', subject: 'math' });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Liitmine kuni 20' }));
+    // The chooser came outside act(), so the store may reach it a moment after the click.
+    fireEvent.click(await screen.findByRole('radio', { name: 'Liitmine kuni 20' }));
     expect(meta().focus).toMatchObject({ kind: 'skill' });
-    expect(screen.getByTestId('parent-preview')).toHaveTextContent(
-      'Täna harjutad: Liitmine kuni 20',
+    await waitFor(() =>
+      expect(screen.getByTestId('parent-preview')).toHaveTextContent(
+        'Täna harjutad: Liitmine kuni 20',
+      ),
     );
 
     fireEvent.click(screen.getByRole('radio', { name: /Rada valib ise/ }));

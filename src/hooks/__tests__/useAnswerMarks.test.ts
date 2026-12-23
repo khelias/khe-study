@@ -29,6 +29,21 @@ describe('useAnswerMarks', () => {
     expect(result.current.markOf('4')).toBeNull();
   });
 
+  it('leaves the right one for the child to find where the game asks so', () => {
+    const { result } = renderHook(() =>
+      useAnswerMarks<number>('a', 1, false, { showRight: false }),
+    );
+    act(() => result.current.markWrong(0));
+    expect(result.current.markOf(1)).toBeNull();
+    expect(result.current.wrong).toEqual([0]);
+    let again = false;
+    act(() => {
+      again = result.current.markRight(1);
+    });
+    expect(again).toBe(true);
+    expect(result.current.right).toBe(1);
+  });
+
   it('gives a button its mark, disables a wrong one and keeps the idle look unmarked', () => {
     const { result } = renderHook(() => useAnswerMarks<string>('a', '4', false));
     expect(result.current.buttonProps('3', 'idle', 'base')).toEqual({

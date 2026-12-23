@@ -82,11 +82,6 @@ export interface GameConfig {
    */
   tipToast?: boolean;
   /**
-   * Where the tip replay button sits: `'fixed'` floats it over the screen,
-   * `'inline'` puts it below the game view. Defaults to `'fixed'`.
-   */
-  tipPlacement?: 'fixed' | 'inline';
-  /**
    * `'immersive'` gives the play area the whole height under the header, edge
    * to edge, and the game paints its own look (ADR-0007). Defaults to
    * `'boxed'`, a column on the themed ground. `'raft'` is that stage with the view on the raft (board 2A): its buoys are the round's
@@ -506,8 +501,7 @@ export interface PieceState extends ShapePiece {
 }
 
 // BattleLearn problem (Battleship-inspired educational game)
-/** Cell types: only 'problem' cells open the question modal; others are gameplay-only */
-export type BattleLearnCellType = 'empty' | 'problem' | 'ship' | 'star' | 'heart';
+export type BattleLearnCellType = 'empty' | 'ship' | 'star' | 'heart';
 
 export interface Ship {
   id: string;
@@ -520,106 +514,71 @@ export interface BattleLearnQuestion {
   prompt: string; // Question text
   options: string[]; // Multiple choice options
   correctIndex: number; // Index of correct answer
+  /** Ships to draw over the prompt, for a question that asks how many there are. */
+  shipsToCount?: number;
 }
 
 export interface BattleLearnProblem extends BaseProblem {
   type: 'battlelearn';
   gridSize: number; // Grid dimensions (e.g., 5 for 5x5)
-  /** Per-cell type: only 'problem' cells open the question modal */
   cellGrid: BattleLearnCellType[][];
   ships: Ship[]; // Ship placements (hidden from UI initially)
   revealed: Array<[number, number]>; // Cells that have been shot
-  hits: Array<[number, number]>; // Cells that were hits
-  sunkShips: string[]; // IDs of ships that have been sunk
-  shotAvailable: boolean; // Whether player can take a shot
+  /** Cones left to shoot; at none the question waits for an answer. */
+  cones: number;
   question: BattleLearnQuestion; // Current educational question
   gameWon: boolean; // All ships sunk
 }
 
-// Shape Dash (Geometry Dash–inspired runner with geometry checkpoints)
+// Shape Dash: a run that stops at gates with a question about shapes
+/** What stands in the squirrel's way: jumped over, or for the branch run under. */
+export type ShapeDashObstacleType = 'stump' | 'gap' | 'tallStump' | 'boulder' | 'branch';
+
+/** Distances of the run are in its own units, along the walk from where the run starts. */
 export interface ShapeDashObstacle {
-  id: string;
-  x: number; // World x position (pixels)
-  type: 'spike' | 'block' | 'circle' | 'floating';
-  height?: number; // Block height in px (spikes use default)
-  /** Vertical offset from ground (floating obstacles hover in air) */
-  offsetY?: number;
-  /** Circle radius in px (for type 'circle') */
-  radius?: number;
+  /** Its middle. */
+  x: number;
+  type: ShapeDashObstacleType;
 }
 
-export interface ShapeDashCheckpointQuestion {
-  prompt: string;
-  options: string[];
-  correctIndex: number;
-}
-
-export interface ShapeDashCheckpoint {
+/** A hazelnut to pick up on the way. */
+export interface ShapeDashNut {
   id: string;
   x: number;
-  question: ShapeDashCheckpointQuestion;
-  contentItemId?: string; // Curriculum pack item id used for history/rotation
+  /** Over the boards. */
+  y: number;
 }
 
-/** Collectible star for V3 scoring system */
-export interface ShapeDashStar {
-  id: string;
-  x: number; // World x position (pixels)
-  y: number; // World y position (pixels from ground)
-  collected?: boolean; // Whether the star has been collected
+/** A mushroom that throws the squirrel high. */
+export interface ShapeDashMushroom {
+  x: number;
 }
 
-/** Jump pad that auto-bounces the player higher */
-export interface ShapeDashJumpPad {
-  id: string;
-  x: number; // World x position (pixels)
+export type ShapeDashShape = 'triangle' | 'square' | 'pentagon' | 'hexagon' | 'circle';
+
+export interface ShapeDashNamedShape {
+  type: ShapeDashShape;
+  label: string;
 }
 
-/** Speed boost zone that briefly accelerates the player */
-export interface ShapeDashBoostZone {
-  id: string;
-  x: number; // World x position (pixels)
-  width: number; // Zone width in pixels
-}
-
-/** Shape gate for inline geometry questions */
-export interface ShapeDashShapeGate {
-  id: string;
-  x: number; // World x position (pixels) - center of gate zone
-  contentItemId?: string; // Curriculum pack item id used for history/rotation
-  prompt: string; // Question text (e.g., "4 sides?" or "Which is a triangle?")
-  shapes: Array<{
-    // 3 shape options displayed as gates
-    type: 'triangle' | 'square' | 'pentagon' | 'hexagon' | 'circle';
-    label: string; // Display label (e.g., "Triangle", "Square")
-    isCorrect: boolean;
-  }>;
-  passed?: boolean; // Whether player has passed through this gate zone
-  correctChoice?: boolean; // Whether player chose correctly (if passed)
-}
-
-/** Terrain segment for multi-level platforms */
-export interface ShapeDashTerrainSegment {
-  id: string;
-  x: number; // World x position (start of segment)
-  width: number; // Segment width in pixels
-  height: number; // Platform height (0 = ground level, positive = raised)
-  type: 'flat' | 'raised' | 'gap' | 'ramp';
-  theme?: 'cave' | 'sky' | 'neon' | 'default'; // Visual theme
+/** A gate the run stops at until the right one of its three shapes is picked. */
+export interface ShapeDashGate {
+  x: number;
+  contentItemId: string;
+  prompt: string;
+  /** The row a "what comes next" question shows. */
+  row?: ShapeDashNamedShape[];
+  shapes: (ShapeDashNamedShape & { isCorrect: boolean })[];
 }
 
 export interface ShapeDashProblem extends BaseProblem {
   type: 'shape_dash';
+  /** Units per second. */
+  scrollSpeed: number;
   obstacles: ShapeDashObstacle[];
-  checkpoints: ShapeDashCheckpoint[]; // Shape gates are placed clear of these
-  scrollSpeed: number; // px per second
-  runLength: number; // Total world width in px (finish line)
-  stars?: ShapeDashStar[]; // Collectible stars
-  jumpPads?: ShapeDashJumpPad[];
-  boostZones?: ShapeDashBoostZone[]; // Speed boost zones
-  shapeGates?: ShapeDashShapeGate[]; // Shape gates for inline questions
-  terrainSegments?: ShapeDashTerrainSegment[]; // Multi-level terrain
-  contentItemIds?: string[]; // Curriculum pack item ids included in this generated run
+  nuts: ShapeDashNut[];
+  mushrooms: ShapeDashMushroom[];
+  gates: ShapeDashGate[];
 }
 
 /**

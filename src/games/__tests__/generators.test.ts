@@ -56,11 +56,7 @@ import type {
   RoboPathProblem,
   SyllableBuilderProblem,
 } from '../../types/game';
-import {
-  MATH_GEOMETRY_SHAPES_PACK,
-  getShapeDashCheckpointQuestions,
-  getShapeDashGateQuestions,
-} from '../../curriculum/packs/math/geometry_shapes';
+import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
 import { SHAPE_SHIFT_PUZZLES_PACK } from '../../curriculum/packs/geometry/shapeShiftPuzzles';
 import {
   LANGUAGE_SPATIAL_SENTENCES_PACK,
@@ -111,7 +107,6 @@ import {
   getBattleLearnProfileStage,
   getBattleLearnQuestionStage,
 } from '../../curriculum/packs/math/battlelearn';
-import { SPIKE_WIDTH } from '../../engine/shapeDash';
 
 /**
  * Generator catalogue keyed by binding id. Each binding wires its generator
@@ -1354,9 +1349,7 @@ describe('Generators', () => {
       expect(problem.ships).toBeInstanceOf(Array);
       expect(problem.ships.length).toBeGreaterThan(0);
       expect(problem.revealed).toEqual([]);
-      expect(problem.hits).toEqual([]);
-      expect(problem.sunkShips).toEqual([]);
-      expect(problem.shotAvailable).toBe(false);
+      expect(problem.cones).toBe(0);
       expect(problem.gameWon).toBe(false);
       expect(problem.question).toBeDefined();
       expect(problem.question.prompt).toBeTruthy();
@@ -1480,127 +1473,56 @@ describe('Generators', () => {
   });
 
   describe('shape_dash', () => {
-    it('should generate checkpoint questions from the geometry curriculum pack', () => {
-      const generator = Generators.shape_dash;
-      if (!generator) throw new Error('shape_dash generator not found');
+    const generate = (level: number, seed: number, context = {}) =>
+      Generators.shape_dash!(level, createRng(seed), context) as ShapeDashProblem;
+    const questions = MATH_GEOMETRY_SHAPES_PACK.items;
+    const everyRun = Array.from({ length: 20 }, (_, i) => i + 1).flatMap((level) =>
+      Array.from({ length: 10 }, (_, seed) => [level, generate(level, seed + 1)] as const),
+    );
 
-      let problem: ShapeDashProblem | null = null;
-      for (let seed = 1; seed <= 100; seed++) {
-        const candidate = generator(6, createRng(seed)) as ShapeDashProblem;
-        if (candidate.checkpoints.length > 0) {
-          problem = candidate;
-          break;
-        }
-      }
-      const packCheckpointPrompts = new Set(
-        getShapeDashCheckpointQuestions(MATH_GEOMETRY_SHAPES_PACK.items).flatMap((item) => [
-          item.prompt.et,
-          item.prompt.en,
-        ]),
-      );
-
-      expect(problem).not.toBeNull();
-      if (!problem) throw new Error('shape_dash did not place any checkpoints for seeds 1-100');
-      expect(problem.type).toBe('shape_dash');
-
-      for (const checkpoint of problem.checkpoints) {
-        expect(packCheckpointPrompts.has(checkpoint.question.prompt)).toBe(true);
-        expect(checkpoint.question.options[checkpoint.question.correctIndex]).toBeDefined();
-      }
-    });
-
-    it('should keep checkpoint correct indices aligned after option shuffling', () => {
-      const generator = Generators.shape_dash;
-      if (!generator) throw new Error('shape_dash generator not found');
-
-      const problem = generator(6, createRng(54321)) as ShapeDashProblem;
-
-      for (const checkpoint of problem.checkpoints) {
-        expect(checkpoint.question.options[checkpoint.question.correctIndex]).toBeDefined();
-      }
-    });
-
-    it('should place shape gates with content from the geometry curriculum pack', () => {
-      const generator = Generators.shape_dash;
-      if (!generator) throw new Error('shape_dash generator not found');
-
-      const problem = generator(4, createRng(12345)) as ShapeDashProblem;
-      const packGatePrompts = new Set(
-        getShapeDashGateQuestions(MATH_GEOMETRY_SHAPES_PACK.items).flatMap((item) => [
-          item.prompt.et,
-          item.prompt.en,
-        ]),
-      );
-
-      expect(problem.shapeGates?.length).toBeGreaterThan(0);
-      for (const gate of problem.shapeGates ?? []) {
-        expect(packGatePrompts.has(gate.prompt)).toBe(true);
-        expect(gate.contentItemId).toBeDefined();
-        expect(gate.shapes).toHaveLength(3);
-        expect(gate.shapes.filter((shape) => shape.isCorrect)).toHaveLength(1);
-      }
-    });
-
-    it('should keep gates and pickups in clear playable corridors', () => {
-      const generator = Generators.shape_dash;
-      if (!generator) throw new Error('shape_dash generator not found');
-      const obstacleWidth = (obstacle: ShapeDashProblem['obstacles'][number]) =>
-        obstacle.type === 'circle' ? 2 * (obstacle.radius ?? 18) : SPIKE_WIDTH;
-      const obstacleCenterX = (obstacle: ShapeDashProblem['obstacles'][number]) =>
-        obstacle.x + obstacleWidth(obstacle) / 2;
-
-      for (let seed = 1; seed <= 40; seed++) {
-        const problem = generator(8, createRng(seed)) as ShapeDashProblem;
-        expect(problem.obstacles.length).toBeGreaterThan(0);
-        expect(problem.shapeGates?.length).toBeGreaterThan(0);
-        const firstObstacleX = Math.min(...problem.obstacles.map((obstacle) => obstacle.x));
-        const firstGateX = Math.min(...(problem.shapeGates ?? []).map((gate) => gate.x));
-
-        expect(firstObstacleX).toBeGreaterThanOrEqual(1100);
-        expect(firstGateX).toBeGreaterThanOrEqual(1500);
-        expect(problem.contentItemIds?.length).toBeGreaterThan(0);
-
-        for (const obstacle of problem.obstacles) {
-          expect(obstacle.x).toBeLessThanOrEqual(problem.runLength - 360);
-        }
-
-        for (const gate of problem.shapeGates ?? []) {
-          for (const obstacle of problem.obstacles) {
-            expect(Math.abs(obstacleCenterX(obstacle) - gate.x)).toBeGreaterThanOrEqual(150);
-          }
-          for (const checkpoint of problem.checkpoints) {
-            expect(Math.abs(checkpoint.x - gate.x)).toBeGreaterThanOrEqual(150);
-          }
-        }
-
-        for (const star of problem.stars ?? []) {
-          expect([24, 84, 124, 164]).toContain(star.y);
-          for (const obstacle of problem.obstacles) {
-            expect(Math.abs(obstacleCenterX(obstacle) - star.x)).toBeGreaterThanOrEqual(108);
-          }
-          for (const checkpoint of problem.checkpoints) {
-            expect(Math.abs(checkpoint.x - star.x)).toBeGreaterThanOrEqual(120);
-          }
-          for (const gate of problem.shapeGates ?? []) {
-            expect(Math.abs(gate.x - star.x)).toBeGreaterThanOrEqual(210);
-          }
+    it('asks five different questions of its level, each with one right shape of three', () => {
+      for (const [level, { gates }] of everyRun) {
+        expect(gates).toHaveLength(5);
+        expect(new Set(gates.map((gate) => gate.contentItemId)).size).toBe(5);
+        for (const gate of gates) {
+          const question = questions.find((item) => item.id === gate.contentItemId)!;
+          expect(question.from).toBeLessThanOrEqual(level);
+          expect(new Set(gate.shapes.map((shape) => shape.type)).size).toBe(3);
+          const right = gate.shapes.filter((shape) => shape.isCorrect);
+          expect(right.map((shape) => shape.type)).toEqual([question.correctShape]);
         }
       }
     });
 
-    it('should avoid recently played Shape Dash pack items while fresh items remain', () => {
-      const generator = Generators.shape_dash;
-      if (!generator) throw new Error('shape_dash generator not found');
-      const gateIds = getShapeDashGateQuestions(MATH_GEOMETRY_SHAPES_PACK.items).map(
-        (item) => item.id,
-      );
-      const allowedGateId = gateIds[0]!;
-      const problem = generator(4, createRng(456), {
-        avoidContentIds: gateIds.filter((id) => id !== allowedGateId),
-      }) as ShapeDashProblem;
+    it('has something to jump or duck in every stretch, and no long wait for it', () => {
+      for (const [, { gates, obstacles, scrollSpeed }] of everyRun) {
+        let from = 0;
+        for (const gate of gates) {
+          const between = obstacles.filter(({ x }) => x > from && x < gate.x);
+          expect(between.length).toBeGreaterThan(0);
+          expect((between[0]!.x - from) / scrollSpeed).toBeLessThan(6);
+          for (const { x } of between) {
+            expect(gate.x - x).toBeGreaterThan(160);
+            if (from > 0) expect(x - from).toBeGreaterThan(200);
+          }
+          from = gate.x;
+        }
+      }
+    });
 
-      expect(problem.shapeGates?.some((gate) => gate.contentItemId === allowedGateId)).toBe(true);
-      expect(problem.contentItemIds).toContain(allowedGateId);
+    it('starts easy: a stump or a gap, one or two to a stretch', () => {
+      for (const [level, { obstacles, mushrooms }] of everyRun.filter(([level]) => level <= 2)) {
+        expect(level).toBeLessThanOrEqual(2);
+        expect(obstacles.length).toBeLessThanOrEqual(10);
+        expect(obstacles.every(({ type }) => type === 'stump' || type === 'gap')).toBe(true);
+        expect(mushrooms).toEqual([]);
+      }
+    });
+
+    it('asks what was not asked lately first', () => {
+      const ids = questions.map((item) => item.id);
+      const problem = generate(10, 456, { avoidContentIds: ids.slice(1) });
+      expect(problem.gates[0]!.contentItemId).toBe(ids[0]);
     });
   });
 

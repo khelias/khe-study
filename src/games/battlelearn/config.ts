@@ -1,5 +1,8 @@
 import type { GameConfig } from '../../types/game';
 
+/** The lake fills the screen, with the answers at its foot (ADR 0008). */
+const LAKE_STAGE = { stage: 'immersive', barOver: true, tipSlot: 'top' } as const;
+
 export const BATTLELEARN_CONFIG: GameConfig = {
   id: 'battlelearn',
   title: 'BATTLELEARN',
@@ -7,6 +10,7 @@ export const BATTLELEARN_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'battlelearn',
+  ...LAKE_STAGE,
   paidHints: [
     {
       id: 'reveal_empty',
@@ -25,6 +29,7 @@ export const BATTLELEARN_MULTIPLICATION_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'battlelearn',
+  ...LAKE_STAGE,
   paidHints: [
     {
       id: 'reveal_empty',
@@ -43,6 +48,7 @@ export const BATTLELEARN_MULTIPLICATION_1_5_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'battlelearn',
+  ...LAKE_STAGE,
   paidHints: [
     {
       id: 'reveal_empty',

@@ -31,7 +31,6 @@ interface GameScreenViewProps {
   soundEnabled: boolean;
   stars: number;
   spendStars: (amount: number) => boolean;
-  onFailure: () => void;
   onTimeUp: () => void;
   onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
   onMove: ((direction: Direction) => void) | undefined;
@@ -54,7 +53,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   soundEnabled,
   stars,
   spendStars,
-  onFailure,
   onTimeUp,
   onAnswer,
   onMove,
@@ -65,7 +63,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const t = useTranslation();
   const { formatText } = useProfileText();
   const entry = gameRegistry.get(gameType);
-  const tipPlacement = entry?.config.tipPlacement ?? 'fixed';
   const immersive = entry?.config.stage === 'immersive';
   const barOver = entry?.config.barOver === true;
   // A crossing stays mounted from task to task, so it can glide between its marks.
@@ -74,10 +71,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
     : entry?.config.crossing
       ? 'crossing'
       : (entry?.renderKey?.(problem) ?? problem.uid);
-  const gameAndTipClassName =
-    tipPlacement === 'inline'
-      ? 'w-full flex flex-col items-center gap-3 pb-8'
-      : 'w-full flex justify-center pb-8';
   const sessionObjective = problem
     ? (entry?.sessionObjective?.(problem, { t, formatText }) ?? null)
     : null;
@@ -93,7 +86,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       level={currentLevel}
       stars={stars}
       spendStars={spendStars}
-      onFailure={onFailure}
       onTimeUp={onTimeUp}
       paused={paused}
     />
@@ -155,9 +147,9 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
           {!problem ? (
             <Loader2 className="animate-spin mt-20 text-muted" size={48} />
           ) : (
-            <div key={problemRenderKey} className={gameAndTipClassName}>
+            <div key={problemRenderKey} className="w-full flex justify-center pb-8">
               {renderer}
-              {tip(tipPlacement)}
+              {tip('fixed')}
             </div>
           )}
         </div>

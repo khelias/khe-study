@@ -15,7 +15,10 @@ export type SoundType =
   | 'connect'
   | 'lay'
   | 'take'
-  | 'tilt';
+  | 'tilt'
+  | 'splash'
+  | 'hop'
+  | 'nut';
 
 /** The feedback layer's moments (board 3A), each with a file of its name. */
 export type Moment =
@@ -40,6 +43,9 @@ const SOUND_FILES: Record<SoundType, string> = {
   lay: 'lay',
   take: 'take',
   tilt: 'tilt',
+  splash: 'splash',
+  hop: 'hop',
+  nut: 'nut',
 };
 
 const VOLUME = 0.45;

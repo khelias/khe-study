@@ -17,8 +17,6 @@ interface GameRendererProps {
   /** Passed to Shape Shift for star-based hints (outline / place one piece) */
   stars?: number;
   spendStars?: (count: number) => boolean;
-  /** A game's own failure that costs a round life (BattleLearn's five misses). */
-  onFailure?: () => void;
   /** A timed round's clock stopped (the fact drill). */
   onTimeUp?: () => void;
   paused?: boolean;
@@ -33,7 +31,6 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
   level,
   stars,
   spendStars,
-  onFailure,
   onTimeUp,
   paused,
 }) => {
@@ -62,7 +59,6 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
       gameType={gameType}
       stars={stars}
       spendStars={spendStars}
-      onFailure={onFailure}
       onTimeUp={onTimeUp}
       paused={paused}
     />

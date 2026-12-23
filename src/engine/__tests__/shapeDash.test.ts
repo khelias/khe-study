@@ -1,386 +1,183 @@
-/**
- * Shape Dash engine tests – collision, checkpoint, finish logic.
- */
-
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  checkObstacleCollision,
-  getReachedCheckpointIndex,
-  hasReachedFinish,
-  getObstacleBounds,
-  getPlayerBounds,
-  checkAABBOverlap,
-  getMinObstacleGap,
-  checkStarCollection,
-  checkShapeGatePass,
-  GRAVITY,
-  JUMP_VELOCITY,
-  JUMP_AIR_TIME_S,
-  PLAYER_WIDTH,
-  PLAYER_HEIGHT,
-  GROUND_Y,
-  GATE_HEIGHT,
-  GATE_SPACING,
-  getGateStackTopY,
+  BODY,
+  GATE_STOP,
+  JUMP_S,
+  openGate,
+  runsInto,
+  startRun,
+  stepRun,
+  type RunEvent,
+  type RunState,
 } from '../shapeDash';
-import type { PlayerState } from '../shapeDash';
-import type {
-  ShapeDashObstacle,
-  ShapeDashCheckpoint,
-  ShapeDashStar,
-  ShapeDashShapeGate,
-} from '../../types/game';
+import { createRng } from '../rng';
+import { generateShapeDash } from '../../games/shapeDash/generator';
+import type { ShapeDashObstacleType, ShapeDashProblem } from '../../types/game';
 
-describe('shapeDash engine', () => {
-  it('getPlayerBounds returns AABB for player', () => {
-    const state: PlayerState = { x: 80, y: 0, velocityY: 0, isOnGround: true };
-    const b = getPlayerBounds(state);
-    expect(b.left).toBe(80);
-    expect(b.right).toBe(80 + PLAYER_WIDTH);
-    expect(b.bottom).toBe(0);
-    expect(b.top).toBe(-PLAYER_HEIGHT);
+const FRAME = 1 / 60;
+const track = (over: Partial<ShapeDashProblem> = {}): ShapeDashProblem => ({
+  type: 'shape_dash',
+  uid: 'run',
+  scrollSpeed: 100,
+  obstacles: [],
+  nuts: [],
+  mushrooms: [],
+  gates: [],
+  ...over,
+});
+const gateAt = (x: number) => ({ x, contentItemId: 'q', prompt: '?', shapes: [] });
+const obstacle = (type: ShapeDashObstacleType, x = 200) => ({ x, type });
+
+/** Runs until `until` or two minutes; `jumps` says when to tap. */
+function play(
+  problem: ShapeDashProblem,
+  state: RunState,
+  jumps: (state: RunState) => boolean,
+  until: (events: RunEvent[]) => boolean,
+  dt = FRAME,
+): RunEvent[] {
+  const all: RunEvent[] = [];
+  for (let t = 0; t < 120; t += dt) {
+    const events = stepRun(state, problem, dt, jumps(state));
+    all.push(...events);
+    if (until(events)) return all;
+  }
+  throw new Error('nothing happened in two minutes');
+}
+const has = (type: RunEvent) => (events: RunEvent[]) => events.includes(type);
+const never = () => false;
+
+describe('jumping', () => {
+  it('goes up and comes back to the boards in the time the generator counts on', () => {
+    const state = startRun();
+    expect(has('jump')(stepRun(state, track(), FRAME, true))).toBe(true);
+    const events = play(track(), state, never, has('land'));
+    expect(events).toHaveLength(1);
+    expect(state.x / 100).toBeCloseTo(JUMP_S, 1);
+    expect(state.lift).toBe(0);
   });
 
-  it('getObstacleBounds returns screen-space bounds for spike', () => {
-    const obs: ShapeDashObstacle = { id: 's1', x: 200, type: 'spike' };
-    const b = getObstacleBounds(obs, 100);
-    expect(b.left).toBe(100);
-    expect(b.right).toBe(100 + 24);
-    expect(b.bottom).toBe(GROUND_Y);
-    expect(b.top).toBe(-24);
+  it('jumps once more in the air, not twice', () => {
+    const state = startRun();
+    stepRun(state, track(), FRAME, true);
+    expect(has('jump')(stepRun(state, track(), FRAME, true))).toBe(true);
+    expect(has('jump')(stepRun(state, track(), FRAME, true))).toBe(false);
+    play(track(), state, never, has('land'));
+    expect(has('jump')(stepRun(state, track(), FRAME, true))).toBe(true);
   });
 
-  it('checkAABBOverlap detects overlap', () => {
-    const a = { left: 0, right: 10, top: 0, bottom: 10 };
-    const b = { left: 5, right: 15, top: 5, bottom: 15 };
-    expect(checkAABBOverlap(a, b)).toBe(true);
-  });
-
-  it('checkAABBOverlap detects no overlap', () => {
-    const a = { left: 0, right: 10, top: 0, bottom: 10 };
-    const b = { left: 11, right: 21, top: 0, bottom: 10 };
-    expect(checkAABBOverlap(a, b)).toBe(false);
-  });
-
-  it('checkObstacleCollision returns true when player hits obstacle', () => {
-    const player: PlayerState = { x: 80, y: 0, velocityY: 0, isOnGround: true };
-    const obstacles: ShapeDashObstacle[] = [{ id: 'o1', x: 80 + 50, type: 'spike' }];
-    const scrollOffset = 50;
-    const hit = checkObstacleCollision(player, obstacles, scrollOffset);
-    expect(hit).toBe(true);
-  });
-
-  it('checkObstacleCollision returns false when player is past obstacle', () => {
-    const player: PlayerState = { x: 80, y: 0, velocityY: 0, isOnGround: true };
-    const obstacles: ShapeDashObstacle[] = [{ id: 'o1', x: 50, type: 'spike' }];
-    const scrollOffset = 200;
-    const hit = checkObstacleCollision(player, obstacles, scrollOffset);
-    expect(hit).toBe(false);
-  });
-
-  it('getReachedCheckpointIndex returns index when player passed checkpoint', () => {
-    const checkpoints: ShapeDashCheckpoint[] = [
-      {
-        id: 'c1',
-        x: 500,
-        question: { prompt: '?', options: ['3', '4'], correctIndex: 0 },
+  it('is thrown high by a mushroom', () => {
+    const state = startRun();
+    let highest = 0;
+    play(
+      track({ mushrooms: [{ x: 100 }] }),
+      state,
+      (now) => {
+        highest = Math.max(highest, now.lift);
+        return false;
       },
-    ];
-    const passed = new Set<number>();
-    const idx = getReachedCheckpointIndex(80, checkpoints, 450, passed);
-    expect(idx).toBe(0);
+      has('land'),
+    );
+    expect(highest).toBeGreaterThan(140);
+  });
+});
+
+describe('obstacles', () => {
+  it.each(['stump', 'gap', 'tallStump', 'boulder'] as const)('a %s is jumped over', (type) => {
+    const problem = track({ obstacles: [obstacle(type)], gates: [gateAt(500)] });
+    expect(has('stumble')(play(problem, startRun(), never, has('stumble')))).toBe(true);
+    const jumped = play(problem, startRun(), ({ x }) => x > 164 && x < 167, has('gate'));
+    expect(has('stumble')(jumped)).toBe(false);
   });
 
-  it('getReachedCheckpointIndex returns null when checkpoint not yet reached', () => {
-    const checkpoints: ShapeDashCheckpoint[] = [
-      {
-        id: 'c1',
-        x: 500,
-        question: { prompt: '?', options: ['3', '4'], correctIndex: 0 },
-      },
-    ];
-    const passed = new Set<number>();
-    const idx = getReachedCheckpointIndex(80, checkpoints, 300, passed);
-    expect(idx).toBe(null);
+  it('a branch is run under, not jumped into', () => {
+    const problem = track({ obstacles: [obstacle('branch')], gates: [gateAt(500)] });
+    expect(has('stumble')(play(problem, startRun(), never, has('gate')))).toBe(false);
+    play(problem, startRun(), ({ x }) => x > 164 && x < 167, has('stumble'));
   });
 
-  it('getReachedCheckpointIndex returns null for already passed checkpoint', () => {
-    const checkpoints: ShapeDashCheckpoint[] = [
-      {
-        id: 'c1',
-        x: 500,
-        question: { prompt: '?', options: ['3', '4'], correctIndex: 0 },
-      },
-    ];
-    const passed = new Set<number>([0]);
-    const idx = getReachedCheckpointIndex(80, checkpoints, 450, passed);
-    expect(idx).toBe(null);
+  it('lets a touch at the edge go', () => {
+    const problem = track({ obstacles: [obstacle('stump')] });
+    expect(runsInto(problem, { x: 200 - (BODY + 24) / 2 + 11, lift: 0 })).toBe(false);
+    expect(runsInto(problem, { x: 200 - (BODY + 24) / 2 + 13, lift: 0 })).toBe(true);
+  });
+});
+
+describe('a gate', () => {
+  const problem = track({ gates: [gateAt(200), gateAt(600)] });
+
+  it('holds the run, and no jump, until it opens', () => {
+    const state = startRun();
+    play(problem, state, never, has('gate'));
+    expect(state).toMatchObject({ mode: 'gate', x: 200 - GATE_STOP, gate: 0 });
+    for (let i = 0; i < 100; i++) expect(stepRun(state, problem, FRAME, true)).toEqual([]);
+    openGate(state);
+    openGate(state);
+    expect(state).toMatchObject({ mode: 'run', gate: 1, lift: 0 });
+    stepRun(state, problem, FRAME, false);
+    expect(state.x).toBeGreaterThan(200 - GATE_STOP);
+    expect(state.lift).toBe(0);
   });
 
-  it('hasReachedFinish returns true when scroll past run length', () => {
-    expect(hasReachedFinish(3000, 2800)).toBe(true);
-    expect(hasReachedFinish(2799, 2800)).toBe(false);
+  it('lets a squirrel in the air come down first', () => {
+    const state = startRun();
+    const events = play(problem, state, ({ x }) => x > 130 && x < 133, has('gate'));
+    expect(events.slice(-2)).toEqual(['land', 'gate']);
   });
 
-  it('exports jump and gravity constants', () => {
-    expect(typeof GRAVITY).toBe('number');
-    expect(GRAVITY).toBeGreaterThan(0);
-    expect(typeof JUMP_VELOCITY).toBe('number');
-    expect(JUMP_VELOCITY).toBeLessThan(0);
+  it('is where a stumble goes back to, with the nuts kept', () => {
+    const withStump = track({
+      gates: [gateAt(200), gateAt(900)],
+      obstacles: [obstacle('stump', 500)],
+      nuts: [{ id: 'nut', x: 300, y: 20 }],
+    });
+    const state = startRun();
+    play(withStump, state, never, has('gate'));
+    openGate(state);
+    const { opened } = state;
+    play(withStump, state, never, has('go'));
+    // The gate stays open behind it.
+    expect(state.opened).toBe(opened);
+    expect(state.time - opened).toBeGreaterThan(1);
+    expect(state).toMatchObject({ mode: 'run', gate: 1, x: 200 - GATE_STOP });
+    expect([...state.nuts.keys()]).toEqual(['nut']);
   });
 
-  it('JUMP_AIR_TIME_S is positive and consistent with GRAVITY and JUMP_VELOCITY', () => {
-    expect(JUMP_AIR_TIME_S).toBeGreaterThan(0);
-    const expected = (2 * Math.abs(JUMP_VELOCITY)) / GRAVITY;
-    expect(JUMP_AIR_TIME_S).toBeCloseTo(expected, 5);
+  it('sends a stumble before the first one back to the start', () => {
+    const state = startRun();
+    play(track({ obstacles: [obstacle('stump')] }), state, never, has('go'));
+    expect(state.x).toBe(0);
   });
+});
 
-  it('getMinObstacleGap returns gap >= distance during jump + spike width', () => {
-    const scrollSpeed = 150;
-    const gap = getMinObstacleGap(scrollSpeed);
-    const minExpected = scrollSpeed * JUMP_AIR_TIME_S + 24;
-    expect(gap).toBeGreaterThanOrEqual(minExpected);
-    expect(getMinObstacleGap(200)).toBeGreaterThan(gap);
+describe('nuts', () => {
+  it('are taken once', () => {
+    const problem = track({ nuts: [{ id: 'low', x: 60, y: 20 }], gates: [gateAt(300)] });
+    const events = play(problem, startRun(), never, has('gate'));
+    expect(events.filter((event) => event === 'nut')).toEqual(['nut']);
   });
+});
 
-  describe('V3: Star collection', () => {
-    it('checkStarCollection uses correct coordinate system (GROUND_Y - star.y)', () => {
-      // Star at ground level (y=0 in world coordinates)
-      const stars: ShapeDashStar[] = [{ id: 'star1', x: 150, y: 0, collected: false }];
+describe('every generated run', () => {
+  // Jumps when what is ahead is near, as a child who has the idea does.
+  const jumpsOver = (problem: ShapeDashProblem) => (state: RunState) =>
+    state.lift === 0 &&
+    problem.obstacles.some(
+      ({ type, x }) =>
+        type !== 'branch' && x > state.x && x - state.x < problem.scrollSpeed * 0.3 + 6,
+    );
 
-      // Player at ground level, centered on star
-      const playerState: PlayerState = {
-        x: 150 - PLAYER_WIDTH / 2, // Center player on star X
-        y: GROUND_Y, // Player Y at ground
-        velocityY: 0,
-        isOnGround: true,
-      };
-
-      const scrollOffset = 0;
-      const collected = checkStarCollection(playerState, stars, scrollOffset, GROUND_Y);
-
-      // Star should be collected when coordinates match
-      expect(collected).toContain('star1');
-    });
-
-    it('checkStarCollection does not collect distant stars', () => {
-      const stars: ShapeDashStar[] = [{ id: 'star1', x: 500, y: 0, collected: false }];
-
-      const playerState: PlayerState = {
-        x: 100,
-        y: GROUND_Y,
-        velocityY: 0,
-        isOnGround: true,
-      };
-
-      const scrollOffset = 0;
-      const collected = checkStarCollection(playerState, stars, scrollOffset, GROUND_Y);
-
-      expect(collected).toHaveLength(0);
-    });
-
-    it('checkStarCollection uses a forgiving hitbox around the player body', () => {
-      const stars: ShapeDashStar[] = [
-        { id: 'near-star', x: 150, y: PLAYER_HEIGHT + 24, collected: false },
-      ];
-
-      const playerState: PlayerState = {
-        x: 150 - PLAYER_WIDTH / 2,
-        y: GROUND_Y,
-        velocityY: 0,
-        isOnGround: true,
-      };
-
-      const collected = checkStarCollection(playerState, stars, 0, GROUND_Y);
-
-      expect(collected).toContain('near-star');
-    });
-  });
-
-  describe('V4: Shape gate detection', () => {
-    const gateGroundY = 310;
-    const gateCenterX = 500;
-    const playerXInGate = gateCenterX - PLAYER_WIDTH / 2;
-    const playerYInLane = (laneIndex: number) =>
-      getGateStackTopY(gateGroundY) +
-      laneIndex * (GATE_HEIGHT + GATE_SPACING) +
-      GATE_HEIGHT / 2 +
-      PLAYER_HEIGHT / 2;
-
-    it('checkShapeGatePass detects correct gate when player is in top answer lane', () => {
-      const shapeGates: ShapeDashShapeGate[] = [
-        {
-          id: 'gate1',
-          x: gateCenterX,
-          prompt: 'Test',
-          shapes: [
-            { type: 'circle', label: 'Circle', isCorrect: true },
-            { type: 'square', label: 'Square', isCorrect: false },
-            { type: 'triangle', label: 'Triangle', isCorrect: false },
-          ],
-        },
-      ];
-
-      const playerState: PlayerState = {
-        x: playerXInGate,
-        y: playerYInLane(0),
-        velocityY: 0,
-        isOnGround: false,
-      };
-
-      const scrollOffset = 0;
-      const passedGateIds = new Set<string>();
-      const result = checkShapeGatePass(
-        playerState,
-        shapeGates,
-        scrollOffset,
-        passedGateIds,
-        gateGroundY,
-      );
-
-      expect(result).not.toBeNull();
-      expect(result?.gateIndex).toBe(0);
-      expect(result?.gateChoice).toBe(0);
-    });
-
-    it('checkShapeGatePass detects correct gate when player is in middle answer lane', () => {
-      const shapeGates: ShapeDashShapeGate[] = [
-        {
-          id: 'gate1',
-          x: gateCenterX,
-          prompt: 'Test',
-          shapes: [
-            { type: 'circle', label: 'Circle', isCorrect: false },
-            { type: 'square', label: 'Square', isCorrect: true },
-            { type: 'triangle', label: 'Triangle', isCorrect: false },
-          ],
-        },
-      ];
-
-      const playerState: PlayerState = {
-        x: playerXInGate,
-        y: playerYInLane(1),
-        velocityY: 0,
-        isOnGround: false,
-      };
-
-      const scrollOffset = 0;
-      const passedGateIds = new Set<string>();
-      const result = checkShapeGatePass(
-        playerState,
-        shapeGates,
-        scrollOffset,
-        passedGateIds,
-        gateGroundY,
-      );
-
-      expect(result).not.toBeNull();
-      expect(result?.gateIndex).toBe(0);
-      expect(result?.gateChoice).toBe(1);
-    });
-
-    it('checkShapeGatePass returns null when player is between answer lanes', () => {
-      const shapeGates: ShapeDashShapeGate[] = [
-        {
-          id: 'gate1',
-          x: gateCenterX,
-          prompt: 'Test',
-          shapes: [
-            { type: 'circle', label: 'Circle', isCorrect: true },
-            { type: 'square', label: 'Square', isCorrect: false },
-            { type: 'triangle', label: 'Triangle', isCorrect: false },
-          ],
-        },
-      ];
-
-      const playerState: PlayerState = {
-        x: playerXInGate,
-        y: getGateStackTopY(gateGroundY) + GATE_HEIGHT + GATE_SPACING / 2 + PLAYER_HEIGHT / 2,
-        velocityY: 0,
-        isOnGround: false,
-      };
-
-      const scrollOffset = 0;
-      const passedGateIds = new Set<string>();
-      const result = checkShapeGatePass(
-        playerState,
-        shapeGates,
-        scrollOffset,
-        passedGateIds,
-        gateGroundY,
-      );
-
-      expect(result).toBeNull();
-    });
-
-    it('checkShapeGatePass returns null when player is outside gate zone', () => {
-      const shapeGates: ShapeDashShapeGate[] = [
-        {
-          id: 'gate1',
-          x: gateCenterX,
-          prompt: 'Test',
-          shapes: [
-            { type: 'circle', label: 'Circle', isCorrect: true },
-            { type: 'square', label: 'Square', isCorrect: false },
-            { type: 'triangle', label: 'Triangle', isCorrect: false },
-          ],
-        },
-      ];
-
-      // Player positioned far before the gate zone
-      const playerState: PlayerState = {
-        x: 100,
-        y: playerYInLane(2),
-        velocityY: 0,
-        isOnGround: true,
-      };
-
-      const scrollOffset = 0;
-      const passedGateIds = new Set<string>();
-      const result = checkShapeGatePass(
-        playerState,
-        shapeGates,
-        scrollOffset,
-        passedGateIds,
-        gateGroundY,
-      );
-
-      expect(result).toBeNull();
-    });
-
-    it('checkShapeGatePass ignores already passed gates', () => {
-      const shapeGates: ShapeDashShapeGate[] = [
-        {
-          id: 'gate1',
-          x: gateCenterX,
-          prompt: 'Test',
-          shapes: [
-            { type: 'circle', label: 'Circle', isCorrect: true },
-            { type: 'square', label: 'Square', isCorrect: false },
-            { type: 'triangle', label: 'Triangle', isCorrect: false },
-          ],
-        },
-      ];
-
-      const playerState: PlayerState = {
-        x: playerXInGate,
-        y: playerYInLane(0),
-        velocityY: 0,
-        isOnGround: false,
-      };
-
-      const scrollOffset = 0;
-      const passedGateIds = new Set<string>(['gate1']);
-      const result = checkShapeGatePass(
-        playerState,
-        shapeGates,
-        scrollOffset,
-        passedGateIds,
-        gateGroundY,
-      );
-
-      // Should return null because gate is already passed
-      expect(result).toBeNull();
-    });
+  it.each([1 / 60, 0.032])('can be run to its end without a stumble, a frame at %f s', (dt) => {
+    for (let level = 1; level <= 20; level++) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const problem = generateShapeDash(level, createRng(seed * 100 + level));
+        const state = startRun();
+        for (let gate = 0; gate < problem.gates.length; gate++) {
+          const events = play(problem, state, jumpsOver(problem), has('gate'), dt);
+          expect(has('stumble')(events), `level ${level}, seed ${seed}, gate ${gate}`).toBe(false);
+          openGate(state);
+        }
+      }
+    }
   });
 });

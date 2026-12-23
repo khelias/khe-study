@@ -4,15 +4,6 @@
     "src/curriculum/packs/language/spatialSentences.ts": {
       "gradient": 20
     },
-    "src/games/battlelearn/View.tsx": {
-      "emoji": 6,
-      "gradient": 5,
-      "palette": 20,
-      "shadow": 5
-    },
-    "src/games/battlelearn/questions.ts": {
-      "emoji": 2
-    },
     "src/games/compareSizes/View.tsx": {
       "emoji": 1,
       "gradient": 18,
@@ -78,20 +69,6 @@
       "palette": 5,
       "shadow": 6,
       "tracking": 2
-    },
-    "src/games/shapeDash/View.tsx": {
-      "emoji": 3,
-      "gradient": 2,
-      "palette": 11,
-      "radius": 3,
-      "shadow": 8
-    },
-    "src/games/shapeDash/particles.ts": {
-      "palette": 5
-    },
-    "src/games/shapeDash/renderer.ts": {
-      "emoji": 2,
-      "palette": 4
     },
     "src/games/shapeShift/ShapeDefinitions.tsx": {
       "palette": 28,

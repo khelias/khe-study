@@ -4,17 +4,19 @@
  * Tests for pure BattleLearn game logic functions.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
-  placeShips,
-  applyShot,
-  checkWinCondition,
-  getShipAtPosition,
+  hiddenSquare,
+  isRevealed,
   isShipSunk,
-  getSunkShipPositions,
+  loadCones,
+  placeShips,
+  shootAt,
+  uncover,
 } from '../battlelearn';
 import { createRng } from '../rng';
-import type { Ship } from '../../types/game';
+import { generateBattleLearn } from '../../games/battlelearn/generator';
+import type { BattleLearnProblem, Ship } from '../../types/game';
 
 describe('placeShips', () => {
   it('should place ships without overlaps', () => {
@@ -118,215 +120,140 @@ describe('placeShips', () => {
   });
 });
 
-describe('applyShot', () => {
-  let ships: Ship[];
+const board = (over: Partial<BattleLearnProblem> = {}): BattleLearnProblem => ({
+  type: 'battlelearn',
+  uid: 'board',
+  gridSize: 4,
+  cellGrid: [
+    ['ship', 'ship', 'empty', 'star'],
+    ['empty', 'empty', 'empty', 'heart'],
+    ['empty', 'empty', 'ship', 'empty'],
+    ['empty', 'empty', 'ship', 'empty'],
+  ],
+  ships: [
+    {
+      id: 'ship-0',
+      length: 2,
+      positions: [
+        [0, 0],
+        [0, 1],
+      ],
+      hits: 0,
+    },
+    {
+      id: 'ship-1',
+      length: 2,
+      positions: [
+        [2, 2],
+        [3, 2],
+      ],
+      hits: 0,
+    },
+  ],
+  revealed: [],
+  cones: 3,
+  question: { prompt: '1 + 1 = ?', options: ['1', '2', '3', '4'], correctIndex: 1 },
+  gameWon: false,
+  ...over,
+});
 
-  beforeEach(() => {
-    // Create test ships manually
-    ships = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 0,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 0,
-      },
-    ];
+describe('shootAt', () => {
+  it('uses a cone only for a miss', () => {
+    expect(shootAt(board(), 1, 0)).toMatchObject({ shot: 'miss', board: { cones: 2 } });
+    expect(shootAt(board(), 0, 0)).toMatchObject({ shot: 'hit', board: { cones: 3 } });
+    expect(shootAt(board(), 0, 3)).toMatchObject({ shot: 'star', board: { cones: 3 } });
+    expect(shootAt(board(), 1, 3)).toMatchObject({ shot: 'heart', board: { cones: 3 } });
   });
 
-  it('should detect a hit on a ship', () => {
-    const revealed: Array<[number, number]> = [];
-    const result = applyShot(ships, revealed, 0, 1);
-
-    expect(result.hit).toBe(true);
-    expect(result.alreadyShot).toBe(false);
-    expect(result.sunkShipId).toBeNull();
-    expect(ships[0]!.hits).toBe(1);
+  it('sinks a ship on its last square and wins with the last ship', () => {
+    const one = shootAt(board(), 0, 0)!.board;
+    expect(one.ships.map(isShipSunk)).toEqual([false, false]);
+    const two = shootAt(one, 0, 1)!;
+    expect(two.shot).toBe('sunk');
+    expect(two.board.ships.map(isShipSunk)).toEqual([true, false]);
+    expect(two.board.gameWon).toBe(false);
+    const last = shootAt(shootAt(two.board, 2, 2)!.board, 3, 2)!;
+    expect(last.shot).toBe('sunk');
+    expect(last.board.gameWon).toBe(true);
   });
 
-  it('should detect a miss', () => {
-    const revealed: Array<[number, number]> = [];
-    const result = applyShot(ships, revealed, 5, 5);
-
-    expect(result.hit).toBe(false);
-    expect(result.alreadyShot).toBe(false);
-    expect(result.sunkShipId).toBeNull();
+  it('leaves the board it was given as it was', () => {
+    const before = board();
+    shootAt(before, 0, 0);
+    expect(before).toEqual(board());
   });
 
-  it('should detect when shot was already taken', () => {
-    const revealed: Array<[number, number]> = [[0, 1]];
-    const result = applyShot(ships, revealed, 0, 1);
-
-    expect(result.alreadyShot).toBe(true);
-  });
-
-  it('should sink a ship when all positions hit', () => {
-    const revealed: Array<[number, number]> = [];
-
-    // Hit first ship twice (not sunk yet)
-    applyShot(ships, revealed, 0, 0);
-    applyShot(ships, revealed, 0, 1);
-    expect(ships[0]!.hits).toBe(2);
-
-    // Third hit should sink it
-    const result = applyShot(ships, revealed, 0, 2);
-    expect(result.hit).toBe(true);
-    expect(result.sunkShipId).toBe('ship-0');
-    expect(ships[0]!.hits).toBe(3);
-  });
-
-  it('should increment hits correctly', () => {
-    const revealed: Array<[number, number]> = [];
-
-    applyShot(ships, revealed, 2, 2);
-    expect(ships[1]!.hits).toBe(1);
-
-    applyShot(ships, revealed, 3, 2);
-    expect(ships[1]!.hits).toBe(2);
+  it('does nothing without a cone, on an open square or after the win', () => {
+    expect(shootAt(board({ cones: 0 }), 0, 0)).toBeNull();
+    expect(shootAt(board({ revealed: [[0, 0]] }), 0, 0)).toBeNull();
+    expect(shootAt(board({ gameWon: true }), 0, 0)).toBeNull();
   });
 });
 
-describe('checkWinCondition', () => {
-  it('should return false when no ships are sunk', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 0,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 0,
-      },
-    ];
-
-    expect(checkWinCondition(ships)).toBe(false);
-  });
-
-  it('should return false when some ships are sunk', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 3,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 1,
-      },
-    ];
-
-    expect(checkWinCondition(ships)).toBe(false);
-  });
-
-  it('should return true when all ships are sunk', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 3,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 2,
-      },
-    ];
-
-    expect(checkWinCondition(ships)).toBe(true);
-  });
-
-  it('should handle empty ship array', () => {
-    const ships: Ship[] = [];
-    expect(checkWinCondition(ships)).toBe(true);
+describe('uncover', () => {
+  it('needs no cone and takes none, as a paid hint does', () => {
+    const result = uncover(board({ cones: 0 }), 1, 0);
+    expect(result).toMatchObject({ shot: 'miss', board: { cones: 0 } });
+    expect(isRevealed(result!.board, 1, 0)).toBe(true);
+    expect(isRevealed(result!.board, 0, 1)).toBe(false);
   });
 });
 
-describe('getShipAtPosition', () => {
-  it('should return ship at given position', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 0,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 0,
-      },
+describe('hiddenSquare', () => {
+  it('finds one still under the mist, and none when all are open', () => {
+    const open: [number, number][] = [
+      [0, 0],
+      [0, 1],
+      [2, 2],
     ];
-
-    const ship = getShipAtPosition(ships, 0, 1);
-    expect(ship).toBe(ships[0]);
+    expect(hiddenSquare(board({ revealed: open }), 'ship', () => 0.99)).toEqual([3, 2]);
+    expect(hiddenSquare(board({ revealed: [...open, [3, 2]] }), 'ship')).toBeUndefined();
   });
+});
 
-  it('should return null when no ship at position', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 0,
-      },
-    ];
+/** Shoots at random, then round a hit until the ship is down, as a child who has the idea does. */
+function questionsToWin(start: BattleLearnProblem, rng: () => number): number {
+  let now = start;
+  let questions = 0;
+  while (!now.gameWon) {
+    if (now.cones === 0) {
+      questions += 1;
+      now = loadCones(now);
+    }
+    const closed = (r: number, c: number) =>
+      r >= 0 && c >= 0 && r < now.gridSize && c < now.gridSize && !isRevealed(now, r, c);
+    const wounded = now.ships.filter((ship) => ship.hits > 0 && ship.hits < ship.length);
+    const near = wounded.flatMap((ship) =>
+      ship.positions
+        .filter(([r, c]) => isRevealed(now, r, c))
+        .flatMap(([r, c]) => [
+          [r + 1, c],
+          [r - 1, c],
+          [r, c + 1],
+          [r, c - 1],
+        ]),
+    );
+    const all = Array.from({ length: now.gridSize ** 2 }, (_, i) => [
+      Math.floor(i / now.gridSize),
+      i % now.gridSize,
+    ]);
+    const open = (near.length ? near : all).filter(([r, c]) => closed(r!, c!));
+    const pool = open.length ? open : all.filter(([r, c]) => closed(r!, c!));
+    const [row, col] = pool[Math.floor(rng() * pool.length)]!;
+    now = shootAt(now, row!, col!)!.board;
+  }
+  return questions;
+}
 
-    const ship = getShipAtPosition(ships, 5, 5);
-    expect(ship).toBeNull();
+describe('the length of a board', () => {
+  it('takes at most twelve questions on the biggest one, nine times in ten', () => {
+    const taken = Array.from({ length: 200 }, (_, seed) => {
+      const rng = createRng(seed + 1);
+      const problem = generateBattleLearn(20, rng);
+      expect(problem.gridSize).toBe(7);
+      return questionsToWin(problem, rng);
+    }).sort((a, b) => a - b);
+    expect(taken[180]).toBeLessThanOrEqual(12);
   });
 });
 
@@ -371,96 +298,5 @@ describe('isShipSunk', () => {
       hits: 3,
     };
     expect(isShipSunk(ship)).toBe(true);
-  });
-});
-
-describe('getSunkShipPositions', () => {
-  it('should return empty array when no ships sunk', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 0,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 0,
-      },
-    ];
-
-    const positions = getSunkShipPositions(ships);
-    expect(positions).toEqual([]);
-  });
-
-  it('should return positions of sunk ships', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 3,
-        positions: [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-        ],
-        hits: 3,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 1,
-      },
-    ];
-
-    const positions = getSunkShipPositions(ships);
-    expect(positions).toEqual([
-      [0, 0],
-      [0, 1],
-      [0, 2],
-    ]);
-  });
-
-  it('should return all positions when all ships sunk', () => {
-    const ships: Ship[] = [
-      {
-        id: 'ship-0',
-        length: 2,
-        positions: [
-          [0, 0],
-          [0, 1],
-        ],
-        hits: 2,
-      },
-      {
-        id: 'ship-1',
-        length: 2,
-        positions: [
-          [2, 2],
-          [3, 2],
-        ],
-        hits: 2,
-      },
-    ];
-
-    const positions = getSunkShipPositions(ships);
-    expect(positions).toEqual([
-      [0, 0],
-      [0, 1],
-      [2, 2],
-      [3, 2],
-    ]);
   });
 });

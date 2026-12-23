@@ -6,6 +6,7 @@
  * UI concerns (notifications, animations) are handled by the calling code.
  */
 
+import { GATE_POINTS } from './shapeDash';
 import { isSnakeGameType, resolveMathSnakeAnswer } from './mathSnake';
 import type { FactStats } from '../learner/types';
 import type { Problem, RngFunction } from '../types/game';
@@ -120,12 +121,9 @@ export function processWordCascadeAnswer(context: AnswerHandlerContext): AnswerR
   };
 }
 
-/**
- * Processes a Shape Dash run: its score is the stars and gates the run
- * collects, so finishing adds none of its own.
- */
+/** Processes a gate of Kujundite jooks, which earns more than a plain answer. */
 export function processShapeDashAnswer(context: AnswerHandlerContext): AnswerResult {
-  return { ...processStandardAnswer(context), shouldIncrementScore: false, points: 0 };
+  return { ...processStandardAnswer(context), points: context.isCorrect ? GATE_POINTS : 0 };
 }
 
 /**

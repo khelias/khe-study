@@ -461,7 +461,6 @@ export const et = {
       timeMatch: 'Vaata kella osuteid!',
       unitConversion: 'Arvuta ümber!',
       compare_sizes: 'Võrdle suurusi hoolikalt!',
-      shape_dash: 'Hüppa tühikuklahviga või puudutades; vali kujundiväravas õige vastus!',
       default: 'Proovi veel!',
     },
     tipButton: {
@@ -623,9 +622,24 @@ export const et = {
         'Ütle sõna enne alustamist valjusti läbi ja püüa siis tähed järjekorras kinni.',
       ],
       shape_dash: [
-        'Vajuta tühikuklahvi või puuduta ekraani, et hüpata!',
-        'Vältida tuleb kolmnurkseid okkaid ja kollaseid plokke.',
-        'Kujundiväravas vali hüppe kõrgusega õige vastus.',
+        'Hüppa alles siis, kui känd on päris ees.',
+        'Õhus saad hüpata veel ühe korra.',
+        'Oksa alt jookse läbi, ära hüppa.',
+      ],
+      battlelearn: [
+        'Laev on vähemalt kaks ruutu pikk, nii et lase üle ühe ruudu.',
+        'Kui tabasid, lase järgmisena kõrvalruutu.',
+        'Käbi kulub ainult siis, kui lased mööda.',
+      ],
+      battlelearn_multiplication: [
+        'Laev on vähemalt kaks ruutu pikk, nii et lase üle ühe ruudu.',
+        'Kui tabasid, lase järgmisena kõrvalruutu.',
+        'Käbi kulub ainult siis, kui lased mööda.',
+      ],
+      battlelearn_multiplication_1_5: [
+        'Laev on vähemalt kaks ruutu pikk, nii et lase üle ühe ruudu.',
+        'Kui tabasid, lase järgmisena kõrvalruutu.',
+        'Käbi kulub ainult siis, kui lased mööda.',
       ],
     },
   },
@@ -1042,72 +1056,21 @@ export const et = {
     },
     shape_dash: {
       title: 'Kujundite jooks',
-      desc: 'Hüppa, põigi ja vali õige kujund',
+      desc: 'Hüppa ja vali väravas õige kujund',
       gameDescription:
-        'Tegelane jookseb ise edasi. Hüppamiseks vajuta tühikut või puuduta ekraani. Läbi õige kujundivärava joostes vastad küsimusele. Vale värav katkestab seeria, kaks valet järjest või kokkupõrge takistusega võtab elu.',
-      tapToRetry: 'Vajuta uuesti proovimiseks',
-      jumpLabel: 'Hüppa',
-      playAreaLabel: 'Kujundite jooksu mänguala',
-      completeLabel: 'Tase läbitud!',
-      jumpHint: 'või puuduta hüppamiseks • Topelthüpe on olemas!',
-      attemptLabel: 'Katse',
-      scoreLabel: 'Skoor',
-      starsLabel: 'Tähed',
-      shieldLabel: 'Kilp',
-      hintRevealGateCost: 'Näita õiget väravat',
-      hintSlowTimeCost: 'Aeglusta aega väravate juures',
-      gateApproaching: 'Kujundi värav ees!',
-      gateCorrect: 'Õige värav! +200',
-      gateWrong: 'Vale värav!',
-      consecutiveWrongWarning: 'Hoiatus: Veel üks vale värav = kokkupõrge!',
-      oneMoreWrongWarning: 'Veel üks vale ja põrkad kokku!',
-      wrongGateNextWarning: 'Vale värav! Järgmine eksimus võtab elu.',
-      shieldLost: 'Kilp kadus!',
-      shapeNames: {
-        Triangle: 'Kolmnurk',
-        Square: 'Ruut',
-        Pentagon: 'Viisnurk',
-        Hexagon: 'Kuusnurk',
-        Circle: 'Ring',
-        Rectangle: 'Ristkülik',
-        Rhombus: 'Romb',
-        Oval: 'Ovaal',
-      },
-      questions: {
-        triangleSides: 'Mitu külge on kolmnurgal?',
-        squareSides: 'Mitu külge on ruudul?',
-        pentagonSides: 'Mitu külge on viisnurgal?',
-        hexagonSides: 'Mitu külge on kuusnurgal?',
-        circleSides: 'Mitu külge on ringil?',
-        rectangleSides: 'Mitu külge on ristkülikul?',
-        triangleName: 'Kolmnurk – mitu külge?',
-        squareName: 'Ruut – mitu külge?',
-        triangleVertices: 'Mitu tippu on kolmnurgal?',
-        squareVertices: 'Mitu tippu on ruudul?',
-        rectangleCorners: 'Mitu nurka on ristkülikul?',
-        hexagonSidesAlt: 'Mitu külge on kuusnurgal?',
-        whichThree: 'Millisel kujul on 3 külge?',
-        whichFour: 'Millisel kujul on 4 külge?',
-        whichSix: 'Millisel kujul on 6 külge?',
-        circleEdges: 'Mitu serva on ringil?',
-        whichFive: 'Millisel kujul on 5 külge?',
-        whichZero: 'Millisel kujul on 0 külge?',
-        octagonSides: 'Mitu külge on kaheksanurgal?',
-        triangleCorners: 'Mitu nurka on kolmnurgal?',
-        squareCorners: 'Mitu nurka on ruudul?',
-        pentagonVertices: 'Mitu tippu on viisnurgal?',
-        hexagonVertices: 'Mitu tippu on kuusnurgal?',
-        rectangleSidesCount: 'Mitu külge on ristkülikul?',
-        rhombusSides: 'Mitu külge on rombil?',
-        ovalSides: 'Mitu külge on ovaalil?',
-        starPoints: 'Mitu tippu on viisnurksel tähel?',
-      },
+        'Orav jookseb laudteel. Puuduta ekraani või vajuta tühikut, siis ta hüppab. Õhus saad hüpata veel ühe korra. Väravas orav ootab, kuni valid õige kujundi. Kui komistad, alustad viimase värava juurest.',
+      jump: 'Hüppa',
+      tapToJump: 'Puuduta, et hüpata',
+      gateRight: 'Õige! Värav on lahti.',
+      gateWrong: 'Vale kujund. Proovi teist.',
+      stumbled: 'Orav komistas. Tagasi viimase värava juurde.',
+      hintRevealGateCost: 'Näita õiget kujundit',
     },
     battlelearn: {
       title: 'Laevade uputamine',
       desc: 'Uputa laevad ja õpi matemaatikat',
       gameDescription:
-        'Vali ruut ruudustikul: kui seal on laev, saad tabamuse; kui tühi, läks mööda. Mõnel ruudul tuleb vastata matemaatika- või loogikaküsimusele. Võiduks uputa kõik laevad.',
+        'Laevad on järvel udu sees. Vasta küsimusele ja saad kolm käbi. Puuduta ruutu ja käbi lendab sinna. Kui tabad laeva, saad käbi tagasi. Uputa kõik laevad.',
       hintRevealEmptyCost: 'Näita üht tühja ruutu',
       hintRevealCost: 'Näita üht laeva asukohta',
       hintEliminateCost: 'Eemalda üks vale vastus',
@@ -1349,73 +1312,69 @@ export const et = {
 
   // BattleLearn game
   battlelearn: {
-    title: 'Laevade uputamine',
-    desc: 'Uputa laevad ja õpi matemaatikat',
-    instructions: 'Vali ruut! Küsimusele vastad siis, kui tabad ülesanderuutu.',
-    answerToContinue: 'Vasta küsimusele, et jätkata tulistamist:',
+    aim: 'Kuhu lased?',
     shipsSunk: 'Uputatud',
-    strikesAriaLabel: '{count} vee tabamust enne elu kaotamist',
-    hit: 'Tabamus!',
-    miss: 'Mööda! Vasta küsimusele.',
-    alreadyShot: 'Sinna oled juba lasknud!',
+    board: 'Järv. Laevu udu sees: {count}',
+    cell: '{cell}, udu',
+    shipsToCount: '{count} laeva',
+    conesLeft: 'Käbisid alles: {count}',
+    wrong: 'Vale vastus. Proovi teist.',
+    won: 'Kõik laevad on põhjas!',
+    shots: {
+      miss: '{cell}: vesi',
+      hit: '{cell}: tabamus',
+      sunk: '{cell}: laev on põhjas',
+      star: '{cell}: täht',
+      heart: '{cell}: süda',
+    },
     questions: {
       // Counting questions
       countShips: 'Mitu laeva?',
-      countObjects: 'Mitu {item}?',
       // Arithmetic questions
-      simpleAddition: '{a} laeva + {b} laeva = ?',
-      simpleSubtraction: '{a} laeva - {b} laeva = ?',
-      ammunition: 'Oli {total} torpeedot, tulistatud on {fired}. Kui palju on alles?',
+      simpleAddition: '{a} + {b} = ?',
+      simpleSubtraction: '{a} - {b} = ?',
+      ammunition: 'Oli {total} käbi, ära on lastud {fired}. Mitu on alles?',
       missingNumber: '{a} + ? = {result}',
       missingNumberSub: '{a} - ? = {result}',
       // Comparison questions
       greaterThan: 'Kumb on suurem: {a} või {b}?',
       lessThan: 'Kumb on väiksem: {a} või {b}?',
       // Coordinate questions
-      navigate: 'Alguspositsioon {start}. Liigu {moves} sammu paremale. Uus koordinaat?',
-      navigateLeft: 'Alguspositsioon {start}. Liigu {moves} sammu vasakule. Uus koordinaat?',
-      navigateUp: 'Alguspositsioon {start}. Liigu {moves} sammu üles. Uus koordinaat?',
-      navigateDown: 'Alguspositsioon {start}. Liigu {moves} sammu alla. Uus koordinaat?',
+      navigate: 'Laev on ruudus {start} ja liigub {moves} sammu paremale. Kuhu ta jõuab?',
+      navigateLeft: 'Laev on ruudus {start} ja liigub {moves} sammu vasakule. Kuhu ta jõuab?',
+      navigateUp: 'Laev on ruudus {start} ja liigub {moves} sammu üles. Kuhu ta jõuab?',
+      navigateDown: 'Laev on ruudus {start} ja liigub {moves} sammu alla. Kuhu ta jõuab?',
       // Pattern questions
-      patternNext: 'Signaali muster: {pattern}, __',
+      patternNext: 'Järgmine arv: {pattern}, __',
       sequenceNext: 'Järgmine arv: {sequence}, __',
       // Word problems
-      wordProblem1: 'Kapten nägi hommikul {a} laeva ja õhtul {b} laeva. Mitu laeva ta kokku nägi?',
-      wordProblem2:
-        'Laeval oli {total} meremeest. Seejärel lahkus {left} meremeest. Mitu jäi laevale?',
-      wordProblem3:
-        'Igal laeval on {perShip} kahurit. Kui laevu on {ships}, mitu kahurit on kokku?',
+      wordProblem1: 'Kapten nägi hommikul {a} ja õhtul {b} laeva. Mitu kokku?',
+      wordProblem2: 'Laeval oli {total} meremeest, {left} läks maale. Mitu jäi laevale?',
+      wordProblem3: 'Igal laeval on {perShip} purje. Mitu purje on {ships} laeval?',
       // Time-based
-      timeProblem:
-        'Reis algas kell {start}:00 ja kestis {duration} tundi. Millal reis lõppes? (anna vastuseks tunninumber)',
+      timeProblem: 'Reis algas kell {start} ja kestis {duration} tundi. Mis kell see lõppes?',
       // Money counting
-      coinProblem: 'Sul on {count} münti, igaüks {value}€ väärt. Kui palju raha kokku?',
+      coinProblem: 'Sul on {count} münti, igaüks {value} €. Mitu eurot on kokku?',
       // Multi-step
-      twoStep:
-        'Sadamasse saabus {a} laeva ja lahkus {b} laeva. Algselt oli seal {initial} laeva. Mitu laeva on nüüd sadamas?',
+      twoStep: 'Sadamas oli {initial} laeva. {a} tuli, {b} läks. Mitu on nüüd?',
       // Logic puzzles
-      logicPuzzle: 'Kui {a} > {b} ja {b} > {c}, siis {a} ? {c} (vali: >, < või =)',
+      logicPuzzle: 'Kui {a} > {b} ja {b} > {c}, siis {a} ? {c}',
       // Area/perimeter
-      areaProblem:
-        'Laeva võrk on {width} × {height} ruutu suur. Kui suur on pindala (ruutühikutes)?',
-      perimeterProblem: 'Doki võrk on {width} × {height} ruutu. Kui pikk on ümbermõõt (ühikutes)?',
-      // Direction sequences
+      areaProblem: 'Võrk on {width} × {height} ruutu. Mitu ruutu selles on?',
+      perimeterProblem: 'Võrk on {width} × {height} ruutu. Kui pikk on ümbermõõt?',
       // Advanced coordinate
       multiMove:
-        'Alguspunkt on {start}. Liigu {right} sammu paremale ja {up} sammu üles. Mis on uus koordinaat?',
+        'Laev on ruudus {start} ja liigub {right} sammu paremale, {up} üles. Kuhu ta jõuab?',
       // Vector addition
       vectorAdd:
-        'Laev liigub {right1} sammu paremale ja {up1} sammu üles, siis {right2} sammu paremale ja {up2} sammu üles. Mitu sammu kokku?',
+        'Laev liigub {right1} sammu paremale, {up1} üles, {right2} paremale, {up2} üles. Mitu kokku?',
       // Distance
-      distance: 'Laev asub {coord1}, sihtmärk on {coord2}. Mitu ühikut kaugusel?',
+      distance: 'Laev on ruudus {coord1}, sadam ruudus {coord2}. Mitu sammu on sadamani?',
       // Multiplication
       multiplicationFact: '{a} × {b} = ?',
-      fleetMultiply:
-        'Ühel hävitajal on {cannons} kahurit. Hävitajaid on {ships}. Mitu kahurit on kokku?',
+      fleetMultiply: 'Ühel laeval on {cannons} lippu. Mitu lippu on {ships} laeval?',
       // Formation problems
-      formationCount:
-        'Esimeses reas on {row1} laeva, teises reas {row2} laeva ja kolmandas reas {row3} laeva. Mitu laeva on kokku?',
-      // Strategic positioning
+      formationCount: 'Ridades on {row1}, {row2} ja {row3} laeva. Mitu on kokku?',
     },
   },
 

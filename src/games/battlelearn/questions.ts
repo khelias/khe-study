@@ -16,7 +16,6 @@ import { getPackItems } from '../../curriculum';
 import { getTrackLevel } from '../../curriculum/levelLadder';
 import {
   MATH_BATTLELEARN_PACK,
-  getBattleLearnCountObjectLabels,
   getBattleLearnMultiplicationFactStage,
   getBattleLearnQuestionStage,
   getBattleLearnSequencePatterns,
@@ -24,8 +23,9 @@ import {
   type BattleLearnQuestionFlow,
   type BattleLearnQuestionKind,
 } from '../../curriculum/packs/math/battlelearn';
-import { getLocale, getTranslations } from '../../i18n/index';
-import type { RngFunction, BattleLearnProblem } from '../../types/game';
+import { getTranslations } from '../../i18n/index';
+import { randomInt, shuffle } from '../../engine/rng';
+import type { BattleLearnProblem, BattleLearnQuestion, RngFunction } from '../../types/game';
 
 /**
  * BattleLearn Question Generators
@@ -44,6 +44,7 @@ function formatQuestion(template: string, params: Record<string, string | number
 interface GeneratedBattleLearnQuestion {
   prompt: string;
   correctAnswer: number | string;
+  shipsToCount?: number;
 }
 
 export function generateBattleLearnQuestionForStage(
@@ -69,8 +70,6 @@ function generateBattleLearnQuestionByKind(
   switch (kind) {
     case 'count_ships':
       return generateCountShipsQuestion(level, rng);
-    case 'count_objects':
-      return generateCountObjectsQuestion(level, rng, curriculumItems);
     case 'simple_addition':
       return generateSimpleAddition(level, rng);
     case 'simple_subtraction':
@@ -127,15 +126,12 @@ function generateBattleLearnQuestionByKind(
   throw new Error('Unsupported BattleLearn question kind');
 }
 
-export function generateBattleLearnOptions(
+function generateBattleLearnOptions(
   correctAnswer: number | string,
   gridSize: number,
   rng: RngFunction,
 ): string[] {
-  if (
-    typeof correctAnswer === 'string' &&
-    (correctAnswer.includes('-') || correctAnswer.includes('('))
-  ) {
+  if (typeof correctAnswer === 'string' && /^[A-H]\d+$/.test(correctAnswer)) {
     return generateCoordinateOptions(correctAnswer, gridSize, rng);
   }
   if (correctAnswer === '>' || correctAnswer === '<' || correctAnswer === '=') {
@@ -146,16 +142,14 @@ export function generateBattleLearnOptions(
 
 // Starter Profile Question Generators (Level 1-3: Basic counting/arithmetic)
 
-function generateCountShipsQuestion(
-  level: number,
-  _rng: RngFunction,
-): { prompt: string; correctAnswer: number } {
+function generateCountShipsQuestion(level: number, rng: RngFunction): GeneratedBattleLearnQuestion {
   const t = getTranslations();
-  const shipCount = Math.min(level + 1, 10);
-  const shipEmoji = '🚢 '.repeat(shipCount);
+  const most = Math.min(level + 4, 10);
+  const shipCount = randomInt(2, most, rng);
   return {
-    prompt: `${shipEmoji}\n${t.battlelearn.questions.countShips}`,
+    prompt: t.battlelearn.questions.countShips,
     correctAnswer: shipCount,
+    shipsToCount: shipCount,
   };
 }
 
@@ -262,7 +256,7 @@ function generateTimeProblem(
 ): { prompt: string; correctAnswer: number } {
   const t = getTranslations();
   const start = Math.floor(rng() * 12) + 1;
-  const duration = Math.floor(rng() * 5) + 1;
+  const duration = Math.floor(rng() * 4) + 2;
   const end = start + duration;
   return {
     prompt: formatQuestion(t.battlelearn.questions.timeProblem, { start, duration }),
@@ -280,23 +274,6 @@ function generateCoinProblem(
   return {
     prompt: formatQuestion(t.battlelearn.questions.coinProblem, { count, value }),
     correctAnswer: count * value,
-  };
-}
-
-function generateCountObjectsQuestion(
-  _level: number,
-  rng: RngFunction,
-  curriculumItems: readonly BattleLearnCurriculumItem[],
-): { prompt: string; correctAnswer: number } {
-  const t = getTranslations();
-  const locale = getLocale();
-  const labels = getBattleLearnCountObjectLabels(curriculumItems, locale);
-  const item = labels[Math.floor(rng() * labels.length)]!;
-  const count = Math.min(Math.floor(rng() * 5) + 2, 10);
-  const shipEmoji = '🚢 '.repeat(count);
-  return {
-    prompt: `${shipEmoji}\n${formatQuestion(t.battlelearn.questions.countObjects, { item })}`,
-    correctAnswer: count,
   };
 }
 
@@ -372,40 +349,40 @@ function generateNavigateQuestion(
     const startCol = Math.floor(rng() * Math.max(1, gridSize - 1 - moves));
     const startRow = Math.floor(rng() * gridSize) + 1;
     const correctCol = cols[Math.min(startCol + moves, gridSize - 1)];
-    const start = `${cols[startCol]}-${startRow}`;
+    const start = `${cols[startCol]}${startRow}`;
     return {
       prompt: formatQuestion(t.battlelearn.questions.navigate, { start, moves }),
-      correctAnswer: `${correctCol}-${startRow}`,
+      correctAnswer: `${correctCol}${startRow}`,
     };
   }
   if (direction === 'navigateLeft') {
     const startCol = Math.floor(rng() * Math.max(1, gridSize - 1 - moves)) + moves;
     const startRow = Math.floor(rng() * gridSize) + 1;
     const correctCol = cols[Math.max(0, startCol - moves)];
-    const start = `${cols[startCol]}-${startRow}`;
+    const start = `${cols[startCol]}${startRow}`;
     return {
       prompt: formatQuestion(t.battlelearn.questions.navigateLeft, { start, moves }),
-      correctAnswer: `${correctCol}-${startRow}`,
+      correctAnswer: `${correctCol}${startRow}`,
     };
   }
   if (direction === 'navigateUp') {
     const startCol = Math.floor(rng() * Math.min(gridSize, cols.length));
     const startRow = Math.floor(rng() * Math.max(1, gridSize - moves)) + moves + 1; // so startRow - moves >= 1
     const correctRow = startRow - moves;
-    const start = `${cols[startCol]}-${startRow}`;
+    const start = `${cols[startCol]}${startRow}`;
     return {
       prompt: formatQuestion(t.battlelearn.questions.navigateUp, { start, moves }),
-      correctAnswer: `${cols[startCol]}-${correctRow}`,
+      correctAnswer: `${cols[startCol]}${correctRow}`,
     };
   }
   // navigateDown
   const startCol = Math.floor(rng() * Math.min(gridSize, cols.length));
   const startRow = Math.floor(rng() * Math.max(1, gridSize - moves)) + 1; // so startRow + moves <= gridSize
   const correctRow = startRow + moves;
-  const start = `${cols[startCol]}-${startRow}`;
+  const start = `${cols[startCol]}${startRow}`;
   return {
     prompt: formatQuestion(t.battlelearn.questions.navigateDown, { start, moves }),
-    correctAnswer: `${cols[startCol]}-${correctRow}`,
+    correctAnswer: `${cols[startCol]}${correctRow}`,
   };
 }
 
@@ -478,15 +455,16 @@ function generateDistanceQuestion(
   const t = getTranslations();
   const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const useRow = rng() < 0.5;
-  const col1 = Math.floor(rng() * gridSize);
-  const row1 = Math.floor(rng() * gridSize) + 1;
+  // Far enough from the far edge for the two to be at least two squares apart.
+  const col1 = Math.floor(rng() * (gridSize - 2));
+  const row1 = Math.floor(rng() * (gridSize - 2)) + 1;
 
   if (useRow) {
     // Same column, different rows
     const row2 = Math.min(row1 + Math.floor(rng() * 3) + 2, gridSize);
     const distance = Math.abs(row2 - row1);
-    const coord1 = `${cols[col1]}-${row1}`;
-    const coord2 = `${cols[col1]}-${row2}`;
+    const coord1 = `${cols[col1]}${row1}`;
+    const coord2 = `${cols[col1]}${row2}`;
     return {
       prompt: formatQuestion(t.battlelearn.questions.distance, {
         coord1,
@@ -498,8 +476,8 @@ function generateDistanceQuestion(
     // Same row, different columns
     const col2 = Math.min(col1 + Math.floor(rng() * 3) + 2, gridSize - 1);
     const distance = Math.abs(col2 - col1);
-    const coord1 = `${cols[col1]}-${row1}`;
-    const coord2 = `${cols[col2]}-${row1}`;
+    const coord1 = `${cols[col1]}${row1}`;
+    const coord2 = `${cols[col2]}${row1}`;
     return {
       prompt: formatQuestion(t.battlelearn.questions.distance, {
         coord1,
@@ -532,15 +510,16 @@ function generateMultiMoveQuestion(
 ): { prompt: string; correctAnswer: string } {
   const t = getTranslations();
   const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-  const startCol = Math.floor(rng() * (gridSize - 3));
-  const startRow = Math.floor(rng() * (gridSize - 3)) + 2; // Start from row 2+ to allow upward movement
-  const colMoves = Math.floor(rng() * 2) + 1;
-  const rowMoves = Math.floor(rng() * 2) + 1;
+  const colMoves = randomInt(1, 2, rng);
+  const rowMoves = randomInt(1, 2, rng);
+  // The way stays on the board.
+  const startCol = randomInt(0, gridSize - 1 - colMoves, rng);
+  const startRow = randomInt(1 + rowMoves, gridSize, rng);
 
   const finalCol = startCol + colMoves; // Right = column increases
   const finalRow = startRow - rowMoves; // Up = row number DECREASES (1 is at top)
-  const startCoord = `${cols[startCol]}-${startRow}`;
-  const finalCoord = `${cols[finalCol]}-${finalRow}`;
+  const startCoord = `${cols[startCol]}${startRow}`;
+  const finalCoord = `${cols[finalCol]}${finalRow}`;
 
   return {
     prompt: formatQuestion(t.battlelearn.questions.multiMove, {
@@ -654,30 +633,13 @@ function generateCoordinateOptions(correct: string, gridSize: number, rng: RngFu
   const options = [correct];
   const attempts = new Set<string>([correct]);
 
-  // Check if coordinate is in (x,y) format or A-1 format
-  const isNumericFormat = correct.startsWith('(');
-
-  if (isNumericFormat) {
-    // Generate (x,y) format options
-    while (options.length < 4 && attempts.size < gridSize * gridSize) {
-      const x = Math.floor(rng() * gridSize);
-      const y = Math.floor(rng() * gridSize);
-      const option = `(${x},${y})`;
-      if (!attempts.has(option)) {
-        attempts.add(option);
-        options.push(option);
-      }
-    }
-  } else {
-    // Generate A-1 format options
-    while (options.length < 4 && attempts.size < gridSize * gridSize) {
-      const col = cols[Math.floor(rng() * Math.min(gridSize, cols.length))];
-      const row = Math.floor(rng() * gridSize) + 1;
-      const option = `${col}-${row}`;
-      if (!attempts.has(option)) {
-        attempts.add(option);
-        options.push(option);
-      }
+  while (options.length < 4 && attempts.size < gridSize * gridSize) {
+    const col = cols[Math.floor(rng() * Math.min(gridSize, cols.length))];
+    const row = Math.floor(rng() * gridSize) + 1;
+    const option = `${col}${row}`;
+    if (!attempts.has(option)) {
+      attempts.add(option);
+      options.push(option);
     }
   }
 
@@ -687,19 +649,13 @@ function generateCoordinateOptions(correct: string, gridSize: number, rng: RngFu
 /**
  * Shuffle options and place correct answer at specified index
  */
-export function shuffleOptionsWithCorrect(
+function shuffleOptionsWithCorrect(
   options: string[],
   correct: number | string,
   correctIndex: number,
   rng: RngFunction,
 ): string[] {
-  const shuffled = [...options];
-
-  // Shuffle all options first
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
-  }
+  const shuffled = shuffle([...options], rng);
 
   // Find and move correct answer to desired index
   const correctStr = String(correct);
@@ -714,10 +670,28 @@ export function shuffleOptionsWithCorrect(
   return shuffled;
 }
 
-/**
- * Generate a new question for BattleLearn game while preserving board state.
- * Board state (revealed, hits, sunkShips, ships) is preserved across calls.
- */
+/** A question with its answers in the order they stand on the pier. */
+export function layQuestion(
+  { prompt, shipsToCount, correctAnswer }: GeneratedBattleLearnQuestion,
+  gridSize: number,
+  rng: RngFunction,
+): BattleLearnQuestion {
+  const options = generateBattleLearnOptions(correctAnswer, gridSize, rng);
+  const correctIndex = Math.floor(rng() * options.length);
+  return {
+    prompt,
+    shipsToCount,
+    options: shuffleOptionsWithCorrect(options, correctAnswer, correctIndex, rng),
+    correctIndex,
+  };
+}
+
+const isSameQuestion = (
+  next: GeneratedBattleLearnQuestion,
+  now: BattleLearnProblem['question'],
+): boolean => next.prompt === now.prompt && next.shipsToCount === now.shipsToCount;
+
+/** The board as it is with another question, never the one just answered. */
 export function generateBattleLearnQuestion(
   currentProblem: BattleLearnProblem,
   level: number,
@@ -726,40 +700,15 @@ export function generateBattleLearnQuestion(
 ): BattleLearnProblem {
   const gridSize = currentProblem.gridSize;
   const curriculumItems = getPackItems<BattleLearnCurriculumItem>(contentPackId);
-  const question = generateBattleLearnQuestionForStage(
-    curriculumItems,
-    'followup',
-    level,
-    rng,
-    gridSize,
-  );
-  const options = generateBattleLearnOptions(question.correctAnswer, gridSize, rng);
-
-  const numOptions = options.length;
-  const correctIndex = Math.floor(rng() * numOptions);
-  const shuffledOptions = shuffleOptionsWithCorrect(
-    options,
-    question.correctAnswer,
-    correctIndex,
-    rng,
-  );
-
-  // Return updated problem with new question but SAME board state (keep same uid so view does not remount and lose answeredProblemCells)
+  const ask = () =>
+    generateBattleLearnQuestionForStage(curriculumItems, 'followup', level, rng, gridSize);
+  let question = ask();
+  for (let again = 0; again < 20 && isSameQuestion(question, currentProblem.question); again++) {
+    question = ask();
+  }
+  // The uid stays, so the view keeps its board.
   return {
     ...currentProblem,
-    uid: currentProblem.uid,
-    question: {
-      prompt: question.prompt,
-      options: shuffledOptions,
-      correctIndex,
-    },
-    // Preserve board state and cell grid
-    cellGrid: currentProblem.cellGrid,
-    revealed: currentProblem.revealed,
-    hits: currentProblem.hits,
-    sunkShips: currentProblem.sunkShips,
-    ships: currentProblem.ships,
-    gameWon: currentProblem.gameWon,
-    shotAvailable: currentProblem.shotAvailable,
+    question: layQuestion(question, gridSize, rng),
   };
 }

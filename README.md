@@ -70,8 +70,8 @@ no server component yet.
 - [docs/decisions/](docs/decisions/) - architecture decisions: bounded
   contexts, the learner profile, rounds, the lit world
 - [ROADMAP.md](ROADMAP.md) - phases, non-goals, open decisions
-- [docs/shared-components.md](docs/shared-components.md) - cookbook for the
-  shared game components
+- [docs/shared-components.md](docs/shared-components.md) - the classes the
+  app's own screens are built from
 - [src/i18n/README.md](src/i18n/README.md) - the translation system
 - [AGENTS.md](AGENTS.md) - commands, layout and rules for working on the code
 

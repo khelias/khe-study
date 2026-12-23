@@ -5,8 +5,7 @@
  * Handles ship placement, shot resolution, and win conditions.
  */
 
-import type { RngFunction } from '../types/game';
-import type { Ship } from '../types/game';
+import type { BattleLearnCellType, BattleLearnProblem, RngFunction, Ship } from '../types/game';
 
 /**
  * Place ships on the grid without overlaps or out-of-bounds positions
@@ -67,69 +66,76 @@ export function placeShips(gridSize: number, shipLengths: number[], rng: RngFunc
   return ships;
 }
 
-/**
- * Result of taking a shot
- */
-export interface ShotResult {
-  hit: boolean;
-  sunkShipId: string | null;
-  alreadyShot: boolean;
+/** Cones a right answer gives. */
+export const CONES_PER_ANSWER = 3;
+
+/** What a cone found under the mist. */
+export type Shot = 'miss' | 'hit' | 'sunk' | 'star' | 'heart';
+
+const isAt =
+  (row: number, col: number) =>
+  ([r, c]: readonly [number, number]): boolean =>
+    r === row && c === col;
+
+export const isRevealed = (board: BattleLearnProblem, row: number, col: number): boolean =>
+  board.revealed.some(isAt(row, col));
+
+export const shipAt = (board: BattleLearnProblem, row: number, col: number): Ship | undefined =>
+  board.ships.find((ship) => ship.positions.some(isAt(row, col)));
+
+/** A square still under the mist with `wanted` in it, any of them. */
+export function hiddenSquare(
+  board: BattleLearnProblem,
+  wanted: BattleLearnCellType,
+  rng: RngFunction = Math.random,
+): readonly [number, number] | undefined {
+  const found = board.cellGrid.flatMap((cells, row) =>
+    cells.flatMap((cell, col) =>
+      cell === wanted && !isRevealed(board, row, col) ? [[row, col] as const] : [],
+    ),
+  );
+  return found[Math.floor(rng() * found.length)];
 }
 
-/**
- * Apply a shot at the given coordinates
- */
-export function applyShot(
-  ships: Ship[],
-  revealed: Array<[number, number]>,
+/** What a right answer gives. */
+export const loadCones = (board: BattleLearnProblem): BattleLearnProblem => ({
+  ...board,
+  cones: CONES_PER_ANSWER,
+});
+
+/** Lifts the mist from a square, whatever is under it; null when it is already gone. */
+export function uncover(
+  board: BattleLearnProblem,
   row: number,
   col: number,
-): ShotResult {
-  // Check if already shot
-  const alreadyShot = revealed.some(([r, c]) => r === row && c === col);
-  if (alreadyShot) {
-    return { hit: false, sunkShipId: null, alreadyShot: true };
+): { board: BattleLearnProblem; shot: Shot } | null {
+  if (isRevealed(board, row, col)) return null;
+  const at: [number, number] = [row, col];
+  const next = { ...board, revealed: [...board.revealed, at] };
+  const struck = shipAt(board, row, col);
+  if (!struck) {
+    const cell = board.cellGrid[row]?.[col];
+    return { board: next, shot: cell === 'star' || cell === 'heart' ? cell : 'miss' };
   }
-
-  // Check for hit
-  let hitShip: Ship | null = null;
-  for (const ship of ships) {
-    if (ship.positions.some(([r, c]) => r === row && c === col)) {
-      hitShip = ship;
-      break;
-    }
-  }
-
-  if (!hitShip) {
-    return { hit: false, sunkShipId: null, alreadyShot: false };
-  }
-
-  // It's a hit - increment ship hits
-  hitShip.hits++;
-
-  // Check if ship is sunk
-  const sunkShipId = hitShip.hits >= hitShip.length ? hitShip.id : null;
-
-  return { hit: true, sunkShipId, alreadyShot: false };
+  const ships = board.ships.map((ship) =>
+    ship === struck ? { ...ship, hits: ship.hits + 1 } : ship,
+  );
+  return {
+    board: { ...next, ships, gameWon: ships.every(isShipSunk) },
+    shot: struck.hits + 1 >= struck.length ? 'sunk' : 'hit',
+  };
 }
 
-/**
- * Check if all ships are sunk (win condition)
- */
-export function checkWinCondition(ships: Ship[]): boolean {
-  return ships.every((ship) => ship.hits >= ship.length);
-}
-
-/**
- * Get ship by coordinates
- */
-export function getShipAtPosition(ships: Ship[], row: number, col: number): Ship | null {
-  for (const ship of ships) {
-    if (ship.positions.some(([r, c]) => r === row && c === col)) {
-      return ship;
-    }
-  }
-  return null;
+/** A cone into the mist. Only a miss uses it up: whatever it finds gives it back. */
+export function shootAt(
+  board: BattleLearnProblem,
+  row: number,
+  col: number,
+): { board: BattleLearnProblem; shot: Shot } | null {
+  if (board.cones <= 0 || board.gameWon) return null;
+  const result = uncover(board, row, col);
+  if (!result || result.shot !== 'miss') return result;
+  return { ...result, board: { ...result.board, cones: board.cones - 1 } };
 }
 
 /**
@@ -137,17 +143,4 @@ export function getShipAtPosition(ships: Ship[], row: number, col: number): Ship
  */
 export function isShipSunk(ship: Ship): boolean {
   return ship.hits >= ship.length;
-}
-
-/**
- * Get all positions of sunk ships
- */
-export function getSunkShipPositions(ships: Ship[]): Array<[number, number]> {
-  const positions: Array<[number, number]> = [];
-  for (const ship of ships) {
-    if (isShipSunk(ship)) {
-      positions.push(...ship.positions);
-    }
-  }
-  return positions;
 }

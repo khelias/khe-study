@@ -62,8 +62,7 @@ import { MATH_MULTIPLICATION_1_5_PACK } from '../packs/math/multiplication_1_5';
 import { MATH_MULTIPLICATION_1_10_PACK } from '../packs/math/multiplication_1_10';
 import {
   MATH_GEOMETRY_SHAPES_PACK,
-  getShapeDashCheckpointQuestions,
-  getShapeDashGateQuestions,
+  SHAPE_DASH_SHAPES,
   getShapeDashShapeLabel,
 } from '../packs/math/geometry_shapes';
 import {
@@ -96,7 +95,6 @@ import {
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
   getBattleLearnCellDistribution,
-  getBattleLearnCountObjectLabels,
   getBattleLearnMultiplicationFactStage,
   getBattleLearnProfileStage,
   getBattleLearnQuestionStage,
@@ -769,16 +767,14 @@ describe('curriculum', () => {
       );
 
       expect(starterStage).toMatchObject({ gridSize: 4, shipLengths: [2] });
-      expect(advancedStage).toMatchObject({ gridSize: 8, shipLengths: [4, 3, 3, 2] });
+      expect(advancedStage).toMatchObject({ gridSize: 7, shipLengths: [4, 3, 3, 2] });
       expect(initialStage.questionKinds).toEqual(['count_ships', 'simple_addition', 'count_ships']);
       expect(followupStage.questionKinds).toContain('time_problem');
       expect(cellDistribution.weights.map((entry) => entry.cell)).toEqual([
         'empty',
-        'problem',
         'star',
         'heart',
       ]);
-      expect(getBattleLearnCountObjectLabels(MATH_BATTLELEARN_PACK.items, 'et')).toContain('laeva');
       expect(advancedPatterns.some((pattern) => pattern.answer === 81)).toBe(true);
     });
 
@@ -812,8 +808,7 @@ describe('curriculum', () => {
   });
 
   describe('geometry shapes pack shape', () => {
-    const checkpointQuestions = getShapeDashCheckpointQuestions(MATH_GEOMETRY_SHAPES_PACK.items);
-    const gateQuestions = getShapeDashGateQuestions(MATH_GEOMETRY_SHAPES_PACK.items);
+    const questions = MATH_GEOMETRY_SHAPES_PACK.items;
 
     it('binds to the verbal-geometry skill and registers on import', () => {
       expect(MATH_GEOMETRY_SHAPES_PACK.skillId).toBe(MATH_GEOMETRY_SHAPES_VERBAL_SKILL.id);
@@ -821,22 +816,26 @@ describe('curriculum', () => {
       expect(contentPackRegistry.has(MATH_GEOMETRY_SHAPES_PACK.id)).toBe(true);
     });
 
-    it('contains checkpoint and gate content for Shape Dash', () => {
-      expect(checkpointQuestions.length).toBeGreaterThan(20);
-      expect(gateQuestions.length).toBeGreaterThanOrEqual(5);
-    });
-
-    it('keeps every checkpoint correct index inside both locale option arrays', () => {
-      for (const question of checkpointQuestions) {
-        expect(question.options.et[question.correctIndex]).toBeDefined();
-        expect(question.options.en[question.correctIndex]).toBeDefined();
+    it('names every shape, and has enough for a round from the first level', () => {
+      expect(new Set(questions.map((item) => item.id)).size).toBe(questions.length);
+      expect(questions.filter((item) => item.from === 1).length).toBeGreaterThanOrEqual(5);
+      for (const shape of SHAPE_DASH_SHAPES) {
+        expect(getShapeDashShapeLabel(shape, 'et')).not.toBe('');
+        expect(getShapeDashShapeLabel(shape, 'en')).not.toBe('');
+        expect(questions.map((item) => item.id)).toContain(`gate_pick_${shape}`);
       }
     });
 
-    it('has labels for every gate shape in both locales', () => {
-      for (const question of gateQuestions) {
-        expect(getShapeDashShapeLabel(question.correctShape, 'et')).not.toBe('');
-        expect(getShapeDashShapeLabel(question.correctShape, 'en')).not.toBe('');
+    it('goes on with every row the way it repeats', () => {
+      const corners = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6 };
+      for (const { row, correctShape } of questions) {
+        if (!row) continue;
+        const whole = [...row, correctShape];
+        const repeats = [2, 3, 4].some(
+          (step) => step < row.length && whole.every((shape, i) => shape === whole[i % step]),
+        );
+        const steps = whole.slice(1).map((shape, i) => corners[shape] - corners[whole[i]!]);
+        expect(repeats || (steps.every((s) => s === steps[0]) && steps[0] !== 0)).toBe(true);
       }
     });
   });

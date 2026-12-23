@@ -4,9 +4,8 @@ import { BalanceScaleView } from '../View';
 import type { BalanceScaleProblem } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
-vi.mock('../../../components/world/pictures', async (original) => ({
-  ...(await original<typeof import('../../../components/world/pictures')>()),
-  useWorldPictures: () => true,
+vi.mock('../../../components/world/pictureSet', () => ({
+  pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
 }));
 
 const task = (over: Partial<BalanceScaleProblem> = {}): BalanceScaleProblem => ({

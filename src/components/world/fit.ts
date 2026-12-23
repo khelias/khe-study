@@ -2,6 +2,8 @@ import { BACKGROUND } from './pictures';
 
 /** The stage in its own units (ADR 0008), the ones `art/world.py` draws in. */
 export const STAGE = { width: 390, height: 640 };
+/** Under this height, in pixels, a screen is low: a phone on its side. */
+export const LOW_HEIGHT = 460;
 /** Where the scene ends and the side part begins, and the empty air above the scene. */
 const SPLIT = 440;
 const AIR = 88;

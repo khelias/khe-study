@@ -5,7 +5,7 @@ import { playMoment } from '../engine/audio';
 export type AnswerMark = 'right' | 'wrong' | 'shown';
 
 interface Marks<K> {
-  key: string;
+  key: unknown;
   right: K | null;
   wrong: K[];
 }
@@ -13,14 +13,20 @@ interface Marks<K> {
 /**
  * Marks answers where they are, in place of a toast: the picked right one,
  * every wrong pick, and after a wrong pick the right one, which the child then
- * taps to go on. A new `problemKey` clears the marks.
+ * taps to go on (`showRight: false` leaves the child to find it). A new
+ * `problemKey`, compared by identity, clears the marks.
  */
-export function useAnswerMarks<K>(problemKey: string, rightAnswer: K, soundEnabled: boolean) {
+export function useAnswerMarks<K>(
+  problemKey: unknown,
+  rightAnswer: K,
+  soundEnabled: boolean,
+  { showRight = true }: { showRight?: boolean } = {},
+) {
   const [marks, setMarks] = useState<Marks<K>>({ key: problemKey, right: null, wrong: [] });
   const current: Marks<K> =
     marks.key === problemKey ? marks : { key: problemKey, right: null, wrong: [] };
 
-  /** Marks the right pick; true when it was the answer shown after a wrong one. */
+  /** Marks the right pick; true when it came after a wrong one. */
   const markRight = (answer: K): boolean => {
     const revealed = current.wrong.length > 0;
     setMarks({ ...current, right: answer });
@@ -36,7 +42,7 @@ export function useAnswerMarks<K>(problemKey: string, rightAnswer: K, soundEnabl
   const markOf = (answer: K): AnswerMark | null => {
     if (current.right === answer) return 'right';
     if (current.wrong.includes(answer)) return 'wrong';
-    if (answer === rightAnswer && current.right === null && current.wrong.length > 0) {
+    if (showRight && answer === rightAnswer && current.right === null && current.wrong.length > 0) {
       return 'shown';
     }
     return null;
@@ -53,5 +59,12 @@ export function useAnswerMarks<K>(problemKey: string, rightAnswer: K, soundEnabl
     };
   };
 
-  return { markRight, markWrong, markOf, buttonProps };
+  return {
+    right: current.right,
+    wrong: current.wrong,
+    markRight,
+    markWrong,
+    markOf,
+    buttonProps,
+  };
 }

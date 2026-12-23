@@ -1,4 +1,4 @@
-import type { ContentPack, LocaleCode } from '../../types';
+import type { ContentPack } from '../../types';
 import {
   MATH_MIXED_PROBLEM_SOLVING_SKILL,
   MATH_MULTIPLICATION_1_TO_10_SKILL,
@@ -7,12 +7,11 @@ import {
 
 export type BattleLearnProfile = 'starter' | 'advanced';
 export type BattleLearnQuestionFlow = 'initial' | 'followup';
-export type BattleLearnCellContentType = 'empty' | 'problem' | 'star' | 'heart';
+export type BattleLearnCellContentType = 'empty' | 'star' | 'heart';
 export type BattleLearnSequencePatternGroup = 'starter_sequence' | 'advanced_pattern';
 
 export type BattleLearnQuestionKind =
   | 'count_ships'
-  | 'count_objects'
   | 'simple_addition'
   | 'simple_subtraction'
   | 'greater_than'
@@ -65,12 +64,6 @@ export interface BattleLearnQuestionStageItem {
   questionKinds: readonly BattleLearnQuestionKind[];
 }
 
-export interface BattleLearnCountObjectLabelsItem {
-  kind: 'count_object_labels';
-  locale: LocaleCode;
-  labels: readonly string[];
-}
-
 export interface BattleLearnSequencePatternItem {
   kind: 'sequence_pattern';
   group: BattleLearnSequencePatternGroup;
@@ -90,7 +83,6 @@ export type BattleLearnCurriculumItem =
   | BattleLearnProfileStageItem
   | BattleLearnCellDistributionItem
   | BattleLearnQuestionStageItem
-  | BattleLearnCountObjectLabelsItem
   | BattleLearnSequencePatternItem
   | BattleLearnMultiplicationFactStageItem;
 
@@ -148,14 +140,13 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
     kind: 'profile_stage',
     profile: 'advanced',
     minLevel: 11,
-    gridSize: 8,
+    gridSize: 7,
     shipLengths: [4, 3, 3, 2],
   },
   {
     kind: 'cell_distribution',
     weights: [
-      { cell: 'empty', weight: 0.72 },
-      { cell: 'problem', weight: 0.15 },
+      { cell: 'empty', weight: 0.87 },
       { cell: 'star', weight: 0.1 },
       { cell: 'heart', weight: 0.03 },
     ],
@@ -176,7 +167,7 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
     maxLevel: 3,
     questionKinds: [
       'count_ships',
-      'count_objects',
+      'count_ships',
       'simple_addition',
       'simple_subtraction',
       'greater_than',
@@ -273,7 +264,7 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
     maxLevel: 3,
     questionKinds: [
       'count_ships',
-      'count_objects',
+      'count_ships',
       'simple_addition',
       'simple_subtraction',
       'greater_than',
@@ -361,16 +352,6 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
       'distance',
       'logic_puzzle',
     ],
-  },
-  {
-    kind: 'count_object_labels',
-    locale: 'et',
-    labels: ['laeva', 'torpeedot', 'meremeest', 'kahurit'],
-  },
-  {
-    kind: 'count_object_labels',
-    locale: 'en',
-    labels: ['ships', 'torpedoes', 'sailors', 'cannons'],
   },
   { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [2, 4, 6], answer: 8 },
   { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [5, 10, 15], answer: 20 },
@@ -430,8 +411,7 @@ const MULTIPLICATION_SHARED_ITEMS: readonly BattleLearnCurriculumItem[] = [
   {
     kind: 'cell_distribution',
     weights: [
-      { cell: 'empty', weight: 0.7 },
-      { cell: 'problem', weight: 0.18 },
+      { cell: 'empty', weight: 0.88 },
       { cell: 'star', weight: 0.09 },
       { cell: 'heart', weight: 0.03 },
     ],
@@ -528,20 +508,6 @@ export function getBattleLearnQuestionStage(
     throw new Error(`Missing BattleLearn ${flow} question stage for ${profile} level ${level}`);
   }
   return stage;
-}
-
-export function getBattleLearnCountObjectLabels(
-  items: readonly BattleLearnCurriculumItem[],
-  locale: LocaleCode,
-): readonly string[] {
-  const labels = items.find(
-    (item): item is BattleLearnCountObjectLabelsItem =>
-      item.kind === 'count_object_labels' && item.locale === locale,
-  );
-  if (!labels || labels.labels.length === 0) {
-    throw new Error(`Missing BattleLearn count-object labels for locale ${locale}`);
-  }
-  return labels.labels;
 }
 
 export function getBattleLearnSequencePatterns(

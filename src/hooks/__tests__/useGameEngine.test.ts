@@ -212,9 +212,9 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
 
     expect(problem?.type).toBe('shape_dash');
     if (problem?.type === 'shape_dash') {
-      expect(problem.contentItemIds?.length).toBeGreaterThan(0);
+      expect(problem.gates).toHaveLength(5);
       const playedIds = useGameStore.getState().getPlayedContent(MATH_GEOMETRY_SHAPES_PACK.id);
-      for (const contentItemId of problem.contentItemIds ?? []) {
+      for (const { contentItemId } of problem.gates) {
         expect(playedIds).toContain(contentItemId);
       }
     }

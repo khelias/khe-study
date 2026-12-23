@@ -17,13 +17,14 @@ import {
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
 } from '../../curriculum/packs/math/battlelearn';
-import { gameRegistry } from '../registry';
+import { gameRegistry, type NextProblemContext } from '../registry';
 import {
   BATTLELEARN_CONFIG,
   BATTLELEARN_MULTIPLICATION_CONFIG,
   BATTLELEARN_MULTIPLICATION_1_5_CONFIG,
 } from './config';
 import { generateBattleLearn } from './generator';
+import { generateBattleLearnQuestion } from './questions';
 import { validateBattleLearn } from './validator';
 import { BattleLearnView } from './View';
 import { battleLearnObjective } from './objective';
@@ -33,13 +34,18 @@ const cloneProblem = (p: BattleLearnProblem): BattleLearnProblem => ({
   ...p,
   cellGrid: p.cellGrid.map((row) => [...row]),
   revealed: p.revealed.map((pos) => [...pos] as [number, number]),
-  hits: p.hits.map((pos) => [...pos] as [number, number]),
-  sunkShips: [...p.sunkShips],
   ships: p.ships.map((ship) => ({
     ...ship,
     positions: ship.positions.map((pos) => [...pos] as [number, number]),
   })),
 });
+
+/** The next question goes on the board as it is by then, with the shots fired since the answer. */
+const nextProblem = (
+  board: BattleLearnProblem,
+  { level, rng, contentPackId }: NextProblemContext,
+): BattleLearnProblem | null =>
+  board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, contentPackId);
 
 // BattleLearn (profile-based difficulty in generator)
 gameRegistry.register({
@@ -52,6 +58,7 @@ gameRegistry.register({
   skillIds: [MATH_MIXED_PROBLEM_SOLVING_SKILL.id],
   contentPackId: MATH_BATTLELEARN_PACK.id,
   cloneProblem,
+  nextProblem,
   sessionObjective: battleLearnObjective,
 });
 
@@ -65,6 +72,7 @@ gameRegistry.register({
   skillIds: [MATH_MULTIPLICATION_1_TO_10_SKILL.id],
   contentPackId: MATH_BATTLELEARN_MULTIPLICATION_PACK.id,
   cloneProblem,
+  nextProblem,
   sessionObjective: battleLearnObjective,
 });
 
@@ -78,5 +86,6 @@ gameRegistry.register({
   skillIds: [MATH_MULTIPLICATION_1_TO_5_SKILL.id],
   contentPackId: MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK.id,
   cloneProblem,
+  nextProblem,
   sessionObjective: battleLearnObjective,
 });

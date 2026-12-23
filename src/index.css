@@ -777,24 +777,93 @@ html {
   }
 }
 
-/* BattleLearn hit feedback */
-@keyframes battlelearnHit {
-  0% {
-    transform: scale(1.3);
+/* The bog under the run: the sky down to the mist its strips fade into. */
+.world.bog {
+  /* prettier-ignore */
+  background: linear-gradient(#96b6ce, #cddade 36%); /* design-lint-allow gradient: the bog's own sky, ADR-0008 */
+}
+
+/* The lake of ships: the mist lifts off a square, a sunk ship goes under and stays there to be seen. */
+.mist {
+  transition:
+    opacity 0.45s ease-out,
+    transform 0.55s ease-out;
+}
+
+.mist-gone {
+  opacity: 0;
+  transform: scale(1.35);
+}
+
+.ship-sunk {
+  animation: ship-sunk 1.1s ease-in 0.25s both;
+}
+
+@keyframes ship-sunk {
+  45% {
+    transform: translateY(3px) rotate(-5deg);
     opacity: 1;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 1;
+    filter: none;
   }
   100% {
-    transform: scale(1);
-    opacity: 1;
+    transform: translateY(9px) rotate(-3deg);
+    opacity: 0.42;
+    filter: saturate(0.55) brightness(0.8);
   }
 }
 
-.animate-battlelearn-hit {
-  animation: battlelearnHit 0.4s ease-out;
+.water-ring {
+  animation: water-ring 0.6s ease-out;
+}
+
+@keyframes water-ring {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.35);
+  }
+}
+
+.lake-label {
+  color: white;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgb(11 74 99); /* design-lint-allow shadow: white on water, ADR-0008 */
+}
+
+/* Across at an even pace, up and down on its own, which together is a throw. */
+.cone-across {
+  animation: cone-across linear both;
+}
+
+.cone-up {
+  animation: cone-up linear both;
+}
+
+@keyframes cone-across {
+  from {
+    transform: translate(var(--from));
+  }
+  to {
+    transform: translate(var(--to));
+  }
+}
+
+@keyframes cone-up {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  50% {
+    transform: translateY(-90px) rotate(200deg) scale(1.15);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  100% {
+    transform: translateY(0) rotate(400deg) scale(0.8);
+  }
 }
 
 /*

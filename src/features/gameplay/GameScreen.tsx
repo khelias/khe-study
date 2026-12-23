@@ -27,7 +27,7 @@ export const GameScreen: React.FC = () => {
   const { generateUniqueProblemForGame } = useGameEngine();
   const { playClick } = useGameAudio(soundEnabled);
   const { handleAnswer } = useAnswerHandler();
-  const { failTask, timeUp } = useRoundFlow();
+  const { timeUp } = useRoundFlow();
 
   const [dialog, setDialog] = useState<'menu' | 'description' | 'level' | null>(null);
   const setShowGameDescription = useCallback(
@@ -80,7 +80,6 @@ export const GameScreen: React.FC = () => {
         soundEnabled={soundEnabled}
         stars={stars}
         spendStars={spendStars}
-        onFailure={failTask}
         onTimeUp={timeUp}
         onAnswer={handleAnswer}
         onMove={handleMathSnakeMove}

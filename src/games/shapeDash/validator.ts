@@ -2,9 +2,7 @@ import type { Problem } from '../../types/game';
 import type { AnswerValidator } from '../registry';
 
 /**
- * Validator for Shape Dash games.
- * View calls onAnswer(true) when run is completed; onAnswer(false) on crash or
- * wrong checkpoint.
+ * The view judges a gate itself and calls onAnswer with whether the shape was right.
  */
 export const validateShapeDash: AnswerValidator = (
   problem: Problem,

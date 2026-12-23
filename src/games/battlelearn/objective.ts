@@ -1,3 +1,4 @@
+import { isShipSunk } from '../../engine/battlelearn';
 import type { SessionObjectiveText } from '../registry';
 import type { BattleLearnProblem, GameHeaderObjective } from '../../types/game';
 
@@ -6,7 +7,7 @@ export const battleLearnObjective = (
   { t, formatText }: SessionObjectiveText,
 ): GameHeaderObjective => {
   const totalShips = Math.max(1, problem.ships.length);
-  const sunk = Math.min(problem.sunkShips.length, totalShips);
+  const sunk = problem.ships.filter(isShipSunk).length;
   return {
     label: formatText(t.battlelearn.shipsSunk),
     value: `${sunk}/${totalShips}`,

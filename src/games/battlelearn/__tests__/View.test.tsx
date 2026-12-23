@@ -1,191 +1,227 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { BattleLearnView, STRIKES_BEFORE_LIFE } from '../View';
+import { BattleLearnView } from '../View';
 import { generateBattleLearn } from '../generator';
 import { createRng } from '../../../engine/rng';
 import { createRound } from '../../../engine/round';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
-import { playSound } from '../../../engine/audio';
+import { playMoment, playSound } from '../../../engine/audio';
 import { learnerMeta } from '../../../test/utils';
 import type { BattleLearnCellType, BattleLearnProblem } from '../../../types/game';
 
-vi.mock('../../../engine/audio', () => ({
-  playSound: vi.fn(),
-  playMoment: vi.fn(),
+vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
+vi.mock('../../../components/world/pictureSet', async (original) => ({
+  ...(await original<object>()),
+  pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
 }));
 
 const START = new Date('2026-01-01T10:00:00Z').getTime();
+const question = { prompt: '2 + 3 = ?', options: ['4', '5', '6', '7'], correctIndex: 1 };
 
-describe('BattleLearnView response timing', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: START });
-    usePlaySessionStore.getState().resetSessionState();
+/** One ship of two squares and one of each find, on the smallest board. */
+const task = (over: Partial<BattleLearnProblem> = {}): BattleLearnProblem => {
+  const S: BattleLearnCellType = 'ship';
+  const o: BattleLearnCellType = 'empty';
+  return {
+    ...generateBattleLearn(1, createRng(4)),
+    cellGrid: [
+      [S, S, o, o],
+      [o, o, 'star', o],
+      [o, 'heart', o, o],
+      [o, o, o, o],
+    ],
+    ships: [
+      {
+        id: 'ship-0',
+        length: 2,
+        positions: [
+          [0, 0],
+          [0, 1],
+        ],
+        hits: 0,
+      },
+    ],
+    question,
+    ...over,
+  };
+};
+
+const onAnswer = vi.fn();
+const spendStars = vi.fn(() => true);
+const Game = () => {
+  const problem = usePlaySessionStore((state) => state.problem) as BattleLearnProblem;
+  return (
+    <BattleLearnView
+      problem={problem}
+      onAnswer={onAnswer}
+      soundEnabled
+      stars={9}
+      spendStars={spendStars}
+    />
+  );
+};
+const show = (problem = task()) => {
+  usePlaySessionStore.getState().setProblem(problem);
+  return render(<Game />);
+};
+const wait = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+const answer = (i: number) => fireEvent.click(screen.getByTestId(`battlelearn-answer-${i}`));
+const cell = (row: number, col: number) => screen.queryByTestId(`battlelearn-cell-${row}-${col}`);
+const shoot = (row: number, col: number) => {
+  fireEvent.click(cell(row, col)!);
+  wait(500);
+};
+const board = () => usePlaySessionStore.getState().problem as BattleLearnProblem;
+const status = () => screen.getByRole('status').textContent;
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: START });
+  vi.clearAllMocks();
+  usePlaySessionStore.getState().resetSessionState();
+  usePlaySessionStore.setState({ round: createRound({ kind: 'board', size: 1 }) });
+});
+afterEach(() => vi.useRealTimers());
+
+describe('BattleLearnView question', () => {
+  it('gives three cones for a right answer and asks where to shoot', () => {
+    show();
+    expect(cell(3, 3)).toBeDisabled();
+    answer(1);
+    answer(1);
+    wait(600);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
+    expect(board().cones).toBe(3);
+    expect(screen.getByTestId('battlelearn-prompt').textContent).toBe('Kuhu lased?');
+    expect(status()).toContain('Käbisid alles: 3');
+    expect(cell(3, 3)).toBeEnabled();
+    expect(screen.queryByTestId('battlelearn-answer-1')).toBeNull();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  it('closes a wrong answer and counts the right one after it as shown', () => {
+    show();
+    answer(0);
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.getByTestId('battlelearn-answer-0')).toBeDisabled();
+    expect(status()).toContain('Vale vastus. Proovi teist.');
+    answer(0);
+    expect(onAnswer).toHaveBeenCalledOnce();
+    answer(1);
+    wait(600);
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
   });
 
-  it('restarts the response timer when a problem cell opens the question', () => {
-    const problem = generateBattleLearn(1, createRng(4));
-    usePlaySessionStore.getState().setProblem(problem);
-    const row = problem.cellGrid.findIndex((cells) => cells.includes('problem'));
-    const col = problem.cellGrid[row]?.indexOf('problem') ?? -1;
-    expect(col).toBeGreaterThanOrEqual(0);
-
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={false} />);
-    vi.setSystemTime(START + 30_000);
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${row}-${col}`));
-
-    expect(usePlaySessionStore.getState().problemStartedAt).toBe(START + 30_000);
+  it('starts the answer clock when the question comes, not when the shooting does', () => {
+    show(task({ cones: 1 }));
+    wait(30_000);
+    shoot(3, 3);
+    expect(usePlaySessionStore.getState().problemStartedAt).toBeGreaterThan(START + 30_000);
   });
 
-  it('confirms a won board after a beat, without a victory screen of its own', () => {
-    const onAnswer = vi.fn();
-    const won = { ...generateBattleLearn(1, createRng(4)), gameWon: true };
-
-    render(
-      <MemoryRouter>
-        <BattleLearnView problem={won} onAnswer={onAnswer} soundEnabled={false} />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByRole('button', { name: /Jätka|Continue/ })).not.toBeInTheDocument();
-    expect(onAnswer).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
-    expect(onAnswer).toHaveBeenCalledWith(true, { confirmsGameWin: true });
+  it('draws the ships of a counting question', () => {
+    show(task({ question: { ...question, prompt: 'Mitu laeva?', shipsToCount: 5 } }));
+    expect(screen.getByRole('img', { name: '5 laeva' }).children).toHaveLength(5);
   });
 });
 
-const findCell = (
-  problem: BattleLearnProblem,
-  type: BattleLearnCellType,
-): [number, number] | null => {
-  for (let row = 0; row < problem.cellGrid.length; row++) {
-    const col = problem.cellGrid[row]?.indexOf(type) ?? -1;
-    if (col >= 0) return [row, col];
-  }
-  return null;
-};
-
-const strikeLabel = (): string =>
-  screen.getByLabelText(/vee tabamust|water hits/).getAttribute('aria-label') ?? '';
-
-describe('BattleLearnView free water', () => {
-  beforeEach(() => {
-    usePlaySessionStore.getState().resetSessionState();
-    vi.mocked(playSound).mockClear();
+describe('BattleLearnView shooting', () => {
+  it('uses a cone only for a miss and asks again when they are gone', () => {
+    show(task({ cones: 2 }));
+    shoot(0, 0);
+    expect(status()).toContain('A1: tabamus');
+    expect(board().cones).toBe(2);
+    shoot(3, 3);
+    expect(status()).toContain('D4: vesi');
+    expect(board().cones).toBe(1);
+    shoot(3, 2);
+    expect(board().cones).toBe(0);
+    expect(screen.getByTestId('battlelearn-answer-0')).toBeEnabled();
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(vi.mocked(playMoment)).not.toHaveBeenCalledWith('wrong', true);
+    expect(vi.mocked(playSound)).toHaveBeenCalledWith('splash', true);
   });
 
-  const boardWith = (type: BattleLearnCellType): [BattleLearnProblem, [number, number]] => {
-    for (let seed = 1; seed < 200; seed++) {
-      const problem = generateBattleLearn(1, createRng(seed));
-      const cell = findCell(problem, type);
-      if (cell) return [problem, cell];
-    }
-    throw new Error(`No ${type} cell in 200 seeds`);
-  };
+  it('shows only the hit part of a ship until it sinks, and then all of it', () => {
+    const { container } = show(task({ cones: 3 }));
+    const ships = () => [...container.querySelectorAll<HTMLElement>('img[src*="ship-2"]')];
+    expect(ships()).toHaveLength(0);
+    shoot(0, 0);
+    expect(ships().map((ship) => ship.style.clipPath)).toEqual([expect.stringContaining('inset')]);
+    shoot(0, 1);
+    expect(ships().map((ship) => ship.style.clipPath)).toEqual(['']);
+    expect(ships()[0]).toHaveClass('ship-sunk');
+  });
 
-  it.each(['star', 'heart'] as const)('a %s cell adds no strike', (type) => {
-    const [problem, cell] = boardWith(type);
-    usePlaySessionStore.getState().setProblem(problem);
+  it('takes one shot at a time', () => {
+    show(task({ cones: 3 }));
+    fireEvent.click(cell(3, 3)!);
+    fireEvent.click(cell(3, 2)!);
+    wait(500);
+    expect(board().revealed).toEqual([[3, 3]]);
+  });
 
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={true} />);
-    const before = strikeLabel();
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${cell[0]}-${cell[1]}`));
-
-    expect(strikeLabel()).toBe(before);
+  it('confirms a won board after a beat', () => {
+    show(task({ cones: 3 }));
+    shoot(0, 0);
+    shoot(0, 1);
+    expect(status()).toContain('Kõik laevad on põhjas!');
+    expect(onAnswer).not.toHaveBeenCalled();
+    wait(1000);
+    expect(onAnswer.mock.calls).toEqual([[true, { confirmsGameWin: true }]]);
   });
 
   it.each([
     ['playing', 1],
     ['lost', 0],
-  ] as const)('a star cell in a %s round gives %i stars', (status, gained) => {
-    const [problem, cell] = boardWith('star');
+  ] as const)('a star in a %s round gives %i stars and keeps the cone', (roundStatus, gained) => {
     usePlaySessionStore.setState({
-      round: { ...createRound({ kind: 'board', size: 1 }), status },
+      round: { ...createRound({ kind: 'board', size: 1 }), status: roundStatus },
     });
-    usePlaySessionStore.getState().setProblem(problem);
     const before = learnerMeta();
-
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={false} />);
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${cell[0]}-${cell[1]}`));
-
+    show(task({ cones: 3 }));
+    shoot(1, 2);
     expect(learnerMeta().stars).toBe(before.stars + gained);
     expect(learnerMeta().stats.collectedStars).toBe(before.stats.collectedStars + gained);
+    expect(board().cones).toBe(3);
   });
 
-  it('a heart cell gives back a lost round life, never a fourth', () => {
-    const [problem, cell] = boardWith('heart');
-    usePlaySessionStore.setState({ round: createRound({ kind: 'board', size: 1 }) });
-    usePlaySessionStore.getState().setProblem(problem);
+  it('a heart gives back a lost round life and keeps the cone', () => {
     usePlaySessionStore.getState().loseRoundLife();
-    expect(usePlaySessionStore.getState().round?.lives).toBe(2);
-
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={false} />);
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${cell[0]}-${cell[1]}`));
+    show(task({ cones: 3 }));
+    shoot(2, 1);
     expect(usePlaySessionStore.getState().round?.lives).toBe(3);
-
-    usePlaySessionStore.getState().gainRoundLife();
-    expect(usePlaySessionStore.getState().round?.lives).toBe(3);
+    expect(board().cones).toBe(3);
   });
+});
 
-  it('an empty cell adds a strike', () => {
-    const problem = generateBattleLearn(1, createRng(4));
-    const cell = findCell(problem, 'empty');
-    if (!cell) throw new Error('No empty cell');
-    usePlaySessionStore.getState().setProblem(problem);
+describe('BattleLearnView hints', () => {
+  const hints = () =>
+    screen.queryAllByTestId(/^paid-hint-/).map((hint) => hint.dataset.testid?.slice(10));
 
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={true} />);
-    const before = strikeLabel();
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${cell[0]}-${cell[1]}`));
-
-    expect(strikeLabel()).not.toBe(before);
-  });
-
-  it('the fifth miss is one failure for the round and the strikes start again', () => {
-    const problem = generateBattleLearn(1, createRng(4));
-    const empties: Array<[number, number]> = [];
-    problem.cellGrid.forEach((row, r) =>
-      row.forEach((cell, c) => {
-        if (cell === 'empty') empties.push([r, c]);
-      }),
+  it('takes a wrong answer away while answering, until one is left', () => {
+    show();
+    expect(hints()).toEqual(['eliminate']);
+    const hint = screen.getByTestId('paid-hint-eliminate');
+    fireEvent.click(hint);
+    answer(
+      [0, 2, 3].find((i) => !screen.getByTestId(`battlelearn-answer-${i}`).matches(':disabled'))!,
     );
-    expect(empties.length).toBeGreaterThanOrEqual(STRIKES_BEFORE_LIFE);
-    usePlaySessionStore.getState().setProblem(problem);
-    const onFailure = vi.fn();
-
-    render(
-      <BattleLearnView
-        problem={problem}
-        onAnswer={vi.fn()}
-        onFailure={onFailure}
-        soundEnabled={false}
-      />,
-    );
-    const full = strikeLabel();
-    for (const [r, c] of empties.slice(0, STRIKES_BEFORE_LIFE)) {
-      fireEvent.click(screen.getByTestId(`battlelearn-cell-${r}-${c}`));
-    }
-
-    expect(onFailure).toHaveBeenCalledOnce();
-    expect(strikeLabel()).toBe(full);
-    // The board stays: the same problem is still in play.
-    expect(usePlaySessionStore.getState().problem?.uid).toBe(problem.uid);
+    fireEvent.click(hint);
+    expect(hint).toBeDisabled();
+    expect(screen.getByTestId('battlelearn-answer-1')).toBeEnabled();
+    expect(spendStars).toHaveBeenCalledTimes(2);
   });
 
-  it('opening a question plays no wrong sound', () => {
-    const problem = generateBattleLearn(1, createRng(4));
-    const cell = findCell(problem, 'problem');
-    if (!cell) throw new Error('No problem cell');
-    usePlaySessionStore.getState().setProblem(problem);
-
-    render(<BattleLearnView problem={problem} onAnswer={vi.fn()} soundEnabled={true} />);
-    fireEvent.click(screen.getByTestId(`battlelearn-cell-${cell[0]}-${cell[1]}`));
-
-    expect(vi.mocked(playSound)).not.toHaveBeenCalledWith('wrong', true);
+  it('opens a square while shooting, without a cone', () => {
+    show(task({ cones: 3 }));
+    expect(hints()).toEqual(['reveal_empty', 'reveal']);
+    fireEvent.click(screen.getByTestId('paid-hint-reveal'));
+    expect(board()).toMatchObject({ cones: 3, revealed: [[0, expect.any(Number)]] });
+    fireEvent.click(screen.getByTestId('paid-hint-reveal_empty'));
+    expect(board().revealed).toHaveLength(2);
+    expect(board().cones).toBe(3);
   });
 });

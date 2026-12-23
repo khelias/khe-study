@@ -1,6 +1,6 @@
 # ADR-0008: The lit world is Blender pictures the browser moves
 
-- **Status:** Accepted (2026-12-23)
+- **Status:** Accepted (2026-12-23), amended 2026-12-23
 - **Supersedes:** none
 - **Superseded by:** none
 - **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0009](0009-nupukas-one-lit-shell.md) (everything around the games)
@@ -11,20 +11,24 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 
 ## Decision
 
-1. A game in the world is a set of pictures: a wide background and each moving piece on its own, transparent, all drawn by `art/world.py` with one camera and one sun. The browser puts them together on a stage of 390 by 640 units and moves them with CSS (`src/components/world/`).
+1. A game in the world is a set of pictures: a wide background and each moving piece on its own, transparent, all drawn by the game's script in `art/` with one camera and one sun. The browser puts them together and moves them with CSS (`src/components/world/`). Kaalud's stage is 390 by 640 units.
 2. The browser writes every number and letter over the pictures, so one picture serves every task and both languages.
 3. What a child touches is a button laid over its picture, with a name, so a screen reader and the tests play the same game.
 4. The stage uses ADR-0007's `stage: 'immersive'` with `barOver`, and the view stays mounted through a round (`renderKey`), so the raft crosses the lake from task to task.
+5. A game whose pieces stand anywhere is drawn by a camera without perspective, so a piece looks the same wherever it lies: a ship on any square of the board, a stump anywhere along the run.
+6. The run (Kujundite jooks) draws its pictures on a canvas, since everything on it moves every frame. Three strips of the bog, each repeating without a seam, slide past at their own speeds behind and before it.
+7. Each game has its own set, at most 900 KB, beside its view (`src/games/<mechanic>/art/`; Kaalud's, the first, in `src/components/world/art/`). All are fetched two seconds after the app has started, whichever game is played, so a deploy while it sits open does not take them away. `WorldFrame` gives every game the same place for its question, hints and safe edges.
 
 ## Alternatives considered
 
-**three.js, live.** Rejected for games whose camera stands still: it costs a 3D library, a model light enough for a phone, and a second light to match, for a picture that looks the same. A game whose camera moves may still choose it under ADR-0007.
+**three.js, live.** Rejected for games whose camera stands still: it costs a 3D library, a model light enough for a phone, and a second light to match, for a picture that looks the same. A game whose camera turns or moves in depth may still choose it under ADR-0007; the run's camera only slides, which strips do.
 
 **One picture with SVG pieces on top.** Rejected: drawn pieces on a lit picture look like stickers, which is the fault being mended.
 
 ## Consequences
 
 - Kaalud's answer is no longer a choice among options but a sum the child builds from weights of 1, 2, 5 and 10. The squirrel holds the scale until the child lets go, so the sum comes before the result, and the tilt shows how far off it was. Lives, rounds and levels stay as ADR-0005 has them.
-- The world's pictures are about 350 KB, loaded before the first task shows and kept offline like every built file.
+- Kaalud's pictures are about 350 KB, the ships' 730 KB and the run's 390 KB, in memory before the first task shows and kept offline like every built file.
 - A new look for a piece means a new render; a piece cannot turn, only move, tilt and scale.
-- Until the other games move in, Kaalud looks newer than they do.
+- In Laevade uputamine a right answer gives three cones to shoot into the mist and only a miss uses one up. In Kujundite jooks the runner waits at a gate until the child picks a shape, where the old game asked for the answer by jump height at full speed.
+- Until the other games move in, these three look newer than they do.

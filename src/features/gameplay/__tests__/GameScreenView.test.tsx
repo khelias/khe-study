@@ -17,7 +17,6 @@ const view = (gameType: string) => {
       soundEnabled={false}
       stars={0}
       spendStars={() => false}
-      onFailure={noop}
       onTimeUp={noop}
       onAnswer={noop}
       onMove={undefined}

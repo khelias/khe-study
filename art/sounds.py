@@ -130,8 +130,12 @@ SOUNDS = {
     # played at other speeds for a scale and a chord (src/engine/audio.ts)
     "bar": mix(0.7, (bar(523.25), 0, 1)),
     "string": mix(2.2, (string(523.25), 0, 1)),
+    # the lake and the run
+    "splash": mix(0.7, (splash(), 0, 1), (thud(110, 0.3), 0, 0.4)),
+    "hop": mix(0.25, (knock(392), 0, 0.8), (knock(523), 0.045, 0.5)),
+    "nut": mix(0.4, (bar(G[7], 0.35, 1.2), 0, 1)),
 }
-QUIET = ("tap", "take", "wrong")
+QUIET = ("tap", "take", "wrong", "hop", "splash")
 
 OUT.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as folder:

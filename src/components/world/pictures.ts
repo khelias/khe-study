@@ -2,7 +2,7 @@
  * The lit world's pictures (ADR 0008), drawn by `art/world.py` with one camera and one sun. Each piece
  * knows its place on a stage of 390 by 640 units, so together they are the scene again.
  */
-import { useEffect, useState } from 'react';
+import { pictureSet } from './pictureSet';
 import places from './art/places.json';
 import background from './art/background.webp';
 import beam from './art/beam.webp';
@@ -71,52 +71,4 @@ export function pieceBox(name: PieceName, at = MARKS.foot, size = 1): Box {
   };
 }
 
-/** Kept, so the browser does not drop a picture that is not on the stage yet. */
-const kept = new Map<string, HTMLImageElement>();
-let shown = false;
-
-/**
- * Fetches every picture, once, and again those that failed. `main.tsx` calls it when the app has
- * started, so a deploy while the app sits open in the menu does not take them away (`sw.ts`).
- */
-export function fetchWorld(): HTMLImageElement[] {
-  return [BACKGROUND.url, ...Object.values(URLS)].map((url) => {
-    let image = kept.get(url);
-    if (!image || (image.complete && !image.naturalWidth)) {
-      image = new Image();
-      image.src = url;
-      kept.set(url, image);
-    }
-    return image;
-  });
-}
-
-/** Past this the game starts without the pictures still on their way; they show when they come. */
-const PATIENCE_MS = 6000;
-
-/**
- * True once every picture is in memory, so no piece pops in later; a later round starts at once.
- * One that fails does not hold the game back: `Sprite` leaves a plain block for it.
- */
-export function useWorldPictures(): boolean {
-  const [ready, setReady] = useState(shown);
-  useEffect(() => {
-    if (shown) return;
-    const show = () => {
-      shown = true;
-      setReady(true);
-    };
-    let left = false;
-    const patience = setTimeout(show, PATIENCE_MS);
-    // happy-dom has no decode(); a browser without it shows the picture when it comes.
-    void Promise.allSettled(fetchWorld().map((image) => image.decode?.())).then(() => {
-      clearTimeout(patience);
-      if (!left) show();
-    });
-    return () => {
-      left = true;
-      clearTimeout(patience);
-    };
-  }, []);
-  return ready;
-}
+export const WORLD = pictureSet([BACKGROUND.url, ...Object.values(URLS)]);

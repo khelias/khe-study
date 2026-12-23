@@ -14,15 +14,11 @@ import type {
   GeneratorContext,
   RngFunction,
 } from '../../types/game';
-import {
-  generateBattleLearnOptions,
-  generateBattleLearnQuestionForStage,
-  shuffleOptionsWithCorrect,
-} from './questions';
+import { generateBattleLearnQuestionForStage, layQuestion } from './questions';
 
 /**
- * battlelearn generator. Mechanic: answer educational questions to earn shots
- * and sink hidden ships on a grid. Difficulty (grid size, ship lengths, cell
+ * battlelearn generator. Mechanic: a right answer gives cones to shoot into the
+ * mist, where ships are hidden on a grid. Difficulty (grid size, ship lengths, cell
  * distribution, question stage) comes from the bound curriculum pack; the
  * default pack can be overridden per binding via context.contentPackId.
  */
@@ -82,24 +78,11 @@ export function generateBattleLearn(
 
   const ships = placeShips(gridSize, shipLengths, rng);
   const cellGrid = buildBattleLearnCellGrid(gridSize, ships, rng);
-  const question = generateBattleLearnQuestionForStage(
-    curriculumItems,
-    'initial',
-    level,
-    rng,
+  const question = layQuestion(
+    generateBattleLearnQuestionForStage(curriculumItems, 'initial', level, rng, gridSize),
     gridSize,
-  );
-  const options = generateBattleLearnOptions(question.correctAnswer, gridSize, rng);
-
-  const numOptions = options.length;
-  const correctIndex = Math.floor(rng() * numOptions);
-  const shuffledOptions = shuffleOptionsWithCorrect(
-    options,
-    question.correctAnswer,
-    correctIndex,
     rng,
   );
-
   return {
     type: 'battlelearn',
     uid: uid(rng),
@@ -107,14 +90,8 @@ export function generateBattleLearn(
     cellGrid,
     ships,
     revealed: [],
-    hits: [],
-    sunkShips: [],
-    shotAvailable: false,
-    question: {
-      prompt: question.prompt,
-      options: shuffledOptions,
-      correctIndex,
-    },
+    cones: 0,
+    question,
     gameWon: false,
   };
 }

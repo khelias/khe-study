@@ -1,45 +1,189 @@
 /**
- * BattleLearnView – Battleship-style educational game
- *
- * - Grid: empty, problem, ship, star, heart cells. Only problem cells open the question modal.
- * - Hitting empty water adds a strike; 5 strikes cost a round life and the strikes reset,
- *   the board stays. Correct answer or sinking a ship resets strikes.
- * - A star cell gives the learner a star; a heart cell gives back a round life, up to three.
- * - Wrong answer in the modal costs a round life (standard); the question stays.
- * - The sunk fleet reaches the round's goal.
+ * Laevade uputamine in the lit world (ADR 0008): ships wait under the mist on a lake. A right answer
+ * gives three cones; the catapult sends one to the square the child taps, and only a miss uses it up.
  */
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Target } from 'lucide-react';
-import { playSound } from '../../engine/audio';
-import { useTranslation } from '../../i18n/useTranslation';
-import { useWrongStrikes } from '../../hooks/useWrongStrikes';
-import { applyShot, checkWinCondition, isShipSunk } from '../../engine/battlelearn';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
-import { useGameStore } from '../../stores/gameStore';
-import type { BattleLearnProblem, BattleLearnCellType, Ship } from '../../types/game';
-import type { AnswerOptions } from '../../hooks/useAnswerHandler';
-import { GameProblemModal } from '../../components/shared/GameProblemModal';
+import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared';
 import { useStarFlight } from '../../components/shared/StarFlight';
-import { GAME_CONFIG } from '../data';
+import { Thing } from '../../components/pictures/Thing';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import {
+  hiddenSquare,
+  isRevealed,
+  isShipSunk,
+  loadCones,
+  shipAt,
+  shootAt,
+  uncover,
+  type Shot,
+} from '../../engine/battlelearn';
+import { playMoment, playSound } from '../../engine/audio';
+import { useAnswerMarks } from '../../hooks/useAnswerMarks';
 import { useEliminateWrongOption } from '../../hooks/useEliminateWrongOption';
-import { Picture } from '../../components/pictures/Picture';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useGameStore } from '../../stores/gameStore';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
+import type { GameViewProps } from '../registry';
+import type { BattleLearnProblem, Ship } from '../../types/game';
+import { GAME_CONFIG } from '../data';
+import { CUP, isLow, layShips, ON_PIER, ROW, SQUARE, type ShipsLayout } from './layout';
+import { Piece } from './Piece';
+import { LAKE, pieceBox, SHIPS, type PieceName } from './pictures';
 
-export const STRIKES_BEFORE_LIFE = 5;
-const WIN_CONFIRM_DELAY_MS = 900;
-const COLUMN_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-const CELL_EMOJI = { water: '💧', problem: '❓', hit: '💥', sunk: '🔥' } as const;
+const COLUMNS = 'ABCDEFGH';
+const cellName = (row: number, col: number) => `${COLUMNS[col] ?? ''}${row + 1}`;
+
+const FLIGHT_MS = 420;
+/** The right answer is seen before the cones come. */
+const RIGHT_MS = 500;
+const WIN_CONFIRM_DELAY_MS = 1000;
+const BLOCKS: readonly PieceName[] = ['block-1', 'block-2', 'block-3', 'block-4'];
+const MISTS: readonly PieceName[] = ['mist-1', 'mist-2', 'mist-3'];
+/** How far a ship's side rises over the water it stands on. */
+const HULL = 8;
+
+const sound = (shot: Shot, on: boolean) => {
+  if (shot === 'miss') playSound('splash', on);
+  else if (shot === 'hit') playMoment('right', on);
+  else if (shot === 'sunk') {
+    playMoment('right', on);
+    playMoment('streak', on, 0.3);
+  } else if (shot === 'heart') playSound('success', on);
+};
+
+/** The part of a ship's picture over one of its squares; the rest stays under the mist. */
+function clipTo(ship: Ship, name: PieceName, down: boolean, i: number): string {
+  const [left = 0, top = 0, width = 0, height = 0] = pieceBox(name);
+  const [step, start, end] = down
+    ? [ROW, top + HULL, top + height + HULL]
+    : [SQUARE, left, left + width];
+  const from = i === 0 ? start : (i - ship.length / 2) * step;
+  const to = i === ship.length - 1 ? end : (i + 1 - ship.length / 2) * step;
+  return down
+    ? `inset(${from - start}px 0 ${end - to}px 0)`
+    : `inset(0 ${end - to}px 0 ${from - start}px)`;
+}
+
+const ShipOnLake: React.FC<{ ship: Ship; board: BattleLearnProblem }> = ({ ship, board }) => {
+  const [first = [0, 0], last = [0, 0]] = [ship.positions[0], ship.positions[ship.length - 1]];
+  const down = first[1] === last[1];
+  const name = `ship-${ship.length}${down ? '-down' : ''}` as PieceName;
+  const at = {
+    x: ((first[1] + last[1] + 1) / 2) * SQUARE,
+    y: ((first[0] + last[0] + 1) / 2) * ROW,
+  };
+  if (isShipSunk(ship)) return <Piece name={name} {...at} className="ship-sunk" />;
+  return ship.positions.map(([row, col], i) =>
+    isRevealed(board, row, col) ? (
+      <Piece key={i} name={name} {...at} style={{ clipPath: clipTo(ship, name, down, i) }} />
+    ) : null,
+  );
+};
+
+/** Everything on the water, a row at a time, so what is nearer covers what is behind it. */
+const Lake = React.memo(function Lake({ board }: { board: BattleLearnProblem }) {
+  const { gridSize } = board;
+  const middle = { x: (gridSize * SQUARE) / 2, y: (gridSize * ROW) / 2 };
+  const lastRow = (ship: Ship) => Math.max(...ship.positions.map(([row]) => row));
+  return (
+    <>
+      <Piece name={`net-${gridSize}` as PieceName} {...middle} />
+      {Array.from({ length: gridSize }, (_, row) => (
+        <React.Fragment key={row}>
+          {board.ships
+            .filter((ship) => lastRow(ship) === row)
+            .map((ship) => (
+              <ShipOnLake key={ship.id} ship={ship} board={board} />
+            ))}
+          {Array.from({ length: gridSize }, (_, col) => {
+            const at = { x: (col + 0.5) * SQUARE, y: (row + 0.5) * ROW };
+            const open = isRevealed(board, row, col);
+            const cell = board.cellGrid[row]?.[col];
+            const ship = shipAt(board, row, col);
+            return (
+              <React.Fragment key={col}>
+                {open && !ship && cell === 'empty' && (
+                  <>
+                    <Piece name="ring" {...at} className="water-ring" />
+                    <Piece name="floating" {...at} />
+                  </>
+                )}
+                {open && (cell === 'star' || cell === 'heart') && (
+                  <span
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: at.x, top: at.y }}
+                  >
+                    <Thing name={cell === 'star' ? 'star-gold' : 'heart-full'} size={40} />
+                  </span>
+                )}
+                {open && ship && !isShipSunk(ship) && <Piece name="flame" {...at} />}
+                <Piece
+                  name={MISTS[(row * 3 + col * 2) % MISTS.length] ?? 'mist-1'}
+                  {...at}
+                  className={`mist ${open ? 'mist-gone' : ''}`}
+                />
+              </React.Fragment>
+            );
+          })}
+        </React.Fragment>
+      ))}
+    </>
+  );
+});
+
+const scaled = ({ left, top, scale }: { left: number; top: number; scale: number }) => ({
+  transform: `translate(${left}px, ${top}px) scale(${scale})`,
+});
+
+interface Flight {
+  row: number;
+  col: number;
+}
+
+/** The cone on its way, from the catapult's cup to the square. */
+const FlyingCone: React.FC<{ flight: Flight; layout: ShipsLayout }> = ({ flight, layout }) => {
+  const { board, pier } = layout;
+  const { catapult } = ON_PIER[pier.kind];
+  const from = {
+    x: pier.left + (catapult.x + CUP.x) * pier.scale,
+    y: pier.top + (catapult.y + CUP.y) * pier.scale,
+  };
+  const to = {
+    x: board.left + (flight.col + 0.5) * SQUARE * board.scale,
+    y: board.top + (flight.row + 0.5) * ROW * board.scale,
+  };
+  return (
+    <div
+      data-testid="flying-cone"
+      className="cone-across pointer-events-none absolute left-0 top-0"
+      style={
+        {
+          '--from': `${from.x}px, ${from.y}px`,
+          '--to': `${to.x}px, ${to.y}px`,
+          animationDuration: `${FLIGHT_MS}ms`,
+        } as React.CSSProperties
+      }
+    >
+      <div className="cone-up" style={{ animationDuration: `${FLIGHT_MS}ms` }}>
+        <Piece name="shot" x={0} y={0} size={pier.scale} />
+      </div>
+    </div>
+  );
+};
+
+const answerSize = (text: string) =>
+  text.length <= 2 ? 34 : text.length === 3 ? 28 : text.length <= 5 ? 21 : 15;
 
 interface BattleLearnViewProps {
   problem: BattleLearnProblem;
-  onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
+  onAnswer: GameViewProps['onAnswer'];
   soundEnabled: boolean;
   gameType?: string;
   stars?: number;
   spendStars?: (count: number) => boolean;
-  /** Five hits on empty water: a round life. */
-  onFailure?: () => void;
 }
 
 export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
@@ -49,293 +193,44 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
   gameType,
   stars = 0,
   spendStars,
-  onFailure,
 }) => {
   const t = useTranslation();
-  const setProblem = usePlaySessionStore((state) => state.setProblem);
-  const restartProblemTimer = usePlaySessionStore((state) => state.restartProblemTimer);
+  const { formatText } = useProfileText();
+  const text = t.battlelearn;
+  const ready = SHIPS.useReady();
+  const stillness = useMediaQuery('(prefers-reduced-motion: reduce)');
   const starFlight = useStarFlight();
-  const configKey = gameType ?? 'battlelearn';
-  const paidHints = GAME_CONFIG[configKey]?.paidHints ?? [];
+  const paidHints = GAME_CONFIG[gameType ?? 'battlelearn']?.paidHints ?? [];
 
-  const { strikes, addStrike, resetStrikes, triesLeft } = useWrongStrikes({
-    maxStrikes: STRIKES_BEFORE_LIFE,
-    resetDeps: problem.uid,
-  });
+  const { question, cones, gridSize, gameWon } = problem;
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [found, setFound] = useState('');
+  const marks = useAnswerMarks(question, question.correctIndex, soundEnabled, { showRight: false });
+  const closed = marks.wrong;
+  const right = marks.right !== null;
 
-  // Separate game state from question state
-  const [gameState, setGameState] = useState<{
-    gridSize: number;
-    cellGrid: BattleLearnCellType[][];
-    ships: Ship[];
-    revealed: Array<[number, number]>;
-    hits: Array<[number, number]>;
-    sunkShips: string[];
-    gameWon: boolean;
-  }>({
-    gridSize: problem.gridSize,
-    cellGrid: problem.cellGrid,
-    ships: problem.ships,
-    revealed: problem.revealed,
-    hits: problem.hits,
-    sunkShips: problem.sunkShips,
-    gameWon: problem.gameWon,
-  });
-  const [question, setQuestion] = useState(problem.question);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [gamePhase, setGamePhase] = useState<'shooting' | 'answering'>('shooting');
-  const [currentUid, setCurrentUid] = useState(problem.uid);
-  /** Cell that opened the problem modal; when answered correctly, it becomes water */
-  const [pendingProblemCell, setPendingProblemCell] = useState<[number, number] | null>(null);
-  /** Problem cells that have been answered correctly → show as water (💧) */
-  const [answeredProblemCells, setAnsweredProblemCells] = useState<string[]>([]);
+  /** The right answer's beat or a cone's flight, never both. */
+  const beatRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(beatRef.current), []);
 
-  // Sync state from the problem prop (render-time prop comparison).
-  // - Brand new game (different uid AND empty revealed array) -> full reset.
-  // - Same game session, new question -> update question + sync board state.
-  const [lastSyncedQuestion, setLastSyncedQuestion] = useState(problem.question);
-  if (problem.uid !== currentUid || problem.question !== lastSyncedQuestion) {
-    const isNewGame = problem.uid !== currentUid && problem.revealed.length === 0;
-    setCurrentUid(problem.uid);
-    setLastSyncedQuestion(problem.question);
+  // The handler lays the next question on the session's board, so a shot starts from that one.
+  const setProblem = usePlaySessionStore((state) => state.setProblem);
+  const boardNow = useCallback((): BattleLearnProblem => {
+    const held = usePlaySessionStore.getState().problem;
+    return held?.type === 'battlelearn' && held.uid === problem.uid ? held : problem;
+  }, [problem]);
 
-    if (isNewGame) {
-      setGameState({
-        gridSize: problem.gridSize,
-        cellGrid: problem.cellGrid,
-        ships: problem.ships,
-        revealed: problem.revealed,
-        hits: problem.hits,
-        sunkShips: problem.sunkShips,
-        gameWon: problem.gameWon,
-      });
-      setQuestion(problem.question);
-      setSelectedOption(null);
-      setAnsweredProblemCells([]);
-      setPendingProblemCell(null);
-      resetStrikes();
-      setGamePhase('shooting');
-    } else {
-      setQuestion(problem.question);
-      setGameState((prev) => ({
-        ...prev,
-        cellGrid: problem.cellGrid,
-        revealed: problem.revealed,
-        hits: problem.hits,
-        sunkShips: problem.sunkShips,
-        ships: problem.ships,
-        gameWon: problem.gameWon,
-      }));
-    }
-  }
+  const answering = cones === 0 && !gameWon && !flight;
+  const restartTimer = usePlaySessionStore((state) => state.restartProblemTimer);
+  useEffect(() => {
+    if (answering) restartTimer();
+  }, [answering, question, restartTimer]);
 
-  // Options eliminated in the question modal; they reset each time it opens or closes.
-  const { eliminated: eliminatedIndices, eliminate } = useEliminateWrongOption(
-    question.options.flatMap((_, i) => (i === question.correctIndex ? [] : [i])),
-    [problem.uid, question, gamePhase],
-    spendStars,
-  );
-
-  const handlePaidHint = useCallback(
-    (hintId: string) => {
-      if (!spendStars) return;
-
-      if (hintId === 'eliminate') {
-        if (eliminate()) playSound('click', soundEnabled);
-        return;
-      }
-
-      const { gridSize, ships, revealed, hits, sunkShips } = gameState;
-      const revealedSet = new Set(revealed.map(([r, c]) => `${r},${c}`));
-      const shipCells = new Set<string>();
-      for (const ship of ships) {
-        for (const pos of ship.positions) {
-          shipCells.add(`${pos[0]},${pos[1]}`);
-        }
-      }
-
-      const cost = GAME_CONFIG[configKey]?.paidHints?.find((h) => h.id === hintId)?.cost;
-      if (cost === undefined) return;
-
-      if (hintId === 'reveal_empty') {
-        // Any unrevealed non-ship cell (water: empty, problem, star, heart)
-        const waterCells: Array<[number, number]> = [];
-        for (let r = 0; r < gridSize; r++) {
-          for (let c = 0; c < gridSize; c++) {
-            const key = `${r},${c}`;
-            if (!revealedSet.has(key) && !shipCells.has(key)) {
-              waterCells.push([r, c]);
-            }
-          }
-        }
-        if (waterCells.length === 0 || !spendStars(cost)) return;
-        const [row, col] = waterCells[Math.floor(Math.random() * waterCells.length)]!;
-        const newRevealed: Array<[number, number]> = [...revealed, [row, col]];
-        setGameState((prev) => ({ ...prev, revealed: newRevealed }));
-        setProblem({ ...problem, revealed: newRevealed });
-        playSound('click', soundEnabled);
-        return;
-      }
-
-      if (hintId === 'reveal') {
-        const unrevealedShipPositions: Array<[number, number]> = [];
-        for (const ship of ships) {
-          for (const pos of ship.positions) {
-            if (!revealedSet.has(`${pos[0]},${pos[1]}`)) unrevealedShipPositions.push(pos);
-          }
-        }
-        if (unrevealedShipPositions.length === 0 || !spendStars(cost)) return;
-        const [row, col] =
-          unrevealedShipPositions[Math.floor(Math.random() * unrevealedShipPositions.length)]!;
-        const shipsCopy = JSON.parse(JSON.stringify(ships)) as Ship[];
-        const result = applyShot(shipsCopy, revealed, row, col);
-        const newRevealed: Array<[number, number]> = [...revealed, [row, col] as [number, number]];
-        const newHits: Array<[number, number]> = result.hit
-          ? [...hits, [row, col] as [number, number]]
-          : hits;
-        const newSunkShips = result.sunkShipId ? [...sunkShips, result.sunkShipId] : sunkShips;
-        const gameWon = checkWinCondition(shipsCopy);
-        setGameState((prev) => ({
-          ...prev,
-          ships: shipsCopy,
-          revealed: newRevealed,
-          hits: newHits,
-          sunkShips: newSunkShips,
-          gameWon,
-        }));
-        setProblem({
-          ...problem,
-          revealed: newRevealed,
-          hits: newHits,
-          sunkShips: newSunkShips,
-          ships: shipsCopy,
-          gameWon,
-        });
-        if (result.hit) playSound('success', soundEnabled);
-        if (gameWon) setTimeout(() => playSound('success', soundEnabled), 500);
-      }
-    },
-    [gameState, problem, eliminate, spendStars, soundEnabled, setProblem, configKey],
-  );
-
-  const handleOptionSelect = (index: number) => {
-    if (gamePhase !== 'answering' || gameState.gameWon) return;
-
-    playSound('click', soundEnabled);
-    setSelectedOption(index);
-
-    const isCorrect = index === question.correctIndex;
-
-    if (isCorrect) {
-      // Mark problem cell as answered immediately so it shows 💧 (survives parent re-renders)
-      const cellToMark = pendingProblemCell;
-      if (cellToMark) {
-        setAnsweredProblemCells((prev) => [...prev, `${cellToMark[0]},${cellToMark[1]}`]);
-        setPendingProblemCell(null);
-      }
-      resetStrikes(); // Correct answer zeros strikes
-      // Then close modal after brief feedback
-      setTimeout(() => {
-        setGamePhase('shooting');
-        setSelectedOption(null);
-        onAnswer(true); // This triggers general feedback system
-      }, 800); // Brief pause to see green button
-    } else {
-      // Wrong answer in modal: costs a round life
-      setTimeout(() => {
-        setSelectedOption(null);
-        onAnswer(false);
-        // Stay in answering phase until correct
-      }, 800);
-    }
-  };
-
-  const handleCellClick = (row: number, col: number, cell: Element) => {
-    if (gamePhase !== 'shooting' || gameState.gameWon) return;
-
-    const isRevealed = gameState.revealed.some(([r, c]) => r === row && c === col);
-    if (isRevealed) return;
-
-    playSound('click', soundEnabled);
-
-    const cellType = gameState.cellGrid[row]?.[col] ?? 'empty';
-    const newRevealed: Array<[number, number]> = [
-      ...gameState.revealed,
-      [row, col] as [number, number],
-    ];
-    let newHits: Array<[number, number]> = gameState.hits;
-    let newSunkShips: string[] = gameState.sunkShips;
-    let gameWon: boolean = gameState.gameWon;
-    const shipsCopy = JSON.parse(JSON.stringify(gameState.ships)) as typeof gameState.ships;
-
-    if (cellType === 'ship') {
-      const result = applyShot(shipsCopy, gameState.revealed, row, col);
-      newHits = result.hit ? [...gameState.hits, [row, col] as [number, number]] : gameState.hits;
-      newSunkShips = result.sunkShipId
-        ? [...gameState.sunkShips, result.sunkShipId]
-        : gameState.sunkShips;
-      gameWon = checkWinCondition(shipsCopy);
-      playSound('success', soundEnabled);
-      if (result.sunkShipId) {
-        resetStrikes();
-        setTimeout(() => playSound('success', soundEnabled), 300);
-      }
-    } else if (cellType === 'problem') {
-      setPendingProblemCell([row, col]);
-      setGamePhase('answering');
-      restartProblemTimer();
-    } else if (cellType === 'star') {
-      // The board stays live until the end screen; a finished round pays nothing.
-      if (usePlaySessionStore.getState().round?.status === 'playing') {
-        const { newAchievements } = useGameStore.getState().earnStars(1);
-        usePlaySessionStore.getState().noteRoundAchievements(newAchievements);
-        starFlight.fly(cell, soundEnabled);
-      }
-    } else if (cellType === 'heart') {
-      usePlaySessionStore.getState().gainRoundLife();
-      playSound('success', soundEnabled);
-    } else if (cellType === 'empty') {
-      // Empty water: add strike; 5 strikes cost a round life
-      const willBeAtMax = strikes + 1 >= STRIKES_BEFORE_LIFE;
-      addStrike();
-      if (willBeAtMax) {
-        resetStrikes();
-        onFailure?.();
-      }
-    }
-
-    setGameState((prev) => ({
-      ...prev,
-      ships: shipsCopy,
-      revealed: newRevealed,
-      hits: newHits,
-      sunkShips: newSunkShips,
-      gameWon,
-    }));
-
-    setProblem({
-      ...problem,
-      revealed: newRevealed,
-      hits: newHits,
-      sunkShips: newSunkShips,
-      ships: shipsCopy,
-      gameWon,
-    });
-
-    setSelectedOption(null);
-
-    if (gameWon) {
-      setTimeout(() => playSound('success', soundEnabled), 500);
-    }
-  };
-
-  // The sunk fleet reaches the round's goal once the last hit has been seen.
-  // The handler is recreated on every render of the game screen; the timer must not restart.
+  // The handler is new on every render of the game screen; the beat must not start over.
   const onAnswerRef = useRef(onAnswer);
   useEffect(() => {
     onAnswerRef.current = onAnswer;
   }, [onAnswer]);
-  const { gameWon } = gameState;
   useEffect(() => {
     if (!gameWon) return;
     const timer = setTimeout(
@@ -345,177 +240,264 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
     return () => clearTimeout(timer);
   }, [gameWon]);
 
-  const renderGrid = () => {
-    const { gridSize, cellGrid } = gameState;
-    const sunkShipPositions = new Set<string>();
-    gameState.ships.forEach((ship) => {
-      if (isShipSunk(ship)) {
-        ship.positions.forEach(([r, c]) => sunkShipPositions.add(`${r},${c}`));
-      }
-    });
-    const answeredSet = new Set(answeredProblemCells);
+  const openWrong = question.options.flatMap((_, i) =>
+    i === question.correctIndex || closed.includes(i) ? [] : [i],
+  );
+  const { eliminated, eliminate } = useEliminateWrongOption(openWrong, [question], spendStars);
+  const isShut = (i: number) => closed.includes(i) || eliminated.includes(i);
 
-    const getRevealedWaterContent = (r: number, c: number) => {
-      const type = cellGrid[r]?.[c] ?? 'empty';
-      return type === 'problem' && !answeredSet.has(`${r},${c}`)
-        ? CELL_EMOJI.problem
-        : CELL_EMOJI.water;
-    };
+  const answer = (i: number) => {
+    if (!answering || right || isShut(i)) return;
+    if (i !== question.correctIndex) {
+      marks.markWrong(i);
+      setFound(text.wrong);
+      onAnswer(false);
+      return;
+    }
+    const revealed = marks.markRight(i);
+    setFound('');
+    beatRef.current = setTimeout(() => {
+      onAnswerRef.current(true, { revealed });
+      setProblem(loadCones(boardNow()));
+    }, RIGHT_MS);
+  };
 
+  const show = (result: ReturnType<typeof uncover>, row: number, col: number) => {
+    if (!result) return;
+    setProblem(result.board);
+    sound(result.shot, soundEnabled);
+    setFound(
+      result.board.gameWon
+        ? text.won
+        : text.shots[result.shot].replace('{cell}', cellName(row, col)),
+    );
+  };
+
+  const land = (row: number, col: number, from: Element) => {
+    setFlight(null);
+    const result = shootAt(boardNow(), row, col);
+    show(result, row, col);
+    if (result?.shot === 'heart') usePlaySessionStore.getState().gainRoundLife();
+    // The board stays live until the end screen; a finished round pays nothing.
+    if (result?.shot === 'star' && usePlaySessionStore.getState().round?.status === 'playing') {
+      const { newAchievements } = useGameStore.getState().earnStars(1);
+      usePlaySessionStore.getState().noteRoundAchievements(newAchievements);
+      starFlight.fly(from, soundEnabled);
+    }
+  };
+
+  const shoot = (row: number, col: number, from: Element) => {
+    if (cones === 0 || gameWon || flight || isRevealed(problem, row, col)) return;
+    playSound('take', soundEnabled);
+    setFlight({ row, col });
+    beatRef.current = setTimeout(() => land(row, col, from), stillness ? 0 : FLIGHT_MS);
+  };
+
+  const buyHint = (id: string) => {
+    if (id === 'eliminate') {
+      if (eliminate()) playSound('click', soundEnabled);
+      return;
+    }
+    const board = boardNow();
+    const [row, col] = hiddenSquare(board, id === 'reveal' ? 'ship' : 'empty') ?? [];
+    const cost = paidHints.find((hint) => hint.id === id)?.cost;
+    if (row === undefined || col === undefined || !cost || !spendStars?.(cost)) return;
+    show(uncover(board, row, col), row, col);
+  };
+
+  const hints = gameWon
+    ? []
+    : paidHints.filter((hint) => (hint.id === 'eliminate') === (cones === 0));
+
+  const renderBoard = (layout: ShipsLayout) => (
+    <div
+      data-testid="battlelearn-grid"
+      role="group"
+      aria-label={text.board.replace(
+        '{count}',
+        String(problem.ships.filter((ship) => !isShipSunk(ship)).length),
+      )}
+      className="absolute left-0 top-0 origin-top-left"
+      style={{ width: gridSize * SQUARE, height: gridSize * ROW, ...scaled(layout.board) }}
+    >
+      <Lake board={problem} />
+      {Array.from({ length: gridSize }, (_, i) => (
+        <React.Fragment key={i}>
+          <span
+            aria-hidden
+            className="lake-label absolute -translate-x-1/2"
+            style={{ left: (i + 0.5) * SQUARE, top: -26 }}
+          >
+            {COLUMNS[i]}
+          </span>
+          <span
+            aria-hidden
+            className="lake-label absolute -translate-y-1/2"
+            style={{ left: -22, top: (i + 0.5) * ROW }}
+          >
+            {i + 1}
+          </span>
+        </React.Fragment>
+      ))}
+      {problem.cellGrid.map((cells, row) =>
+        cells.map((cell, col) => {
+          if (isRevealed(problem, row, col)) return null;
+          return (
+            <button
+              key={`${row}-${col}`}
+              type="button"
+              data-testid={`battlelearn-cell-${row}-${col}`}
+              data-qa-cell-type={import.meta.env.DEV ? cell : undefined}
+              disabled={cones === 0 || gameWon}
+              aria-label={text.cell.replace('{cell}', cellName(row, col))}
+              onClick={(event) => shoot(row, col, event.currentTarget)}
+              className="absolute min-h-0 min-w-0 rounded-lg"
+              style={{ left: col * SQUARE, top: row * ROW, width: SQUARE, height: ROW }}
+            />
+          );
+        }),
+      )}
+    </div>
+  );
+
+  const renderPier = ({ pier }: ShipsLayout) => {
+    const spots = ON_PIER[pier.kind];
     return (
-      <div className="flex gap-1">
-        <div className="flex flex-col justify-between py-1">
-          <div className="h-6 sm:h-7" />
-          {Array.from({ length: gridSize }, (_, row) => (
-            <div
-              key={`row-${row}`}
-              className="flex items-center justify-center text-xs sm:text-sm font-bold text-slate-600"
-              style={{ height: `calc((100% - 1.75rem) / ${gridSize})` }}
-            >
-              {row + 1}
-            </div>
-          ))}
-        </div>
-        <div className="flex-1">
-          <div
-            className="grid mb-1"
-            style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
-          >
-            {COLUMN_LABELS.slice(0, gridSize).map((label) => (
-              <div
-                key={`col-${label}`}
-                className="text-center text-xs sm:text-sm font-bold text-slate-600 h-6 sm:h-7 flex items-center justify-center"
-              >
-                {label}
-              </div>
-            ))}
-          </div>
-
-          <div
-            className="grid gap-2"
-            data-testid="battlelearn-grid"
-            style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
-          >
-            {Array.from({ length: gridSize }, (_, row) =>
-              Array.from({ length: gridSize }, (_, col) => {
-                const posKey = `${row},${col}`;
-                const isRevealed = gameState.revealed.some(([r, c]) => r === row && c === col);
-                const isHit = gameState.hits.some(([r, c]) => r === row && c === col);
-                const isSunkShipPosition = sunkShipPositions.has(posKey);
-
-                let cellClass =
-                  'w-full h-full border border-gray-300 rounded flex items-center justify-center text-2xl font-bold transition-all duration-200';
-                let cellContent: string | null = null;
-
-                if (isSunkShipPosition) {
-                  cellClass +=
-                    ' bg-gradient-to-br from-amber-700 to-red-900 shadow-xl text-white ring-2 ring-amber-400 ring-offset-1';
-                  cellContent = CELL_EMOJI.sunk;
-                } else if (!isRevealed) {
-                  cellClass +=
-                    ' bg-gradient-to-br from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 shadow-md hover:shadow-xl cursor-pointer transform hover:-translate-y-0.5 transition-all';
-                  if (gamePhase === 'shooting' && !gameState.gameWon) cellClass += ' animate-pulse';
-                } else if (isHit) {
-                  cellClass +=
-                    ' bg-gradient-to-br from-orange-400 to-red-500 shadow-lg text-white animate-battlelearn-hit';
-                  cellContent = CELL_EMOJI.hit;
-                } else {
-                  cellClass += ' bg-gradient-to-br from-slate-200 to-slate-300 text-blue-600';
-                  cellContent = getRevealedWaterContent(row, col);
-                }
-
-                return (
-                  <div
-                    key={`${row}-${col}`}
-                    data-testid={`battlelearn-cell-${row}-${col}`}
-                    data-qa-cell-type={
-                      import.meta.env.DEV ? (cellGrid[row]?.[col] ?? 'empty') : undefined
-                    }
-                    className={cellClass}
-                    onClick={(e) => handleCellClick(row, col, e.currentTarget)}
+      <div className="absolute left-0 top-0 origin-top-left" style={scaled(pier)}>
+        <Piece name={`pier-${pier.kind}`} x={0} y={0} />
+        <Piece
+          key={found}
+          name={closed.length > 0 && answering ? 'squirrel-oops' : 'squirrel-happy'}
+          {...spots.squirrel}
+          className={right || gameWon ? 'world-hop' : ''}
+        />
+        <Piece name={flight ? 'catapult-fired' : 'catapult'} {...spots.catapult} />
+        {!flight && cones > 0 && (
+          <Piece name="shot" x={spots.catapult.x + CUP.x} y={spots.catapult.y + CUP.y} />
+        )}
+        {answering
+          ? question.options.map((option, i) => {
+              const at = spots.answers[i];
+              if (!at) return null;
+              const side = 74 * spots.answerSize;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  data-testid={`battlelearn-answer-${i}`}
+                  data-qa-correct={import.meta.env.DEV ? i === question.correctIndex : undefined}
+                  disabled={right || isShut(i)}
+                  onClick={() => answer(i)}
+                  className={`absolute block transition-[transform,opacity] duration-100 active:scale-95 ${isShut(i) ? 'opacity-40' : ''}`}
+                  style={{
+                    left: at.x - side / 2,
+                    top: at.y - side / 2 - 10,
+                    width: side,
+                    height: side,
+                  }}
+                >
+                  <Piece
+                    name={BLOCKS[i] ?? 'block-1'}
+                    x={side / 2}
+                    y={side / 2 + 10}
+                    size={spots.answerSize}
+                  />
+                  <span
+                    className="font-display absolute inset-x-0 text-center leading-none text-white"
                     style={{
-                      aspectRatio: '1/1',
-                      cursor:
-                        gamePhase === 'shooting' &&
-                        !isSunkShipPosition &&
-                        !isRevealed &&
-                        !gameState.gameWon
-                          ? 'pointer'
-                          : 'default',
+                      top: side * 0.42,
+                      fontSize: answerSize(option) * spots.answerSize,
+                      transform: 'translateY(-50%)',
                     }}
                   >
-                    {cellContent && <Picture of={cellContent} />}
-                  </div>
-                );
-              }),
-            )}
-          </div>
-        </div>
+                    {option}
+                  </span>
+                  <AnswerBadge mark={marks.markOf(i)} className="-right-1 -top-1" />
+                </button>
+              );
+            })
+          : spots.cones.map((at, i) => (
+              <React.Fragment key={i}>
+                <Piece name="tray" {...at} />
+                {/* One is in the catapult or on its way. */}
+                {i < cones - 1 && <Piece name="cone" {...at} className="world-lay" />}
+              </React.Fragment>
+            ))}
       </div>
     );
   };
 
+  const length = question.prompt.length;
+  const promptSize = !answering
+    ? 'whitespace-nowrap text-[21px] max-[359px]:text-base'
+    : length > 45
+      ? `text-[15px] ${length > 60 ? 'max-[359px]:text-[13px]' : 'max-[359px]:text-[14px]'}`
+      : length > 16
+        ? 'text-[17px]'
+        : 'text-[27px]';
   return (
-    <div className="w-full flex flex-col items-center px-4 py-6 animate-in fade-in duration-300">
-      {/* Misses (strikes) – small circles above play area, same as Word Cascade */}
-      {!gameState.gameWon && (
-        <div
-          className="flex items-center gap-1 mb-2"
-          aria-label={
-            t.battlelearn.strikesAriaLabel?.replace('{count}', String(triesLeft)) ??
-            `${triesLeft} water hits before a life is lost`
-          }
-        >
-          {Array.from({ length: STRIKES_BEFORE_LIFE }).map((_, i) => (
-            <span
-              key={i}
-              className={[
-                'w-3 h-3 rounded-full border border-red-200 transition-colors',
-                i < strikes ? 'bg-red-500' : 'bg-white',
-              ].join(' ')}
-              aria-hidden="true"
+    <div className="absolute inset-0">
+      <WorldFrame
+        taskKey={problem.uid}
+        ready={ready}
+        hints={hints.length}
+        promptFrom={(safe) => (isLow(safe) ? safe.width * 0.6 : undefined)}
+        status={`${found} ${cones > 0 && !flight ? text.conesLeft.replace('{count}', String(cones)) : ''}`}
+        prompt={
+          <>
+            {answering && question.shipsToCount !== undefined && (
+              <span
+                role="img"
+                aria-label={text.shipsToCount.replace('{count}', String(question.shipsToCount))}
+                className="flex max-w-[210px] flex-wrap justify-center"
+              >
+                {Array.from({ length: question.shipsToCount }, (_, i) => (
+                  <span key={i} className="relative block h-6 w-10">
+                    <Piece name="ship-2" x={19} y={15} size={0.3} />
+                  </span>
+                ))}
+              </span>
+            )}
+            <p
+              data-testid="battlelearn-prompt"
+              className={`text-balance font-bold leading-tight text-ink ${promptSize}`}
+            >
+              {formatText(gameWon ? text.won : answering ? question.prompt : text.aim)}
+            </p>
+          </>
+        }
+        hint={
+          hints.length > 0 && (
+            <PaidHintButtons
+              hints={hints}
+              stars={stars}
+              disabled={
+                flight !== null || right || (answering && openWrong.length <= eliminated.length)
+              }
+              onHintClick={buyHint}
+              placement="inline"
             />
-          ))}
-        </div>
-      )}
-      {/* Grid - Main play area */}
-      <div className="w-full max-w-2xl">
-        <div className="shadow-lg rounded-lg p-3 sm:p-4 bg-gradient-to-br from-slate-100 to-slate-200">
-          {renderGrid()}
-        </div>
-      </div>
-
-      {/* Problem Modal - Only shown when answering */}
-      <GameProblemModal
-        soundEnabled={soundEnabled}
-        isOpen={gamePhase === 'answering' && !gameState.gameWon}
-        title={t.battlelearn.answerToContinue}
-        prompt={question.prompt}
-        options={question.options}
-        correctIndex={question.correctIndex}
-        selectedOption={selectedOption}
-        onOptionSelect={handleOptionSelect}
-        disabled={selectedOption !== null}
-        eliminatedIndices={eliminatedIndices}
-        icon={<Target className="text-orange-600" />}
-      />
-      {/* Same hint area as other games: shooting = grid hints, answering = eliminate only */}
-      {paidHints.length > 0 && (
-        <PaidHintButtons
-          hints={
-            gamePhase === 'shooting'
-              ? paidHints.filter((h) => h.id !== 'eliminate')
-              : paidHints.filter((h) => h.id === 'eliminate')
-          }
-          stars={stars}
-          onHintClick={handlePaidHint}
-          disabled={
-            gameState.gameWon ||
-            (gamePhase === 'answering' &&
-              (selectedOption !== null || eliminatedIndices.length >= question.options.length - 1))
-          }
-        />
-      )}
+          )
+        }
+      >
+        {(screen, safe) => {
+          const layout = layShips(screen, safe, gridSize);
+          return (
+            <>
+              <img
+                src={LAKE.url}
+                alt=""
+                draggable={false}
+                className="absolute left-0 top-0 max-w-none origin-top-left"
+                style={{ width: LAKE.width, height: LAKE.height, ...scaled(layout.lake) }}
+              />
+              {renderBoard(layout)}
+              {renderPier(layout)}
+              {flight && !stillness && <FlyingCone flight={flight} layout={layout} />}
+            </>
+          );
+        }}
+      </WorldFrame>
       {starFlight.stars}
     </div>
   );

@@ -7,17 +7,21 @@ import type { BattleLearnProblem, Ship } from '../../../types/game';
 
 const text = { t: et, formatText: (value: string) => `[${value}]` };
 
-const withShips = (ships: Ship[], sunkShips: string[]): BattleLearnProblem => ({
+const withShips = (ships: Ship[]): BattleLearnProblem => ({
   ...generateBattleLearn(1, createRng(1)),
   ships,
-  sunkShips,
 });
 
-const ship = (id: string): Ship => ({ id, length: 1, positions: [[0, 0]], hits: 0 });
+const ship = (hits: number, i: number): Ship => ({
+  id: `ship-${i}`,
+  length: 2,
+  positions: [],
+  hits,
+});
 
 describe('battleLearnObjective', () => {
   it('fills as ships sink', () => {
-    const problem = withShips(['a', 'b', 'c', 'd', 'e'].map(ship), ['a', 'b']);
+    const problem = withShips([2, 2, 1, 0, 0].map(ship));
 
     expect(battleLearnObjective(problem, text)).toEqual({
       label: `[${et.battlelearn.shipsSunk}]`,
@@ -28,7 +32,7 @@ describe('battleLearnObjective', () => {
   });
 
   it('counts at least one ship on a board without ships', () => {
-    const objective = battleLearnObjective(withShips([], []), text);
+    const objective = battleLearnObjective(withShips([]), text);
 
     expect(objective).toMatchObject({ value: '0/1', percent: 0 });
   });

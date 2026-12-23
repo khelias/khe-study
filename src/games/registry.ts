@@ -10,6 +10,7 @@
 
 import type { ComponentType } from 'react';
 import type {
+  RngFunction,
   GameConfig,
   GameHeaderObjective,
   Problem,
@@ -33,8 +34,6 @@ export interface GameViewProps {
   gameType?: string;
   /** True while a sheet covers the game (the description); a timed game holds its clock. */
   paused?: boolean;
-  /** A game's own failure that is not a wrong answer: costs a round life. */
-  onFailure?: () => void;
   /** A timed round's clock stopped. */
   onTimeUp?: () => void;
 }
@@ -49,6 +48,12 @@ export interface SessionObjectiveText {
  * Validator function type for game answers
  */
 export type AnswerValidator = (problem: Problem, userAnswer: unknown) => boolean;
+
+export interface NextProblemContext {
+  level: number;
+  rng: RngFunction;
+  contentPackId?: ContentPackId;
+}
 
 /**
  * Game registry entry. The optional problem hooks are method signatures so an
@@ -75,6 +80,12 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
 
   /** The round's goal and size (ADR 0005 point 1; Phase 1.7's growth table). */
   round: RoundSpec;
+
+  /**
+   * What the session holds after a right answer while the round goes on, for a game that keeps its
+   * board: `problem` as it is by then, or null to leave it. Default: a new problem.
+   */
+  nextProblem?(problem: P, context: NextProblemContext): P | null;
 
   /**
    * The same task from its start, after a failure that costs a life, for a

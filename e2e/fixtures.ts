@@ -146,3 +146,59 @@ export const kaaludAnswer = async (page: Page): Promise<number> =>
 
 /** Letter Match's round: eight letters. */
 export const LETTER_MATCH_ROUND = 8;
+
+/** The screens a game of the lit world is laid out for. */
+export const SCREENS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 664 },
+  { width: 768, height: 1024 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 800 },
+];
+
+/**
+ * The controls a finger cannot hit: outside the screen, under another one, or narrower than
+ * `leastWidth`.
+ */
+export const outOfReach = (page: Page, controls: string, leastWidth = 0) =>
+  page.evaluate(
+    ([selector, least]) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector))
+        .filter((control) => {
+          const { left, right, top, bottom } = control.getBoundingClientRect();
+          const inside =
+            left >= -1 && top >= 0 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
+          const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+          return !inside || right - left < least || !hit || !control.contains(hit);
+        })
+        .map((control) => control.dataset.testid ?? control.ariaLabel ?? control.textContent),
+    [controls, leastWidth] as const,
+  );
+
+/** Changes the task on screen, for one that no seed is known to give (dev server only). */
+export const changeProblem = (page: Page, change: Record<string, unknown>) =>
+  page.evaluate(async (over) => {
+    const path = '/study/src/stores/playSessionStore.ts';
+    const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
+      usePlaySessionStore: {
+        getState: () => { problem: object; setProblem: (problem: object) => void };
+      };
+    };
+    const { problem, setProblem } = usePlaySessionStore.getState();
+    setProblem({ ...problem, ...over });
+  }, change);
+
+/** What the prompt's pill reaches on the screen, and whether a button of the game lies on it. */
+export const promptBox = (page: Page) =>
+  page.locator('.world-say').evaluate((pill) => {
+    const box = pill.getBoundingClientRect();
+    const covered = Array.from(
+      document.querySelectorAll('[data-tip] button, [data-testid^="paid-hint"]'),
+    )
+      .map((button) => button.getBoundingClientRect())
+      .some(
+        (b) => b.left < box.right && b.right > box.left && b.top < box.bottom && b.bottom > box.top,
+      );
+    const cut = pill.scrollWidth > pill.clientWidth + 1 || box.left < 0 || box.right > innerWidth;
+    return { bottom: box.bottom, covered, cut };
+  });

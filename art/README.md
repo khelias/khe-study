@@ -28,6 +28,23 @@ The whole set takes about two minutes.
     art/render.sh /tmp/world 64 3 squirrel-hold squirrel-happy squirrel-oops
     uv run --with pillow python art/pack.py pieces /tmp/world
 
+## Laevade uputamine and Kujundite jooks
+
+Both are drawn by a camera without perspective, so a piece fits anywhere. The
+scale is pixels per unit of the game: 66 units to a square of the board, 190 to
+a Blender unit in the run. `pack.py` writes them beside each game's view
+(`src/games/battlelearn/art/`, `src/games/shapeDash/art/`) at the scales named
+here, with `places.json` for where a piece lies round the point it stands on.
+With no names a script draws everything; the run's three strips are drawn on
+their own, at a lower scale.
+
+    draw art/ships.py -- /tmp/ships 64 3
+    uv run --with pillow python art/pack.py ships /tmp/ships
+    draw art/run.py -- /tmp/run 64 3.5
+    draw art/run.py -- /tmp/run 96 1.7 far middle near
+    uv run --with pillow python art/pack.py run /tmp/run
+    npx prettier --write 'src/games/*/art/places.json'
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

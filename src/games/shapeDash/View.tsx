@@ -1,39 +1,76 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp } from 'lucide-react';
-import { playSound } from '../../engine/audio';
-import { useTranslation } from '../../i18n/useTranslation';
+/**
+ * Kujundite jooks in the lit world (ADR 0008): a squirrel runs along a boardwalk over a bog. The child
+ * taps to jump, and at each gate the run waits until the right shape is picked.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared/PaidHintButtons';
-import { GAME_CONFIG } from '../data';
+import { WorldFrame, type Room } from '../../components/world/WorldFrame';
+import { playSound } from '../../engine/audio';
+import { NUT_POINTS, openGate, startRun, stepRun, type RunEvent } from '../../engine/shapeDash';
+import { useAnswerMarks } from '../../hooks/useAnswerMarks';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
+import type { GameViewProps } from '../registry';
 import type { ShapeDashProblem } from '../../types/game';
-import {
-  CANVAS_HEIGHT_BASE,
-  CANVAS_MAX_WIDTH,
-  GROUND_Y,
-  PLAYER_SIZE,
-  getCanvasHeight,
-  getGroundY,
-  getPlayerX,
-  getResponsiveGateScale,
-  type ShapeDashFeedbackCopy,
-  type ShapeDashLabels,
-} from './layout';
-import { renderShapeDashFrame } from './renderer';
-import { awardShapeDashPoints, recordShapeDashRun } from './runPoints';
-import { createInitialRunState, restartRun, type GameState } from './runState';
-import { stepRunFrame } from './simulation';
-import { Picture } from '../../components/pictures/Picture';
+import { GAME_CONFIG } from '../data';
+import { cameraAt, fitRun, placePlates, REACH, stripAt, type RunFit } from './layout';
+import { paintRun } from './paint';
+import { RUN, STRIP, stripBox, stripUrl } from './pictures';
+import { ShapeSign } from './ShapeSign';
 
-type AnswerHandler = (answer: boolean) => void;
+/** The right shape is seen before the gate opens. */
+const OPEN_MS = 450;
+/** The walk's timbers under the boards. */
+const UNDER = 62;
+/** How much slower than the walk each strip of bog goes by. */
+const STRIPS = [
+  { name: 'far', rate: 0.12, over: false },
+  { name: 'middle', rate: 0.45, over: false },
+  { name: 'near', rate: 1, over: true },
+] as const;
+
+interface Strips {
+  fit: RunFit;
+  over: boolean;
+  /** Gives the loop each picture to slide. */
+  hold: (key: string, picture: HTMLImageElement | null) => void;
+}
+
+/**
+ * A strip is a row of the same picture, each slid on its own: the browser then keeps one picture of
+ * its own size, not one as wide as the whole row.
+ */
+const Strips: React.FC<Strips> = ({ fit, over, hold }) =>
+  STRIPS.filter((strip) => strip.over === over).flatMap(({ name }) =>
+    Array.from({ length: Math.ceil(fit.width / STRIP.width) + 1 }, (_, i) => (
+      <img
+        key={`${name}-${i}`}
+        ref={(picture) => hold(`${name}-${i}`, picture)}
+        src={stripUrl(name)}
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute left-0 max-w-none will-change-transform"
+        style={{
+          top: fit.ground + stripBox(name).top * fit.scale,
+          // A hair over, or a seam shows between two.
+          width: STRIP.width * fit.scale + 1,
+          height: stripBox(name).height * fit.scale,
+        }}
+      />
+    )),
+  );
 
 interface ShapeDashViewProps {
   problem: ShapeDashProblem;
-  onAnswer: AnswerHandler;
+  onAnswer: GameViewProps['onAnswer'];
   soundEnabled: boolean;
-  gameType?: string;
   stars?: number;
   spendStars?: (count: number) => boolean;
-  /** While the game description sheet is open the run holds still. */
+  /** While a sheet covers the game the run holds still. */
   paused?: boolean;
 }
 
@@ -46,439 +83,319 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   paused = false,
 }) => {
   const t = useTranslation();
-  const shapeDashText = t.games.shape_dash;
-  const shapeDashLabels: ShapeDashLabels = useMemo(
-    () => ({
-      attempt: shapeDashText.attemptLabel,
-      score: shapeDashText.scoreLabel,
-      shield: shapeDashText.shieldLabel,
-      oneMoreWrongWarning: shapeDashText.oneMoreWrongWarning,
-      wrongGateNextWarning: shapeDashText.wrongGateNextWarning,
-    }),
-    [shapeDashText],
-  );
-  const feedbackCopy: ShapeDashFeedbackCopy = useMemo(
-    () => ({
-      gateCorrect: shapeDashText.gateCorrect,
-      gateWrong: shapeDashText.gateWrong,
-      shieldLost: shapeDashText.shieldLost,
-    }),
-    [shapeDashText],
-  );
+  const { formatText } = useProfileText();
+  const text = t.games.shape_dash;
+  const ready = RUN.useReady();
+  const stillness = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const hints = GAME_CONFIG.shape_dash?.paidHints ?? [];
 
-  const [gameState, setGameState] = useState<'playing' | 'crashed' | 'won'>('playing');
-  const [displayScore, setDisplayScore] = useState(0);
-  const [displayAttempt, setDisplayAttempt] = useState(1);
-  const [displayStarsCollected, setDisplayStarsCollected] = useState(0);
-  const [displayTotalStars, setDisplayTotalStars] = useState(0);
-  const [displayRating, setDisplayRating] = useState(0);
-  const [canvasWidth, setCanvasWidth] = useState(CANVAS_MAX_WIDTH);
-  const [canvasHeight, setCanvasHeight] = useState(CANVAS_HEIGHT_BASE);
+  /** The gate the run stands at; the rest belongs to it. */
+  const [at, setAt] = useState<number | null>(null);
+  const [shown, setShown] = useState<number | null>(null);
+  const [jumped, setJumped] = useState(false);
+  const [said, setSaid] = useState('');
+  const gate = at === null ? undefined : problem.gates[at];
+  const correct = gate?.shapes.findIndex((shape) => shape.isCorrect) ?? -1;
+  const marks = useAnswerMarks(at, correct, soundEnabled, { showRight: false });
+  const { right, wrong: shut } = marks;
 
+  const runRef = useRef(startRun());
+  const jumpRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const problemRef = useRef(problem);
-  const onAnswerRef = useRef(onAnswer);
-  const soundEnabledRef = useRef(soundEnabled);
-  const gameStateRef = useRef(gameState);
-  const pausedRef = useRef(paused);
-  const labelsRef = useRef(shapeDashLabels);
-  const feedbackCopyRef = useRef(feedbackCopy);
-  const canvasSizeRef = useRef({ width: CANVAS_MAX_WIDTH, height: CANVAS_HEIGHT_BASE });
-  const lastTimeRef = useRef(0);
-  const jumpRequestedRef = useRef(false);
-  const lastGroundedRef = useRef(false);
-  const stateRef = useRef<GameState>(
-    createInitialRunState(GROUND_Y - PLAYER_SIZE, problem.stars?.length ?? 0),
-  );
+  const stripsRef = useRef(new Map<string, HTMLImageElement>());
+  const fitRef = useRef<RunFit | null>(null);
+  const openingRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(openingRef.current), []);
 
-  useEffect(() => {
-    problemRef.current = problem;
-    onAnswerRef.current = onAnswer;
-    soundEnabledRef.current = soundEnabled;
-    gameStateRef.current = gameState;
-    pausedRef.current = paused;
-    labelsRef.current = shapeDashLabels;
-    feedbackCopyRef.current = feedbackCopy;
-  }, [problem, onAnswer, soundEnabled, gameState, paused, shapeDashLabels, feedbackCopy]);
-
-  useEffect(() => {
-    canvasSizeRef.current = { width: canvasWidth, height: canvasHeight };
-  }, [canvasWidth, canvasHeight]);
-
-  useEffect(() => {
-    const state = stateRef.current;
-    state.passedGateIds.clear();
-    state.collectedStarIds.clear();
-    state.passedObstacleIndices.clear();
-    state.totalStars = problem.stars?.length ?? 0;
-    state.consecutiveWrongGates = 0;
-    state.revealedGateId = null;
-    state.slowTimeUntil = 0;
-    state.feedbackMessage = null;
-    state.feedbackType = null;
-    state.feedbackUntil = 0;
-  }, [problem]);
-
-  const doRetry = useCallback(() => {
-    restartRun(
-      stateRef.current,
-      getGroundY(canvasHeight) - PLAYER_SIZE,
-      problemRef.current.stars?.length ?? 0,
-    );
-    jumpRequestedRef.current = false;
-    lastGroundedRef.current = false;
-    setGameState('playing');
-    playSound('tap', soundEnabledRef.current);
-  }, [canvasHeight]);
-
-  const hints = useMemo(() => GAME_CONFIG.shape_dash?.paidHints ?? [], []);
-
-  const handlePaidHint = useCallback(
-    (hintId: string) => {
-      if (!spendStars) return;
-      const hint = hints.find((h) => h.id === hintId);
-      if (!hint || !spendStars(hint.cost)) return;
-
-      const state = stateRef.current;
-      if (hintId === 'reveal_gate') {
-        const shapeGates = problemRef.current.shapeGates ?? [];
-        const nextGate = shapeGates.find((g) => !state.passedGateIds.has(g.id));
-        if (nextGate) {
-          state.revealedGateId = nextGate.id;
-          playSound('correct', soundEnabledRef.current);
-          setTimeout(() => {
-            if (stateRef.current.revealedGateId === nextGate.id) {
-              stateRef.current.revealedGateId = null;
-            }
-          }, 5000);
-        }
-      } else if (hintId === 'slow_time') {
-        state.slowTimeUntil = performance.now() + 3000;
-        playSound('tap', soundEnabledRef.current);
-      }
+  // A gate's answer writes the record; nuts taken after the last one are written on the way out,
+  // when a new level has already set the session's score back.
+  const scoreRef = useRef(0);
+  useEffect(
+    () => () => {
+      useGameStore.getState().updateHighScore('shape_dash', scoreRef.current);
     },
-    [spendStars, hints],
+    [],
   );
 
-  const requestJump = useCallback(() => {
-    jumpRequestedRef.current = true;
-  }, []);
+  const happened = (event: RunEvent) => {
+    if (event === 'nut') {
+      usePlaySessionStore.getState().addScore(NUT_POINTS);
+      scoreRef.current = usePlaySessionStore.getState().score;
+      playSound('nut', soundEnabled);
+    } else if (event === 'jump' || event === 'bounce') {
+      playSound('hop', soundEnabled);
+      if (event === 'jump') setJumped(true);
+    } else if (event === 'stumble') {
+      playSound('tap', soundEnabled);
+      setSaid(text.stumbled);
+    } else if (event === 'gate') {
+      setAt(runRef.current.gate);
+      setShown(null);
+      setSaid('');
+      usePlaySessionStore.getState().restartProblemTimer();
+    }
+  };
 
-  const triggerAction = useCallback(() => {
-    if (gameStateRef.current === 'crashed') {
-      doRetry();
+  // The loop runs for the game's whole life and reads what this render holds.
+  const paintedRef = useRef<RunFit | null>(null);
+  const frameRef = useRef<(dt: number) => void>(() => {});
+  useEffect(() => {
+    frameRef.current = (dt) => {
+      const wantsJump = jumpRef.current;
+      jumpRef.current = false;
+      if (!paused) {
+        for (const event of stepRun(runRef.current, problem, dt, wantsJump)) happened(event);
+      }
+      const fit = fitRef.current;
+      const ctx = canvasRef.current?.getContext('2d');
+      // Under a sheet nothing moves; only a new screen size is painted again.
+      if (!fit || !ctx || (paused && paintedRef.current === fit)) return;
+      paintedRef.current = fit;
+      if (import.meta.env.DEV) ctx.canvas.dataset.qaX = runRef.current.x.toFixed(1);
+      const camera = cameraAt(fit, problem.gates, runRef.current.x);
+      const pixels = ctx.canvas.width / (fit.width * fit.scale);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      const unit = fit.scale * pixels;
+      ctx.setTransform(unit, 0, 0, unit, -camera * unit, ctx.canvas.height - UNDER * unit);
+      paintRun(ctx, {
+        state: runRef.current,
+        problem,
+        camera,
+        width: fit.width,
+        still: stillness,
+        shut,
+        shown,
+      });
+      for (const { name, rate } of STRIPS) {
+        for (let i = 0; stripsRef.current.has(`${name}-${i}`); i++) {
+          const x = stripAt(i, camera, rate, stillness) * fit.scale;
+          stripsRef.current.get(`${name}-${i}`)!.style.transform = `translate3d(${x}px,0,0)`;
+        }
+      }
+    };
+  });
+  useEffect(() => {
+    if (!ready) return;
+    let id = 0;
+    let last = performance.now();
+    const loop = (now: number) => {
+      // A frame that took long moves the run as far as a slow one, not through a stump.
+      frameRef.current(Math.min(0.032, Math.max(0, now - last) / 1000));
+      last = now;
+      id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, [ready]);
+
+  const areaRef = useRef<HTMLDivElement>(null);
+  const running = at === null;
+  // Space jumps, or presses the plate the focus is on; a child who taps sees no focus ring.
+  const byKeyRef = useRef(false);
+  const focusFirst = () =>
+    areaRef.current
+      ?.querySelector<HTMLElement>('button:not(:disabled)')
+      ?.focus({ preventScroll: true });
+  useEffect(() => {
+    if (ready && !paused && (running || byKeyRef.current)) focusFirst();
+  }, [ready, paused, running]);
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== ' ' || paused) return;
+      const on = event.target instanceof Element ? event.target.closest('button, input') : null;
+      if (on && !areaRef.current?.contains(on)) return;
+      byKeyRef.current = true;
+      // A key held from the last jump must not pick a plate.
+      if (running || event.repeat || !on) event.preventDefault();
+      if (event.repeat) return;
+      if (running) jumpRef.current = true;
+      else if (!on) focusFirst();
+    };
+    const touch = () => {
+      byKeyRef.current = false;
+    };
+    window.addEventListener('keydown', press);
+    window.addEventListener('pointerdown', touch);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('pointerdown', touch);
+    };
+  }, [paused, running]);
+
+  const pick = (i: number) => {
+    const shape = gate?.shapes[i];
+    if (!shape || right !== null || shut.includes(i)) return;
+    if (!shape.isCorrect) {
+      marks.markWrong(i);
+      setSaid(text.gateWrong);
+      onAnswer(false);
       return;
     }
-    requestJump();
-  }, [doRetry, requestJump]);
+    const again = marks.markRight(i);
+    setSaid(text.gateRight);
+    onAnswer(true, { revealed: again || shown !== null });
+    openingRef.current = setTimeout(() => {
+      openGate(runRef.current);
+      setAt(null);
+    }, OPEN_MS);
+  };
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' && e.key !== ' ') return;
-      // A covering sheet keeps its Space, and no jump waits for the run to resume.
-      if (pausedRef.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      triggerAction();
-    };
-    window.addEventListener('keydown', handleKey, true);
-    return () => window.removeEventListener('keydown', handleKey, true);
-  }, [triggerAction]);
+  const buyHint = () => {
+    const cost = hints[0]?.cost;
+    if (!gate || shown !== null || !cost || !spendStars?.(cost)) return;
+    setShown(correct);
+    setSaid(gate.shapes[correct]?.label ?? '');
+    playSound('click', soundEnabled);
+  };
 
-  useEffect(() => {
-    const state = stateRef.current;
-    const groundY = getGroundY(canvasHeight);
-    state.scroll = 0;
-    state.playerY = groundY - PLAYER_SIZE;
-    state.playerVelY = 0;
-    state.playerRotation = 0;
-    state.isOnGround = true;
-    state.canDoubleJump = true;
-    state.squashStretch = 1;
-    state.screenShake = 0;
-    state.score = 0;
-    state.particles = [];
-    state.trailPoints = [];
-    state.attemptCount = 1;
-    state.passedGateIds = new Set();
-    state.passedObstacleIndices = new Set();
-    state.consecutiveWrongGates = 0;
-    state.revealedGateId = null;
-    state.slowTimeUntil = 0;
-    state.feedbackMessage = null;
-    state.feedbackType = null;
-    state.feedbackUntil = 0;
-    jumpRequestedRef.current = false;
-    lastGroundedRef.current = false;
-    const id = setTimeout(() => {
-      setGameState('playing');
-    }, 0);
-    return () => clearTimeout(id);
-  }, [problem.uid, canvasHeight]);
-
-  useEffect(() => {
-    containerRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  // Keep the runner wide on desktop, but give narrow screens enough height for
-  // all three gate lanes above the ground.
-  useEffect(() => {
-    const updateCanvasSize = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const width = Math.max(1, Math.min(Math.floor(rect.width), CANVAS_MAX_WIDTH));
-      const height = getCanvasHeight(width, window.innerHeight);
-      setCanvasWidth(width);
-      setCanvasHeight(height);
-    };
-
-    updateCanvasSize();
-    window.addEventListener('resize', updateCanvasSize);
-    window.addEventListener('orientationchange', updateCanvasSize);
-    return () => {
-      window.removeEventListener('resize', updateCanvasSize);
-      window.removeEventListener('orientationchange', updateCanvasSize);
-    };
-  }, []);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let winTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const recordRun = () => {
-      const state = stateRef.current;
-      recordShapeDashRun(state.unrecordedPoints);
-      state.unrecordedPoints = 0;
-    };
-
-    const loop = (time: number) => {
-      rafId = requestAnimationFrame(loop);
-
-      if (gameStateRef.current !== 'playing') return;
-      if (pausedRef.current) {
-        lastTimeRef.current = time;
-        return;
-      }
-
-      const dt = Math.min(0.032, (time - lastTimeRef.current) / 1000);
-      lastTimeRef.current = time;
-
-      const state = stateRef.current;
-      const prob = problemRef.current;
-      const { width, height } = canvasSizeRef.current;
-      const groundY = getGroundY(height);
-      const gateScale = getResponsiveGateScale(groundY);
-      const playerX = getPlayerX(width);
-
-      const jumpRequested = jumpRequestedRef.current;
-      jumpRequestedRef.current = false;
-
-      const step = stepRunFrame({
-        state,
-        problem: prob,
-        dt,
-        time,
-        canvasWidth: width,
-        canvasHeight: height,
-        groundY,
-        gateScale,
-        playerX,
-        jumpRequested,
-        wasGrounded: lastGroundedRef.current,
-        feedbackCopy: feedbackCopyRef.current,
-        callbacks: {
-          onSound: (sound) => playSound(sound, soundEnabledRef.current),
-          onAwardPoints: awardShapeDashPoints,
-          getSessionScore: () => usePlaySessionStore.getState().score,
-        },
-      });
-      lastGroundedRef.current = step.isGrounded;
-
-      if (step.outcome === 'crashed') {
-        setDisplayScore(state.score);
-        setDisplayAttempt(state.attemptCount);
-        setGameState('crashed');
-        recordRun();
-        onAnswerRef.current(false);
-        return;
-      }
-
-      if (step.outcome === 'won') {
-        setDisplayScore(state.score);
-        setDisplayAttempt(state.attemptCount);
-        setDisplayStarsCollected(state.starsCollected);
-        setDisplayTotalStars(state.totalStars);
-        setDisplayRating(step.rating ?? 1);
-        setGameState('won');
-        recordRun();
-        winTimeoutId = setTimeout(() => onAnswerRef.current(true), 800);
-        return;
-      }
-
-      renderShapeDashFrame(ctx, {
-        state,
-        problem: prob,
-        width,
-        height,
-        groundY,
-        gateScale,
-        playerX,
-        time,
-        labels: labelsRef.current,
-      });
-    };
-
-    lastTimeRef.current = performance.now();
-    rafId = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(rafId);
-      if (winTimeoutId !== null) clearTimeout(winTimeoutId);
-      recordRun();
-    };
-  }, []);
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      e.preventDefault();
-      triggerAction();
-    },
-    [triggerAction],
-  );
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      triggerAction();
-    },
-    [triggerAction],
-  );
-
-  const handleJumpButtonClick = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      triggerAction();
-    },
-    [triggerAction],
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === ' ') {
-        e.preventDefault();
-        triggerAction();
-      }
-    },
-    [triggerAction],
-  );
-
-  const tapToRetry =
-    shapeDashText.tapToRetry ?? (t.game as { retry?: string })?.retry ?? 'Tap to try again';
-  const playAreaLabel = shapeDashText.playAreaLabel ?? shapeDashText.title ?? 'Shape Dash';
-
+  const prompt = gate ? gate.prompt : jumped ? null : text.tapToJump;
+  const atGate = gate !== undefined && right === null;
   return (
-    <div className="shape-dash-shell flex flex-col items-center gap-2 w-full max-w-4xl relative sm:gap-3">
-      <div
-        ref={containerRef}
-        className="relative rounded-2xl overflow-hidden border-2 border-emerald-400 shadow-xl bg-slate-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 w-full"
-        style={{
-          aspectRatio: `${canvasWidth} / ${canvasHeight}`,
-          maxWidth: '100%',
-          boxShadow: '0 0 40px rgba(0, 255, 136, 0.2)',
-        }}
-        onClick={handleClick}
-        onPointerDown={handlePointerDown}
-        onKeyDown={handleKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-label={gameState === 'crashed' ? tapToRetry : playAreaLabel}
-      >
-        <canvas
-          ref={canvasRef}
-          width={canvasWidth}
-          height={canvasHeight}
-          className="block w-full h-full"
-          style={{ display: 'block' }}
-        />
-        {gameState === 'won' && (
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none rounded-2xl"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(0, 255, 136, 0.4) 0%, rgba(0, 255, 204, 0.2) 100%)',
-            }}
-          >
-            <span className="text-5xl">
-              <Picture of="🎉" />
-            </span>
-            <span className="text-3xl font-black text-white drop-shadow-lg">
-              {shapeDashText.completeLabel}
-            </span>
-            <div className="text-4xl">
-              {Array.from({ length: displayRating }, (_, i) => (
-                <Picture key={i} of="⭐" />
-              ))}
+    <div className="absolute inset-0">
+      <WorldFrame
+        taskKey={problem.uid}
+        ready={ready}
+        className="bog"
+        prompt={
+          prompt && (
+            <div className="low:flex low:items-center low:gap-3">
+              <p
+                data-testid="shape-dash-prompt"
+                className="text-balance text-xl font-bold leading-tight text-ink"
+              >
+                {formatText(prompt)}
+              </p>
+              {gate?.row && (
+                <span
+                  role="img"
+                  aria-label={gate.row.map((shape) => shape.label).join(', ')}
+                  className="mt-1 low:mt-0 flex items-center justify-center gap-1"
+                >
+                  {gate.row.map((shape, i) => (
+                    <ShapeSign key={i} shape={shape.type} />
+                  ))}
+                  <span aria-hidden className="w-6 text-xl font-bold text-ink">
+                    ?
+                  </span>
+                </span>
+              )}
             </div>
-            <span className="text-xl font-bold text-white drop-shadow-md">
-              {shapeDashText.scoreLabel}: {displayScore}
-            </span>
-            <span className="text-lg font-semibold text-white/90 drop-shadow-md">
-              {shapeDashText.starsLabel}: {displayStarsCollected}/{displayTotalStars}
-            </span>
-          </div>
-        )}
-        {gameState === 'crashed' && (
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255, 51, 102, 0.5) 0%, rgba(255, 0, 0, 0.3) 100%)',
-            }}
-          >
-            <span className="text-5xl">
-              <Picture of="💥" />
-            </span>
-            <span className="text-xl font-bold text-white drop-shadow-md text-center px-4">
-              {tapToRetry}
-            </span>
-            <span className="text-lg font-semibold text-white/90 drop-shadow-md">
-              {shapeDashText.attemptLabel} {displayAttempt}
-            </span>
-          </div>
-        )}
-      </div>
-
-      <button
-        type="button"
-        data-testid="shape-dash-jump-button"
-        className="shape-dash-jump-button flex min-h-[48px] w-full max-w-xs items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-400 px-5 py-2.5 text-base font-black text-slate-950 shadow-lg shadow-emerald-500/20 transition-transform active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:min-h-[52px] sm:py-3"
-        onClick={handleJumpButtonClick}
-        aria-label={gameState === 'crashed' ? tapToRetry : shapeDashText.jumpLabel}
+          )
+        }
+        status={said}
+        hint={
+          atGate && (
+            <PaidHintButtons
+              hints={hints}
+              stars={stars}
+              disabled={shown !== null}
+              onHintClick={buyHint}
+              placement="inline"
+            />
+          )
+        }
       >
-        <ArrowUp size={22} strokeWidth={3} aria-hidden="true" />
-        <span>{gameState === 'crashed' ? tapToRetry : shapeDashText.jumpLabel}</span>
-      </button>
-
-      <div className="hidden text-sm text-slate-400 text-center sm:block">
-        <kbd className="px-2 py-1 bg-slate-700 rounded text-xs font-semibold text-slate-200">
-          SPACE
-        </kbd>{' '}
-        {shapeDashText.jumpHint}
-      </div>
-
-      <PaidHintButtons
-        hints={hints}
-        stars={stars}
-        onHintClick={handlePaidHint}
-        disabled={gameState !== 'playing'}
-        placement="inline"
-      />
+        {(screen, safe) => (
+          <Walk
+            screen={screen}
+            safe={safe}
+            speed={problem.scrollSpeed}
+            fitRef={fitRef}
+            canvasRef={canvasRef}
+            stripsRef={stripsRef}
+          >
+            {(fit) => (
+              <div ref={areaRef} className="absolute inset-0">
+                {!gate && (
+                  <button
+                    type="button"
+                    data-testid="shape-dash-jump"
+                    aria-label={text.jump}
+                    onPointerDown={() => {
+                      if (!paused) jumpRef.current = true;
+                    }}
+                    className="absolute inset-0 min-h-0 w-full touch-manipulation outline-none"
+                  />
+                )}
+                {gate &&
+                  placePlates(fit, problem.gates, gate).map((place, i) => {
+                    const shape = gate.shapes[i]!;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        data-testid={`shape-dash-plate-${i}`}
+                        data-qa-correct={import.meta.env.DEV ? shape.isCorrect : undefined}
+                        aria-label={shape.label}
+                        disabled={right !== null || shut.includes(i)}
+                        onClick={() => pick(i)}
+                        className="absolute min-h-0 min-w-0 rounded-full"
+                        style={{
+                          left: place.left,
+                          top: place.top,
+                          width: place.size,
+                          height: place.size,
+                        }}
+                      >
+                        <AnswerBadge mark={marks.markOf(i)} />
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+          </Walk>
+        )}
+      </WorldFrame>
     </div>
+  );
+};
+
+interface WalkProps {
+  screen: { width: number; height: number };
+  safe: Room;
+  speed: number;
+  fitRef: React.RefObject<RunFit | null>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  stripsRef: React.RefObject<Map<string, HTMLImageElement>>;
+  children: (fit: RunFit) => React.ReactNode;
+}
+
+/** The strips and the canvas between them, laid for this screen. */
+const Walk: React.FC<WalkProps> = ({
+  screen,
+  safe,
+  speed,
+  fitRef,
+  canvasRef,
+  stripsRef,
+  children,
+}) => {
+  const { width } = screen;
+  const fit = fitRun(screen, safe, speed);
+  useEffect(() => {
+    fitRef.current = fit;
+  });
+
+  const hold = (key: string, picture: HTMLImageElement | null) => {
+    if (picture) stripsRef.current.set(key, picture);
+    else stripsRef.current.delete(key);
+  };
+  const above = Math.min(fit.ground, REACH * fit.scale);
+  const tall = above + UNDER * fit.scale;
+  const pixels = Math.min(2, window.devicePixelRatio || 1);
+  return (
+    <>
+      <Strips fit={fit} over={false} hold={hold} />
+      <canvas
+        ref={canvasRef}
+        width={Math.round(width * pixels)}
+        height={Math.round(tall * pixels)}
+        className="pointer-events-none absolute left-0"
+        style={{ top: fit.ground - above, width, height: tall }}
+      />
+      <Strips fit={fit} over hold={hold} />
+      {children(fit)}
+    </>
   );
 };

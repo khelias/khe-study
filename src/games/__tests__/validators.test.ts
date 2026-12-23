@@ -93,9 +93,7 @@ describe('validateBattleLearn', () => {
       cellGrid: [],
       ships: [],
       revealed: [],
-      hits: [],
-      sunkShips: [],
-      shotAvailable: false,
+      cones: 0,
       question: {
         prompt: 'What is 2 + 3?',
         options: ['4', '5', '6', '7'],
@@ -115,9 +113,7 @@ describe('validateBattleLearn', () => {
       cellGrid: [],
       ships: [],
       revealed: [],
-      hits: [],
-      sunkShips: [],
-      shotAvailable: false,
+      cones: 0,
       question: {
         prompt: 'What is 2 + 3?',
         options: ['4', '5', '6', '7'],
@@ -139,9 +135,7 @@ describe('validateBattleLearn', () => {
       cellGrid: [],
       ships: [],
       revealed: [],
-      hits: [],
-      sunkShips: [],
-      shotAvailable: false,
+      cones: 0,
       question: {
         prompt: 'What is 2 + 3?',
         options: ['4', '5', '6', '7'],
@@ -173,23 +167,18 @@ describe('validateShapeDash', () => {
   const shapeDashProblem = {
     type: 'shape_dash' as const,
     uid: 'test-1',
-    obstacles: [{ id: 'o1', x: 100, type: 'spike' as const }],
-    checkpoints: [
-      {
-        id: 'c1',
-        x: 500,
-        question: { prompt: '?', options: ['3', '4'], correctIndex: 0 },
-      },
-    ],
     scrollSpeed: 150,
-    runLength: 3000,
+    obstacles: [],
+    nuts: [],
+    mushrooms: [],
+    gates: [],
   };
 
-  it('should return true when userAnswer is true (run completed)', () => {
+  it('should return true for the right shape', () => {
     expect(validateShapeDash(shapeDashProblem, true)).toBe(true);
   });
 
-  it('should return false when userAnswer is false (crashed or wrong checkpoint)', () => {
+  it('should return false for a wrong shape', () => {
     expect(validateShapeDash(shapeDashProblem, false)).toBe(false);
   });
 

@@ -1,357 +1,201 @@
 /**
- * Shape Dash engine – pure business logic (no UI).
- * Collision detection, checkpoint detection, jump physics.
- * V3: Adds star collection, jump pads, boost zones, combo system
- * V4: Adds shape gate detection, terrain segments
+ * Kujundite jooks: how the squirrel moves along the walk, what it runs into and where it stops.
+ * Pure. Lengths are the run's own units, heights are over the boards, and `x` is a thing's middle.
  */
+import type { ShapeDashObstacleType, ShapeDashProblem } from '../types/game';
 
-import type {
-  ShapeDashObstacle,
-  ShapeDashCheckpoint,
-  ShapeDashStar,
-  ShapeDashJumpPad,
-  ShapeDashBoostZone,
-  ShapeDashShapeGate,
-} from '../types/game';
+/** The squirrel's body, which is what runs into things; its tail does not. */
+export const BODY = 42;
+/** A touch this deep at an edge is let go. */
+const FORGIVEN = 6;
+const GRAVITY = 2000;
+const JUMP = 670;
+const BOUNCE = 800;
+/** Seconds from the boards back to the boards. */
+export const JUMP_S = (2 * JUMP) / GRAVITY;
+export const BOUNCE_S = (2 * BOUNCE) / GRAVITY;
 
-/** Player hitbox: width and height in px */
-export const PLAYER_WIDTH = 28;
-export const PLAYER_HEIGHT = 36;
+/** One board of the walk; a gap is two boards missing. */
+export const BOARD = 22.8;
+/** Where the squirrel waits, before the gate's middle. */
+export const GATE_STOP = 57;
+/** From a gate's middle to past its far post. */
+export const GATE_HALF = 116;
 
-/** Ground Y in world (bottom of player when standing) */
-export const GROUND_Y = 0;
+/** How wide and high an obstacle is, and how far over the boards it hangs. */
+const SIZES: Record<ShapeDashObstacleType, { width: number; height: number; over: number }> = {
+  stump: { width: 24, height: 24, over: 0 },
+  // Only feet on the boards fall in.
+  gap: { width: 24, height: 14, over: 0 },
+  tallStump: { width: 24, height: 40, over: 0 },
+  boulder: { width: 32, height: 34, over: 0 },
+  branch: { width: 24, height: 36, over: 52 },
+};
+const MUSHROOM = 40;
+const NUT_REACH = 30;
 
-/** Spike/block dimensions for collision */
-export const SPIKE_WIDTH = 24;
-export const SPIKE_HEIGHT = 24;
-export const BLOCK_DEFAULT_HEIGHT = 40;
+/** What a nut and a right gate earn. */
+export const NUT_POINTS = 20;
+export const GATE_POINTS = 200;
 
-export interface PlayerState {
+const STUMBLE_S = 0.8;
+const BACK_S = 0.7;
+
+export interface RunState {
   x: number;
-  y: number; // Bottom of player (feet)
-  velocityY: number;
-  isOnGround: boolean;
+  /** The feet over the boards, and how fast they rise. */
+  lift: number;
+  rise: number;
+  /** A second jump in the air is left. */
+  again: boolean;
+  /** `back` is the way from a stumble to the last gate. */
+  mode: 'run' | 'gate' | 'stumble' | 'back';
+  /** The gate ahead; past the last one the run goes on until the round's end screen. */
+  gate: number;
+  /** When the last gate opened, on `time`. */
+  opened: number;
+  /** Seconds the run has gone on, and when each nut was taken. */
+  time: number;
+  nuts: Map<string, number>;
+  /** Seconds in this mode. */
+  since: number;
+  /** Where it stumbled. */
+  fell: number;
 }
 
-export interface ObstacleBounds {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
+export type RunEvent = 'jump' | 'bounce' | 'land' | 'stumble' | 'gate' | 'go' | 'nut';
+
+/** From 0 to 1, slow at both ends. */
+export const smooth = (part: number): number => {
+  const p = Math.min(1, Math.max(0, part));
+  return p * p * (3 - 2 * p);
+};
+
+export const startRun = (): RunState => ({
+  x: 0,
+  lift: 0,
+  rise: 0,
+  again: true,
+  mode: 'run',
+  gate: 0,
+  opened: 0,
+  time: 0,
+  nuts: new Map(),
+  since: 0,
+  fell: 0,
+});
+
+/** The last gate passed, or the run's start. */
+const restart = (state: RunState, problem: ShapeDashProblem): number => {
+  const gate = problem.gates[state.gate - 1];
+  return gate ? gate.x - GATE_STOP : 0;
+};
+
+const go = (state: RunState, mode: RunState['mode']): void => {
+  state.mode = mode;
+  state.since = 0;
+};
+
+/** The right shape is picked: the gate opens and the run goes on. */
+export function openGate(state: RunState): void {
+  if (state.mode !== 'gate') return;
+  state.gate += 1;
+  state.opened = state.time;
+  go(state, 'run');
 }
 
-/** Circle default radius when not specified */
-export const CIRCLE_DEFAULT_RADIUS = 18;
-
-/**
- * Get obstacle collision bounds in world coordinates (AABB; circle uses bounding box).
- */
-export function getObstacleBounds(
-  obstacle: ShapeDashObstacle,
-  scrollOffset: number,
-): ObstacleBounds {
-  const worldX = obstacle.x - scrollOffset;
-  const offsetY = obstacle.offsetY ?? 0;
-  if (obstacle.type === 'circle') {
-    const r = obstacle.radius ?? CIRCLE_DEFAULT_RADIUS;
-    const cy = GROUND_Y - r - offsetY;
-    return {
-      left: worldX,
-      right: worldX + r * 2,
-      top: cy - r,
-      bottom: cy + r,
-    };
-  }
-  const w = SPIKE_WIDTH;
-  const h = obstacle.type === 'spike' ? SPIKE_HEIGHT : (obstacle.height ?? BLOCK_DEFAULT_HEIGHT);
-  return {
-    left: worldX,
-    right: worldX + w,
-    top: GROUND_Y - h - offsetY,
-    bottom: GROUND_Y - offsetY,
-  };
-}
-
-/**
- * Get player collision bounds (AABB)
- */
-export function getPlayerBounds(state: PlayerState): ObstacleBounds {
-  return {
-    left: state.x,
-    right: state.x + PLAYER_WIDTH,
-    top: state.y - PLAYER_HEIGHT,
-    bottom: state.y,
-  };
-}
-
-/**
- * AABB overlap test
- */
-export function checkAABBOverlap(a: ObstacleBounds, b: ObstacleBounds): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-}
-
-/**
- * Check if player collides with any obstacle at current scroll
- */
-export function checkObstacleCollision(
-  playerState: PlayerState,
-  obstacles: ShapeDashObstacle[],
-  scrollOffset: number,
+export function runsInto(
+  problem: ShapeDashProblem,
+  { x, lift }: Pick<RunState, 'x' | 'lift'>,
 ): boolean {
-  const playerBounds = getPlayerBounds(playerState);
-  for (const obs of obstacles) {
-    const obsBounds = getObstacleBounds(obs, scrollOffset);
-    if (checkAABBOverlap(playerBounds, obsBounds)) return true;
+  return problem.obstacles.some((obstacle) => {
+    const { width, height, over } = SIZES[obstacle.type];
+    return (
+      Math.abs(obstacle.x - x) < (BODY + width) / 2 - 2 * FORGIVEN &&
+      lift < over + height - 2 * FORGIVEN &&
+      lift + BODY > over + 2 * FORGIVEN
+    );
+  });
+}
+
+const reaches = (state: RunState, nut: { x: number; y: number }): boolean => {
+  const dx = Math.max(0, Math.abs(nut.x - state.x) - BODY / 3);
+  const dy = Math.max(0, state.lift - nut.y, nut.y - state.lift - BODY);
+  return dx * dx + dy * dy < NUT_REACH * NUT_REACH;
+};
+
+/** Up and down; true when the feet touch the boards again. */
+function fall(state: RunState, dt: number): boolean {
+  if (state.lift === 0 && state.rise <= 0) return false;
+  state.rise -= GRAVITY * dt;
+  state.lift += state.rise * dt;
+  if (state.lift > 0) return false;
+  state.lift = 0;
+  state.rise = 0;
+  state.again = true;
+  return true;
+}
+
+/** Moves the run on by `dt` seconds, changing `state`, and says what happened. */
+export function stepRun(
+  state: RunState,
+  problem: ShapeDashProblem,
+  dt: number,
+  jump: boolean,
+): RunEvent[] {
+  const events: RunEvent[] = [];
+  state.since += dt;
+  state.time += dt;
+
+  if (state.mode === 'gate') return events;
+  if (state.mode === 'stumble') {
+    fall(state, dt);
+    if (state.since >= STUMBLE_S) go(state, 'back');
+    return events;
   }
-  return false;
-}
-
-/**
- * Check if player has passed a checkpoint (player right edge past checkpoint x - scroll)
- */
-export function getReachedCheckpointIndex(
-  playerX: number,
-  checkpoints: ShapeDashCheckpoint[],
-  scrollOffset: number,
-  passedCheckpointIndices: Set<number>,
-): number | null {
-  const playerRight = playerX + PLAYER_WIDTH;
-  for (let i = 0; i < checkpoints.length; i++) {
-    if (passedCheckpointIndices.has(i)) continue;
-    const cpWorldX = checkpoints[i]!.x - scrollOffset;
-    if (playerRight >= cpWorldX) return i;
-  }
-  return null;
-}
-
-/**
- * Check if player has reached the finish line (scrollOffset >= runLength - viewport)
- */
-export function hasReachedFinish(scrollOffset: number, runLength: number): boolean {
-  return scrollOffset >= runLength;
-}
-
-/**
- * Gravity and jump constants. Units: px/s² (gravity), px/s (jump velocity).
- * Integration in view: pvy += GRAVITY * dt, py += pvy * dt.
- * Snappier jump (higher g): shorter air time so you land sooner and have time to jump again.
- * Peak height ≈ v²/(2g) — ~112px to clear spikes (24px) and blocks (40px).
- */
-export const GRAVITY = 2000;
-export const JUMP_VELOCITY = -670;
-
-/** Full jump air time (up + down) in seconds. Used by level generator for spacing. */
-export const JUMP_AIR_TIME_S = (2 * Math.abs(JUMP_VELOCITY)) / GRAVITY;
-
-/** Landing margin (px) of ground after each jump so the player can land and jump again. */
-const DEFAULT_LANDING_MARGIN_PX = 140;
-
-/**
- * Minimum world-space gap between obstacle left-edges so the player can land between them.
- * minClear = scrollSpeed * airTime + obstacleWidth + landingMargin; gap = minClear.
- */
-export function getMinObstacleGap(
-  scrollSpeed: number,
-  landingMarginPx: number = DEFAULT_LANDING_MARGIN_PX,
-): number {
-  const distanceDuringJump = scrollSpeed * JUMP_AIR_TIME_S;
-  return distanceDuringJump + SPIKE_WIDTH + landingMarginPx;
-}
-
-// ================= V3 Features =================
-
-/** Visible star radius in px */
-export const STAR_VISUAL_RADIUS = 16;
-
-/** Forgiving collection distance from the player hitbox in px */
-export const STAR_COLLECT_RADIUS = 30;
-
-/** Jump pad dimensions */
-export const JUMP_PAD_WIDTH = 40;
-export const JUMP_PAD_BOOST_VELOCITY = -800; // Higher jump than normal
-
-/** Boost zone speed multiplier */
-export const BOOST_ZONE_MULTIPLIER = 1.3;
-
-/**
- * Check if player is touching a star (for collection)
- */
-export function checkStarCollection(
-  playerState: PlayerState,
-  stars: ShapeDashStar[],
-  scrollOffset: number,
-  groundY: number = GROUND_Y,
-): string[] {
-  const collected: string[] = [];
-  const playerBounds = getPlayerBounds(playerState);
-
-  for (const star of stars) {
-    if (star.collected) continue;
-    const starScreenX = star.x - scrollOffset;
-    const starScreenY = groundY - star.y; // Fixed: Use same coordinate system as rendering
-    const closestX = Math.max(playerBounds.left, Math.min(starScreenX, playerBounds.right));
-    const closestY = Math.max(playerBounds.top, Math.min(starScreenY, playerBounds.bottom));
-    const dx = closestX - starScreenX;
-    const dy = closestY - starScreenY;
-    const distSq = dx * dx + dy * dy;
-    if (distSq < STAR_COLLECT_RADIUS * STAR_COLLECT_RADIUS) {
-      collected.push(star.id);
+  if (state.mode === 'back') {
+    const part = state.since / BACK_S;
+    state.lift = 0;
+    state.rise = 0;
+    state.again = true;
+    state.x = state.fell + (restart(state, problem) - state.fell) * smooth(part);
+    if (part >= 1) {
+      go(state, 'run');
+      events.push('go');
     }
+    return events;
   }
-  return collected;
-}
 
-/**
- * Check if player is touching a jump pad (for auto-bounce)
- */
-export function checkJumpPadContact(
-  playerState: PlayerState,
-  jumpPads: ShapeDashJumpPad[],
-  scrollOffset: number,
-): string | null {
-  if (!playerState.isOnGround) return null;
+  const stop = (problem.gates[state.gate]?.x ?? Infinity) - GATE_STOP;
+  state.x = Math.min(stop, state.x + problem.scrollSpeed * dt);
 
-  const playerLeft = playerState.x;
-  const playerRight = playerState.x + PLAYER_WIDTH;
-
-  for (const pad of jumpPads) {
-    const padScreenX = pad.x - scrollOffset;
-    const padLeft = padScreenX;
-    const padRight = padScreenX + JUMP_PAD_WIDTH;
-
-    // Check if player is overlapping with jump pad horizontally
-    if (playerRight > padLeft && playerLeft < padRight) {
-      return pad.id;
-    }
+  const grounded = state.lift === 0;
+  if (jump && (grounded || state.again) && state.x < stop) {
+    state.again = grounded;
+    state.rise = JUMP;
+    events.push('jump');
+  } else if (
+    grounded &&
+    problem.mushrooms.some(({ x }) => Math.abs(x - state.x) < (BODY / 2 + MUSHROOM) / 2)
+  ) {
+    state.rise = BOUNCE;
+    events.push('bounce');
   }
-  return null;
-}
+  if (fall(state, dt)) events.push('land');
 
-/**
- * Check if player is in a boost zone
- */
-export function checkBoostZone(
-  playerX: number,
-  boostZones: ShapeDashBoostZone[],
-  scrollOffset: number,
-): boolean {
-  const playerCenter = playerX + PLAYER_WIDTH / 2;
-
-  for (const zone of boostZones) {
-    const zoneScreenX = zone.x - scrollOffset;
-    if (playerCenter >= zoneScreenX && playerCenter <= zoneScreenX + zone.width) {
-      return true;
-    }
+  for (const nut of problem.nuts) {
+    if (state.nuts.has(nut.id) || !reaches(state, nut)) continue;
+    state.nuts.set(nut.id, state.time);
+    events.push('nut');
   }
-  return false;
-}
 
-// ================= V4 Features =================
-
-/** Shape gate dimensions */
-export const GATE_WIDTH = 96;
-export const GATE_HEIGHT = 54;
-export const GATE_SPACING = 12; // Space between vertical answer lanes
-export const GATE_ZONE_WIDTH = GATE_WIDTH; // Horizontal pass window for one answer stack
-export const GATE_ZONE_HEIGHT = GATE_HEIGHT * 3 + GATE_SPACING * 2;
-export const GATE_STACK_MIN_TOP_Y = 12;
-export const GATE_STACK_GROUND_CLEARANCE = 12;
-
-export interface GateLayout {
-  width: number;
-  height: number;
-  spacing: number;
-  zoneWidth: number;
-  zoneHeight: number;
-  stackTopY: number;
-}
-
-export function getGateLayout(groundY: number, gateScale: number = 1): GateLayout {
-  const scale = Math.max(0.5, Math.min(1.2, gateScale));
-  const width = GATE_WIDTH * scale;
-  const height = GATE_HEIGHT * scale;
-  const spacing = GATE_SPACING * scale;
-  const zoneHeight = height * 3 + spacing * 2;
-  const stackTopY = Math.max(
-    GATE_STACK_MIN_TOP_Y,
-    groundY - zoneHeight - GATE_STACK_GROUND_CLEARANCE,
-  );
-
-  return {
-    width,
-    height,
-    spacing,
-    zoneWidth: width,
-    zoneHeight,
-    stackTopY,
-  };
-}
-
-export function getGateStackTopY(groundY: number, gateScale: number = 1): number {
-  return getGateLayout(groundY, gateScale).stackTopY;
-}
-
-/**
- * Check if player is approaching a shape gate (for visual warning)
- */
-export function getApproachingGateIndex(
-  playerX: number,
-  shapeGates: ShapeDashShapeGate[],
-  scrollOffset: number,
-  passedGateIds: Set<string>,
-  warningDistance: number = 400,
-): number | null {
-  const playerRight = playerX + PLAYER_WIDTH;
-  for (let i = 0; i < shapeGates.length; i++) {
-    const gate = shapeGates[i]!;
-    if (passedGateIds.has(gate.id)) continue;
-    const gateWorldX = gate.x - scrollOffset;
-    const distance = gateWorldX - playerRight;
-    if (distance > 0 && distance < warningDistance) return i;
+  if (runsInto(problem, state)) {
+    state.fell = state.x;
+    go(state, 'stumble');
+    events.push('stumble');
+  } else if (state.x === stop && state.lift === 0) {
+    go(state, 'gate');
+    events.push('gate');
   }
-  return null;
-}
-
-/**
- * Check if player is passing through a shape gate zone
- * Returns: { gateIndex, gateChoice } or null
- * gateChoice: 0=top, 1=middle, 2=bottom
- */
-export function checkShapeGatePass(
-  playerState: PlayerState,
-  shapeGates: ShapeDashShapeGate[],
-  scrollOffset: number,
-  passedGateIds: Set<string>,
-  groundY: number = 310,
-  gateScale: number = 1,
-): { gateIndex: number; gateChoice: number } | null {
-  const playerCenterX = playerState.x + PLAYER_WIDTH / 2;
-  const playerCenterY = playerState.y - PLAYER_HEIGHT / 2;
-  const gateLayout = getGateLayout(groundY, gateScale);
-  const gateStackTopY = gateLayout.stackTopY;
-  const gateStackBottomY = gateStackTopY + gateLayout.zoneHeight;
-
-  for (let i = 0; i < shapeGates.length; i++) {
-    const gate = shapeGates[i]!;
-    if (passedGateIds.has(gate.id)) continue;
-    const gateScreenX = gate.x - scrollOffset;
-    const gateZoneLeft = gateScreenX - gateLayout.zoneWidth / 2;
-    const gateZoneRight = gateScreenX + gateLayout.zoneWidth / 2;
-
-    if (playerCenterX < gateZoneLeft || playerCenterX > gateZoneRight) continue;
-    if (playerCenterY < gateStackTopY || playerCenterY > gateStackBottomY) continue;
-
-    const relativeY = playerCenterY - gateStackTopY;
-    const laneSlotHeight = gateLayout.height + gateLayout.spacing;
-    const gateSlot = Math.floor(relativeY / laneSlotHeight);
-    const posWithinSlot = relativeY % laneSlotHeight;
-
-    // Player is between answer lanes, so do not register a choice yet.
-    if (posWithinSlot > gateLayout.height) continue;
-
-    const gateChoice = Math.max(0, Math.min(2, gateSlot)); // 0=top, 1=middle, 2=bottom
-    return { gateIndex: i, gateChoice };
-  }
-  return null;
+  return events;
 }
