@@ -4,8 +4,7 @@ import { generateTimeMatch } from '../timeMatch/generator';
 import { generateCompareSizes } from '../compareSizes/generator';
 import { generateUnitConversion } from '../unitConversion/generator';
 import { generatePattern } from '../pattern/generator';
-import { generateMemoryMath } from '../memoryMath/generator';
-import { generatePicturePairs } from '../picturePairs/generator';
+import { generateMemoryMath, generatePicturePairs } from '../magpieMemory/generator';
 import { generateSyllableBuilder } from '../syllableBuilder/generator';
 import { generateLetterMatch, LOOK_ALIKE_GROUPS } from '../letterMatch/generator';
 import { generateSentenceLogic } from '../sentenceLogic/generator';
@@ -35,6 +34,7 @@ import { generateShapeShift } from '../shapeShift/generator';
 import { generateBattleLearn } from '../battlelearn/generator';
 import { generateShapeDash } from '../shapeDash/generator';
 import type { GeneratorFunction } from '../../types/game';
+import { pairsAt } from '../../engine/magpieMemory';
 import { createRng } from '../../engine/rng';
 import { setLocale } from '../../i18n';
 import type {
@@ -44,13 +44,11 @@ import type {
   PatternProblem,
   MathSnakeProblem,
   CompareSizesProblem,
-  PicturePairsProblem,
   StarMapperProblem,
   ShapeShiftProblem,
   ShapeDashProblem,
   BattleLearnProblem,
   UnitConversionProblem,
-  MemoryMathProblem,
   RoboPathProblem,
   SyllableBuilderProblem,
 } from '../../types/game';
@@ -226,32 +224,32 @@ describe('Generators', () => {
   });
 
   describe('memory_math', () => {
-    it('should generate addition pairs from the curriculum progression', () => {
-      const rng = createRng(12345);
-      const generator = Generators.memory_math;
-      if (!generator) throw new Error('memory_math generator not found');
-      const problem = generator(1, rng) as MemoryMathProblem;
-      const progression = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'starter', 1);
-
-      expect(problem.type).toBe('memory_math');
-      expect(problem.cards).toHaveLength(progression.cardCount);
-      expect(problem.pairs).toHaveLength(progression.cardCount / 2);
-      expect(problem.pairs.every((pair) => pair.ans >= progression.minAnswerSum)).toBe(true);
-      expect(problem.pairs.every((pair) => pair.ans <= progression.maxAnswerSum)).toBe(true);
-    });
-
-    it('should select later memory stages by level', () => {
-      const rng = createRng(54321);
-      const generator = Generators.memory_math;
-      if (!generator) throw new Error('memory_math generator not found');
-      const problem = generator(10, rng) as MemoryMathProblem;
+    it.each([
+      [1, 'starter', 1],
       // Level 10 is the advanced track's level 5 on the one ladder.
-      const progression = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'advanced', 5);
-
-      expect(problem.cards).toHaveLength(progression.cardCount);
-      expect(problem.pairs.every((pair) => pair.ans >= progression.minAnswerSum)).toBe(true);
-      expect(problem.pairs.every((pair) => pair.ans <= progression.maxAnswerSum)).toBe(true);
-    });
+      [10, 'advanced', 5],
+    ] as const)(
+      'hides sums and answers of the curriculum stage at level %i',
+      (level, track, at) => {
+        const stage = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, track, at);
+        const { type, boards } = generateMemoryMath(level, createRng(12345));
+        expect(type).toBe('memory_math');
+        expect(boards).toHaveLength(3);
+        for (const board of boards) {
+          expect(board).toHaveLength(2 * pairsAt(level));
+          const answers = board.filter(({ text }) => !text.includes('+'));
+          expect(new Set(answers.map(({ text }) => text)).size).toBe(pairsAt(level));
+          for (const { pair, text } of answers) {
+            const sum = board.find((face) => face.pair === pair && face.text !== text)!;
+            const [a = 0, b = 0] = sum.text.split(' + ').map(Number);
+            expect(a + b).toBe(Number(text));
+            expect(Math.min(a, b)).toBeGreaterThan(0);
+            expect(a + b).toBeGreaterThanOrEqual(stage.minAnswerSum);
+            expect(a + b).toBeLessThanOrEqual(stage.maxAnswerSum);
+          }
+        }
+      },
+    );
   });
 
   describe('robo_path', () => {
@@ -520,114 +518,40 @@ describe('Generators', () => {
   });
 
   describe('picture_pairs', () => {
-    it('should generate valid picture pairs problem', () => {
-      const rng = createRng(12345);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(1, rng) as PicturePairsProblem;
-
-      expect(problem.type).toBe('picture_pairs');
-      expect(problem.cards).toBeInstanceOf(Array);
-      expect(problem.pairs).toBeInstanceOf(Array);
-      expect(problem.cards.length).toBe(problem.pairs.length * 2);
-      expect(problem.pairs.length).toBeGreaterThanOrEqual(4);
-    });
-
-    it('Phase 5d: cold-start (no variant, no ageHint) defaults to word+emoji matching', () => {
-      const rng = createRng(999);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-
-      const problem = generator(2, rng) as PicturePairsProblem;
-      const byMatchId = problem.cards.reduce<Record<string, typeof problem.cards>>((acc, c) => {
-        const id = c.matchId;
-        if (!acc[id]) acc[id] = [];
-        acc[id].push(c);
-        return acc;
-      }, {});
-      Object.values(byMatchId).forEach((cards) => {
-        expect(cards).toHaveLength(2);
-        const types = new Set(cards.map((c) => c.cardType));
-        expect(types).toContain('emoji');
-        expect(types).toContain('word');
-      });
-    });
-
-    it('Phase 5d: variant=emoji_only forces emoji-emoji pairs', () => {
-      const rng = createRng(1000);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(2, rng, { variant: 'emoji_only' }) as PicturePairsProblem;
-      problem.cards.forEach((c) => expect(c.cardType).toBe('emoji'));
-    });
-
-    it('Phase 5d: variant=emoji_word forces word+emoji pairs', () => {
-      const rng = createRng(1001);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(2, rng, { variant: 'emoji_word' }) as PicturePairsProblem;
-      const types = new Set(problem.cards.map((c) => c.cardType));
-      expect(types).toContain('emoji');
-      expect(types).toContain('word');
-    });
-
-    it('Phase 5d: defaults to emoji_only when ageHint < 5', () => {
-      const rng = createRng(1002);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(2, rng, { ageHint: 4 }) as PicturePairsProblem;
-      problem.cards.forEach((c) => expect(c.cardType).toBe('emoji'));
-    });
-
-    it('Phase 5d: defaults to emoji_word when ageHint >= 5', () => {
-      const rng = createRng(1003);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(2, rng, { ageHint: 35 }) as PicturePairsProblem;
-      const types = new Set(problem.cards.map((c) => c.cardType));
-      expect(types).toContain('emoji');
-      expect(types).toContain('word');
-    });
-
-    it('Phase 5d: explicit variant beats ageHint default', () => {
-      const rng = createRng(1004);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      // ageHint suggests emoji_word, but variant says emoji_only — variant wins.
-      const problem = generator(2, rng, {
-        ageHint: 35,
-        variant: 'emoji_only',
-      }) as PicturePairsProblem;
-      problem.cards.forEach((c) => expect(c.cardType).toBe('emoji'));
-    });
-
-    it('should increase pair count with level for advanced profile', () => {
-      const rng = createRng(111);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const low = generator(1, rng) as PicturePairsProblem;
-      const rng2 = createRng(222);
-      const high = generator(10, rng2) as PicturePairsProblem;
-      expect(high.pairs.length).toBeGreaterThanOrEqual(low.pairs.length);
-    });
-
-    it('should source pairs from the vocabulary pack', () => {
-      const rng = createRng(777);
-      const generator = Generators.picture_pairs;
-      if (!generator) throw new Error('picture_pairs generator not found');
-      const problem = generator(3, rng) as PicturePairsProblem;
-      const sourceByWord = new Map(
-        LANGUAGE_VOCABULARY_ET_PACK.items.map((item) => [item.w, item.e]),
-      );
-      const availableWords = new Set(
-        getVocabularyWordsAvailableForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, 3).map(
-          (item) => item.w,
-        ),
+    const kinds = (context?: Parameters<typeof generatePicturePairs>[2]) =>
+      generatePicturePairs(2, createRng(999), context).boards.map((board) =>
+        board.map(({ kind }) => kind),
       );
 
-      for (const pair of problem.pairs) {
-        expect(sourceByWord.get(pair.word)).toBe(pair.emoji);
-        expect(availableWords.has(pair.word)).toBe(true);
+    it('pairs pictures with words, or two pictures for the youngest or when so chosen', () => {
+      for (const context of [undefined, { ageHint: 35 }, { variant: 'emoji_word', ageHint: 3 }]) {
+        for (const board of kinds(context)) {
+          expect(board.filter((kind) => kind === 'text')).toHaveLength(board.length / 2);
+        }
+      }
+      for (const context of [{ ageHint: 4 }, { variant: 'emoji_only', ageHint: 35 }]) {
+        for (const board of kinds(context)) expect(new Set(board)).toEqual(new Set(['picture']));
+      }
+    });
+
+    it("takes the level's words, no two with one picture, and more of them as it rises", () => {
+      for (const [level, pairs] of [
+        [1, 6],
+        [5, 8],
+        [12, 10],
+      ] as const) {
+        const words = getVocabularyWordsAvailableForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, level);
+        for (let seed = 1; seed <= 20; seed++) {
+          for (const board of generatePicturePairs(level, createRng(seed)).boards) {
+            const pictures = board.filter(({ kind }) => kind === 'picture');
+            expect(pictures).toHaveLength(pairs);
+            expect(new Set(pictures.map(({ text }) => text)).size).toBe(pairs);
+            for (const { pair, text } of pictures) {
+              const word = board.find((face) => face.pair === pair && face.kind === 'text')!;
+              expect(words.some(({ w, e }) => w === word.text && e === text)).toBe(true);
+            }
+          }
+        }
       }
     });
   });

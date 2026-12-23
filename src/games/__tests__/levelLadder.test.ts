@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../registrations';
 import { getTrackLevel } from '../../curriculum/levelLadder';
+import { pairsAt } from '../../engine/magpieMemory';
 import { createRng } from '../../engine/rng';
 import { setLocale } from '../../i18n';
 import { generateUnitConversion } from '../unitConversion/generator';
-import { generateMemoryMath } from '../memoryMath/generator';
+import { generateMemoryMath } from '../magpieMemory/generator';
 import { generateSyllableBuilder } from '../syllableBuilder/generator';
 import { generateRoboPath } from '../roboPath/generator';
 import { generateBattleLearn } from '../battlelearn/generator';
@@ -63,11 +64,13 @@ describe('one level ladder over starter and advanced tracks', () => {
       [20, stageOf(stages, 'advanced', 'last')],
     ])('level %i uses the expected stage', (level, stage) => {
       for (const seed of SEEDS) {
-        const problem = generateMemoryMath(level, createRng(seed));
-        expect(problem.cards).toHaveLength(stage.cardCount);
-        for (const pair of problem.pairs) {
-          expect(pair.ans).toBeGreaterThanOrEqual(stage.minAnswerSum);
-          expect(pair.ans).toBeLessThanOrEqual(stage.maxAnswerSum);
+        for (const board of generateMemoryMath(level, createRng(seed)).boards) {
+          expect(board).toHaveLength(2 * pairsAt(level));
+          for (const { text } of board) {
+            if (text.includes('+')) continue;
+            expect(Number(text)).toBeGreaterThanOrEqual(stage.minAnswerSum);
+            expect(Number(text)).toBeLessThanOrEqual(stage.maxAnswerSum);
+          }
         }
       }
     });

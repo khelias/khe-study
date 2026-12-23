@@ -57,16 +57,16 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Thirteen games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and eleven in the lit
+Fifteen games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and thirteen in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
 harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
-(`time_match`), Sild (`unit_conversion`), Laulurong (`pattern`), and Sõnameister, Silbimeister and
-Tähedetektiiv, which share one place, the squirrel's oak (`src/components/oak/`). Those eleven are pictures drawn by `art/`,
+(`time_match`), Sild (`unit_conversion`), Laulurong (`pattern`), Haraka mälumäng and Haraka summad (`picture_pairs` and
+`memory_math`, one view in `src/games/magpieMemory/`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak (`src/components/oak/`). Those thirteen are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run is a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. All thirteen declare `GameConfig.stage: 'immersive'`
+(`art/alive.py`, `Alive`), with one for each way it goes. All fifteen declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -183,7 +183,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks and Kiirem kui harakas, never a miss, a
   fall or a late grab; in Päev kellaga hands left at a wrong time cost none
-  either, nor in Sild a log or in Laulurong a singer taken back. The run's
+  either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
+  lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13).
 
 ## Rules

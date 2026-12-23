@@ -155,19 +155,4 @@ test.describe('smart games — focused interaction QA', () => {
     expect(failures.consoleErrors).toEqual([]);
     expect(failures.pageErrors).toEqual([]);
   });
-
-  test('picture_pairs: card taps after peek increment moves', async ({ page }) => {
-    const failures = attachRuntimeFailureCapture(page);
-
-    await page.goto('/study/games/picture-pairs?seed=6');
-    await waitForGameReady(page);
-
-    await expect(page.getByText('Jäta meelde!')).toBeHidden({ timeout: 3_000 });
-    await page.getByTestId('picture-pairs-card-0').click();
-    await page.getByTestId('picture-pairs-card-1').click();
-
-    await expect(page.getByText('Käigud: 2')).toBeVisible();
-    expect(failures.consoleErrors).toEqual([]);
-    expect(failures.pageErrors).toEqual([]);
-  });
 });

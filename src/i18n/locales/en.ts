@@ -202,7 +202,7 @@ export const en = {
       },
       math_whiz: {
         title: 'Math Whiz',
-        desc: 'Reach Math Memory level 5',
+        desc: 'Reach level 5 in Magpie Sums',
       },
       pattern_pro: {
         title: 'Pattern Pro',
@@ -405,13 +405,24 @@ export const en = {
       letterLabel: 'Letter {letter}',
       tapThisLetter: 'Letter {letter}, tap this one',
     },
-    memoryMath: {
-      pairsLabel: 'Pairs',
-    },
-    picturePairs: {
-      pairsLabel: 'Pairs',
-      movesLabel: 'Moves',
-      peekLabel: 'Memorize!',
+    magpieMemory: {
+      start: 'Find the pairs!',
+      rule: 'Look under two heaps.',
+      newBoard: 'New heaps, another try.',
+      yourTurn: 'Your turn!',
+      goOn: 'Go again!',
+      noPair: 'These are not a pair.',
+      yours: 'The pair is yours!',
+      magpieTurn: "The magpie's turn!",
+      magpieNoPair: 'The magpie missed!',
+      magpieFound: 'The magpie found a pair!',
+      watch: 'Watch!',
+      swaps: 'The magpie swaps two heaps.',
+      won: 'You won!',
+      draw: 'A draw!',
+      lost: 'The magpie won!',
+      result: 'You {child}, the magpie {magpie}',
+      heap: 'Heap {n}',
     },
     factDrill: {
       instruction: 'Answer as fast as you can',
@@ -466,14 +477,16 @@ export const en = {
         'Find each place in the picture before you hide the squirrel.',
       ],
       memory_math: [
-        'Flip the cards and find pairs!',
-        'Think which numbers make the equation!',
-        'Try to remember where each card is!',
+        'Watch what the magpie turns over too. It helps you.',
+        'When you see a sum, work out the answer at once. Then you know what to look for.',
+        'When the magpie swaps two heaps, follow them with your eyes to the end.',
+        'When you find a pair, you go again.',
       ],
       picture_pairs: [
-        'Flip the cards and find the picture–word pair!',
-        'Remember where each emoji or word was!',
-        'Start with fewer pairs, then add more!',
+        'Watch what the magpie turns over too. It helps you.',
+        'Remember what lies side by side. Two things together are easier to keep in mind.',
+        'When the magpie swaps two heaps, follow them with your eyes to the end.',
+        'In the menu you choose whether to match pictures with words or two of the same picture.',
       ],
       balance_scale: [
         'Add up the weights on the full pan.',
@@ -839,18 +852,18 @@ export const en = {
       hintBlowLeavesCost: 'The wind takes half of the wrong ones',
     },
     memory_math: {
-      title: 'Math memory',
-      desc: 'Find the equation and answer',
+      title: 'Magpie Sums',
+      desc: 'Find the sum and its answer before the magpie',
       gameDescription:
-        'Flip the cards and find pairs: one card is an equation (e.g. 3+4) and the other is the answer (7). Remember where each card is to find the pairs quickly.',
-      hintRevealPairCost: 'Reveal one pair',
+        "Sums and answers lie under the heaps of leaves. Look under two heaps. When the sum and the answer go together, the pair is yours and you go again. When they don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
+      hintRevealPairCost: 'Show one pair',
     },
     picture_pairs: {
-      title: 'Picture pairs',
-      desc: 'Match pictures and words',
+      title: 'Magpie Pairs',
+      desc: 'Find the pairs before the magpie',
       gameDescription:
-        'Classic memory game: flip the cards and find the picture (emoji) and word pair. Before the game starts you get a short peek – remember the positions!',
-      hintRevealPairCost: 'Reveal one pair',
+        "Pictures and words lie under the heaps of leaves. Look under two heaps. When the picture and the word go together, the pair is yours and you go again. When they don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
+      hintRevealPairCost: 'Show one pair',
     },
     robo_path: {
       title: 'Robo path',

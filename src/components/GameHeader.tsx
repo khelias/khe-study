@@ -113,7 +113,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             )}
           </div>
         ) : (
-          <span className="flex h-12 min-w-0 items-center rounded-full bg-surface px-3.5 text-base font-bold sm:text-lg">
+          <span className="flex h-12 min-w-0 items-center rounded-full bg-surface px-2.5 text-[15px] font-bold sm:px-3.5 sm:text-lg">
             <span className="truncate">{formatText(gameTitle(t, gameType))}</span>
           </span>
         )}

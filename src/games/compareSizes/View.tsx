@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
 import { markFirst, useFirstMove } from '../../components/markFirst';
 import { Animal } from '../../components/animals/Animal';
 import { Leaves } from '../../components/animals/Leaves';
+import { Magpie } from '../../components/animals/Magpie';
 import { OnClearing } from '../../components/oak/Clearing';
 import type { Point } from '../../components/oak/layout';
 import { Piece } from '../../components/oak/Piece';
@@ -351,14 +352,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     : fly(magpieAt(layout, null, 0, still)),
                 }}
               >
-                <Animal name="magpie-1" x={0} y={0} size={SIZE.magpie * unit} className="wing-up" />
-                <Animal
-                  name="magpie-2"
-                  x={0}
-                  y={0}
-                  size={SIZE.magpie * unit}
-                  className="wing-down"
-                />
+                <Magpie size={SIZE.magpie * unit} />
               </div>
               {!counting && (
                 <p

@@ -663,15 +663,17 @@ describe('curriculum', () => {
       expect(MATH_ADDITION_MEMORY_PACK.items).toHaveLength(8);
       expect(starter1).toMatchObject({
         focus: 'first_pairs',
-        cardCount: 6,
         minAnswerSum: 3,
         maxAnswerSum: 8,
       });
-      expect(starter8).toMatchObject({ focus: 'sums_within_20', cardCount: 12 });
-      expect(advanced1).toMatchObject({ focus: 'advanced_warmup', cardCount: 8 });
-      expect(advanced10).toMatchObject({ focus: 'sums_within_35', cardCount: 14 });
+      expect(starter8).toMatchObject({ focus: 'sums_within_20', maxAnswerSum: 20 });
+      expect(advanced1).toMatchObject({ focus: 'advanced_warmup', maxAnswerSum: 15 });
+      expect(advanced10).toMatchObject({ focus: 'sums_within_35', maxAnswerSum: 35 });
       expect(MATH_ADDITION_MEMORY_PACK.items.every((item) => item.kind === 'stage')).toBe(true);
-      expect(MATH_ADDITION_MEMORY_PACK.items.every((item) => item.cardCount % 2 === 0)).toBe(true);
+      // The least answer has a sum of two addends.
+      expect(
+        MATH_ADDITION_MEMORY_PACK.items.every((item) => item.minAnswerSum >= 2 * item.minAddend),
+      ).toBe(true);
       expect(
         MATH_ADDITION_MEMORY_PACK.items.every(
           (item) => item.maxAnswerSum >= item.minAnswerSum && item.learningOutcome.et.length > 0,

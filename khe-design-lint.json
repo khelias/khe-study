@@ -5,7 +5,8 @@
     "src/engine/achievements.ts",
     "src/components/pictures/sheet.json",
     "src/meta/themes/**",
-    "src/components/stickers/**"
+    "src/components/stickers/**",
+    "src/games/magpieMemory/pictures.ts"
   ],
   "baseline": "khe-design-lint-baseline.json"
 }

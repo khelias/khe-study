@@ -1,6 +1,6 @@
 /** The running game's menu, over the game itself: sound, how to play, the level and the ways out. */
 
-import { picturePairsVariant } from '../../games/picturePairs/variant';
+import { picturePairsVariant } from '../../games/magpieMemory/variant';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FocusTrap } from '../../components/AccessibilityHelpers';

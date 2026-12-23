@@ -215,13 +215,13 @@ test.describe('smart games — vocabulary UI smoke', () => {
         profile: 'advanced',
         seed: 13,
       });
-      await expect(page.getByTestId('picture-pairs-card-0')).toBeVisible();
+      await expect(page.getByTestId('heap-0')).toBeVisible();
       await expect(page.getByTestId('paid-hint-reveal_pair')).toBeEnabled({ timeout: 3_000 });
       await takeHint(page, 'reveal_pair');
 
       await expect
         .poll(async () => {
-          const texts = await page.locator('[data-testid^="picture-pairs-card-"]').allInnerTexts();
+          const texts = await page.locator('[data-heap]').allInnerTexts();
           return texts.some((text) => PACK_WORDS_BY_LOCALE[locale].has(text.trim()));
         })
         .toBe(true);

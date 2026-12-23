@@ -6,6 +6,7 @@ import {
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
 import { createRng } from '../engine/rng';
+import { getMechanicIdForGame } from '../games/data';
 import { gameRegistry } from '../games/registry';
 import { getLocale } from '../i18n';
 import type { AchievementUnlock } from '../types/achievement';
@@ -93,10 +94,12 @@ interface LeftRound {
   held: ReturnType<typeof heldByRound>;
 }
 
-/** The game, whose round it is, at which level and in which language: another of these is another round. */
+/** The game and its variant, whose round it is, at which level and in which language: another of these is another round. */
 const roundKeyOf = (gameType: string): string => {
-  const { activeLearnerId, getLevelForGame } = useGameStore.getState();
-  return [gameType, activeLearnerId, getLevelForGame(gameType), getLocale()].join(':');
+  const { activeLearnerId, activeLearnerProfile, getLevelForGame } = useGameStore.getState();
+  const { variant } =
+    activeLearnerProfile.mechanicPreference?.[getMechanicIdForGame(gameType)] ?? {};
+  return [gameType, variant, activeLearnerId, getLevelForGame(gameType), getLocale()].join(':');
 };
 
 export interface PlaySessionStore {
@@ -256,11 +259,14 @@ const withLeft = (
 const leaveRound = (state: PlaySessionStore): LeftRound | null => {
   const { gameType, round, problem, taskDone, kept, gameStartTime, playedBeforeMs } = state;
   if (!gameType || !round || round.status !== 'playing' || !problem) return null;
-  if (rounds.isTimedRound(round.spec) || (round.answered === 0 && !round.lostLife)) return null;
+  const viewKept = kept.round?.on === problem.uid;
+  // A round of one answer has none until its end, so there what the view kept says it is begun.
+  const begun = round.answered > 0 || round.lostLife || (round.spec.size === 1 && viewKept);
+  if (rounds.isTimedRound(round.spec) || !begun) return null;
   const entry = gameRegistry.get(gameType);
   // A game that plays its whole round in one problem goes on only from what its view kept.
   const oneProblem = entry?.nextProblem !== undefined && round.spec.size > 1;
-  if (oneProblem && kept.round?.on !== problem.uid) return null;
+  if (oneProblem && !viewKept) return null;
   const next = (): Problem | null =>
     entry?.nextProblem
       ? (entry.nextProblem(problem, {

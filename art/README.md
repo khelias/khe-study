@@ -69,7 +69,7 @@ writes to `src/components/oak/art/` and fades the blocks' long shadows.
 
 ## The animals
 
-The animals, the magpie, the leaf heap, the tree, the house, the soup and the
+The animals, the magpie, the leaf heap, the sign, the tree, the house, the soup and the
 train, in units of the oak, for the games on its clearing. Each is drawn with a
 json beside it that says where the ground is; `pack.py` writes to
 `src/components/animals/art/`.

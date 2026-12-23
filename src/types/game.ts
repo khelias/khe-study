@@ -6,6 +6,7 @@ import type { BridgeTask } from '../engine/bridge';
 import type { SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
+import type { HiddenBoard, MagpieSkill } from '../engine/magpieMemory';
 import type { NutPair } from '../engine/magpieRace';
 import type { FactStats } from '../learner/types';
 
@@ -195,36 +196,23 @@ export interface SentenceLogicProblem extends BaseProblem, HideAndSeek {
   animals: MeadowAnimal[];
 }
 
-// Memory math problem
-export interface MemoryMathProblem extends BaseProblem {
+// Pairs under heaps of leaves, against a magpie
+export interface HiddenPairsProblem extends BaseProblem {
+  /** A round is won on one board; each lost one costs a life. */
+  boards: HiddenBoard[];
+  skill: MagpieSkill;
+  /** For what the magpie remembers and where it goes. */
+  seed: number;
+}
+
+/** A sum and its answer. */
+export interface MemoryMathProblem extends HiddenPairsProblem {
   type: 'memory_math';
-  cards: Array<{
-    id: string;
-    content: string;
-    matched?: boolean;
-    flipped?: boolean;
-    solved?: boolean;
-    matchId?: string;
-    type?: string;
-  }>;
-  pairs: Array<{ eq: string; ans: number }>;
 }
 
-// Picture Pairs problem (emoji–word matching memory game)
-export interface PicturePairsCard {
-  id: string;
-  content: string;
-  matchId: string;
-  cardType: 'emoji' | 'word';
-  matched?: boolean;
-  flipped?: boolean;
-  solved?: boolean;
-}
-
-export interface PicturePairsProblem extends BaseProblem {
+/** A picture and its word, or two of one picture. */
+export interface PicturePairsProblem extends HiddenPairsProblem {
   type: 'picture_pairs';
-  cards: PicturePairsCard[];
-  pairs: Array<{ word: string; emoji: string }>;
 }
 
 // Robo path problem

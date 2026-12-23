@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from animals import heap, hedgehog, magpie  # noqa: E402
+from animals import frog, heap, hedgehog, magpie, sign  # noqa: E402
 from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, fin, glow, link, mat, sc, shoot, text, tube  # noqa: E402
 
@@ -158,28 +158,16 @@ def math_snake():
     tube([(0, -0.14, 0.12), (0.008, -0.14, 0.16)], 0.006, bark, o)
 
 
-def card(o, x, m, rot, face):
-    g = link(bpy.data.objects.new("c", None), o, (x, 0, 0.19), (-0.12, 0, rot))
-    box(white, (0.25, 0.03, 0.36), (0, 0, 0), g, bevel=0.012)
-    box(m, (0.21, 0.032, 0.32), (0, -0.001, 0), g, bevel=0.01)
-    face(g)
-
-
 def memory_math():
-    o = grp()
-    card(o, -0.14, blue, -0.25, lambda g: text("?", 0.24, white, g, (0, -0.02, 0)))
-    card(o, 0.15, white, -0.25, lambda g: text("5", 0.26, red, g, (0, -0.02, 0)))
+    o = grp((0, 0.08, 0), s=0.78)
+    put_under(o, sign)
+    text("2+3", 0.2, ink, o, (0, -0.045, 0.44))
+    put_under(grp((-0.02, -0.06, 0), s=0.8), heap)
 
 
 def picture_pairs():
-    o = grp()
-
-    def f(g):
-        cyl(cream, 0.022, 0.09, (0, -0.02, -0.05), g, r2=0.018)
-        ball(red, 0.07, (0, -0.02, 0.0), g, (1, 0.5, 0.7))
-
-    card(o, -0.14, leaf, -0.25, f)
-    card(o, 0.15, leaf, -0.25, f)
+    put_under(grp((0.06, 0.16, 0.06), s=1.5), frog)
+    put_under(grp((-0.05, -0.08, 0), s=1.12), heap)
 
 
 def pattern():

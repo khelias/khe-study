@@ -200,7 +200,7 @@ export const et = {
       },
       math_whiz: {
         title: 'Matemaatikameister',
-        desc: 'Jõua Matemaatikamälu tasemele 5',
+        desc: 'Jõua mängus Haraka summad tasemele 5',
       },
       pattern_pro: {
         title: 'Mustriproff',
@@ -403,13 +403,24 @@ export const et = {
       letterLabel: 'Täht {letter}',
       tapThisLetter: 'Täht {letter}, puuduta seda',
     },
-    memoryMath: {
-      pairsLabel: 'Paarid',
-    },
-    picturePairs: {
-      pairsLabel: 'Paarid',
-      movesLabel: 'Käigud',
-      peekLabel: 'Jäta meelde!',
+    magpieMemory: {
+      start: 'Leia paarid!',
+      rule: 'Vaata kahe hunniku alla.',
+      newBoard: 'Uued hunnikud, uus katse.',
+      yourTurn: 'Sinu kord!',
+      goOn: 'Käi veel!',
+      noPair: 'Need ei ole paar.',
+      yours: 'Paar on sinu!',
+      magpieTurn: 'Haraka kord!',
+      magpieNoPair: 'Harakas eksis!',
+      magpieFound: 'Harakas leidis paari!',
+      watch: 'Jälgi!',
+      swaps: 'Harakas vahetab kaks hunnikut.',
+      won: 'Sina võitsid!',
+      draw: 'Viik!',
+      lost: 'Harakas võitis!',
+      result: 'Sinul {child}, harakal {magpie}',
+      heap: 'Hunnik {n}',
     },
     factDrill: {
       instruction: 'Vasta võimalikult kiiresti',
@@ -464,14 +475,16 @@ export const et = {
         'Vaata iga koht pildilt üle, enne kui orava peidad.',
       ],
       memory_math: [
-        'Pööra kaardid ümber ja leia paarid!',
-        'Mõtle, mis arvud kokku annavad tehte vastuse!',
-        'Proovi meelde jätta, kus mis kaart on!',
+        'Vaata hoolega ka seda, mida harakas näitab. Sellest on sulle kasu.',
+        'Kui näed tehet, arvuta vastus peas kohe välja. Siis tead, mida otsida.',
+        'Kui harakas kaks hunnikut vahetab, jälgi neid silmadega lõpuni.',
+        'Kui leiad paari, saad kohe uuesti käia.',
       ],
       picture_pairs: [
-        'Pööra kaardid ümber ja leia pildi ning sõna paar!',
-        'Meenuta, kus pilt või sõna oli.',
-        'Alusta vähemate paaridega ja lisa hiljem juurde.',
+        'Vaata hoolega ka seda, mida harakas näitab. Sellest on sulle kasu.',
+        'Jäta meelde, mis kõrvuti on. Kahte asja koos on kergem meeles pidada.',
+        'Kui harakas kaks hunnikut vahetab, jälgi neid silmadega lõpuni.',
+        'Menüüst saad valida, kas otsid pildile sõna või kaht ühesugust pilti.',
       ],
       balance_scale: [
         'Liida kokku täis kausi kaalud.',
@@ -837,17 +850,17 @@ export const et = {
       hintBlowLeavesCost: 'Tuul viib pooled valed ära',
     },
     memory_math: {
-      title: 'Matemaatikamälu',
-      desc: 'Leia tehe ja vastus',
+      title: 'Haraka summad',
+      desc: 'Leia tehe ja vastus enne harakat',
       gameDescription:
-        'Pööra kaardid ümber ja leia paarid: üks kaart on tehe (nt 3+4) ja teine on vastus (7). Jäta meelde, kus kumb kaart on, et paarid kiiresti leida.',
+        'Lehehunnikute all on tehted ja vastused. Vaata kahe hunniku alla. Kui tehe ja vastus sobivad kokku, on paar sinu ja sa käid veel. Kui ei sobi, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
       hintRevealPairCost: 'Näita üht paari',
     },
     picture_pairs: {
-      title: 'Pildipaarid',
-      desc: 'Leia pildi ja sõna paar',
+      title: 'Haraka mälumäng',
+      desc: 'Leia paarid enne harakat',
       gameDescription:
-        'Klassikaline mälumäng: pööra kaardid ümber ja leia pildi ja sõna paar. Alguses näed kaarte korraks, jäta nende kohad meelde.',
+        'Lehehunnikute all on pildid ja sõnad. Vaata kahe hunniku alla. Kui pilt ja sõna sobivad kokku, on paar sinu ja sa käid veel. Kui ei sobi, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
       hintRevealPairCost: 'Näita üht paari',
     },
     robo_path: {

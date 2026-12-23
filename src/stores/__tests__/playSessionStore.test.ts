@@ -330,6 +330,27 @@ describe('playSessionStore', () => {
       expect(keptOf('round', 'day')).toEqual({ turn: 1 });
       expect(keptOf('round', 'another')).toBeNull();
     });
+
+    it('goes on with a round of one long board before its only answer, once it is begun', () => {
+      const board = { type: 'memory_math', uid: 'board' } as unknown as Problem;
+      session().startGame('memory_math');
+      session().setProblem(board);
+      expect(comeBack('memory_math')).toBe(false);
+
+      session().setProblem(board);
+      session().keep('round', 'board', { found: 1 });
+      expect(comeBack('memory_math')).toBe(true);
+      expect(keptOf('round', 'board')).toEqual({ found: 1 });
+    });
+
+    it('lays another round once the game is switched to its other variant', () => {
+      session().startGame('picture_pairs');
+      session().setProblem({ type: 'picture_pairs', uid: 'words' } as unknown as Problem);
+      session().keep('round', 'words', { found: 1 });
+      useGameStore.getState().setMechanicVariant('picture_pairs', 'emoji_only');
+      expect(comeBack('picture_pairs')).toBe(false);
+      useGameStore.getState().setMechanicVariant('picture_pairs', null);
+    });
   });
 
   describe('Notifications', () => {

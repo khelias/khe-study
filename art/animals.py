@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
-from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, sky, wood  # noqa: E402
+from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, pale, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, tube  # noqa: E402
 
 PER_UNIT, PITCH, P = 230, 15, math.pi
@@ -339,6 +339,16 @@ def heap():
         leaf.rotation_euler = (R.uniform(-0.2, 0.2), R.uniform(-0.2, 0.2), R.random() * 6)
 
 
+def sign():
+    """a board on a post, for a word or a sum among the leaves"""
+    o = group(rot=(0, 0, 0))
+    cyl(bark, 0.026, 0.62, (0, 0.03, 0.3), o, n=24, bevel=0.004)
+    box(wood, (0.7, 0.035, 0.36), (0, 0, 0.44), o, bevel=0.022)
+    box(pale, (0.64, 0.02, 0.3), (0, -0.012, 0.44), o, bevel=0.014)
+    for x in (-0.29, 0.29):
+        ball(mat("6b4a32", 0.5), 0.011, (x, -0.022, 0.55), o, (1, 0.6, 1), n=14)
+
+
 def loose_leaf():
     o = group((0, 0, 0.05), (0, 0.5, 0.2))
     half = [(0.036 * math.sin(P * t) ** 0.8 * (1 + 0.16 * (i % 2)), 0.1 * t - 0.05) for i, t in enumerate([k / 12 for k in range(1, 12)])]
@@ -442,6 +452,7 @@ ALL = {
     "magpie-2": magpie(False),
     "heap": heap,
     "leaf": loose_leaf,
+    "sign": sign,
     "tree": tree,
     "house": house,
     "soup": soup,
@@ -458,7 +469,7 @@ LIVING = {
     **{f"{name}-walk-right": (name, alive.STEPS, True) for name in LIVELY if name != "bear"},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
-SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "train": (300, 240, 1, 0.1)}
+SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "sign": (240, 240, 1, 0.3), "train": (300, 240, 1, 0.1)}
 # These fly or go by the river, where no ground lies right under them.
 AIRY = ("bat", "magpie", "leaf", "smoke")
 

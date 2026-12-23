@@ -12,6 +12,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from animals import sign  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
     catch_shadows,
@@ -64,14 +65,6 @@ def log_side():
     for _ in range(90):
         x, q = R.uniform(-long / 2 + 0.08, long / 2 - 0.08), R.uniform(-0.6, 0.4)
         ball(bark, R.uniform(0.012, 0.02), (x, -0.062 * math.cos(q), 0.062 * math.sin(q)), None, (3.2, 0.5, 0.6), n=10)
-
-
-def sign():
-    cyl(bark, 0.026, 0.62, (0, 0.03, 0.3), None, n=24, bevel=0.004)
-    box(wood, (0.7, 0.035, 0.36), (0, 0, 0.44), None, bevel=0.022)
-    box(pale, (0.64, 0.02, 0.3), (0, -0.012, 0.44), None, bevel=0.014)
-    for x in (-0.29, 0.29):
-        ball(mat("6b4a32", 0.5), 0.011, (x, -0.022, 0.55), None, (1, 0.6, 1), n=14)
 
 
 def stack():
