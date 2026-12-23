@@ -1,6 +1,6 @@
 /** Home: the squirrel's oak, the nuts of every round at its foot, and the squirrels they brought. */
 import { FRIENDS_AT, friendsAt } from '../../meta/nest';
-import { clamp } from '../../engine/shapeDash/state';
+import { clamp } from '../../utils/clamp';
 import type { Scene } from './paint';
 import { drawOak, drawPiece } from './pictures';
 

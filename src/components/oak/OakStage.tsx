@@ -16,9 +16,10 @@ import { Picture } from '../pictures/Picture';
 import { PaidHintButtons } from '../shared';
 import { WorldFrame } from '../world/WorldFrame';
 import { at, BLOCK, BLOCK_WIDTH, layOak, STUMP, type BlockKind, type OakLayout } from './layout';
+import { Clearing } from './Clearing';
 import { BlockText, OakBlock } from './OakBlock';
 import { Piece } from './Piece';
-import { CLEARING, OAK, type PieceName } from './pictures';
+import { OAK, type PieceName } from './pictures';
 import { useLaying, type LayingTask } from './useLaying';
 
 /** Boughs to climb when no round is running, as in a view's own test. */
@@ -167,17 +168,7 @@ export const OakStage: React.FC<OakStageProps> = ({
           const isHome = climbed === climb;
           return (
             <>
-              <img
-                src={CLEARING.url}
-                alt=""
-                draggable={false}
-                className="absolute left-0 top-0 max-w-none origin-top-left"
-                style={{
-                  width: CLEARING.width,
-                  height: CLEARING.height,
-                  transform: `translate(${clearing.left}px, ${clearing.top}px) scale(${clearing.scale})`,
-                }}
-              />
+              <Clearing {...clearing} />
               <div className="absolute left-0 top-0" style={at(stump)}>
                 {'picture' in asked ? (
                   <>

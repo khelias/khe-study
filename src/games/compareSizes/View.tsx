@@ -1,317 +1,459 @@
-import React, { useState } from 'react';
-import type { CompareSizesProblem } from '../../types/game';
-import { useTranslation } from '../../i18n/useTranslation';
-import { playSound } from '../../engine/audio';
-import { GAME_CONFIG } from '../data';
+/**
+ * Kiirem kui harakas in the lit world (ADR 0008): the child grabs the bigger of two heaps of nuts
+ * before a magpie flies off with it, and at the end both hoards are counted.
+ */
+import React, { useEffect, useRef } from 'react';
+import { Animal } from '../../components/animals/Animal';
+import { Leaves } from '../../components/animals/Leaves';
+import { Clearing } from '../../components/oak/Clearing';
+import type { Point } from '../../components/oak/layout';
+import { Piece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
-import { RaftStage } from '../../components/raft/RaftStage';
-import { useEliminateWrongOption } from '../../hooks/useEliminateWrongOption';
-import { useAnswerLock } from '../../hooks/useAnswerLock';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import { answerOf, SIDES, type Grab, type NutPair, type Side } from '../../engine/magpieRace';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import type { CompareSizesProblem } from '../../types/game';
+import { GAME_CONFIG } from '../data';
+import type { GameViewProps } from '../registry';
+import {
+  BUTTON,
+  faceOf,
+  hoardNut,
+  layRace,
+  magpieAt,
+  nutsShown,
+  nutsToOne,
+  pileNuts,
+  SIZE,
+  type RaceLayout,
+} from './layout';
+import { NUT_URL, RACE } from './pictures';
+import { useRace, type Race } from './useRace';
 
-type CompareOption = 'left' | 'right' | 'equal';
+const SIGNS: Record<Grab, string> = { left: '>', right: '<', equal: '=' };
+/** The number or sum on a heap, where the nuts alone do not say it. */
+const faceText = ({ faces }: NutPair, side: Side) => faces[side === 'left' ? 0 : 1];
+/** The heap the magpie is after, or `null` for both. */
+const goalOf = (pair: NutPair): Side | null => {
+  const answer = answerOf(pair);
+  return answer === 'equal' ? null : answer;
+};
+const fly = ({ x, y, turned }: ReturnType<typeof magpieAt>) =>
+  `translate(${x}px, ${y}px)${turned ? ' scaleX(-1)' : ''}`;
+/** Between one nut of a heap taking off and the next. */
+const NUT_EVERY_MS = 45;
 
-interface CompareSizesViewProps {
+const Nut: React.FC<Point & { size: number; className?: string; style?: React.CSSProperties }> = ({
+  x,
+  y,
+  size,
+  className = '',
+  style,
+}) => (
+  <img
+    src={NUT_URL}
+    alt=""
+    draggable={false}
+    className={`pointer-events-none absolute max-w-none ${className}`}
+    style={{ width: size, left: x - size / 2, top: y - size, ...style }}
+  />
+);
+
+/** The nuts of one heap, on their stump or on the way to who got them. */
+const Nuts: React.FC<{ race: Race; side: Side; layout: RaceLayout; magpie: Point }> = ({
+  race,
+  side,
+  layout,
+  magpie,
+}) => {
+  const { unit, stumps, squirrel } = layout;
+  const face = faceOf(stumps[side], unit);
+  const to = race.shared?.mine.includes(side)
+    ? { x: squirrel.x, y: squirrel.y - 30 * unit }
+    : magpie;
+  return pileNuts(nutsShown(race.pair, side)).map((nut, i) => {
+    const x = face.x + nut.x * unit;
+    const y = face.y + (nut.y + 8) * unit;
+    return (
+      <Nut
+        key={i}
+        x={x}
+        y={y}
+        size={SIZE.nut * unit}
+        className={race.shared ? 'nut-carried' : ''}
+        style={
+          {
+            zIndex: 40 - i,
+            '--dx': `${to.x - x}px`,
+            '--dy': `${to.y - y}px`,
+            '--up': `${-60 * unit}px`,
+            animationDelay: `${i * NUT_EVERY_MS}ms`,
+          } as React.CSSProperties
+        }
+      />
+    );
+  });
+};
+
+/** A hoard as it is counted, nut by nut. */
+const Hoard: React.FC<{ race: Race; side: Side; layout: RaceLayout }> = ({
+  race,
+  side,
+  layout,
+}) => {
+  const total = side === 'left' ? race.child : race.magpie;
+  const toOne = nutsToOne(Math.max(race.child, race.magpie));
+  const counted = Math.min(total, race.counted * toOne);
+  const { hoards, unit } = layout;
+  return (
+    <>
+      {Array.from({ length: Math.ceil(counted / toOne) }, (_, i) => (
+        <Nut
+          key={i}
+          {...hoardNut(layout, side, i)}
+          size={hoards.nut}
+          className="world-lay"
+          style={{ zIndex: 40 - Math.floor(i / 3) }}
+        />
+      ))}
+      <span
+        data-testid={side === 'left' ? 'race-child' : 'race-magpie'}
+        className="world-say absolute -translate-x-1/2 rounded-lg px-3 py-0.5 font-bold leading-tight text-ink"
+        style={{ left: hoards[side], top: hoards.floor + 6, fontSize: 24 * Math.min(1.3, unit) }}
+      >
+        {counted}
+      </span>
+    </>
+  );
+};
+
+interface CompareSizesViewProps extends Omit<GameViewProps, 'problem'> {
   problem: CompareSizesProblem;
-  onAnswer: (isCorrect: boolean) => void;
-  soundEnabled: boolean;
-  gameType?: string;
   stars?: number;
   spendStars?: (count: number) => boolean;
 }
-
-// Dice face dots patterns (1-6) - using CSS Grid for robust scaling
-const DiceFace: React.FC<{ value: number }> = ({ value }) => {
-  const getDotPattern = (val: number): boolean[] => {
-    const patterns: Record<number, boolean[]> = {
-      1: [false, false, false, false, true, false, false, false, false],
-      2: [true, false, false, false, false, false, false, false, true],
-      3: [true, false, false, false, true, false, false, false, true],
-      4: [true, false, true, false, false, false, true, false, true],
-      5: [true, false, true, false, true, false, true, false, true],
-      6: [true, false, true, true, false, true, true, false, true],
-    };
-    return patterns[val] ?? patterns[1]!;
-  };
-
-  const pattern = getDotPattern(value);
-
-  return (
-    <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white border-2 sm:border-4 border-gray-800 rounded-lg shadow-lg aspect-square p-1 sm:p-2">
-      <div className="grid grid-cols-3 grid-rows-3 w-full h-full gap-0.5 sm:gap-1">
-        {pattern.map((hasDot, idx) => (
-          <div key={idx} className="flex items-center justify-center">
-            {hasDot && <div className="w-2.5 h-2.5 sm:w-4 sm:h-4 bg-gray-900 rounded-full" />}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
 
 export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
-  gameType,
   stars = 0,
   spendStars,
+  paused = false,
 }) => {
   const t = useTranslation();
-  const gameId = gameType ?? 'compare_sizes';
-  const paidHints = GAME_CONFIG[gameId]?.paidHints ?? [];
-  const [selectedAnswer, setSelectedAnswer] = useState<CompareOption | null>(null);
-  const { eliminated: eliminatedOptions, eliminate } = useEliminateWrongOption(
-    problem.options.filter((opt) => opt !== problem.answer),
-    [problem.uid],
-    spendStars,
+  const { formatText } = useProfileText();
+  const text = t.games.compare_sizes;
+  const ready = RACE.useReady();
+  const hints = GAME_CONFIG.compare_sizes?.paidHints ?? [];
+
+  const layoutRef = useRef<RaceLayout | null>(null);
+  const magpieRef = useRef<HTMLDivElement>(null);
+  const { race, done, grab, hold, wake } = useRace(
+    problem,
+    { ready, paused, soundEnabled, onAnswer },
+    (part, pair) => {
+      const layout = layoutRef.current;
+      const magpie = magpieRef.current;
+      if (layout && magpie) magpie.style.transform = fly(magpieAt(layout, goalOf(pair), part));
+    },
   );
-  const handlePaidHint = (hintId: string) => {
-    if (hintId === 'eliminate') eliminate();
+  const { pair, phase, shared } = race;
+  const answer = answerOf(pair);
+  const goal = goalOf(pair);
+  const covered = phase === 'covered' || phase === 'rests';
+  const flying = phase === 'flying';
+
+  // A child who plays by keys has no time to walk from one heap to the other.
+  useEffect(() => {
+    if (!flying || paused) return;
+    const press = (event: KeyboardEvent) => {
+      // A key still held down is no answer to the next pair.
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowLeft') grab('left');
+      else if (event.key === 'ArrowRight') grab('right');
+      else if (event.key === 'ArrowDown' && problem.canBeEqual) grab('equal');
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  });
+
+  const nuts = (count: number) =>
+    (count === 1 ? text.nuts_one : text.nuts_other).replace('{count}', String(count));
+  const said = (side: Side) =>
+    faceText(pair, side) ?? (phase === 'shared' ? String(pair[side]) : null);
+  const heapName = (side: Side) => {
+    const heap = side === 'left' ? text.leftHeap : text.rightHeap;
+    return covered ? heap : `${heap}: ${said(side) ?? nuts(pair[side])}`;
   };
 
-  // A right answer locks the task until the next one comes aboard the raft.
-  const { isLocked, lock } = useAnswerLock(problem.uid);
-
-  const handleAnswer = (userAnswer: CompareOption) => {
-    if (isLocked()) return;
-    const isCorrect = userAnswer === problem.answer;
-    if (isCorrect) lock();
-    setSelectedAnswer(userAnswer);
-
-    if (soundEnabled) {
-      playSound(isCorrect ? 'correct' : 'wrong');
-    }
-
-    // Hold the wrong-answer screen longer so the learner can read the
-    // educational feedback line ("Õige vastus oli >").
-    setTimeout(
-      () => {
-        onAnswer(isCorrect);
-        setSelectedAnswer(null);
-      },
-      isCorrect ? 800 : 1500,
-    );
+  const happened = () => {
+    if (race.grab === 'late') return goal ? text.late : text.lateBoth;
+    if (race.grab === answer) return goal ? null : text.both;
+    return goal ? text.magpieGot : text.wereEqual;
   };
+  const sign =
+    shared && phase === 'shared' ? `${said('left')} ${SIGNS[answer]} ${said('right')}` : null;
+  const result = text.result
+    .replace('{child}', String(race.child))
+    .replace('{magpie}', String(race.magpie));
+  let say: string | null = null;
+  if (phase === 'counting') say = done ? result : text.counting;
+  else if (phase === 'rests') say = text.resting;
+  else if (shared) say = happened();
+  else if (race.turn === 0) say = text.start;
+  const message = say ? formatText(say) : null;
 
-  const answerWordLabel = (option: CompareOption): string => {
-    if (option === 'left') return t.games.compare_sizes.leftBigger;
-    if (option === 'right') return t.games.compare_sizes.rightBigger;
-    return t.games.compare_sizes.equal;
-  };
+  /** For a screen reader: what the leaves uncovered, what came of it, and that the game waits. */
+  let status = '';
+  if (flying) status = SIDES.map(heapName).join('. ');
+  else if (!covered || phase === 'rests') status = [sign, message].filter(Boolean).join('. ');
 
-  const getSymbol = (option: CompareOption) => {
-    if (option === 'left') return '>';
-    if (option === 'right') return '<';
-    return '=';
-  };
-
-  // Check if we're using dice visualization
-  const isDiceMode = problem.leftItem.visual && problem.leftItem.visual.includes('🎲');
-
-  // Render dice display with responsive layout
-  const renderDiceDisplay = (value: number) => {
-    if (value <= 6) {
-      return <DiceFace value={value} />;
-    } else {
-      // For double dice (7-12), show two dice
-      const firstDie = Math.min(6, value - 6);
-      const secondDie = 6;
-      return (
-        <div className="flex flex-wrap gap-2 sm:gap-3 justify-center">
-          <DiceFace value={secondDie} />
-          <DiceFace value={firstDie} />
-        </div>
-      );
-    }
+  const buyHint = () => {
+    const cost = hints[0]?.cost;
+    if (cost) hold(() => spendStars?.(cost) ?? false);
   };
 
   return (
-    <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
-      <RaftStage taskKey={problem.uid}>
-        <div className="flex flex-row items-center justify-center gap-3 sm:gap-5 lg:gap-8 w-full">
-          {/* Left item */}
-          <div
-            className="flex flex-col items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl p-4 sm:p-5 lg:p-7 min-w-[110px] sm:min-w-[150px] lg:min-w-[200px] min-h-[110px] sm:min-h-[150px] lg:min-h-[200px] border-3 sm:border-4 border-blue-400 shadow-xl hover:shadow-2xl transition-shadow duration-300 flex-1 max-w-xs relative overflow-hidden"
-            aria-label={t.games.compare_sizes.leftItem}
-          >
-            {/* Decorative gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-200/20 to-transparent pointer-events-none"></div>
-            {isDiceMode ? (
-              <div className="flex flex-col items-center gap-2 sm:gap-4 relative z-10">
-                {renderDiceDisplay(problem.leftItem.value)}
-                {problem.showNumbers && (
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-blue-700 mt-2 drop-shadow-sm">
-                    {problem.leftItem.value}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-5xl sm:text-6xl lg:text-7xl font-black text-blue-600 drop-shadow-md relative z-10">
-                {problem.leftItem.display}
-              </div>
-            )}
-          </div>
-
-          {/* Middle comparison symbol placeholder - more elegant */}
-          <div className="flex flex-col items-center justify-center flex-shrink-0 px-0 sm:px-3">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 border-3 sm:border-4 border-purple-400 flex items-center justify-center shadow-lg">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-purple-600 animate-pulse">
-                ?
-              </div>
-            </div>
-          </div>
-
-          {/* Right item */}
-          <div
-            className="flex flex-col items-center justify-center bg-gradient-to-br from-green-50 to-green-100 rounded-3xl p-4 sm:p-5 lg:p-7 min-w-[110px] sm:min-w-[150px] lg:min-w-[200px] min-h-[110px] sm:min-h-[150px] lg:min-h-[200px] border-3 sm:border-4 border-green-400 shadow-xl hover:shadow-2xl transition-shadow duration-300 flex-1 max-w-xs relative overflow-hidden"
-            aria-label={t.games.compare_sizes.rightItem}
-          >
-            {/* Decorative gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-green-200/20 to-transparent pointer-events-none"></div>
-            {isDiceMode ? (
-              <div className="flex flex-col items-center gap-2 sm:gap-4 relative z-10">
-                {renderDiceDisplay(problem.rightItem.value)}
-                {problem.showNumbers && (
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-green-700 mt-2 drop-shadow-sm">
-                    {problem.rightItem.value}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-5xl sm:text-6xl lg:text-7xl font-black text-green-600 drop-shadow-md relative z-10">
-                {problem.rightItem.display}
-              </div>
-            )}
-          </div>
-        </div>
-      </RaftStage>
-
-      <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-3 mb-3 sm:mb-4 px-2 text-center">
-        {t.games.compare_sizes.instruction}
-      </div>
-
-      {/* Symbol selection – same order as above: Left | Middle | Right; colors echo the comparison boxes */}
-      <div className="flex gap-3 sm:gap-4 lg:gap-5 justify-center max-w-2xl w-full">
-        {(['left', 'equal', 'right'] as const).map((option) => {
-          const symbol = getSymbol(option);
-          const isEliminated = eliminatedOptions.includes(option);
-          const isAvailable = problem.options.includes(option);
-          const label =
-            option === 'left'
-              ? `${symbol} (${t.games.compare_sizes.leftBigger})`
-              : option === 'right'
-                ? `${symbol} (${t.games.compare_sizes.rightBigger})`
-                : `${symbol} (${t.games.compare_sizes.equal})`;
-
-          const baseSize =
-            'flex flex-col items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 lg:px-7 py-3 sm:py-4 lg:py-5 rounded-2xl sm:rounded-3xl font-bold w-[100px] sm:w-[120px] lg:w-[140px] h-[80px] sm:h-[96px] lg:h-[112px] border-3 sm:border-4 box-border';
-
-          if (isEliminated) {
-            return (
-              <div
-                key={option}
-                className={`${baseSize} border-dashed border-slate-200 bg-slate-100/50 pointer-events-none shrink-0`}
-                aria-hidden
-              />
-            );
-          }
-
-          const optionStyles = {
-            left: {
-              idle: 'bg-gradient-to-br from-blue-400 to-blue-600 text-white border-blue-500 hover:from-blue-500 hover:to-blue-700 shadow-xl hover:shadow-2xl border-3 sm:border-4 border-blue-400',
-              correct:
-                'bg-gradient-to-br from-green-500 to-green-600 text-white ring-4 ring-green-300 border-green-400',
-              wrong:
-                'bg-gradient-to-br from-red-500 to-red-600 text-white ring-4 ring-red-300 border-red-400',
-              disabled:
-                'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-400 border-slate-300',
-            },
-            equal: {
-              idle: 'bg-gradient-to-br from-purple-400 to-indigo-500 text-white border-purple-500 hover:from-purple-500 hover:to-indigo-600 shadow-xl hover:shadow-2xl border-3 sm:border-4 border-purple-400',
-              correct:
-                'bg-gradient-to-br from-green-500 to-green-600 text-white ring-4 ring-green-300 border-green-400',
-              wrong:
-                'bg-gradient-to-br from-red-500 to-red-600 text-white ring-4 ring-red-300 border-red-400',
-              disabled:
-                'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-400 border-slate-300',
-            },
-            right: {
-              idle: 'bg-gradient-to-br from-green-400 to-emerald-600 text-white border-emerald-500 hover:from-green-500 hover:to-emerald-700 shadow-xl hover:shadow-2xl border-3 sm:border-4 border-green-400',
-              correct:
-                'bg-gradient-to-br from-green-500 to-green-600 text-white ring-4 ring-green-300 border-green-400',
-              wrong:
-                'bg-gradient-to-br from-red-500 to-red-600 text-white ring-4 ring-red-300 border-red-400',
-              disabled:
-                'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-400 border-slate-300',
-            },
-          };
-          const style = optionStyles[option];
-          const stateClass =
-            selectedAnswer === option
-              ? selectedAnswer === problem.answer
-                ? style.correct
-                : style.wrong
-              : isAvailable
-                ? style.idle
-                : style.disabled;
-
-          return (
-            <button
-              key={option}
-              onClick={() => isAvailable && handleAnswer(option)}
-              disabled={!isAvailable || selectedAnswer !== null}
-              className={`
-                ${baseSize} shrink-0 relative overflow-hidden transition-all duration-300 transform
-                ${isAvailable && selectedAnswer === null ? 'hover:scale-105 hover:-translate-y-0.5 active:scale-95' : ''}
-                ${stateClass}
-                ${!isAvailable || selectedAnswer !== null ? 'opacity-60' : ''}
-              `}
-              aria-label={label}
-              aria-disabled={!isAvailable}
-            >
-              {isAvailable && selectedAnswer === null && (
-                <div className="absolute inset-0 bg-gradient-to-br from-white/25 to-transparent pointer-events-none" />
+    <div className="absolute inset-0 isolate">
+      <WorldFrame
+        taskKey={problem.uid}
+        ready={ready}
+        status={status}
+        prompt={
+          (sign ?? message) && (
+            <div data-testid="race-prompt" className="font-bold leading-tight text-ink">
+              {sign && <p className="text-[26px]">{sign}</p>}
+              {message && (
+                <p
+                  className={`text-balance ${sign ? 'text-base' : 'text-[21px] max-[359px]:text-base'}`}
+                >
+                  {message}
+                </p>
               )}
-              <span className="text-2xl sm:text-3xl lg:text-4xl font-black drop-shadow-lg relative z-10">
-                {symbol}
-              </span>
-              <span className="text-[10px] sm:text-xs font-semibold text-center relative z-10 leading-tight">
-                {option === 'left'
-                  ? t.games.compare_sizes.leftBigger
-                  : option === 'right'
-                    ? t.games.compare_sizes.rightBigger
-                    : t.games.compare_sizes.equal}
-              </span>
-            </button>
+            </div>
+          )
+        }
+        hint={
+          phase !== 'counting' && (
+            <PaidHintButtons
+              hints={hints}
+              stars={stars}
+              isOff={() => !flying || race.held}
+              onHintClick={buyHint}
+              placement="inline"
+            />
+          )
+        }
+      >
+        {(screen, safe) => {
+          const layout = layRace(screen, safe);
+          const { unit, stumps, squirrel, hoards } = layout;
+          const counting = phase === 'counting';
+          const over = hoards.floor - hoards.nut * 9.4;
+          const wrong = shared && race.grab !== answer;
+          return (
+            <Course layout={layout} layoutRef={layoutRef}>
+              {!counting &&
+                SIDES.map((side) => (
+                  <Piece
+                    key={side}
+                    name="stump"
+                    x={stumps[side].x}
+                    y={stumps[side].y}
+                    size={SIZE.stump * unit}
+                  />
+                ))}
+              <Piece
+                key={wrong ? 'oops' : 'happy'}
+                name={wrong ? 'squirrel-oops' : 'squirrel-happy'}
+                x={counting ? hoards.left : squirrel.x}
+                y={counting ? over : squirrel.y}
+                size={SIZE.squirrel * unit}
+                className={shared && !wrong ? 'world-hop' : ''}
+              />
+              {!counting &&
+                SIDES.map((side) => {
+                  const face = faceOf(stumps[side], unit);
+                  const label = faceText(pair, side);
+                  return (
+                    <React.Fragment key={`${race.turn} ${side}`}>
+                      <button
+                        type="button"
+                        data-testid={`race-${side}`}
+                        data-qa-correct={import.meta.env.DEV ? answer === side : undefined}
+                        aria-label={heapName(side)}
+                        disabled={!flying}
+                        onClick={() => grab(side)}
+                        className="absolute rounded-lg"
+                        style={{
+                          left: face.x - 79 * unit,
+                          width: 158 * unit,
+                          top: face.y - 128 * unit,
+                          height: 186 * unit,
+                        }}
+                      />
+                      <span aria-hidden className="pointer-events-none">
+                        {covered ? (
+                          <Animal
+                            name="heap"
+                            x={face.x}
+                            y={face.y + 14 * unit}
+                            size={SIZE.heap * unit}
+                          />
+                        ) : (
+                          <>
+                            <Nuts
+                              race={race}
+                              side={side}
+                              layout={layout}
+                              magpie={magpieAt(layout, goal, race.flown)}
+                            />
+                            <Leaves x={face.x} y={face.y - 20 * unit} size={unit} />
+                            {label && !shared && (
+                              <span
+                                className="world-say absolute z-50 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-0.5 font-bold leading-tight text-ink"
+                                style={{
+                                  left: face.x,
+                                  top: face.y + 10 * unit,
+                                  fontSize: (label.length > 3 ? 28 : 36) * unit,
+                                }}
+                              >
+                                {label}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+              {counting &&
+                SIDES.map((side) => <Hoard key={side} race={race} side={side} layout={layout} />)}
+              <div
+                ref={counting ? undefined : magpieRef}
+                data-testid="race-bird"
+                aria-hidden
+                className="absolute left-0 top-0 z-50 will-change-transform"
+                style={{
+                  transform: counting
+                    ? `translate(${hoards.right}px, ${over}px)`
+                    : fly(magpieAt(layout, null, 0)),
+                }}
+              >
+                <Animal name="magpie-1" x={0} y={0} size={SIZE.magpie * unit} className="wing-up" />
+                <Animal
+                  name="magpie-2"
+                  x={0}
+                  y={0}
+                  size={SIZE.magpie * unit}
+                  className="wing-down"
+                />
+              </div>
+              {!counting && (
+                <p
+                  data-testid="race-score"
+                  className="world-say pointer-events-none absolute grid grid-cols-[auto_auto] items-center gap-x-1.5 rounded-lg px-2 py-1 text-base font-bold leading-tight text-ink"
+                  style={{
+                    left: safe.left + 12,
+                    bottom: screen.height - safe.top - safe.height + 12,
+                  }}
+                >
+                  {SIDES.map((side) => (
+                    <React.Fragment key={side}>
+                      <span className="relative block h-6 w-8">
+                        {side === 'left' ? (
+                          <Piece name="squirrel-happy" x={14} y={23} size={0.34} />
+                        ) : (
+                          <Animal name="magpie-1" x={19} y={20} size={0.22} />
+                        )}
+                      </span>
+                      <span>
+                        <span className="sr-only">
+                          {side === 'left' ? text.yours : text.magpies}:{' '}
+                        </span>
+                        {side === 'left' ? race.child : race.magpie}
+                      </span>
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
+              {phase === 'rests' ? (
+                <FootButton
+                  key="go"
+                  x={squirrel.x}
+                  y={hoards.floor}
+                  className="world-go"
+                  autoFocus
+                  onClick={wake}
+                >
+                  {text.goOn}
+                </FootButton>
+              ) : (
+                problem.canBeEqual &&
+                !counting && (
+                  <FootButton
+                    x={squirrel.x}
+                    y={hoards.floor}
+                    testId="race-equal"
+                    correct={answer === 'equal'}
+                    className="bg-surface"
+                    disabled={!flying}
+                    onClick={() => grab('equal')}
+                  >
+                    {text.equal}
+                  </FootButton>
+                )
+              )}
+            </Course>
           );
-        })}
-      </div>
-
-      {/* Visible wrong-answer feedback: shows the correct symbol + label so
-          the learner walks away knowing the answer, not just that they missed. */}
-      {selectedAnswer && selectedAnswer !== problem.answer && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-5 w-full max-w-md rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-center"
-        >
-          <div className="text-sm sm:text-base font-bold text-rose-700">
-            {t.feedback.correctAnswerIs.replace('{answer}', getSymbol(problem.answer))}
-          </div>
-          <div className="mt-1 text-xs sm:text-sm font-medium text-rose-600">
-            {answerWordLabel(problem.answer)}
-          </div>
-        </div>
-      )}
-      {/* Screen reader feedback for correct answers (visual cue is the button color). */}
-      {selectedAnswer && selectedAnswer === problem.answer && (
-        <div className="sr-only" role="status" aria-live="polite">
-          {t.feedback.correct[0]}
-        </div>
-      )}
-      {paidHints.length > 0 && (
-        <PaidHintButtons hints={paidHints} stars={stars} onHintClick={handlePaidHint} />
-      )}
+        }}
+      </WorldFrame>
     </div>
   );
 };
+
+/** The clearing, and the layout handed to the loop that moves the magpie. */
+const Course: React.FC<{
+  layout: RaceLayout;
+  layoutRef: React.RefObject<RaceLayout | null>;
+  children: React.ReactNode;
+}> = ({ layout, layoutRef, children }) => {
+  useEffect(() => {
+    layoutRef.current = layout;
+  });
+  // A layer of its own, so the prompt lies over the magpie.
+  return (
+    <div className="absolute inset-0 isolate">
+      <Clearing {...layout.clearing} />
+      {children}
+    </div>
+  );
+};
+
+const FootButton: React.FC<{
+  x: number;
+  y: number;
+  className: string;
+  testId?: string;
+  correct?: boolean;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}> = ({ x, y, className, testId, correct, onClick, children, ...more }) => (
+  <button
+    type="button"
+    data-testid={testId}
+    data-qa-correct={import.meta.env.DEV ? correct : undefined}
+    {...more}
+    onClick={onClick}
+    className={`absolute -translate-x-1/2 rounded-full px-6 max-[359px]:px-4 text-xl font-bold text-ink ${className}`}
+    style={{ left: x, top: y, height: BUTTON }}
+  >
+    {children}
+  </button>
+);

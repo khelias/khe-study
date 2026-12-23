@@ -78,16 +78,6 @@ test.describe('one level step per raft game', () => {
     expect(await value()).toBeLessThanOrEqual(100);
   });
 
-  test('Arvude võrdlemine: level 2 opens the equals sign', async ({ page }) => {
-    await seedForPlay(page, learnerAtLevel('compare_sizes', 1, 2));
-    await openGame(page, '/study/games/compare-sizes?seed=3');
-    const equal = page.getByRole('button', { name: /Nad on võrdsed/ });
-    await expect(equal).toBeDisabled();
-
-    await stepToLevel(page, 2);
-    await expect(equal).toBeEnabled();
-  });
-
   test('Kellamäng: level 5 reads the clock in digits where level 4 says it in words', async ({
     page,
   }) => {

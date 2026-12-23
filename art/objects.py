@@ -10,7 +10,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scenery import bark, black, brass, cream, dark_wood, pale, rope, sky, wood  # noqa: E402
+from animals import magpie  # noqa: E402
+from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, fin, glow, link, mat, sc, shoot, text, tube  # noqa: E402
 
 OUT, SAMPLES, PIXELS, *ONLY = sys.argv[sys.argv.index("--") + 1 :]
@@ -106,10 +107,16 @@ def battlelearn():
         disc(blue, 0.016, 0.01, (x, -0.062, 0.175), o, 0)
 
 
+def hazelnut(o, x, y, z=0.0):
+    ball(mat("c98d5c", 0.45, coat=0.4), 0.068, (x, y, z + 0.066), o, (1, 1, 1.12))
+    ball(leaf, 0.066, (x, y, z + 0.092), o, (1.07, 1.07, 0.85))
+
+
 def compare_sizes():
-    o = grp(rot=(0, 0, 0))
-    mush(o, -0.1, 1.25)
-    mush(o, 0.17, 0.62, -0.08)
+    put_under(grp((0.045, 0, 0.15), s=0.95), magpie(True))
+    o = grp((0.01, 0, 0), s=0.86)
+    for x, y, z in ((-0.14, 0, 0), (0, -0.02, 0), (0.14, 0, 0), (-0.07, 0, 0.105), (0.07, 0, 0.105)):
+        hazelnut(o, x, y, z)
 
 
 def fact_drill():

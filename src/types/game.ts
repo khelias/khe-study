@@ -2,6 +2,7 @@
  * Core game type definitions
  */
 
+import type { NutPair } from '../engine/magpieRace';
 import type { FactStats } from '../learner/types';
 
 // Category definition
@@ -380,15 +381,12 @@ export interface UnitConversionProblem extends BaseProblem {
   options: number[];
 }
 
-// Compare sizes problem
+// Kiirem kui harakas: the round's pairs of heaps, with spare ones for those the child does not get
 export interface CompareSizesProblem extends BaseProblem {
   type: 'compare_sizes';
-  leftItem: { value: number; display: string; visual?: string };
-  rightItem: { value: number; display: string; visual?: string };
-  answer: 'left' | 'right' | 'equal';
-  options: Array<'left' | 'right' | 'equal'>;
-  showNumbers: boolean;
-  showSymbols: boolean;
+  pairs: NutPair[];
+  /** The child can also say that two heaps are equal. */
+  canBeEqual: boolean;
 }
 
 // Word cascade problem (arcade word builder)

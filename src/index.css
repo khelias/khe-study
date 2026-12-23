@@ -812,6 +812,54 @@ html {
   }
 }
 
+/* A heap of leaves thrown off what it hid. */
+.leaf-flies {
+  animation: leaf-flies 0.9s cubic-bezier(0.2, 0.6, 0.5, 1) both;
+}
+
+@keyframes leaf-flies {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+
+/* The race with the magpie: two pictures are its wings, and each nut flies to who got it. */
+.wing-up {
+  animation: wing 0.3s steps(1) infinite;
+}
+
+.wing-down {
+  opacity: 0;
+  animation: wing 0.3s steps(1) -0.15s infinite;
+}
+
+@keyframes wing {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.nut-carried {
+  animation: nut-carried 0.48s ease-in both;
+}
+
+@keyframes nut-carried {
+  50% {
+    transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 + var(--up)));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+    opacity: 0;
+  }
+}
+
 /* The bog under the run: the sky down to the mist its strips fade into. */
 .world.bog {
   /* prettier-ignore */

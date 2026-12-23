@@ -198,7 +198,7 @@ export const changeProblem = (page: Page, change: Record<string, unknown>) =>
 
 /** What the prompt's pill reaches on the screen, and whether a button of the game lies on it. */
 export const promptBox = (page: Page) =>
-  page.locator('.world-say').evaluate((pill) => {
+  page.getByTestId('world-prompt').evaluate((pill) => {
     const box = pill.getBoundingClientRect();
     const covered = Array.from(
       document.querySelectorAll('[data-tip] button, [data-testid^="paid-hint"]'),

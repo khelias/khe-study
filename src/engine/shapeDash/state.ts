@@ -3,6 +3,7 @@
  * are the run's own units, heights are over the boards, and `x` is a thing's middle.
  */
 import type { ShapeDashProblem } from '../../types/game';
+import { clamp } from '../../utils/clamp';
 
 /**
  * `gate` and `home` wait. `stand` is on a leaf or before the first one, `hop` between two, `grab` the
@@ -83,9 +84,6 @@ export interface Step {
   pressed: boolean;
   say: (event: RunEvent) => void;
 }
-
-export const clamp = (value: number, least: number, most: number): number =>
-  Math.min(most, Math.max(least, value));
 
 /** From 0 to 1, slow at both ends. */
 export const smooth = (part: number): number => {

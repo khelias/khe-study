@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { clamp } from '../../../utils/clamp';
 import {
-  clamp,
   easeOut,
   FOV_MAX,
   FOV_MIN,

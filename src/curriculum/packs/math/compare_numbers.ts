@@ -2,8 +2,6 @@ import type { ContentPack } from '../../types';
 import { MATH_COMPARE_NUMBERS_SKILL } from '../../skills/math';
 
 export type CompareNumberAnswer = 'left' | 'right' | 'equal';
-export type CompareNumberDisplayMode =
-  'dice' | 'dice_with_numbers' | 'small_dice_or_number' | 'number';
 
 export interface CompareNumberStageItem {
   minLevel: number;
@@ -11,12 +9,9 @@ export interface CompareNumberStageItem {
   maxValue: number;
   minDifference: number;
   equalChance: number;
-  maxDiceValue: number;
-  displayMode: CompareNumberDisplayMode;
+  /** Each heap says its number; without it the nuts are counted. */
   showNumbers: boolean;
   symbolOptions: readonly CompareNumberAnswer[];
-  smallDiceMaxValue?: number;
-  diceModeProbability?: number;
 }
 
 const ITEMS: readonly CompareNumberStageItem[] = [
@@ -26,8 +21,6 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 6,
     minDifference: 2,
     equalChance: 0,
-    maxDiceValue: 6,
-    displayMode: 'dice',
     showNumbers: false,
     symbolOptions: ['left', 'right'],
   },
@@ -37,8 +30,6 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 6,
     minDifference: 1,
     equalChance: 0.2,
-    maxDiceValue: 6,
-    displayMode: 'dice',
     showNumbers: false,
     symbolOptions: ['left', 'right', 'equal'],
   },
@@ -48,8 +39,6 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 12,
     minDifference: 1,
     equalChance: 0.25,
-    maxDiceValue: 6,
-    displayMode: 'dice_with_numbers',
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
   },
@@ -59,12 +48,8 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 20,
     minDifference: 1,
     equalChance: 0.3,
-    maxDiceValue: 6,
-    displayMode: 'small_dice_or_number',
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
-    smallDiceMaxValue: 12,
-    diceModeProbability: 0.6,
   },
   {
     minLevel: 8,
@@ -72,12 +57,8 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 30,
     minDifference: 1,
     equalChance: 0.35,
-    maxDiceValue: 6,
-    displayMode: 'small_dice_or_number',
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
-    smallDiceMaxValue: 12,
-    diceModeProbability: 0.6,
   },
   {
     minLevel: 10,
@@ -85,8 +66,6 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 50,
     minDifference: 1,
     equalChance: 0.35,
-    maxDiceValue: 6,
-    displayMode: 'number',
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
   },
@@ -95,8 +74,6 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     maxValue: 100,
     minDifference: 1,
     equalChance: 0.35,
-    maxDiceValue: 6,
-    displayMode: 'number',
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
   },
@@ -121,7 +98,7 @@ export const MATH_COMPARE_NUMBERS_PACK: ContentPack<CompareNumberStageItem> = {
   id: 'math.compare_numbers.core',
   skillId: MATH_COMPARE_NUMBERS_SKILL.id,
   locale: 'et',
-  version: '1.0.0',
+  version: '1.1.0',
   title: {
     et: 'Arvude võrdlemise astmed',
     en: 'Comparing numbers stages',

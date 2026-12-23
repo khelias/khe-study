@@ -1,4 +1,4 @@
-import { clamp } from '../sky/astro';
+import { clamp } from '../../../utils/clamp';
 import type { Creature, CreatureKeyframe, CreatureMotion } from './types';
 
 /** How long a creature's stroke takes to draw in before it moves. */

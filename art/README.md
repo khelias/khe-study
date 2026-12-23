@@ -55,6 +55,17 @@ writes to `src/components/oak/art/` and fades the blocks' long shadows.
     uv run --with pillow python art/pack.py oak /tmp/oak
     npx prettier --write src/components/oak/art/places.json
 
+## The animals
+
+The animals, the magpie, the leaf heap, the tree, the house, the soup and the
+train, in units of the oak, for the games on its clearing. Each is drawn with a
+json beside it that says where the ground is; `pack.py` writes to
+`src/components/animals/art/`.
+
+    draw art/animals.py -- /tmp/animals 64 3
+    uv run --with pillow python art/pack.py animals /tmp/animals
+    npx prettier --write src/components/animals/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

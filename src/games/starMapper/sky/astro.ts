@@ -7,6 +7,8 @@
  * yaw is the azimuth it faces (0 north, 90 east), its pitch the altitude.
  */
 
+import { clamp } from '../../../utils/clamp';
+
 export type Vec3 = readonly [number, number, number];
 /** Row-major 3×3 matrix. */
 export type Mat3 = readonly [
@@ -45,7 +47,6 @@ const RAD = Math.PI / 180;
 const J2000 = 2451545.0;
 const HOUR_MS = 3_600_000;
 
-export const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 export const wrap360 = (x: number): number => ((x % 360) + 360) % 360;
 
 export function julianDate(utcMs: number): number {

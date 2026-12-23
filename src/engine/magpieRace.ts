@@ -95,8 +95,8 @@ export const pairOf = (pairs: readonly NutPair[], turn: number): NutPair | undef
 export const answerOf = ({ left, right }: Pick<NutPair, 'left' | 'right'>): Grab =>
   left === right ? 'equal' : left > right ? 'left' : 'right';
 
-type Side = 'left' | 'right';
-const SIDES: Side[] = ['left', 'right'];
+export type Side = 'left' | 'right';
+export const SIDES: Side[] = ['left', 'right'];
 
 export interface Shared {
   /** The child's heaps; the magpie has the rest. */

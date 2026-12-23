@@ -5,7 +5,7 @@
 import { isLow } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { GATE_HALF, type RunState } from '../../engine/shapeDash';
-import { clamp } from '../../engine/shapeDash/state';
+import { clamp } from '../../utils/clamp';
 import type { ShapeDashProblem } from '../../types/game';
 import { STRIP } from './pictures';
 

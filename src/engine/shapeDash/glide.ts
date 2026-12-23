@@ -1,6 +1,7 @@
 /** Under a leaf over a pool: held it rises, let go it sinks, and bees knock nuts loose. */
 import type { ShapeDashGlide } from '../../types/game';
-import { clamp, go, goRun, nutsInHand, type RunState, type Step } from './state';
+import { go, goRun, nutsInHand, type RunState, type Step } from './state';
+import { clamp } from '../../utils/clamp';
 
 const SPEED = 185;
 const SLOWED = 110;

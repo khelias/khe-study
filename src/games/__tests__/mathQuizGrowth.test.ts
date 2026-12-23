@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../engine/rng';
 import { generateBalanceScale, panSums } from '../balanceScale/generator';
+import { answerOf } from '../../engine/magpieRace';
 import { generateCompareSizes } from '../compareSizes/generator';
 import { generateTimeMatch } from '../timeMatch/generator';
 import { generateUnitConversion } from '../unitConversion/generator';
@@ -95,7 +96,6 @@ describe('balance_scale growth', () => {
 
 describe('compare_sizes growth', () => {
   const stageAt = (level: number) => getCompareNumberStage(MATH_COMPARE_NUMBERS_PACK.items, level);
-  const DISPLAY_ORDER = ['dice', 'dice_with_numbers', 'small_dice_or_number', 'number'];
 
   it('is never easier a level up, and every stage is reached', () => {
     expectNeverEasier((level) => {
@@ -105,7 +105,7 @@ describe('compare_sizes growth', () => {
         s.symbolOptions.length,
         s.equalChance,
         -s.minDifference,
-        DISPLAY_ORDER.indexOf(s.displayMode),
+        Number(s.showNumbers),
       ];
     });
     expectEveryStageReached(MATH_COMPARE_NUMBERS_PACK.items, stageAt);
@@ -115,10 +115,10 @@ describe('compare_sizes growth', () => {
     for (const level of LEVELS) {
       const stage = stageAt(level);
       for (const seed of SEEDS) {
-        const problem = generateCompareSizes(level, createRng(seed));
-        expect(problem.leftItem.value).toBeLessThanOrEqual(stage.maxValue);
-        expect(problem.rightItem.value).toBeLessThanOrEqual(stage.maxValue);
-        expect(stage.symbolOptions).toContain(problem.answer);
+        for (const pair of generateCompareSizes(level, createRng(seed)).pairs) {
+          expect(Math.max(pair.left, pair.right)).toBeLessThanOrEqual(stage.maxValue);
+          expect(stage.symbolOptions).toContain(answerOf(pair));
+        }
       }
     }
   });

@@ -4,7 +4,7 @@
  */
 import { floorAt, stretchOf, type RunState } from '../../engine/shapeDash';
 import { HANDS } from '../../engine/shapeDash/ropes';
-import { clamp } from '../../engine/shapeDash/state';
+import { clamp } from '../../utils/clamp';
 import type { ShapeDashGate, ShapeDashProblem, ShapeDashShape } from '../../types/game';
 import { drawBits, type Bits } from './bits';
 import { PLATE, TREE, type Camera } from './layout';

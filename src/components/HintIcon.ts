@@ -3,6 +3,7 @@ import {
   DoorOpen,
   Equal,
   Eye,
+  Hourglass,
   Lightbulb,
   Palette,
   Puzzle,
@@ -29,6 +30,7 @@ const HINT_ICONS: Record<string, LucideIcon> = {
   guide: Route,
   connect: Spline,
   show_sum: Equal,
+  hold_magpie: Hourglass,
 };
 
 export function HintIcon({ id, ...props }: LucideProps & { id: string }) {

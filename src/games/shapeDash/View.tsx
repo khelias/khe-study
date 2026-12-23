@@ -19,6 +19,7 @@ import {
 import { useAnswerMarks } from '../../hooks/useAnswerMarks';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
+import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
 import { friendsAt, nextFriendAt } from '../../meta/nest';
 import { useGameStore } from '../../stores/gameStore';
@@ -198,9 +199,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
 
   // The loop runs for the game's whole life and reads what this render holds.
   const paintedRef = useRef<RunFit | null>(null);
-  const frameRef = useRef<(dt: number) => void>(() => {});
-  useEffect(() => {
-    frameRef.current = (dt) => {
+  useGameLoop(
+    ready,
+    (dt) => {
       const state = runRef.current;
       if (!paused) moveOn(dt);
       if (import.meta.env.DEV && canvasRef.current) {
@@ -243,21 +244,10 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
         const y = fit.ground + camera.up * scale;
         platesRef.current.style.transform = `translate(${x}px,${y}px)`;
       }
-    };
-  });
-  useEffect(() => {
-    if (!ready) return;
-    let id = 0;
-    let last = performance.now();
-    const loop = (now: number) => {
-      // A frame that took long moves the run as far as a slow one, not through a stump.
-      frameRef.current(Math.min(0.032, Math.max(0, now - last) / 1000));
-      last = now;
-      id = requestAnimationFrame(loop);
-    };
-    id = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(id);
-  }, [ready]);
+    },
+    // A frame that took long moves the run as far as a slow one, not through a stump.
+    0.032,
+  );
 
   const areaRef = useRef<HTMLDivElement>(null);
   // Space is a touch while it runs, and at a gate presses the plate the focus is on; a child who taps

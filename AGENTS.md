@@ -57,14 +57,14 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Eight games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and six in the lit
+Nine games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and seven in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
-Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), and
-Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the
-squirrel's oak (`src/components/oak/`). Those six are pictures drawn by `art/`,
+Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
+harakas (`compare_sizes`), and Sõnameister, Silbimeister and Tähedetektiiv,
+which share one place, the squirrel's oak (`src/components/oak/`). Those seven are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run is a canvas. All eight declare `GameConfig.stage: 'immersive'`
+moves them, but the run is a canvas. All nine declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -122,7 +122,7 @@ src/
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
   features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
-  components/   shared UI atoms, pictures/, scenes/, world/, oak/, raft/, gameViews/
+  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/, raft/, gameViews/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
@@ -181,7 +181,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   the game bar's goal strip; Kaalud has since left it for the lit world
   (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
-  Laevade uputamine and Kujundite jooks, never a miss or a fall. The run's
+  Laevade uputamine, Kujundite jooks and Kiirem kui harakas, never a miss, a
+  fall or a late grab. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13).
 
 ## Rules

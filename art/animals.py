@@ -16,7 +16,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, shoot, tube  # noqa: E402
 
-OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 PER_UNIT, PITCH, P = 230, 15, math.pi
 R = random.Random(4)
 fur = lambda c: mat(c, 0.75, bump=0.3, scale=120)  # noqa: E731
@@ -453,23 +452,25 @@ SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap":
 # These fly or go by the river, where no ground lies right under them.
 AIRY = ("bat", "magpie", "leaf", "smoke")
 
-for name in PIECES or ALL:
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o)
-    R.seed(4)
-    ALL[name]()
-    w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
-    flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
-    stands = not name.startswith(AIRY)
-    if stands:
-        catch_shadows()
-    sky()
-    scale = float(SCALE) * part
-    cycles(int(SAMPLES), round(w * scale), round(h * scale))
-    sc.view_settings.exposure = 0.42
-    sc.render.film_transparent = True
-    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
-    # For pack.py: where in the picture the ground is, under its middle, in units.
-    with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
-        json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None}, marks)
-    print("drawn", name, flush=True)
+if __name__ == "__main__":  # objects.py draws some of these too
+    OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
+    for name in PIECES or ALL:
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o)
+        R.seed(4)
+        ALL[name]()
+        w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
+        flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
+        stands = not name.startswith(AIRY)
+        if stands:
+            catch_shadows()
+        sky()
+        scale = float(SCALE) * part
+        cycles(int(SAMPLES), round(w * scale), round(h * scale))
+        sc.view_settings.exposure = 0.42
+        sc.render.film_transparent = True
+        shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
+        # For pack.py: where in the picture the ground is, under its middle, in units.
+        with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
+            json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None}, marks)
+        print("drawn", name, flush=True)

@@ -32,7 +32,7 @@ const BOUGH = 124;
 const PROMPT = 60;
 const MOST = 1.65;
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -87,6 +87,23 @@ function bestRows(
   return tries.reduce((best, one) =>
     one.looseScale + one.scale * 0.3 > best.looseScale + best.scale * 0.3 + 0.01 ? one : best,
   );
+}
+
+/** The clearing reaches past every edge of the screen, its ground at the point `at`. */
+export function fitClearing(
+  screen: { width: number; height: number },
+  at: Point,
+  least: number,
+): { left: number; top: number; scale: number } {
+  const { width, height, log } = CLEARING;
+  const scale = Math.max(
+    least,
+    at.x / log.x,
+    (screen.width - at.x) / (width - log.x),
+    at.y / log.y,
+    (screen.height - at.y) / (height - log.y),
+  );
+  return { left: at.x - log.x * scale, top: at.y - log.y * scale, scale };
 }
 
 export function layOak(
@@ -181,17 +198,8 @@ export function layOak(
     };
   });
 
-  // The clearing reaches past every edge of the screen, its ground where the log lies.
-  const { width, height, log: at } = CLEARING;
-  const scale = Math.max(
-    trunk.scale * (low ? 0.5 : 0.8),
-    log.x / at.x,
-    (screen.width - log.x) / (width - at.x),
-    log.y / at.y,
-    (screen.height - log.y) / (height - at.y),
-  );
   return {
-    clearing: { left: log.x - at.x * scale, top: log.y - at.y * scale, scale },
+    clearing: fitClearing(screen, log, trunk.scale * (low ? 0.5 : 0.8)),
     leaves: {
       x: trunk.x,
       y: -6,

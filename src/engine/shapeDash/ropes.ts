@@ -1,6 +1,7 @@
 /** Swinging over a pool: let go on the way forward, and the next rope is caught in the air. */
 import type { ShapeDashRopes } from '../../types/game';
-import { clamp, fall, go, goRun, smooth, type RunState, type Step } from './state';
+import { fall, go, goRun, smooth, type RunState, type Step } from './state';
+import { clamp } from '../../utils/clamp';
 
 /** Where a rope hangs from and how long it is; `art/run.py` draws it so. */
 export const ROPE = { up: 275, long: 150 };

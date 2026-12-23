@@ -13,11 +13,11 @@ import type {
   StarMapperMode,
   StarMapperProblem,
 } from '../../types/game';
+import { clamp } from '../../utils/clamp';
 import {
   angleBetween,
   bestEveningUtc,
   cameraBasis,
-  clamp,
   equatorialToHorizontal,
   equatorialVector,
   horizontalToVector,

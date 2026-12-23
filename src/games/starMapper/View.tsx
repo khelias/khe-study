@@ -6,11 +6,11 @@ import { useAnswerLock } from '../../hooks/useAnswerLock';
 import { getPackItems } from '../../curriculum';
 import { ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK } from '../../curriculum/packs/astronomy/visibleFromEstonia';
 import { STAR_MAPPER_CONFIG } from './config';
+import { clamp } from '../../utils/clamp';
 import type { Constellation, SkyStar, StarMapperProblem } from '../../types/game';
 import {
   angleBetween,
   applyMat3,
-  clamp,
   easeOut,
   equatorialVector,
   estonianLocal,

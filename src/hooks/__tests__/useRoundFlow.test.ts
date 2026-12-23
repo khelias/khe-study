@@ -119,7 +119,7 @@ describe('rounds through the answer handler', () => {
   });
 
   it('raft: a reached round lets the raft dock before the end screen', () => {
-    const { result, rerender } = startWith('compare_sizes');
+    const { result, rerender } = startWith('unit_conversion');
 
     for (let i = 0; i < 7; i++) {
       act(() => result.current.answer.handleAnswer(true));

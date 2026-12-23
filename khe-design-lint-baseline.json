@@ -4,16 +4,6 @@
     "src/curriculum/packs/language/spatialSentences.ts": {
       "gradient": 20
     },
-    "src/games/compareSizes/View.tsx": {
-      "emoji": 1,
-      "gradient": 18,
-      "palette": 79,
-      "radius": 4,
-      "shadow": 17
-    },
-    "src/games/compareSizes/generator.ts": {
-      "emoji": 2
-    },
     "src/games/factDrill/View.tsx": {
       "caps": 3,
       "palette": 38,

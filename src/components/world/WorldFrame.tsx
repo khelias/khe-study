@@ -91,7 +91,10 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
           style={{ left: from ?? 12 + 56 * Math.max(1, hints) }}
         >
           {prompt && (
-            <div className="world-say mx-auto w-fit rounded-lg px-4 py-1.5 max-[359px]:px-2 max-[359px]:py-0.5">
+            <div
+              data-testid="world-prompt"
+              className="world-say mx-auto w-fit rounded-lg px-4 py-1.5 max-[359px]:px-2 max-[359px]:py-0.5"
+            >
               {prompt}
             </div>
           )}
