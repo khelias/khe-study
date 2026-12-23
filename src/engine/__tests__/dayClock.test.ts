@@ -20,6 +20,7 @@ import {
   type DayClock,
 } from '../dayClock';
 import { createRng } from '../rng';
+import { dealt } from './dealt';
 
 const minutesAt = (level: number) => {
   const stage = getTimeReadingStage(
@@ -28,13 +29,7 @@ const minutesAt = (level: number) => {
   );
   return { style: stage.style, minutes: stageMinutes(stage), step: stage.stepMinutes };
 };
-const deals = (check: (clock: DayClock, level: number) => void) => {
-  for (let level = 1; level <= 20; level++) {
-    for (let seed = 1; seed <= 200; seed++) {
-      check(dealDayClock(level, minutesAt(level), createRng(seed)), level);
-    }
-  }
-};
+const deals = dealt((level, rng) => dealDayClock(level, minutesAt(level), rng));
 const HOURS: Record<string, [number, number]> = {
   rooster: [5, 7],
   duck: [8, 10],

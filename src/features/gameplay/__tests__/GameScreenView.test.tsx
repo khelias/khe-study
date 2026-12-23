@@ -31,7 +31,7 @@ describe('the play area', () => {
   const stageOf = (gameType: string) => view(gameType).container.querySelector('[data-stage]');
 
   it('is a column under the bar for a boxed game', () => {
-    expect(stageOf('unit_conversion')).toHaveAttribute('data-stage', 'boxed');
+    expect(stageOf('robo_path')).toHaveAttribute('data-stage', 'boxed');
   });
 
   it('is all the height under the bar for an immersive game', () => {

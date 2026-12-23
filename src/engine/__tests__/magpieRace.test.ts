@@ -16,16 +16,11 @@ import {
   type NutPair,
 } from '../magpieRace';
 import { createRng } from '../rng';
+import { dealt } from './dealt';
 
 const stageAt = (level: number) =>
   getCompareNumberStage(getPackItems<CompareNumberStageItem>(MATH_COMPARE_NUMBERS_PACK.id), level);
-const deals = (check: (pairs: NutPair[], level: number) => void) => {
-  for (let level = 1; level <= 20; level++) {
-    for (let seed = 1; seed <= 200; seed++) {
-      check(dealPairs(level, stageAt(level), createRng(seed)), level);
-    }
-  }
-};
+const deals = dealt((level, rng) => dealPairs(level, stageAt(level), rng));
 const pair = (left: number, right: number): NutPair => ({
   left,
   right,

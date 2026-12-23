@@ -1,22 +1,223 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { playSound } from '../../../engine/audio';
+import { createRound } from '../../../engine/round';
+import { usePlaySessionStore } from '../../../stores/playSessionStore';
+import type { UnitConversionProblem } from '../../../types/game';
 import { UnitConversionView } from '../View';
-import { generateUnitConversion } from '../generator';
-import { createRng } from '../../../engine/rng';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
+vi.mock('../../../components/world/pictureSet', async (original) => ({
+  ...(await original<object>()),
+  pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
+}));
+
+const problem: UnitConversionProblem = {
+  type: 'unit_conversion',
+  uid: 'bridges',
+  tasks: [
+    {
+      kind: 'gap',
+      who: 'fox',
+      goal: 2500,
+      mark: [
+        { count: 2, unit: 'm' },
+        { count: 50, unit: 'cm' },
+      ],
+      pieces: [
+        { size: 2000, mark: [{ count: 2, unit: 'm' }] },
+        { size: 20, mark: [{ count: 2, unit: 'cm' }] },
+        { size: 500, mark: [{ count: 50, unit: 'cm' }] },
+        { size: 1000, mark: [{ count: 1, unit: 'm' }] },
+      ],
+    },
+    {
+      kind: 'trough',
+      who: 'duck',
+      goal: 2000,
+      mark: [{ count: 2, unit: 'l' }],
+      pieces: [
+        { size: 1000, mark: [{ count: 1, unit: 'l' }] },
+        { size: 1000, mark: [{ count: 1000, unit: 'ml' }] },
+      ],
+    },
+    {
+      kind: 'load',
+      carts: false,
+      goal: 4000,
+      mark: [{ count: 4, unit: 'kg' }],
+      pieces: [
+        { who: 'fox', size: 3000, mark: [{ count: 3, unit: 'kg' }] },
+        { who: 'owl', size: 2000, mark: [{ count: 2000, unit: 'g' }] },
+        { who: 'mouse', size: 20, mark: [{ count: 20, unit: 'g' }] },
+      ],
+    },
+  ],
+};
+
+const onAnswer = vi.fn();
+const spendStars = vi.fn(() => true);
+const show = (tasks = problem.tasks) => {
+  const view = (more = {}) => (
+    <UnitConversionView
+      problem={{ ...problem, tasks }}
+      onAnswer={onAnswer}
+      soundEnabled
+      stars={9}
+      spendStars={spendStars}
+      {...more}
+    />
+  );
+  const { rerender } = render(view());
+  return (more: object) => rerender(view(more));
+};
+const wait = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+const pick = (name: string) => screen.getByRole('button', { name });
+const tap = (...names: string[]) => names.forEach((name) => fireEvent.click(pick(name)));
+const said = () => screen.getByRole('status').textContent;
+const herd = () => show(problem.tasks.slice(2));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  usePlaySessionStore.getState().resetSessionState();
+});
+afterEach(() => vi.useRealTimers());
 
 describe('UnitConversionView', () => {
-  it('records one answer for two quick taps on the right value', () => {
-    const problem = generateUnitConversion(2, createRng(5));
-    const onAnswer = vi.fn();
-    render(<UnitConversionView problem={problem} onAnswer={onAnswer} soundEnabled={false} />);
-
-    const button = screen.getByRole('button', { name: `${problem.answer} ${problem.toUnit}` });
-    fireEvent.click(button);
-    fireEvent.click(button);
-
+  it('says how long the bridge has to be, and lets who waits over one that fits', () => {
+    show();
+    expect(said()).toBe(
+      'Ehita täpselt nii pikk sild! Pane palgid silla kohale. Sildil on: 2 meetrit 50 sentimeetrit',
+    );
+    tap('2 meetrit');
+    expect(pick('2 meetrit')).toHaveAttribute('aria-pressed', 'true');
+    expect(onAnswer).not.toHaveBeenCalled();
+    tap('50 sentimeetrit');
+    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(said()).toBe('Sobib täpselt!');
+    // Nothing more is laid on it while somebody crosses.
+    tap('1 meeter');
     expect(onAnswer).toHaveBeenCalledTimes(1);
-    expect(onAnswer).toHaveBeenCalledWith(true, { revealed: false });
+    wait(2600);
+    expect(said()).toBe('Täida küna täpselt jooneni! Sildil on: 2 liitrit');
+  });
+
+  it('takes a log back for nothing, and drops one that is too long for a life', () => {
+    show();
+    tap('2 meetrit', '2 sentimeetrit', '2 sentimeetrit');
+    expect(pick('2 sentimeetrit')).toHaveAttribute('aria-pressed', 'false');
+    expect(onAnswer).not.toHaveBeenCalled();
+    tap('1 meeter');
+    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(said()).toBe('50\u00a0cm liiga pikk!');
+    wait(1400);
+    expect(playSound).toHaveBeenCalledWith('splash', true);
+    wait(800);
+    expect(pick('1 meeter')).toHaveAttribute('aria-pressed', 'false');
+    expect(pick('2 meetrit')).toHaveAttribute('aria-pressed', 'true');
+    tap('50 sentimeetrit');
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
+  });
+
+  it('fills the trough and gives who waited a drink', () => {
+    show(problem.tasks.slice(1));
+    tap('1 liiter', '1000 milliliitrit');
+    expect(said()).toBe('Täpselt täis!');
+    wait(1200);
+    expect(said()).toBe('Täpselt täis!');
+    wait(1700);
+    expect(said()).toContain('Vii kõik loomad üle kahe käiguga!');
+  });
+
+  it('takes a herd over in two trips', () => {
+    herd();
+    const go = () => screen.getByTestId('bridge-go');
+    expect(go()).toBeDisabled();
+    tap('rebane, 3 kilogrammi', 'hiir, 20 grammi');
+    fireEvent.click(go());
+    wait(2600);
+    expect(screen.queryByRole('button', { name: 'rebane, 3 kilogrammi' })).toBeNull();
+    expect(said()).toBe('Nüüd kõik ülejäänud! Sildil on: 4 kilogrammi');
+    expect(onAnswer).not.toHaveBeenCalled();
+    tap('öökull, 2000 grammi');
+    fireEvent.click(go());
+    wait(2600);
+    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(said()).toBe('Kõik on üle!');
+  });
+
+  it('breaks under too much, and everybody is back on the shore', () => {
+    herd();
+    tap('hiir, 20 grammi');
+    fireEvent.click(screen.getByTestId('bridge-go'));
+    wait(2600);
+    // Now the rest cannot make it, so the whole herd starts again.
+    tap('rebane, 3 kilogrammi', 'öökull, 2000 grammi');
+    expect(said()).toBe('1\u00a0kg liiga raske!');
+    expect(onAnswer.mock.calls).toEqual([[false]]);
+    wait(2100);
+    expect(pick('hiir, 20 grammi')).toHaveAttribute('aria-pressed', 'false');
+    expect(said()).toContain('Vii kõik loomad üle kahe käiguga!');
+  });
+
+  it('counts whoever is left behind after the second trip as a miss', () => {
+    herd();
+    tap('hiir, 20 grammi');
+    fireEvent.click(screen.getByTestId('bridge-go'));
+    wait(2600);
+    tap('rebane, 3 kilogrammi');
+    fireEvent.click(screen.getByTestId('bridge-go'));
+    wait(2600);
+    expect(said()).toBe('Keegi jäi maha. Alusta uuesti!');
+    expect(onAnswer.mock.calls).toEqual([[false]]);
+    wait(2400);
+    expect(pick('hiir, 20 grammi')).toBeInTheDocument();
+  });
+
+  it('shows for a star how much is missing, and keeps it true', () => {
+    show();
+    tap('2 meetrit');
+    fireEvent.click(screen.getByRole('button', { name: /Näita, kui palju on puudu/ }));
+    expect(spendStars).toHaveBeenCalledWith(1);
+    expect(said()).toContain('Puudu on veel 50\u00a0cm.');
+    tap('2 meetrit');
+    expect(said()).toContain('Puudu on veel 2\u00a0m 50\u00a0cm.');
+  });
+
+  it('takes a log that is dragged to the bridge, not one let go on the shore', () => {
+    show();
+    const log = pick('2 meetrit');
+    Object.assign(log, { setPointerCapture: vi.fn() });
+    const drag = (dy: number) => {
+      fireEvent.pointerDown(log, { pointerId: 1, button: 0, clientX: 100, clientY: 500 });
+      fireEvent.pointerMove(log, { pointerId: 1, clientX: 100, clientY: 500 + dy });
+      fireEvent.pointerUp(log, { pointerId: 1, clientX: 100, clientY: 500 + dy });
+      fireEvent.click(log);
+    };
+    drag(-12);
+    expect(log).toHaveAttribute('aria-pressed', 'false');
+    drag(-320);
+    expect(log).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('waits under a sheet, and stays as it is once the round is lost', () => {
+    const again = show();
+    tap('2 meetrit', '1 meeter');
+    again({ paused: true });
+    wait(5000);
+    expect(said()).toBe('50\u00a0cm liiga pikk!');
+    act(() =>
+      usePlaySessionStore.setState({
+        round: { ...createRound({ kind: 'tasks', size: 8 }), lives: 0, status: 'lost' },
+      }),
+    );
+    again({ paused: false });
+    wait(5000);
+    expect(said()).toBe('50\u00a0cm liiga pikk!');
   });
 });

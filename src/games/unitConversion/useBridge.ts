@@ -1,0 +1,142 @@
+/**
+ * A round of Sild: five gaps bridged to the exact length, and three times a bridge that holds only so
+ * much or a trough to fill. All its time is the game loop's, so a sheet stops it.
+ */
+import { playMoment, playSound } from '../../engine/audio';
+import { crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
+import { useGameLoop } from '../../hooks/useGameLoop';
+import { usePhases } from '../../hooks/usePhases';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
+import type { UnitConversionProblem } from '../../types/game';
+import type { GameViewProps } from '../registry';
+import { splashAfter } from './layout';
+
+/**
+ * `pick` while the child lays, pours or sends animals, `over` when it was too much, `walk` as somebody
+ * crosses or comes to the trough, where it `drinks`, `left` when both trips are gone and somebody still
+ * waits, `done` with all over.
+ */
+type Phase = 'pick' | 'over' | 'walk' | 'drinks' | 'left' | 'done';
+
+export interface Play extends Laid {
+  phase: Phase;
+  turn: number;
+  missed: boolean;
+  /** The hint says how much is missing. */
+  hinted: boolean;
+}
+
+const LASTS: Record<Exclude<Phase, 'pick'>, number> = {
+  over: 1.9,
+  walk: 2.4,
+  drinks: 1.6,
+  left: 2.2,
+  done: 1.1,
+};
+const TO_TROUGH = 1;
+const LAID_SOUNDS = { gap: 'lay', boardwalk: 'lay', trough: 'splash', load: 'hop' } as const;
+
+const fresh = (turn: number): Play => ({
+  phase: 'pick',
+  turn,
+  taken: [],
+  gone: [],
+  missed: false,
+  hinted: false,
+});
+
+/** `walk` moves who crosses, on every frame, past React. */
+export function useBridge(
+  { tasks }: UnitConversionProblem,
+  {
+    ready,
+    paused,
+    soundEnabled,
+    onAnswer,
+  }: {
+    ready: boolean;
+    paused: boolean;
+    soundEnabled: boolean;
+    onAnswer: GameViewProps['onAnswer'];
+  },
+  walk: (task: BridgeTask, taken: readonly number[], share: number) => void,
+) {
+  const { now: play, nowRef: playRef, sinceRef, change } = usePhases(() => fresh(0));
+  const taskNow = () => tasks[playRef.current.turn]!;
+
+  const wrong = (phase: 'over' | 'left') => {
+    change({ phase, missed: true });
+    playMoment('wrong', soundEnabled);
+    onAnswer(false);
+  };
+  const right = () => {
+    playMoment('right', soundEnabled);
+    onAnswer(true, playRef.current.missed ? { revealed: true } : undefined);
+  };
+  const next = () => {
+    const turn = playRef.current.turn + 1;
+    if (turn === tasks.length) return;
+    change(fresh(turn));
+    usePlaySessionStore.getState().restartProblemTimer();
+  };
+
+  const over = () => {
+    const task = taskNow();
+    if (task.kind === 'trough') return change({ phase: 'drinks' });
+    if (task.kind !== 'load') return next();
+    const went = crossed(task, playRef.current);
+    change({ gone: [...playRef.current.gone, ...playRef.current.taken], taken: [] });
+    if (went === 'left') wrong('left');
+    else {
+      change({ phase: went === 'all' ? 'done' : 'pick' });
+      if (went === 'all') right();
+    }
+  };
+
+  useGameLoop(ready && !paused, (dt) => {
+    const { phase, taken } = playRef.current;
+    if (phase === 'pick') return;
+    const task = taskNow();
+    const before = sinceRef.current;
+    const since = (sinceRef.current += dt);
+    const splash = splashAfter(task) / 1000;
+    if (phase === 'over' && before < splash && since >= splash) playSound('splash', soundEnabled);
+    const share = since / (phase === 'walk' && task.kind === 'trough' ? TO_TROUGH : LASTS[phase]);
+    if (phase === 'walk') walk(task, taken, Math.min(1, share));
+    if (share < 1) return;
+    if (phase === 'walk') over();
+    else if (phase === 'done' || phase === 'drinks') next();
+    else if (usePlaySessionStore.getState().round?.status !== 'lost') {
+      // A lost round stays as it is until its end screen.
+      change({ phase: 'pick', ...mended(task, playRef.current) });
+    }
+  });
+
+  const picks = () => playRef.current.phase === 'pick' && !paused;
+  return {
+    play,
+    /** Lays a piece, or takes it back. */
+    toggle: (i: number) => {
+      if (!picks() || playRef.current.gone.includes(i)) return;
+      const task = taskNow();
+      const { taken, comes } = lay(task, playRef.current.taken, i);
+      change({ taken });
+      playSound(comes === 'less' ? 'take' : LAID_SOUNDS[task.kind], soundEnabled);
+      if (comes === 'over') wrong('over');
+      else if (comes === 'fits') {
+        change({ phase: 'walk' });
+        right();
+      }
+    },
+    /** Sends the animals on the bridge over it. */
+    go: () => {
+      if (picks() && taskNow().kind === 'load' && playRef.current.taken.length > 0) {
+        change({ phase: 'walk' });
+      }
+    },
+    /** Says how much is missing if `pay` goes through. */
+    showRest: (pay: () => boolean) => {
+      if (picks() && !playRef.current.hinted && pay()) change({ hinted: true });
+    },
+  };
+}

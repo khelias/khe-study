@@ -14,8 +14,20 @@ interface Drag {
  */
 export function useDrag(movable: boolean, onDrop: (dx: number, dy: number) => void) {
   const [drag, setDrag] = useState<Drag | null>(null);
-  const held = useRef<{ pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const held = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    moved: boolean;
+    go: number;
+  } | null>(null);
   const dropped = useRef(false);
+  // What a finger still holds when its turn is over does not come along to the next.
+  const [go, setGo] = useState({ movable, count: 0 });
+  if (go.movable !== movable) {
+    setGo({ movable, count: go.count + 1 });
+    setDrag(null);
+  }
 
   const handlers = {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
@@ -27,12 +39,13 @@ export function useDrag(movable: boolean, onDrop: (dx: number, dy: number) => vo
         x: event.clientX,
         y: event.clientY,
         moved: false,
+        go: go.count,
       };
       event.currentTarget.setPointerCapture?.(event.pointerId);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       const from = held.current;
-      if (from?.pointer !== event.pointerId) return;
+      if (from?.pointer !== event.pointerId || from.go !== go.count) return;
       const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
       if (!from.moved && Math.hypot(dx, dy) < SLOP) return;
       from.moved = true;
@@ -42,7 +55,8 @@ export function useDrag(movable: boolean, onDrop: (dx: number, dy: number) => vo
       const from = held.current;
       if (from?.pointer !== event.pointerId) return;
       held.current = null;
-      if (!from.moved) return;
+      if (from.go !== go.count) dropped.current = true;
+      if (!from.moved || from.go !== go.count) return;
       dropped.current = true;
       setDrag(null);
       onDrop(event.clientX - from.x, event.clientY - from.y);

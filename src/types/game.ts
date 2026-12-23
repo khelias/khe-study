@@ -2,6 +2,7 @@
  * Core game type definitions
  */
 
+import type { BridgeTask } from '../engine/bridge';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { NutPair } from '../engine/magpieRace';
@@ -87,12 +88,11 @@ export interface GameConfig {
   /**
    * `'immersive'` gives the play area the whole height under the header, edge
    * to edge, and the game paints its own look (ADR-0007). Defaults to
-   * `'boxed'`, a column on the themed ground. `'raft'` is that stage with the view on the raft (board 2A): its buoys are the round's
-   * goal, so the game bar shows the game's name instead.
+   * `'boxed'`, a column on the themed ground.
    */
-  stage?: 'boxed' | 'immersive' | 'raft';
+  stage?: 'boxed' | 'immersive';
   /**
-   * The round crosses water (`useCrossing`), on the raft or in the lit world: the view stays mounted
+   * The round crosses water (`useCrossing`): the view stays mounted
    * from task to task, and a reached round docks before its end screen.
    */
   crossing?: boolean;
@@ -335,15 +335,10 @@ export interface LetterMatchProblem extends BaseProblem {
   answer: string;
 }
 
-// Unit conversion problem
+// Sild: the round's gaps, herds and troughs
 export interface UnitConversionProblem extends BaseProblem {
   type: 'unit_conversion';
-  value: number;
-  fromUnit: string;
-  toUnit: string;
-  category: string;
-  answer: number;
-  options: number[];
+  tasks: BridgeTask[];
 }
 
 // Kiirem kui harakas: the round's pairs of heaps, with spare ones for those the child does not get

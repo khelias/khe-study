@@ -3,7 +3,7 @@
  * itself as a film, and then a running clock is stopped in time. All its time is the game loop's, so
  * a sheet stops it.
  */
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import {
   DAWN,
@@ -21,6 +21,7 @@ import {
   type Stopped,
 } from '../../engine/dayClock';
 import { useGameLoop } from '../../hooks/useGameLoop';
+import { usePhases } from '../../hooks/usePhases';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
@@ -72,7 +73,12 @@ export function useDayClock(
   },
   paint: (minutes: number) => void,
 ) {
-  const [day, setDay] = useState<Day>(() => ({
+  const {
+    now: day,
+    nowRef: dayRef,
+    sinceRef,
+    change,
+  } = usePhases<Day>(() => ({
     phase: 'set',
     turn: 0,
     at: problem.start,
@@ -83,10 +89,7 @@ export function useDayClock(
     goal: problem.events[0]!.at,
     result: null,
   }));
-  /** The round as the loop knows it: a frame may come before React has drawn the last change. */
-  const dayRef = useRef(day);
   const timeRef = useRef(problem.start);
-  const sinceRef = useRef(0);
   const stopsRef = useRef(0);
   /** The hands on their own way to a time, and what comes when they are there. */
   const glideRef = useRef<{ from: number; to: number; lasts: number; then: () => void } | null>(
@@ -95,11 +98,6 @@ export function useDayClock(
   /** The film's things still to come. */
   const filmRef = useRef<{ id: DayEventId; at: number }[]>([]);
 
-  const change = (to: Partial<Day>) => {
-    if (to.phase) sinceRef.current = 0;
-    dayRef.current = { ...dayRef.current, ...to };
-    setDay(dayRef.current);
-  };
   const glide = (to: number, lasts: number, then: () => void) => {
     sinceRef.current = 0;
     glideRef.current = { from: timeRef.current, to, lasts: still ? 0 : lasts, then };

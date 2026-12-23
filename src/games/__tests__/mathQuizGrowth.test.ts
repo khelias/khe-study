@@ -24,8 +24,8 @@ import {
 } from '../../curriculum/packs/math/time_reading';
 import {
   MATH_UNIT_CONVERSIONS_PACK,
-  getUnitConversionItems,
   getUnitConversionStage,
+  unitsOf,
   type UnitConversionStageItem,
 } from '../../curriculum/packs/math/unit_conversions';
 
@@ -130,13 +130,9 @@ describe('unit_conversion growth', () => {
   );
   const stageAt = (level: number) =>
     getUnitConversionStage(MATH_UNIT_CONVERSIONS_PACK.items, level);
-  const conversions = getUnitConversionItems(MATH_UNIT_CONVERSIONS_PACK.items);
 
   it('is never easier a level up, and every stage is reached', () => {
-    expectNeverEasier((level) => {
-      const s = stageAt(level);
-      return [s.minValue, s.maxValue, s.conversionIds.length, s.optionCount];
-    });
+    expectNeverEasier((level) => [stageAt(level).conversionIds.length]);
     for (const level of LEVELS.slice(1)) {
       // A level up never drops a conversion the level below asked for.
       expect(stageAt(level).conversionIds).toEqual(
@@ -152,18 +148,15 @@ describe('unit_conversion growth', () => {
     }
   });
 
-  it('plays each level within its stage', () => {
+  it('plays each level in the units of its stage', () => {
     for (const level of LEVELS) {
-      const stage = stageAt(level);
+      const units = unitsOf(MATH_UNIT_CONVERSIONS_PACK.items, stageAt(level));
       for (const seed of SEEDS) {
-        const problem = generateUnitConversion(level, createRng(seed));
-        const source = conversions.find(
-          (c) => c.from === problem.fromUnit && c.to === problem.toUnit,
+        const { tasks } = generateUnitConversion(level, createRng(seed));
+        const used = tasks.flatMap(({ mark, pieces }) =>
+          [mark, ...pieces.map((piece) => piece.mark)].flat().map(({ unit }) => unit),
         );
-        expect(source && stage.conversionIds.includes(source.id)).toBe(true);
-        expect(problem.value).toBeGreaterThanOrEqual(stage.minValue);
-        expect(problem.value).toBeLessThanOrEqual(stage.maxValue);
-        expect(problem.options).toHaveLength(stage.optionCount);
+        expect(units).toEqual(expect.arrayContaining(used));
       }
     }
   });

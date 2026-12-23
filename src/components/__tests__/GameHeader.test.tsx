@@ -72,11 +72,7 @@ describe('GameHeader', () => {
     expect(wide.container.querySelectorAll('[data-star-counter]')).toHaveLength(1);
   });
 
-  it("names the game when the raft's buoys, a clock or a single board hold the goal", () => {
-    const { unmount } = render(bar(tasks(8), 'unit_conversion'));
-    expect(screen.queryByTestId('round-goal')).toBeNull();
-    expect(screen.getByTestId('game-bar')).toHaveTextContent('Mõõtühikud');
-    unmount();
+  it('names the game when a clock or a single board holds the goal', () => {
     const timed = render(bar(createRound({ kind: 'timed', size: 0 })));
     expect(screen.getByTestId('game-bar')).toHaveTextContent('Tähedetektiiv');
     expect(screen.queryByTestId('round-lives')).toBeNull();

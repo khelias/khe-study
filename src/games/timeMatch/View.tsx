@@ -2,9 +2,10 @@
  * Päev kellaga in the lit world (ADR 0008): the child turns the hands to a time, the wood follows
  * from dawn to night, and what the sentence says happens there; at the end a running clock is stopped.
  */
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Picture } from '../../components/pictures/Picture';
 import { PaidHintButtons } from '../../components/shared';
+import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { partOfDay, sameHour } from '../../engine/dayClock';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -96,7 +97,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
           const layout = layDay(screen, safe);
           const { words } = layout;
           return (
-            <Lit layout={layout} layoutRef={layoutRef} paint={() => paint(timeRef.current)}>
+            <HandOver layout={layout} layoutRef={layoutRef} paint={() => paint(timeRef.current)}>
               <Wood layout={layout} shown={shown} />
               <Dial
                 layout={layout}
@@ -137,7 +138,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
                   className="absolute inset-0 z-50"
                 />
               )}
-            </Lit>
+            </HandOver>
           );
         }}
       </WorldFrame>
@@ -181,17 +182,3 @@ function saying(
     }
   }
 }
-
-/** Paints anew what a render or a new screen size changed. */
-const Lit: React.FC<{
-  layout: DayLayout;
-  layoutRef: React.RefObject<DayLayout | null>;
-  paint: () => void;
-  children: React.ReactNode;
-}> = ({ layout, layoutRef, paint, children }) => {
-  useLayoutEffect(() => {
-    layoutRef.current = layout;
-    paint();
-  });
-  return children;
-};

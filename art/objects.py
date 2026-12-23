@@ -296,17 +296,24 @@ def time_match():
 
 
 def unit_conversion():
-    o = grp(rot=(0, 0, -0.2))
-    g = link(bpy.data.objects.new("r", None), o, (0, 0, 0.2), (-0.15, -0.5, 0))
-    box(yellow, (0.62, 0.03, 0.15), (0, 0, 0), g, bevel=0.008)
-    for i in range(11):
-        box(
-            ink,
-            (0.007, 0.004, 0.035 if i % 5 else 0.065),
-            (-0.28 + i * 0.056, -0.0165, 0.07 - (0.0175 if i % 5 else 0.0325)),
-            g,
-            bevel=0,
-        )
+    """a small bridge of logs over a river, with a post at each corner"""
+    o = grp(rot=(0, 0, -0.32))
+    water, bank = mat("4d9fc4", 0.15, coat=1), mat("6f9f3a", 0.85, bump=0.4, scale=40)
+    box(water, (0.4, 0.42, 0.03), (0, 0, 0.015), o, bevel=0.006)
+    for s in (-1, 1):
+        box(bank, (0.17, 0.42, 0.12), (s * 0.265, 0, 0.06), o, bevel=0.04)
+    arch = lambda x: 0.13 + 0.1 * (1 - (x / 0.31) ** 2)  # noqa: E731
+    for y in (-0.1, 0.1):
+        tube([(x / 100, y, arch(x / 100) - 0.02) for x in range(-31, 32, 2)], 0.018, dark_wood, o)
+    for i in range(9):
+        x = -0.28 + i * 0.07
+        cyl(bark, 0.033, 0.28, (x, 0, arch(x) + 0.018), o, (P / 2, 0, 0), n=32, bevel=0.005)
+        for y in (-0.141, 0.141):
+            cyl(pale, 0.028, 0.004, (x, y, arch(x) + 0.018), o, (P / 2, 0, 0), n=32, bevel=0.001)
+    for y in (-0.12, 0.12):
+        for x in (-0.28, 0.28):
+            cyl(bark, 0.02, 0.2, (x, y, arch(x) + 0.12), o, n=24, bevel=0.005)
+        tube([(x / 100, y, arch(x / 100) + 0.19 - 0.04 * (1 - (x / 28) ** 2)) for x in range(-28, 29, 2)], 0.009, rope, o)
 
 
 def word_builder():

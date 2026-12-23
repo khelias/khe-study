@@ -70,11 +70,6 @@ import {
   getPatternThemes,
 } from '../../curriculum/packs/math/pattern_sequences';
 import {
-  MATH_UNIT_CONVERSIONS_PACK,
-  getUnitConversionItems,
-  getUnitConversionStage,
-} from '../../curriculum/packs/math/unit_conversions';
-import {
   MATH_TIME_READING_PACK,
   getTimeReadingStage,
   stageMinutes,
@@ -873,42 +868,13 @@ describe('Generators', () => {
   });
 
   describe('unit_conversion', () => {
-    it('should generate a valid unit conversion problem from the curriculum pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.unit_conversion;
-      if (!generator) throw new Error('unit_conversion generator not found');
-      const problem = generator(4, rng) as UnitConversionProblem;
-      const source = getUnitConversionItems(MATH_UNIT_CONVERSIONS_PACK.items).find(
-        (item) =>
-          item.category === problem.category &&
-          item.from === problem.fromUnit &&
-          item.to === problem.toUnit,
-      );
-
-      expect(problem.type).toBe('unit_conversion');
-      expect(source).toBeDefined();
-      expect(problem.answer).toBe(problem.value * (source?.factor ?? 0));
-      expect(problem.options).toContain(problem.answer);
-    });
-
-    it('should use unit conversion stage ranges and option count', () => {
-      const rng = createRng(54321);
-      const generator = Generators.unit_conversion;
-      if (!generator) throw new Error('unit_conversion generator not found');
-      const problem = generator(11, rng) as UnitConversionProblem;
-      const stage = getUnitConversionStage(MATH_UNIT_CONVERSIONS_PACK.items, 11);
-      const source = getUnitConversionItems(MATH_UNIT_CONVERSIONS_PACK.items).find(
-        (item) =>
-          item.category === problem.category &&
-          item.from === problem.fromUnit &&
-          item.to === problem.toUnit,
-      );
-
-      expect(problem.value).toBeGreaterThanOrEqual(stage.minValue);
-      expect(problem.value).toBeLessThanOrEqual(stage.maxValue);
-      expect(problem.options).toHaveLength(stage.optionCount);
-      expect(source).toBeDefined();
-      expect(source && stage.conversionIds.includes(source.id)).toBe(true);
+    it('deals the round’s bridges in one problem, the same for the same seed', () => {
+      const deal = (level: number) =>
+        Generators.unit_conversion!(level, createRng(12345)) as UnitConversionProblem;
+      expect(deal(1).type).toBe('unit_conversion');
+      expect(deal(1).tasks).toHaveLength(8);
+      expect(deal(1)).toEqual(deal(1));
+      expect(deal(1)).not.toEqual(deal(4));
     });
   });
 

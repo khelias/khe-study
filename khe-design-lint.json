@@ -5,8 +5,7 @@
     "src/engine/achievements.ts",
     "src/components/pictures/sheet.json",
     "src/meta/themes/**",
-    "src/components/stickers/**",
-    "src/components/raft/**"
+    "src/components/stickers/**"
   ],
   "baseline": "khe-design-lint-baseline.json"
 }

@@ -2,11 +2,14 @@ import type { GameConfig } from '../../types/game';
 
 export const UNIT_CONVERSION_CONFIG: GameConfig = {
   id: 'unit_conversion',
-  title: 'UNITS',
-  desc: 'Convert units',
+  title: 'THE BRIDGE',
+  desc: 'Build a bridge that fits exactly',
   difficulty: 'medium',
   category: 'math',
-  stage: 'raft',
-  crossing: true,
-  paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.unit_conversion.hintEliminateCost' }],
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  // The last ones are seen to come over first.
+  arrivalMs: 1900,
+  paidHints: [{ id: 'show_rest', cost: 1, labelKey: 'games.unit_conversion.hintRest' }],
 };

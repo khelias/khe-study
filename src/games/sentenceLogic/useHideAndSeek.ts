@@ -2,10 +2,11 @@
  * A round of Peitus: the child looks for whom the sentence names, then hides the squirrel from the
  * fox. All its time is the game loop's, so a sheet stops it.
  */
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import { blownAway, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
 import { useGameLoop } from '../../hooks/useGameLoop';
+import { usePhases } from '../../hooks/usePhases';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { SentenceLogicProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
@@ -66,7 +67,12 @@ export function useHideAndSeek(
   },
   move: (play: Play, look: number, share: number) => void,
 ) {
-  const [play, setPlay] = useState<Play>({
+  const {
+    now: play,
+    nowRef: playRef,
+    sinceRef,
+    change,
+  } = usePhases<Play>({
     phase: 'ask',
     hiding: false,
     turn: 0,
@@ -78,16 +84,8 @@ export function useHideAndSeek(
     looked: 0,
     fox: { to: 0, walks: true },
   });
-  /** The round as the loop knows it: a frame may come before React has drawn the last change. */
-  const playRef = useRef(play);
-  const sinceRef = useRef(0);
   const safeRef = useRef(0);
 
-  const change = (to: Partial<Play>) => {
-    if (to.phase) sinceRef.current = 0;
-    playRef.current = { ...playRef.current, ...to };
-    setPlay(playRef.current);
-  };
   /** A clue is asked, or the fox says where it looks. */
   const askNow = (to: Partial<Play>) => {
     change({ heap: null, blown: [], ...to });

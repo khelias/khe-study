@@ -78,6 +78,15 @@ json beside it that says where the ground is; `pack.py` writes to
     uv run --with pillow python art/pack.py animals /tmp/animals
     npx prettier --write src/components/animals/art/places.json
 
+## The bridge
+
+Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;
+`pack.py` writes to `src/games/unitConversion/art/`.
+
+    draw art/bridge.py -- /tmp/bridge 64 3
+    uv run --with pillow python art/pack.py bridge /tmp/bridge
+    npx prettier --write src/games/unitConversion/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

@@ -77,6 +77,7 @@ import {
   getUnitConversionItems,
   getUnitConversionStage,
   getUnitConversionsByCategory,
+  unitsOf,
 } from '../packs/math/unit_conversions';
 import { MATH_COMPARE_NUMBERS_PACK, getCompareNumberStage } from '../packs/math/compare_numbers';
 import {
@@ -599,16 +600,13 @@ describe('curriculum', () => {
       const byCategory = getUnitConversionsByCategory(MATH_UNIT_CONVERSIONS_PACK.items);
       const conversions = getUnitConversionItems(MATH_UNIT_CONVERSIONS_PACK.items);
       const level1 = getUnitConversionStage(MATH_UNIT_CONVERSIONS_PACK.items, 1);
-      const level7 = getUnitConversionStage(MATH_UNIT_CONVERSIONS_PACK.items, 7);
       const level18 = getUnitConversionStage(MATH_UNIT_CONVERSIONS_PACK.items, 18);
 
       expect(byCategory.length.map((item) => item.from)).toEqual(['m', 'km', 'cm']);
       expect(byCategory.mass.map((item) => item.from)).toEqual(['kg', 't']);
       expect(byCategory.volume.map((item) => item.from)).toEqual(['l', 'l']);
-      expect(conversions.every((item) => item.factor > 1)).toBe(true);
       expect(level1.conversionIds).toEqual(['length_m_cm', 'mass_kg_g']);
-      expect(level7.maxValue).toBe(20);
-      expect(level18.maxValue).toBe(1000);
+      expect(unitsOf(MATH_UNIT_CONVERSIONS_PACK.items, level1)).toEqual(['m', 'cm', 'kg', 'g']);
       expect(level18.conversionIds).toHaveLength(conversions.length);
     });
 

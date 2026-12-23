@@ -270,7 +270,7 @@ export const en = {
       },
       unit_master: {
         title: 'Unit Master',
-        desc: 'Reach Units level 5',
+        desc: 'Reach level 5 in The Bridge',
       },
       compare_master: {
         title: 'Compare Master',
@@ -435,16 +435,6 @@ export const en = {
     selectLevel: 'Select level',
     moreLevels: 'Playing opens more levels.',
     hints: {
-      wordBuilder: 'The word starts with letter',
-      syllableBuilder: 'The word starts with syllable',
-      balanceScale: 'Left side is',
-      balanceScaleRight: 'right side is',
-      pattern: 'Look at the pattern the train follows!',
-      memoryMath: 'Flip the cards and find pairs!',
-      picturePairs: 'Match the picture and the word!',
-      roboPath: 'Robot must reach the cell with green window!',
-      mathSnake: 'Eat the apple with the right answer!',
-      unitConversion: 'Calculate!',
       default: 'Try again!',
     },
     tipButton: {
@@ -575,9 +565,10 @@ export const en = {
         'A capital and a small letter can be the same letter!',
       ],
       unit_conversion: [
-        'Read the question carefully!',
-        'Think about how the units relate!',
-        'Use a small example to check your answer!',
+        'Look at the unit, not only the number: 2 m is much longer than 2 cm.',
+        '1 m is 100 cm, and 1 kg is 1000 g.',
+        'Tap a log you have laid once more to take it back.',
+        'Before you send the animals over, work out whether the rest fit on the second trip.',
       ],
       compare_sizes: [
         'The magpie shows only at the last moment which heap it wants. Be there first!',
@@ -674,8 +665,6 @@ export const en = {
 
   // Unit conversion game
   unitConversion: {
-    question: 'How many {to} are in {value} {from}?',
-    instruction: 'Work it out and pick the right answer',
     units: {
       m: 'meters',
       km: 'kilometers',
@@ -858,11 +847,31 @@ export const en = {
         'A capital letter stands on the stump. Lay the same small letter on the log. There are three choices at first, later four. The squirrel climbs closer to its nest with each right letter.',
     },
     unit_conversion: {
-      title: 'Units',
-      desc: 'Convert units',
+      title: 'The Bridge',
+      desc: 'Build a bridge that fits exactly',
       gameDescription:
-        'Convert from one unit to another (e.g. metres to centimetres, kilograms to grams). Read the question carefully and choose the correct answer.',
-      hintEliminateCost: 'Remove one wrong',
+        'The sign says how long the bridge has to be. Choose the logs that come to exactly that much. Some are in metres, some in centimetres. Some bridges are weak: then work out which animals can cross together.',
+      hintRest: 'Show how much is missing',
+      gap: 'Build a bridge exactly this long!',
+      gapHow: 'Put the logs over the river.',
+      boardwalk: 'Build a boardwalk exactly this long!',
+      trough: 'Fill the trough right to the line!',
+      missing: '{much} still missing.',
+      tooLong: '{much} too long!',
+      ranOver: '{much} ran over the edge!',
+      fits: 'A perfect fit!',
+      full: 'Exactly full!',
+      herd: 'Take all the animals over in two trips!',
+      herdHow: 'It holds no more than that.',
+      herdRest: 'Now all the rest!',
+      holdsMore: 'The bridge holds {much} more.',
+      tooHeavy: '{much} too heavy!',
+      leftBehind: 'Somebody was left behind. Start again!',
+      allOver: 'Everyone is over!',
+      go: "Let's go!",
+      sign: 'The sign says',
+      upTo: 'up to',
+      fox: 'fox',
     },
     balance_scale: {
       title: 'Scales',

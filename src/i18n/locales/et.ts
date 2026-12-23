@@ -268,7 +268,7 @@ export const et = {
       },
       unit_master: {
         title: 'Ühikumeister',
-        desc: 'Jõua Mõõtühikute tasemele 5',
+        desc: 'Jõua Silla tasemele 5',
       },
       compare_master: {
         title: 'Võrdlusmeister',
@@ -433,16 +433,6 @@ export const et = {
     selectLevel: 'Vali tase',
     moreLevels: 'Uusi tasemeid tuleb mängides juurde.',
     hints: {
-      wordBuilder: 'Sõna algab tähega',
-      syllableBuilder: 'Sõna algab silbiga',
-      balanceScale: 'Vasak pool on',
-      balanceScaleRight: 'parem pool on',
-      pattern: 'Vaata, mis mustrit järgib rong!',
-      memoryMath: 'Pööra kaardid ümber ja leia paarid!',
-      picturePairs: 'Leia pildi ja sõna paar!',
-      roboPath: 'Robot peab jõudma rohelise aknaga lahtrisse!',
-      mathSnake: 'Söö õun, mille peal on õige vastus!',
-      unitConversion: 'Arvuta ümber!',
       default: 'Proovi veel!',
     },
     tipButton: {
@@ -573,9 +563,10 @@ export const et = {
         'Suur ja väike täht on sama!',
       ],
       unit_conversion: [
-        'Loe küsimust hoolikalt!',
-        'Mõtle ühikute vahekordadele!',
-        'Kontrolli vastust väikese näitega!',
+        'Vaata ka ühikut, mitte ainult arvu: 2 m on palju pikem kui 2 cm.',
+        '1 m on 100 cm ja 1 kg on 1000 g.',
+        'Kui sa puudutad juba pandud palki uuesti, saad selle tagasi.',
+        'Enne kui loomad üle saadad, arvuta, kas teise käiguga saavad kõik ülejäänud üle.',
       ],
       compare_sizes: [
         'Harakas näitab alles viimasel hetkel, kumba ta tahab. Jõua enne!',
@@ -672,8 +663,6 @@ export const et = {
 
   // Unit conversion game
   unitConversion: {
-    question: 'Mitu {to} on {value} {from}?',
-    instruction: 'Arvuta ja vali õige vastus',
     units: {
       m: 'meetrit',
       km: 'kilomeetrit',
@@ -856,11 +845,31 @@ export const et = {
         'Kännul on suur täht. Pane palgile sama väike täht. Alguses on valikus kolm tähte, hiljem neli. Iga õige tähega ronib orav pesale lähemale.',
     },
     unit_conversion: {
-      title: 'Mõõtühikud',
-      desc: 'Muunda ühikuid',
+      title: 'Sild',
+      desc: 'Ehita täpselt paras sild',
       gameDescription:
-        'Teisenda ühest mõõtühikust teise (nt meetrid sentimeetriteks, kilogrammid grammideks). Loe ülesannet hoolikalt ja vali õige vastus.',
-      hintEliminateCost: 'Eemalda üks vale',
+        'Sildil on kirjas, kui pikk sild peab olema. Vali palgid, mis kokku annavad täpselt sama palju. Osa on meetrites, osa sentimeetrites. Mõni sild on nõrk: siis arvuta, millised loomad võivad koos üle minna.',
+      hintRest: 'Näita, kui palju on puudu',
+      gap: 'Ehita täpselt nii pikk sild!',
+      gapHow: 'Pane palgid silla kohale.',
+      boardwalk: 'Ehita täpselt nii pikk laudtee!',
+      trough: 'Täida küna täpselt jooneni!',
+      missing: 'Puudu on veel {much}.',
+      tooLong: '{much} liiga pikk!',
+      ranOver: '{much} jooksis üle ääre!',
+      fits: 'Sobib täpselt!',
+      full: 'Täpselt täis!',
+      herd: 'Vii kõik loomad üle kahe käiguga!',
+      herdHow: 'Rohkem sild ei kanna.',
+      herdRest: 'Nüüd kõik ülejäänud!',
+      holdsMore: 'Sild kannab veel {much}.',
+      tooHeavy: '{much} liiga raske!',
+      leftBehind: 'Keegi jäi maha. Alusta uuesti!',
+      allOver: 'Kõik on üle!',
+      go: 'Lähme!',
+      sign: 'Sildil on',
+      upTo: 'kuni',
+      fox: 'rebane',
     },
     balance_scale: {
       title: 'Kaalud',

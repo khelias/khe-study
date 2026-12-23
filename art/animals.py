@@ -454,8 +454,8 @@ LIVING = {
     **{name: (name, alive.POSES, False) for name in LIVELY},
     "bat": ("bat", alive.STEPS, False),
     **{f"{name}-walk": (name, alive.STEPS, False) for name in ("hedgehog", "frog", "bear", "fox")},
-    "fox-right": ("fox", alive.POSES, True),
-    "fox-walk-right": ("fox", alive.STEPS, True),
+    **{f"{name}-right": (name, alive.POSES, True) for name in LIVELY if name != "bear"},
+    **{f"{name}-walk-right": (name, alive.STEPS, True) for name in LIVELY if name != "bear"},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
 SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "train": (300, 240, 1, 0.1)}

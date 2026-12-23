@@ -1,5 +1,5 @@
 """Cuts each drawn piece to its picture and writes it as webp, with where it sits on the stage:
-uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak|animals DRAWN_DIR (art/README.md)."""
+uv run --with pillow python art/pack.py pieces|scenes|objects|ships|run|oak|animals|bridge DRAWN_DIR (art/README.md)."""
 
 import json
 import math
@@ -238,4 +238,10 @@ def animals():
     write_places(to, places)
 
 
-{"animals": animals, "pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()
+def bridge():
+    to = folder("unitConversion/art", source / "games")
+    # A laid log is stretched to its length, so it keeps its ends; the share as SHARES in bridge.py.
+    write_places(to, flat(to, 3, shares={"shore": 0.42}, tiles=("shore",)))
+
+
+{"animals": animals, "bridge": bridge, "pieces": pieces, "scenes": scenes, "objects": objects, "ships": ships, "run": run, "oak": oak}[WHAT]()

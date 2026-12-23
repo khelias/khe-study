@@ -8,7 +8,6 @@ import { Home, Menu } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useProfileText } from '../hooks/useProfileText';
-import { GAME_CONFIG } from '../games/data';
 import { isTimedRound, ROUND_LIVES, roundHasLives, type RoundState } from '../engine/round';
 import { gameTitle } from '../features/menu/gameTitle';
 import type { GameHeaderObjective } from '../types/game';
@@ -40,10 +39,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   const roomForStars = useMediaQuery('(min-width: 480px)');
 
   const counted =
-    round &&
-    round.spec.size > 1 &&
-    !isTimedRound(round.spec) &&
-    GAME_CONFIG[gameType]?.stage !== 'raft'
+    round && round.spec.size > 1 && !isTimedRound(round.spec)
       ? { done: round.progress, size: round.spec.size }
       : null;
   const dots = !sessionObjective && counted && counted.size <= MOST_DOTS ? counted : null;

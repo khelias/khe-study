@@ -57,16 +57,16 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Eleven games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and nine in the lit
+Twelve games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and ten in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
 harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
-(`time_match`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`). Those nine are pictures drawn by `art/`,
+(`time_match`), Sild (`unit_conversion`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one
+place, the squirrel's oak (`src/components/oak/`). Those ten are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run is a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. All eleven declare `GameConfig.stage: 'immersive'`
+(`art/alive.py`, `Alive`), with one for each way it goes. All twelve declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -124,7 +124,7 @@ src/
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
   features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
-  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/, raft/
+  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
@@ -178,14 +178,12 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   (store v11) and put the shop's free stars behind a settings switch, off by
   default. Run 6 added today's path, the streak, the album and the parent's
   focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
-  device-level salted hash. Run 7 put the math quizzes on the raft
-  (`src/components/raft/`, `GameConfig.stage: 'raft'`), whose buoys replace
-  the game bar's goal strip; all but Mõõtühikud have since left it for the lit
-  world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
+  device-level salted hash. Run 7's math quizzes have since
+  moved to the lit world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks and Kiirem kui harakas, never a miss, a
   fall or a late grab; in Päev kellaga hands left at a wrong time cost none
-  either. The run's
+  either, nor in Sild a log taken back. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13).
 
 ## Rules

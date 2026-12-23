@@ -1,4 +1,5 @@
 import type { ContentPack, LocaleCode } from '../../types';
+import type { Unit } from '../../../engine/bridge';
 import { MATH_UNIT_CONVERSIONS_SKILL } from '../../skills/math';
 
 export type UnitConversionCategory = 'length' | 'mass' | 'volume';
@@ -15,10 +16,8 @@ export interface UnitConversionDefinitionItem {
   kind: 'conversion';
   id: string;
   category: UnitConversionCategory;
-  from: string;
-  to: string;
-  factor: number;
-  emoji: string;
+  from: Unit;
+  to: Unit;
 }
 
 export interface UnitConversionStageItem {
@@ -28,9 +27,6 @@ export interface UnitConversionStageItem {
   focus: UnitConversionFocus;
   learningOutcome: Record<LocaleCode, string>;
   conversionIds: readonly string[];
-  minValue: number;
-  maxValue: number;
-  optionCount: number;
 }
 
 export type UnitConversionItem = UnitConversionDefinitionItem | UnitConversionStageItem;
@@ -42,8 +38,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'length',
     from: 'm',
     to: 'cm',
-    factor: 100,
-    emoji: '📏',
   },
   {
     kind: 'conversion',
@@ -51,8 +45,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'length',
     from: 'km',
     to: 'm',
-    factor: 1000,
-    emoji: '📐',
   },
   {
     kind: 'conversion',
@@ -60,8 +52,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'length',
     from: 'cm',
     to: 'mm',
-    factor: 10,
-    emoji: '📏',
   },
   {
     kind: 'conversion',
@@ -69,8 +59,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'mass',
     from: 'kg',
     to: 'g',
-    factor: 1000,
-    emoji: '⚖️',
   },
   {
     kind: 'conversion',
@@ -78,8 +66,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'mass',
     from: 't',
     to: 'kg',
-    factor: 1000,
-    emoji: '🏋️',
   },
   {
     kind: 'conversion',
@@ -87,8 +73,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'volume',
     from: 'l',
     to: 'ml',
-    factor: 1000,
-    emoji: '🧪',
   },
   {
     kind: 'conversion',
@@ -96,8 +80,6 @@ const CONVERSIONS: readonly UnitConversionDefinitionItem[] = [
     category: 'volume',
     from: 'l',
     to: 'dl',
-    factor: 10,
-    emoji: '🥛',
   },
 ];
 
@@ -112,9 +94,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       en: 'First length and mass conversions',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g'],
-    minValue: 1,
-    maxValue: 5,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -126,9 +105,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       en: 'Add litre and millilitre conversions',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml'],
-    minValue: 1,
-    maxValue: 10,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -140,9 +116,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       en: 'Mixed review with familiar units',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml', 'volume_l_dl'],
-    minValue: 1,
-    maxValue: 20,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -150,13 +123,10 @@ const STAGES: readonly UnitConversionStageItem[] = [
     maxLevel: 10,
     focus: 'advanced_core_units',
     learningOutcome: {
-      et: 'Põhiühikute teisendamine suuremate arvudega',
-      en: 'Core unit conversions with larger numbers',
+      et: 'Tuttavad ühikud täpsemate mõõtudega',
+      en: 'Familiar units in finer measures',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml', 'volume_l_dl'],
-    minValue: 10,
-    maxValue: 50,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -176,9 +146,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       'volume_l_ml',
       'volume_l_dl',
     ],
-    minValue: 50,
-    maxValue: 100,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -186,8 +153,8 @@ const STAGES: readonly UnitConversionStageItem[] = [
     maxLevel: 17,
     focus: 'advanced_wide_range',
     learningOutcome: {
-      et: 'Kõigi ühikute teisendamine laiemas arvupiirkonnas',
-      en: 'Convert all units across a wider number range',
+      et: 'Kõik ühikud, rohkem osi korraga',
+      en: 'All units, more parts at once',
     },
     conversionIds: [
       'length_m_cm',
@@ -198,9 +165,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       'volume_l_ml',
       'volume_l_dl',
     ],
-    minValue: 100,
-    maxValue: 500,
-    optionCount: 4,
   },
   {
     kind: 'stage',
@@ -219,9 +183,6 @@ const STAGES: readonly UnitConversionStageItem[] = [
       'volume_l_ml',
       'volume_l_dl',
     ],
-    minValue: 100,
-    maxValue: 1000,
-    optionCount: 4,
   },
 ];
 
@@ -247,6 +208,18 @@ export function getUnitConversionItems(
   return items.filter((item): item is UnitConversionDefinitionItem => item.kind === 'conversion');
 }
 
+/** The units a stage converts between. */
+export const unitsOf = (
+  items: readonly UnitConversionItem[],
+  { conversionIds }: UnitConversionStageItem,
+): Unit[] => [
+  ...new Set(
+    getUnitConversionItems(items)
+      .filter(({ id }) => conversionIds.includes(id))
+      .flatMap(({ from, to }) => [from, to]),
+  ),
+];
+
 /** The stage of the pack's one level ladder (growth table): no level easier than the one below. */
 export function getUnitConversionStage(
   items: readonly UnitConversionItem[],
@@ -268,7 +241,7 @@ export const MATH_UNIT_CONVERSIONS_PACK: ContentPack<UnitConversionItem> = {
   id: 'math.unit_conversions.core',
   skillId: MATH_UNIT_CONVERSIONS_SKILL.id,
   locale: 'et',
-  version: '1.2.0',
+  version: '2.0.0',
   title: {
     et: 'Ühikute teisendused',
     en: 'Unit conversions',

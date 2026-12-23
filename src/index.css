@@ -664,53 +664,6 @@ html {
   }
 }
 
-/* The raft (board 2A): its wake as it moves on, the splash of a wrong answer, the flag on the far bank */
-.raft-wake {
-  animation: raft-wake 0.8s ease-out forwards;
-}
-
-@keyframes raft-wake {
-  0% {
-    opacity: 0.9;
-    transform: translateX(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-}
-
-.raft-splash {
-  animation: raft-splash 0.4s ease-out forwards;
-}
-
-@keyframes raft-splash {
-  0% {
-    opacity: 0;
-    transform: translateY(6px) scale(0.6);
-  }
-  40% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-6px) scale(1);
-  }
-}
-
-.raft-flag {
-  animation: raft-flag 0.5s ease-in-out 3 alternate;
-}
-
-@keyframes raft-flag {
-  from {
-    transform: skewY(0deg) scaleX(1);
-  }
-  to {
-    transform: skewY(-8deg) scaleX(0.9);
-  }
-}
-
 /*
  * The lit world (ADR 0008): the lake glides under the raft, and the scale moves on a loose spring,
  * the beam and the pans on the same curve, so the ropes stay on its ends.
@@ -869,6 +822,53 @@ html {
   from {
     transform: scale(0.3);
   }
+}
+
+/* Sild: the bridge bends under its load, and what was too much falls into the river. */
+.bridge-bends {
+  transition: transform 0.32s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.bridge-falls {
+  animation: bridge-falls 0.5s ease-in both;
+}
+
+@keyframes bridge-falls {
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+
+.drop-flies {
+  opacity: 0;
+  animation: drop-flies 0.7s ease-out;
+}
+
+@keyframes drop-flies {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    transform: translate(var(--dx), var(--dy));
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate(calc(var(--dx) * 1.5), 16px);
+  }
+}
+
+.trough-water {
+  background: rgb(74 160 205 / 78%);
+  transition: height 0.4s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+.trough-top {
+  background: #a5dcf0;
 }
 
 /* Päev kellaga: the home scene from dawn to night. `paintDay` sets the time, on every frame. */

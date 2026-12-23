@@ -56,12 +56,6 @@
       "radius": 1,
       "shadow": 6
     },
-    "src/games/unitConversion/View.tsx": {
-      "gradient": 1,
-      "palette": 14,
-      "radius": 6,
-      "shadow": 3
-    },
     "src/games/wordCascade/View.tsx": {
       "palette": 21,
       "radius": 1,
