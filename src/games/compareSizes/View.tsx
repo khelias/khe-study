@@ -5,7 +5,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animal } from '../../components/animals/Animal';
 import { Leaves } from '../../components/animals/Leaves';
-import { Clearing } from '../../components/oak/Clearing';
+import { OnClearing } from '../../components/oak/Clearing';
 import type { Point } from '../../components/oak/layout';
 import { Piece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
@@ -256,7 +256,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
           const over = hoards.floor - hoards.nut * 9.4;
           const wrong = shared && race.grab !== answer;
           return (
-            <Course layout={layout} layoutRef={layoutRef}>
+            <OnClearing layout={layout} layoutRef={layoutRef}>
               {!counting &&
                 SIDES.map((side) => (
                   <Piece
@@ -408,28 +408,10 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                   </FootButton>
                 )
               )}
-            </Course>
+            </OnClearing>
           );
         }}
       </WorldFrame>
-    </div>
-  );
-};
-
-/** The clearing, and the layout handed to the loop that moves the magpie. */
-const Course: React.FC<{
-  layout: RaceLayout;
-  layoutRef: React.RefObject<RaceLayout | null>;
-  children: React.ReactNode;
-}> = ({ layout, layoutRef, children }) => {
-  useEffect(() => {
-    layoutRef.current = layout;
-  });
-  // A layer of its own, so the prompt lies over the magpie.
-  return (
-    <div className="absolute inset-0 isolate">
-      <Clearing {...layout.clearing} />
-      {children}
     </div>
   );
 };

@@ -1,0 +1,173 @@
+/**
+ * A round of Peitus: the child looks for whom the sentence names, then hides the squirrel from the
+ * fox. All its time is the game loop's, so a sheet stops it.
+ */
+import { useRef, useState } from 'react';
+import { playMoment, playSound } from '../../engine/audio';
+import { blownAway, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
+import { useGameLoop } from '../../hooks/useGameLoop';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
+import type { SentenceLogicProblem } from '../../types/game';
+import type { GameViewProps } from '../registry';
+
+/**
+ * `ask` until the child looks in a heap, which holds the one it seeks (`found`) or an `other`. Then
+ * the child is told that it hides (`turn`) and where the fox will look (`choose`), the squirrel
+ * leaps into a heap (`leap`), the fox `hunts`, and the squirrel is `caught` or `safe`.
+ */
+type Phase = 'ask' | 'found' | 'other' | 'turn' | 'choose' | 'leap' | 'hunt' | 'caught' | 'safe';
+
+export interface Play {
+  phase: Phase;
+  /** The child hides from the fox. */
+  hiding: boolean;
+  /** Which clue, or which go at hiding, a caught one counted too. */
+  turn: number;
+  /** The heap looked in, or hidden in. */
+  heap: number | null;
+  /** The wrong heaps the child looked in for this clue. */
+  missed: number[];
+  /** The heaps whose animals are found. */
+  gone: number[];
+  /** The heaps a hint took away for this task. */
+  blown: number[];
+  /** The heaps the fox goes through, and in how many of them it has looked. */
+  path: number[];
+  looked: number;
+}
+
+/** Seconds of the phases that end by themselves. */
+const LASTS: Partial<Record<Phase, number>> = {
+  found: 1.3,
+  other: 1.5,
+  turn: 1.4,
+  leap: 0.65,
+  caught: 2.6,
+  safe: 2,
+};
+/** The fox on its way to a heap, nosing at it, and all of it until it goes on. */
+const LOOK = { walk: 0.8, nose: 1.1, all: 1.7 };
+
+/** `move` puts the squirrel and the fox at a share of their way; on every frame, past React. */
+export function useHideAndSeek(
+  problem: SentenceLogicProblem,
+  {
+    ready,
+    paused,
+    soundEnabled,
+    onAnswer,
+  }: {
+    ready: boolean;
+    paused: boolean;
+    soundEnabled: boolean;
+    onAnswer: GameViewProps['onAnswer'];
+  },
+  move: (play: Play, look: number, share: number) => void,
+) {
+  const [play, setPlay] = useState<Play>({
+    phase: 'ask',
+    hiding: false,
+    turn: 0,
+    heap: null,
+    missed: [],
+    gone: [],
+    blown: [],
+    path: [],
+    looked: 0,
+  });
+  /** The round as the loop knows it: a frame may come before React has drawn the last change. */
+  const playRef = useRef(play);
+  const sinceRef = useRef(0);
+  const safeRef = useRef(0);
+
+  const change = (to: Partial<Play>) => {
+    if (to.phase) sinceRef.current = 0;
+    playRef.current = { ...playRef.current, ...to };
+    setPlay(playRef.current);
+  };
+  /** A clue is asked, or the fox says where it looks. */
+  const askNow = (to: Partial<Play>) => {
+    change({ heap: null, blown: [], ...to });
+    usePlaySessionStore.getState().restartProblemTimer();
+  };
+  const answer = (right: boolean, revealed = false) => {
+    playMoment(right ? 'right' : 'wrong', soundEnabled);
+    onAnswer(right, revealed ? { revealed } : undefined);
+  };
+
+  const hunt = () => {
+    const { path, looked, heap } = playRef.current;
+    if (looked < path.length) {
+      if (sinceRef.current < looked * LOOK.all + LOOK.nose) return;
+      change({ looked: looked + 1 });
+      if (path[looked] === heap) {
+        change({ phase: 'caught' });
+        answer(false);
+      } else playSound('take', soundEnabled);
+    } else if (sinceRef.current >= looked * LOOK.all) {
+      change({ phase: 'safe' });
+      safeRef.current += 1;
+      answer(true);
+    }
+  };
+
+  /** A phase that lasts so long is over. */
+  const next = () => {
+    const { phase, turn } = playRef.current;
+    // A lost round stays as it is until its end screen, and so does one that is done.
+    if (usePlaySessionStore.getState().round?.status === 'lost') return;
+    if (phase === 'found') {
+      if (turn + 1 < FINDS) askNow({ phase: 'ask', turn: turn + 1, missed: [] });
+      else change({ phase: 'turn', hiding: true, turn: 0, heap: null, blown: [] });
+    } else if (phase === 'other') change({ phase: 'ask', heap: null });
+    else if (phase === 'turn') askNow({ phase: 'choose' });
+    else if (phase === 'leap') {
+      playSound('lay', soundEnabled);
+      change({ phase: 'hunt' });
+    } else if (phase === 'caught' || (phase === 'safe' && safeRef.current < HIDES)) {
+      change({ phase: 'turn', turn: turn + 1, heap: null, blown: [], path: [], looked: 0 });
+    }
+  };
+
+  useGameLoop(ready && !paused, (dt) => {
+    sinceRef.current += dt;
+    const { phase } = playRef.current;
+    if (phase === 'hunt') hunt();
+    else if (sinceRef.current >= (LASTS[phase] ?? Infinity)) next();
+    const now = playRef.current;
+    const since = sinceRef.current;
+    if (now.phase === 'leap') move(now, 0, Math.min(1, since / LASTS.leap!));
+    else if (now.phase === 'hunt') {
+      const look = Math.min(now.path.length - 1, Math.floor(since / LOOK.all));
+      move(now, look, Math.min(1, (since - look * LOOK.all) / LOOK.walk));
+    }
+  });
+
+  return {
+    play,
+    /** Looks in a heap, or hides the squirrel in it; the fox's way there is `pathTo` it. */
+    tap: (heap: number, pathTo: (looks: readonly number[]) => number[]) => {
+      const { phase, turn, gone, missed } = playRef.current;
+      if (paused) return;
+      if (phase === 'ask') {
+        const found = isRight(problem, false, turn, heap);
+        change(
+          found
+            ? { phase: 'found', heap, gone: [...gone, heap] }
+            : { phase: 'other', heap, missed: [...missed, heap] },
+        );
+        answer(found, found && missed.length > 0);
+      } else if (phase === 'choose') {
+        change({ phase: 'leap', heap, path: pathTo(problem.hide.looks[turn] ?? []), looked: 0 });
+        playSound('hop', soundEnabled);
+      }
+    },
+    /** Blows half of the wrong heaps away, once a task and if `pay` goes through. */
+    blow: (pay: () => boolean) => {
+      const { phase, hiding, turn, gone, blown, missed } = playRef.current;
+      if ((phase !== 'ask' && phase !== 'choose') || blown.length > 0 || !pay()) return;
+      change({ blown: blownAway(problem, hiding, turn, gone, missed) });
+      playSound('take', soundEnabled);
+    },
+  };
+}

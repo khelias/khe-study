@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from animals import magpie  # noqa: E402
+from animals import heap, hedgehog, magpie  # noqa: E402
 from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, fin, glow, link, mat, sc, shoot, text, tube  # noqa: E402
 
@@ -217,6 +217,11 @@ def robo_path():
 
 
 def sentence_logic():
+    put_under(grp((-0.05, 0.16, 0), s=1.8), hedgehog)
+    put_under(grp((0.12, -0.08, 0), s=1.12), heap)
+
+
+def magnifier():
     o = grp(rot=(0, 0, -0.25))
     g = link(bpy.data.objects.new("l", None), o, (-0.03, 0, 0.29), (0, -0.7, 0))
     bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.022, major_segments=72, minor_segments=20)
@@ -377,6 +382,7 @@ OBJECTS = [
     compare_sizes,
     fact_drill,
     letter_match,
+    magnifier,
     math_snake,
     memory_math,
     picture_pairs,

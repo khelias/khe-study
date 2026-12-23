@@ -12,12 +12,13 @@ const URLS = byName(
   }),
 );
 
-/** The clearing behind everything, and the point of it where the log lies. */
+/** The clearing behind everything, the point of it where the log lies, and the far edge of its grass. */
 export const CLEARING = {
   url: URLS['clearing'] ?? '',
   width: 1700,
   height: 1400,
   log: { x: 850, y: 860 },
+  edge: 665,
 };
 
 export const OAK = pictureSet(Object.values(URLS));

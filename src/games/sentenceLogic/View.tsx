@@ -1,206 +1,323 @@
-import React from 'react';
-import { useTranslation } from '../../i18n/useTranslation';
+/**
+ * Peitus in the lit world (ADR 0008): a sentence says where an animal hides, and the child looks in
+ * that heap of leaves; then the fox says where it will look, and the child hides the squirrel elsewhere.
+ */
+import React, { useEffect, useRef } from 'react';
+import { Animal } from '../../components/animals/Animal';
+import { Leaves } from '../../components/animals/Leaves';
+import { OnClearing } from '../../components/oak/Clearing';
+import { Piece } from '../../components/oak/Piece';
+import { PaidHintButtons } from '../../components/shared';
+import { FlatPiece } from '../../components/world/FlatPiece';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import { animalName, placeWords } from '../../curriculum/packs/language/spatialSentences';
+import { foxWalk, HEAP, isRight, type Hiding, type MeadowThing } from '../../engine/hideAndSeek';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
-import {
-  AnswerCardView,
-  type AnswerCardGameProps,
-} from '../../components/gameViews/AnswerCardView';
+import { getLocale } from '../../i18n';
+import { useTranslation } from '../../i18n/useTranslation';
 import type { SentenceLogicProblem } from '../../types/game';
-import { Picture } from '../../components/pictures/Picture';
+import { clamp } from '../../utils/clamp';
+import { GAME_CONFIG } from '../data';
+import type { GameViewProps } from '../registry';
+import {
+  buttonOf,
+  foxAt,
+  layMeadow,
+  leapAt,
+  onScreen,
+  SIZE,
+  spotOf,
+  type MeadowLayout,
+  type Step,
+} from './layout';
+import { MEADOW, THING_PICTURES } from './pictures';
+import { useHideAndSeek } from './useHideAndSeek';
 
-// The generator's scene options carry more than SentenceLogicProblem declares.
-type SceneOption = {
-  text: string;
-  pos?: string;
-  answer?: boolean;
-  a?: { n?: string; e?: string };
-  s?: { n?: string; e?: string };
-  sceneName?: string;
-  [key: string]: unknown;
-};
+const THINGS = Object.keys(THING_PICTURES) as MeadowThing[];
+/** Between one heap stirring and the next, and how long until the first stirs again. */
+const STIR = { next: 1.3, again: 10.4 };
+/** Over everything that stands on the meadow. */
+const OVER = 2000;
 
-const renderScene = (opt: SceneOption, optIdx: number): React.ReactNode => {
-  const sceneBg = (opt.bg as string | undefined) || 'bg-gray-100';
-  const position = String(opt.pos || '').trim();
-  const subjectEmoji = opt.s?.e || '❓';
-  const anchorEmoji = opt.a?.e || '📦';
+const step = ({ x, y, scale, turned }: Step) =>
+  `translate(${x}px, ${y}px) scale(${turned ? -scale : scale}, ${scale})`;
+const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-  // Container for the visual scene
-  const containerClasses = `relative w-full h-48 sm:h-64 ${sceneBg} rounded-lg sm:rounded-xl overflow-hidden group transition-all duration-300 shadow-inner border-2 border-white/30 hover:shadow-lg hover:scale-[1.02]`;
+interface SentenceLogicViewProps extends Omit<GameViewProps, 'problem'> {
+  problem: SentenceLogicProblem;
+  stars?: number;
+  spendStars?: (count: number) => boolean;
+}
 
-  // NEXT_TO: Side-by-side layout using flexbox
-  // Use same size as other positions
-  if (position === 'NEXT_TO') {
-    const isSubjectLeft = optIdx % 2 === 0; // Alternate left/right per option
-    const baseSize = 'text-6xl sm:text-8xl'; // Same size as other positions
-    return (
-      <div className={containerClasses}>
-        <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-black/8 rounded-lg sm:rounded-xl"></div>
-        <div className="relative w-full h-full flex items-center justify-center gap-2 sm:gap-4 px-2 sm:px-4">
-          <div
-            className={`${baseSize} filter drop-shadow-2xl animate-pulse-slow flex-shrink-0 ${isSubjectLeft ? 'order-2' : 'order-1'}`}
-          >
-            <Picture of={anchorEmoji} />
-          </div>
-          <div
-            className={`${baseSize} filter drop-shadow-2xl animate-bounce-subtle flex-shrink-0 ${isSubjectLeft ? 'order-1' : 'order-2'}`}
-          >
-            <Picture of={subjectEmoji} />
-          </div>
-        </div>
-      </div>
-    );
-  }
+export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
+  problem,
+  onAnswer,
+  soundEnabled,
+  stars = 0,
+  spendStars,
+  paused = false,
+}) => {
+  const t = useTranslation();
+  const locale = getLocale();
+  const { formatText } = useProfileText();
+  const text = t.games.sentence_logic;
+  const ready = MEADOW.useReady();
+  const hints = GAME_CONFIG.sentence_logic?.paidHints ?? [];
 
-  // Use CSS Grid for precise positioning - much more reliable than absolute positioning
-  // Create a 5x5 grid where anchor is always in center (3,3) and subject moves relative to it
-  const getGridPosition = (pos: string) => {
-    const baseSize = 'text-6xl sm:text-8xl';
+  /** Whoever asks for less motion sees the squirrel and the fox only where they stop. */
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const pathOf = (path: readonly number[]) => path.map((i) => problem.hide.heaps[i]!);
 
-    // Anchor is ALWAYS at grid position (3, 3) - center of 5x5 grid
-    const anchorGridArea = '3 / 3 / 4 / 4';
+  const layoutRef = useRef<MeadowLayout | null>(null);
+  const squirrelRef = useRef<HTMLDivElement>(null);
+  const foxRef = useRef<HTMLDivElement>(null);
+  const { play, tap, blow } = useHideAndSeek(
+    problem,
+    { ready, paused, soundEnabled, onAnswer },
+    ({ phase, heap, path }, look, share) => {
+      const layout = layoutRef.current;
+      const own = heap === null ? undefined : problem.hide.heaps[heap];
+      if (!layout || !own) return;
+      const part = still ? 1 : share;
+      if (phase === 'leap' && squirrelRef.current) {
+        squirrelRef.current.style.transform = step(leapAt(layout, spotOf(layout, own), part));
+      } else if (phase === 'hunt' && foxRef.current) {
+        foxRef.current.style.transform = step(foxAt(layout, pathOf(path), look, part));
+      }
+    },
+  );
+  const { phase, hiding, turn, heap: tapped, gone, blown, path, looked } = play;
+  const { heaps } = hiding ? problem.hide : problem.seek;
+  const looks = problem.hide.looks[turn] ?? [];
+  const asks = phase === 'ask' || phase === 'choose';
+  const clue = problem.seek.clues[turn];
 
-    switch (pos) {
-      case 'ON':
-        // Subject above anchor
-        return {
-          subjectGridArea: '2 / 3 / 3 / 4', // Row 2, Column 3 (above center)
-          anchorGridArea,
-          subjectZIndex: 'z-30',
-          anchorZIndex: 'z-10',
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-
-      case 'UNDER':
-        // Subject below anchor
-        return {
-          subjectGridArea: '4 / 3 / 5 / 4', // Row 4, Column 3 (below center)
-          anchorGridArea,
-          subjectZIndex: 'z-10',
-          anchorZIndex: 'z-30', // Anchor on top
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-
-      case 'IN_FRONT':
-        // Subject IN FRONT of anchor - subject overlaps anchor from left
-        // Anchor is behind (larger, semi-transparent), subject is in front (normal size)
-        return {
-          subjectGridArea: '3 / 2 / 4 / 4', // Row 3, spans columns 2-3 (left, overlaps center)
-          anchorGridArea,
-          subjectZIndex: 'z-40',
-          anchorZIndex: 'z-10',
-          anchorOpacity: 0.4, // Anchor behind is semi-transparent
-          anchorScale: 'scale(1.2)', // Anchor behind is larger
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-
-      case 'BEHIND':
-        // Subject BEHIND anchor - same position, anchor covers subject
-        // Subject is behind (larger, semi-transparent), anchor is in front (normal size)
-        return {
-          subjectGridArea: '3 / 3 / 4 / 4', // Same position as anchor (center)
-          anchorGridArea,
-          subjectZIndex: 'z-10',
-          anchorZIndex: 'z-30', // Anchor on top
-          subjectOpacity: 0.4, // Subject behind is semi-transparent
-          subjectScale: 'scale(1.2)', // Subject behind is larger
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-
-      case 'INSIDE':
-        // Subject inside anchor (both centered, different sizes)
-        return {
-          subjectGridArea: '3 / 3 / 4 / 4', // Same as anchor
-          anchorGridArea,
-          subjectZIndex: 'z-30',
-          anchorZIndex: 'z-10',
-          subjectScale: 'scale(0.4)',
-          anchorScale: 'scale(1.3)',
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-
-      default:
-        return {
-          subjectGridArea: '3 / 3 / 4 / 4',
-          anchorGridArea,
-          subjectZIndex: 'z-20',
-          anchorZIndex: 'z-10',
-          sizes: { subject: baseSize, anchor: baseSize },
-        };
-    }
+  const where = (heap: Hiding | undefined, form: 'at' | 'into') =>
+    heap ? placeWords(heap, form, locale) : '';
+  const list = (parts: string[]) =>
+    [parts.slice(0, -1).join(', '), parts[parts.length - 1]].filter(Boolean).join(text.and);
+  const whoIs = (heap: number) => {
+    const animal = problem.animals[heap];
+    return animal ? animalName(animal, locale) : '';
   };
 
-  const gridPos = getGridPosition(position);
+  /** What to do or what happened, and a smaller line under it. */
+  const saying = (): [string, string?] => {
+    if (!hiding && clue) {
+      const place = clue.not
+        ? where({ thing: clue.not, way: 'behind' }, 'at')
+        : where(heaps[clue.heap], 'at');
+      return [
+        (clue.not ? text.isNot : text.is)
+          .replace('{who}', whoIs(clue.heap))
+          .replace('{where}', place),
+      ];
+    }
+    if (phase === 'turn') return [turn === 0 ? text.yourTurn : text.again];
+    if (phase === 'safe') return [text.safe];
+    if (phase === 'caught') {
+      return [text.caught, text.foxLooked.replace('{where}', where(heaps[tapped ?? -1], 'into'))];
+    }
+    const named = list(looks.map((i) => where(heaps[i], 'into')));
+    return [
+      text.foxLooks.replace('{where}', named),
+      phase === 'choose' ? text.hideElsewhere : undefined,
+    ];
+  };
+  const [say = '', more = ''] = saying().map((line) => line && formatText(sentence(line)));
+  const bubble =
+    tapped === null
+      ? ''
+      : phase === 'found'
+        ? text.found
+        : phase === 'other'
+          ? text.other.replace('{who}', whoIs(tapped))
+          : '';
+
+  /** A heap whose leaves are off it for now. */
+  const open = (i: number) =>
+    blown.includes(i) ||
+    (i === tapped && ['found', 'other', 'caught', 'safe'].includes(phase)) ||
+    path.slice(0, looked).includes(i);
+
+  // The heap a child opened by a key is gone or covered anew, and the focus with it.
+  const byKeyRef = useRef(false);
+  const areaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asks && byKeyRef.current && document.activeElement === document.body) {
+      areaRef.current?.querySelector<HTMLElement>('[data-testid="hide-heap"]')?.focus();
+    }
+  }, [asks]);
+
+  const buyHint = () => {
+    const cost = hints[0]?.cost;
+    if (cost) blow(() => spendStars?.(cost) ?? false);
+  };
 
   return (
-    <div className={containerClasses}>
-      <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-black/8 rounded-lg sm:rounded-xl"></div>
-
-      {/* CSS Grid container - 5x5 grid for precise positioning */}
-      <div
-        className="absolute inset-0 grid grid-cols-5 grid-rows-5"
-        style={{ gridTemplateColumns: 'repeat(5, 1fr)', gridTemplateRows: 'repeat(5, 1fr)' }}
+    <div ref={areaRef} className="absolute inset-0 isolate">
+      <WorldFrame
+        taskKey={problem.uid}
+        ready={ready}
+        status={[say, more, bubble, blown.length > 0 && text.blown].filter(Boolean).join(' ')}
+        prompt={
+          <div data-testid="hide-prompt" className="font-bold leading-tight text-ink">
+            <p className="text-balance text-[21px] max-[359px]:text-lg">{say}</p>
+            {more && <p className="text-balance text-base">{more}</p>}
+          </div>
+        }
+        hint={
+          <PaidHintButtons
+            hints={hints}
+            stars={stars}
+            isOff={() => !asks || blown.length > 0}
+            onHintClick={buyHint}
+            placement="inline"
+          />
+        }
       >
-        {/* Anchor - ALWAYS in center (3,3) */}
-        <div
-          className={`${gridPos.sizes.anchor} filter drop-shadow-2xl ${gridPos.anchorZIndex} animate-pulse-slow flex items-center justify-center`}
-          style={{
-            gridArea: gridPos.anchorGridArea,
-            transform: (gridPos as { anchorScale?: string }).anchorScale || 'scale(1)',
-            opacity: (gridPos as { anchorOpacity?: number }).anchorOpacity ?? 1,
-            pointerEvents: 'none',
-          }}
-        >
-          <Picture of={anchorEmoji} />
-        </div>
-
-        {/* Subject - position varies based on spatial relationship */}
-        <div
-          className={`${gridPos.sizes.subject} filter drop-shadow-2xl ${gridPos.subjectZIndex} animate-bounce-subtle flex items-center justify-center`}
-          style={{
-            gridArea: gridPos.subjectGridArea,
-            transform: (gridPos as { subjectScale?: string }).subjectScale || 'scale(1)',
-            opacity: (gridPos as { subjectOpacity?: number }).subjectOpacity ?? 1,
-            pointerEvents: 'none',
-          }}
-        >
-          <Picture of={subjectEmoji} />
-        </div>
-      </div>
+        {(screen, safe) => {
+          const layout = layMeadow(screen, safe);
+          const { meadow, unit, home } = layout;
+          const at = tapped === null ? undefined : heaps[tapped];
+          const spot = at && spotOf(layout, at);
+          return (
+            <OnClearing layout={layout} layoutRef={layoutRef}>
+              {THINGS.map((thing) => {
+                const { url, box, size } = THING_PICTURES[thing];
+                const { x, y } = meadow.things[thing];
+                return (
+                  <FlatPiece
+                    key={thing}
+                    url={url}
+                    box={box}
+                    {...onScreen(layout, { x, y })}
+                    size={size * unit}
+                    style={{ zIndex: Math.round(y) }}
+                  />
+                );
+              })}
+              {heaps.map((heap, i) => {
+                if (!hiding && gone.includes(i) && i !== tapped) return null;
+                const { x, y, z } = spotOf(layout, heap);
+                const key = `${hiding} ${i}`;
+                const box = buttonOf({ x, y }, unit);
+                return open(i) ? (
+                  <span
+                    key={key}
+                    aria-hidden
+                    className="absolute left-0 top-0"
+                    style={{ zIndex: z }}
+                  >
+                    <Leaves x={x} y={y - 20 * unit} size={unit * 0.9} />
+                  </span>
+                ) : (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid="hide-heap"
+                    data-qa-correct={
+                      import.meta.env.DEV ? isRight(problem, hiding, turn, i) : undefined
+                    }
+                    aria-label={sentence(where(heap, 'at'))}
+                    aria-disabled={!asks}
+                    onClick={(event) => {
+                      byKeyRef.current = event.detail === 0;
+                      tap(i, (named) => foxWalk(meadow, problem.hide.heaps, named, i));
+                    }}
+                    className="absolute rounded-lg"
+                    style={{ ...box, zIndex: z }}
+                  >
+                    <Heap box={box} x={x} y={y} unit={unit} order={i} />
+                  </button>
+                );
+              })}
+              {spot && (phase === 'found' || phase === 'other') && (
+                <Animal
+                  name={problem.animals[tapped!]!}
+                  x={spot.x}
+                  y={spot.y}
+                  size={SIZE.animal * unit}
+                  className="hide-pops"
+                  style={{ zIndex: spot.z + 60 }}
+                />
+              )}
+              {bubble && spot && (
+                <p
+                  aria-hidden
+                  className="world-say pointer-events-none absolute w-max -translate-x-1/2 -translate-y-full rounded-lg px-3 py-1 text-lg font-bold leading-tight text-ink"
+                  style={{
+                    left: clamp(spot.x, safe.left + 84, safe.left + safe.width - 84),
+                    top: spot.y - HEAP * 1.02 * unit,
+                    zIndex: OVER,
+                  }}
+                >
+                  {formatText(bubble)}
+                </p>
+              )}
+              {hiding && (phase === 'turn' || phase === 'choose' || phase === 'leap') && (
+                <div
+                  ref={squirrelRef}
+                  aria-hidden
+                  className="absolute left-0 top-0"
+                  style={{ transform: step({ ...home, scale: 1, turned: false }), zIndex: OVER }}
+                >
+                  <Piece name="squirrel-happy" x={0} y={0} size={SIZE.squirrel * unit} />
+                </div>
+              )}
+              {spot && (phase === 'caught' || phase === 'safe') && (
+                <Piece
+                  name={phase === 'safe' ? 'squirrel-happy' : 'squirrel-oops'}
+                  x={spot.x}
+                  y={spot.y}
+                  size={SIZE.squirrel * unit}
+                  className={phase === 'safe' ? 'world-hop' : 'hide-pops'}
+                  style={{ zIndex: spot.z + 60 }}
+                />
+              )}
+              {['hunt', 'caught', 'safe'].includes(phase) && (
+                <div
+                  ref={foxRef}
+                  data-testid="hide-fox"
+                  aria-hidden
+                  className="absolute left-0 top-0"
+                  style={{
+                    // At the heap it last looked in, or on its way to the first.
+                    transform: step(
+                      foxAt(layout, pathOf(path), Math.max(0, looked - 1), looked && 1),
+                    ),
+                    zIndex: OVER,
+                  }}
+                >
+                  <Animal name="fox" x={0} y={0} size={SIZE.animal * unit} />
+                </div>
+              )}
+            </OnClearing>
+          );
+        }}
+      </WorldFrame>
     </div>
   );
 };
 
-export const SentenceLogicView: React.FC<AnswerCardGameProps<SentenceLogicProblem>> = (props) => {
-  const t = useTranslation();
-  const { formatText } = useProfileText();
-  const { problem } = props;
-
-  return (
-    <AnswerCardView
-      {...props}
-      prompt={
-        <div>
-          <div className="text-xs sm:text-sm font-bold text-slate-500 mb-1 sm:mb-2 uppercase tracking-wider">
-            {formatText(problem.sceneName || t.gameScreen.sentenceLogic.scene)}
-          </div>
-          <h2 className="text-base sm:text-xl font-black text-green-700 leading-snug tracking-wide px-2">
-            {formatText(problem.display ?? '')}
-          </h2>
-          <div className="text-[10px] sm:text-xs text-slate-400 mt-1 sm:mt-2">
-            {formatText(t.gameScreen.sentenceLogic.selectCorrectPicture)}
-          </div>
-        </div>
-      }
-      isCorrect={(opt) => typeof opt === 'object' && opt.text === problem.answer}
-      optionId={(opt) => (typeof opt === 'string' ? opt : opt.text)}
-      renderOption={(opt, idx) =>
-        typeof opt === 'string' ? formatText(opt) : renderScene(opt, idx)
-      }
-      gridClassName={
-        problem.options.length === 5 ? 'grid-cols-3 gap-2 sm:gap-3' : 'grid-cols-2 gap-2 sm:gap-4'
-      }
-      optionClassName={`col-span-1 h-48 sm:h-64 bg-white border-slate-200 ${problem.options.length === 5 ? 'col-span-1' : ''}`}
-    />
-  );
-};
+/** The heap in its button, stirring now and then as if someone breathed in it. */
+const Heap: React.FC<{
+  box: { left: number; top: number };
+  x: number;
+  y: number;
+  unit: number;
+  order: number;
+}> = ({ box, x, y, unit, order }) => (
+  <Animal
+    name="heap"
+    x={x - box.left}
+    y={y - box.top}
+    size={SIZE.heap * unit}
+    className="hide-stirs"
+    style={{
+      animationDuration: `${STIR.again}s`,
+      animationDelay: `${((order * 5) % 8) * STIR.next}s`,
+    }}
+  />
+);

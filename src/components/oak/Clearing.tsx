@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CLEARING } from './pictures';
 
+interface Fit {
+  left: number;
+  top: number;
+  scale: number;
+}
+
 /** The clearing behind everything, laid by `fitClearing`. */
-export const Clearing: React.FC<{ left: number; top: number; scale: number }> = ({
-  left,
-  top,
-  scale,
-}) => (
+export const Clearing: React.FC<Fit> = ({ left, top, scale }) => (
   <img
     src={CLEARING.url}
     alt=""
@@ -19,3 +21,25 @@ export const Clearing: React.FC<{ left: number; top: number; scale: number }> = 
     }}
   />
 );
+
+/** A game on the clearing, whose layout is handed to the loop that moves its animals past React. */
+export function OnClearing<Layout extends { clearing: Fit }>({
+  layout,
+  layoutRef,
+  children,
+}: {
+  layout: Layout;
+  layoutRef: React.RefObject<Layout | null>;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    layoutRef.current = layout;
+  });
+  // A layer of its own, so the prompt lies over the animals.
+  return (
+    <div className="absolute inset-0 isolate">
+      <Clearing {...layout.clearing} />
+      {children}
+    </div>
+  );
+}

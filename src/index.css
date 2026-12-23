@@ -623,38 +623,6 @@ html {
   }
 }
 
-/* Custom animations for sentence detective game */
-@keyframes pulse-slow {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.05);
-  }
-}
-
-.animate-pulse-slow {
-  animation: pulse-slow 3s ease-in-out infinite;
-}
-
-@keyframes bounce-subtle {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-.animate-bounce-subtle {
-  animation: bounce-subtle 2s ease-in-out infinite;
-}
-
-/* Notification animations */
 /* RoboPath's crash, through an `animate-[shake_...]` class in its View.tsx. */
 @keyframes shake {
   0%,
@@ -691,8 +659,6 @@ html {
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse-slow,
-  .animate-bounce-subtle,
   .animate-fade-in {
     animation: none;
   }
@@ -857,6 +823,34 @@ html {
   to {
     transform: translate(var(--dx), var(--dy)) scale(0.4);
     opacity: 0;
+  }
+}
+
+/* Peitus: a heap stirs now and then, and whoever was in it pops up. */
+.hide-stirs {
+  animation: hide-stirs infinite ease-in-out;
+}
+
+@keyframes hide-stirs {
+  0%,
+  6% {
+    transform: none;
+  }
+  2% {
+    transform: rotate(-4deg) scale(1.03, 0.97);
+  }
+  4% {
+    transform: rotate(3deg) scale(0.98, 1.03);
+  }
+}
+
+.hide-pops {
+  animation: hide-pops 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+@keyframes hide-pops {
+  from {
+    transform: scale(0.3);
   }
 }
 

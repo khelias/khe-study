@@ -2,6 +2,7 @@
  * Core game type definitions
  */
 
+import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { NutPair } from '../engine/magpieRace';
 import type { FactStats } from '../learner/types';
 
@@ -138,30 +139,6 @@ export interface LetterObject {
   id: string;
 }
 
-// Scene subject for sentence logic games
-export interface SceneSubject {
-  n: string;
-  e: string;
-}
-
-// Scene anchor for sentence logic games
-export interface SceneAnchor {
-  n: string;
-  adess: string;
-  iness: string;
-  genitive: string; // Genitive case for postpositions (all, peal, kõrval, ees, taga)
-  e: string;
-}
-
-// Scene definition
-export interface Scene {
-  bg: string;
-  name: string;
-  subjects: SceneSubject[];
-  anchors: SceneAnchor[];
-  positions: string[];
-}
-
 // Base problem interface
 export interface BaseProblem {
   type: string;
@@ -206,19 +183,11 @@ export interface PatternProblem extends BaseProblem {
   patternCycle: string[];
 }
 
-// Sentence logic problem
-export interface SentenceLogicProblem extends BaseProblem {
+// Peitus: a round of finding who the sentence names, then of hiding from the fox
+export interface SentenceLogicProblem extends BaseProblem, HideAndSeek {
   type: 'sentence_logic';
-  scene: string;
-  sceneName?: string;
-  subject: SceneSubject;
-  anchor: SceneAnchor;
-  position: string;
-  caseType: 'adess' | 'iness';
-  sentence: string;
-  display?: string;
-  options: Array<string | { text: string; pos?: string; answer?: boolean }>;
-  answer: string;
+  /** Who hides in each of the heaps the child looks in. */
+  animals: MeadowAnimal[];
 }
 
 // Memory math problem

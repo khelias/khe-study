@@ -106,6 +106,16 @@ export function fitClearing(
   return { left: at.x - log.x * scale, top: at.y - log.y * scale, scale };
 }
 
+/** The clearing with the far edge of its grass at `y`, wherever the screen's shape puts the rest. */
+export function clearingFrom(
+  screen: { width: number; height: number },
+  y: number,
+): { left: number; top: number; scale: number } {
+  const { width, height, edge } = CLEARING;
+  const scale = Math.max(screen.width / width, y / edge, (screen.height - y) / (height - edge));
+  return { left: (screen.width - width * scale) / 2, top: y - edge * scale, scale };
+}
+
 export function layOak(
   screen: { width: number; height: number },
   safe: Room,

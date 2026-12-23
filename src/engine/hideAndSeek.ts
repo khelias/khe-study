@@ -8,6 +8,8 @@ import { getRandom, shuffle } from './rng';
 import { ROUND_LIVES } from './round';
 
 export type MeadowThing = 'tree' | 'house' | 'rock' | 'stump' | 'toadstool';
+export type MeadowAnimal =
+  'hedgehog' | 'rabbit' | 'frog' | 'mouse' | 'owl' | 'duck' | 'snail' | 'bear' | 'rooster';
 type PlainWay = 'under' | 'beside' | 'behind' | 'front' | 'on';
 export type HidingWay = PlainWay | 'between';
 
@@ -33,7 +35,8 @@ export const HIDES = 3;
 /** A caught squirrel hides again while there are lives. */
 const SPARE_HIDES = ROUND_LIVES - 1;
 
-const BETWEEN_FROM = 6;
+/** The level from which something also lies between two things. */
+export const BETWEEN_FROM = 6;
 const NOT_FROM = 8;
 
 /** How wide a heap is, and how near another one may lie. */
@@ -252,4 +255,30 @@ export function foxWalk(
     return Math.hypot(x - home.x, y - home.y);
   };
   return [...looks].sort((a, b) => far(b) - far(a));
+}
+
+/** Whether a heap is the one the clue means, or one the fox does not look in. */
+export const isRight = (
+  { seek, hide }: HideAndSeek,
+  hiding: boolean,
+  turn: number,
+  heap: number,
+): boolean => (hiding ? !hide.looks[turn]?.includes(heap) : seek.clues[turn]?.heap === heap);
+
+/**
+ * The heaps a gust of wind takes away: half of the wrong ones still there, those the child has not
+ * `seen` into first.
+ */
+export function blownAway(
+  game: HideAndSeek,
+  hiding: boolean,
+  turn: number,
+  gone: readonly number[] = [],
+  seen: readonly number[] = [],
+): number[] {
+  const wrong = [...(hiding ? game.hide : game.seek).heaps.keys()].filter(
+    (i) => !isRight(game, hiding, turn, i) && (hiding || !gone.includes(i)),
+  );
+  const news = wrong.filter((i) => !seen.includes(i));
+  return [...news, ...wrong.filter((i) => seen.includes(i))].slice(0, Math.ceil(wrong.length / 2));
 }

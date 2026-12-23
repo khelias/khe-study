@@ -12,6 +12,7 @@ import {
   Target,
   Type,
   Waves,
+  Wind,
   X,
   type LucideIcon,
   type LucideProps,
@@ -31,6 +32,7 @@ const HINT_ICONS: Record<string, LucideIcon> = {
   connect: Spline,
   show_sum: Equal,
   hold_magpie: Hourglass,
+  blow_leaves: Wind,
 };
 
 export function HintIcon({ id, ...props }: LucideProps & { id: string }) {

@@ -42,7 +42,6 @@ import type {
   WordBuilderProblem,
   WordCascadeProblem,
   PatternProblem,
-  SentenceLogicProblem,
   MathSnakeProblem,
   CompareSizesProblem,
   PicturePairsProblem,
@@ -58,10 +57,6 @@ import type {
 } from '../../types/game';
 import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
 import { SHAPE_SHIFT_PUZZLES_PACK } from '../../curriculum/packs/geometry/shapeShiftPuzzles';
-import {
-  LANGUAGE_SPATIAL_SENTENCES_PACK,
-  getSpatialSentenceScenesForLevel,
-} from '../../curriculum/packs/language/spatialSentences';
 import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../../curriculum/packs/language/syllables_et';
 import { getSyllableWordsForLevel } from '../../curriculum/packs/language/types';
 import {
@@ -592,39 +587,11 @@ describe('Generators', () => {
   });
 
   describe('sentence_logic', () => {
-    it('should generate a sentence logic problem from the spatial sentence pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.sentence_logic;
-      if (!generator) throw new Error('sentence_logic generator not found');
-      const problem = generator(1, rng) as SentenceLogicProblem;
-      const packSceneIds = new Set(LANGUAGE_SPATIAL_SENTENCES_PACK.items.map((scene) => scene.id));
-
-      expect(problem.type).toBe('sentence_logic');
-      expect(packSceneIds.has(problem.scene)).toBe(true);
-      expect(problem.sentence).toContain(problem.subject.n);
-      expect(problem.options.length).toBeGreaterThanOrEqual(2);
-    });
-
-    it('should use simpler scenes at early levels', () => {
-      const generator = Generators.sentence_logic;
-      if (!generator) throw new Error('sentence_logic generator not found');
-      const earlyProblems = Array.from(
-        { length: 20 },
-        (_, seed) => generator(1, createRng(seed)) as SentenceLogicProblem,
-      );
-      const sceneById = new Map(
-        LANGUAGE_SPATIAL_SENTENCES_PACK.items.map((scene) => [scene.id, scene]),
-      );
-      const allowedSceneIds = new Set(
-        getSpatialSentenceScenesForLevel(LANGUAGE_SPATIAL_SENTENCES_PACK.items, 1).map(
-          (scene) => scene.id,
-        ),
-      );
-
-      for (const problem of earlyProblems) {
-        const scene = sceneById.get(problem.scene);
-        expect(allowedSceneIds.has(problem.scene)).toBe(true);
-        expect(scene?.positions.length).toBeLessThanOrEqual(4);
+    it('hides another animal in each heap', () => {
+      for (let seed = 0; seed < 40; seed++) {
+        const problem = generateSentenceLogic(1 + (seed % 12), createRng(seed));
+        expect(problem.type).toBe('sentence_logic');
+        expect(new Set(problem.animals).size).toBe(problem.seek.heaps.length);
       }
     });
   });

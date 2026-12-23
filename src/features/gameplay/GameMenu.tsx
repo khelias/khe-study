@@ -86,7 +86,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
             className={rowClass}
           />
           <button type="button" onClick={onShowDescription} className={rowClass}>
-            <Thing name="sentence-logic" size={44} />
+            <Thing name="magnifier" size={44} />
             {formatText(t.gameScreen.gameDescriptionTitle)}
           </button>
           {gameHasLevels(gameType) && (

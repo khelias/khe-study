@@ -1,9 +1,6 @@
 {
   "version": "0.14.1",
   "files": {
-    "src/curriculum/packs/language/spatialSentences.ts": {
-      "gradient": 20
-    },
     "src/games/factDrill/View.tsx": {
       "caps": 3,
       "palette": 38,
@@ -48,14 +45,6 @@
       "palette": 59,
       "radius": 3,
       "shadow": 14
-    },
-    "src/games/sentenceLogic/View.tsx": {
-      "caps": 1,
-      "emoji": 2,
-      "gradient": 2,
-      "palette": 5,
-      "shadow": 6,
-      "tracking": 2
     },
     "src/games/shapeShift/ShapeDefinitions.tsx": {
       "palette": 28,

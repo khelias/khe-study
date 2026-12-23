@@ -4,6 +4,7 @@ import {
   HEAP,
   HIDES,
   THINGS,
+  blownAway,
   dealHideAndSeek,
   foxWalk,
   heapAt,
@@ -133,5 +134,22 @@ describe('hide and seek', () => {
     expect(foxWalk(meadow, heaps, [2, 1, 3], 0)).toEqual([1, 3, 2]);
     expect(foxWalk(meadow, heaps, [0, 3, 1], 0)).toEqual([1, 3, 0]);
     expect(foxWalk(meadow, heaps, [0, 1], 9)).toEqual([0, 1]);
+  });
+
+  it('blows only wrong heaps away, and never all of them', () => {
+    deals([1, 9], (deal) => {
+      const gone = [deal.seek.clues[0]!.heap, deal.seek.clues[1]!.heap];
+      const blown = blownAway(deal, false, 2, gone);
+      expect(blown).not.toContain(deal.seek.clues[2]!.heap);
+      expect(blown.some((i) => gone.includes(i))).toBe(false);
+      expect(blown.length).toBeLessThan(deal.seek.heaps.length - 3);
+      // One the child has looked in is no help.
+      const other = blown[0]!;
+      expect(blownAway(deal, false, 2, gone, [other])).not.toContain(other);
+      const named = deal.hide.looks[2]!;
+      const swept = blownAway(deal, true, 2);
+      expect(swept).toHaveLength(2);
+      expect(swept.every((i) => named.includes(i))).toBe(true);
+    });
   });
 });

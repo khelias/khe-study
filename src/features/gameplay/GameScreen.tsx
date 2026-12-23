@@ -12,7 +12,6 @@ import { GameDescriptionModal } from './GameDescriptionModal';
 import { GameMenu } from './GameMenu';
 import { GameScreenView } from './GameScreenView';
 import { useGameScreenStores } from './useGameScreenStores';
-import './gameScreen.css';
 
 export const GameScreen: React.FC = () => {
   const navigate = useNavigate();

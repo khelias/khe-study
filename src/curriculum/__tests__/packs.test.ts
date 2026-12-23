@@ -1,3 +1,4 @@
+import { THINGS } from '../../engine/hideAndSeek';
 import { et } from '../../i18n/locales/et';
 import { en } from '../../i18n/locales/en';
 import { describe, it, expect } from 'vitest';
@@ -23,8 +24,8 @@ import { getSyllableWordsForLevel } from '../packs/language/types';
 import type { SyllableWord, VocabularyWord } from '../packs/language/types';
 import {
   LANGUAGE_SPATIAL_SENTENCES_PACK,
-  generateSentence,
-  getSpatialSentenceScenesForLevel,
+  itemsOf,
+  placeWords,
 } from '../packs/language/spatialSentences';
 import {
   getVocabularyWordsAvailableForLevel,
@@ -468,71 +469,30 @@ describe('curriculum', () => {
       expect(contentPackRegistry.has(LANGUAGE_SPATIAL_SENTENCES_PACK.id)).toBe(true);
     });
 
-    it('has keyed scenes with subjects, anchors, and positions', () => {
-      expect(LANGUAGE_SPATIAL_SENTENCES_PACK.items.length).toBeGreaterThan(5);
-
-      for (const scene of LANGUAGE_SPATIAL_SENTENCES_PACK.items) {
-        expect(scene.id).not.toBe('');
-        expect(['easy', 'medium', 'hard']).toContain(scene.difficulty);
-        expect(scene.minLevel).toBeGreaterThanOrEqual(1);
-        expect(scene.learningOutcome.et).not.toBe('');
-        expect(scene.learningOutcome.en).not.toBe('');
-        expect(scene.subjects.length).toBeGreaterThan(0);
-        expect(scene.anchors.length).toBeGreaterThan(0);
-        expect(scene.positions.length).toBeGreaterThan(0);
+    it('has a word in both languages for every thing, way and animal of the meadow', () => {
+      const { items } = LANGUAGE_SPATIAL_SENTENCES_PACK;
+      expect(itemsOf(items, 'thing').map(({ id }) => id)).toEqual(Object.keys(THINGS));
+      expect(itemsOf(items, 'animal').length).toBeGreaterThanOrEqual(9);
+      for (const { name } of [...itemsOf(items, 'thing'), ...itemsOf(items, 'animal')]) {
+        expect(name.et).not.toBe('');
+        expect(name.en).not.toBe('');
       }
+      const ways = new Set(Object.values(THINGS).flatMap((thing) => thing.ways));
+      expect(itemsOf(items, 'way').map(({ id }) => id)).toEqual(
+        expect.arrayContaining([...ways, 'between']),
+      );
     });
 
-    it('selects spatial sentence scenes by level metadata', () => {
-      const level1 = getSpatialSentenceScenesForLevel(LANGUAGE_SPATIAL_SENTENCES_PACK.items, 1);
-      const level3 = getSpatialSentenceScenesForLevel(LANGUAGE_SPATIAL_SENTENCES_PACK.items, 3);
-      const level6 = getSpatialSentenceScenesForLevel(LANGUAGE_SPATIAL_SENTENCES_PACK.items, 6);
-
-      expect(level1.map((scene) => scene.id).sort()).toEqual([
-        'farm',
-        'playground',
-        'space',
-        'underwater',
-      ]);
-      expect(level3.map((scene) => scene.id).sort()).toEqual([
-        'bathroom',
-        'beach',
-        'farm',
-        'forest',
-        'garden',
-        'playground',
-        'space',
-        'sports',
-        'street',
-        'underwater',
-        'winter',
-      ]);
-      expect(level6).toHaveLength(LANGUAGE_SPATIAL_SENTENCES_PACK.items.length);
-    });
-
-    it('can generate localized sentences from scene content', () => {
-      const scene = LANGUAGE_SPATIAL_SENTENCES_PACK.items[0];
-      if (!scene) throw new Error('spatial sentence pack has no scenes');
-      const subject = scene.subjects[0];
-      const anchor = scene.anchors[0];
-      const position = scene.positions[0];
-      if (!subject || !anchor || !position) throw new Error('spatial scene is incomplete');
-
-      expect(generateSentence(subject, anchor, position, 'et')).toContain(subject.n);
-      expect(generateSentence(subject, anchor, position, 'en')).toContain(' is ');
-    });
-
-    it('writes the Estonian sentence in capitals, with the inessive alone for inside', () => {
-      const subject = { n: 'TIBU', e: '🐤' };
-      const anchor = {
-        n: 'KAPP',
-        adess: 'KAPIL',
-        iness: 'KAPIS',
-        genitive: 'KAPI',
-        e: '🗄️',
-      };
-      expect(generateSentence(subject, anchor, 'NEXT_TO', 'et')).toBe('TIBU ON KAPI KÕRVAL.');
-      expect(generateSentence(subject, anchor, 'INSIDE', 'et')).toBe('TIBU ON KAPIS.');
+    it('tells where someone is from where someone looks', () => {
+      expect(placeWords({ thing: 'rock', way: 'behind' }, 'at', 'et')).toBe('kivi taga');
+      expect(placeWords({ thing: 'rock', way: 'behind' }, 'into', 'et')).toBe('kivi taha');
+      expect(placeWords({ thing: 'stump', way: 'on' }, 'into', 'et')).toBe('kännu peale');
+      expect(placeWords({ thing: 'house', way: 'front' }, 'at', 'en')).toBe(
+        'in front of the house',
+      );
+      const middle = { thing: 'rock', way: 'between', other: 'stump' } as const;
+      expect(placeWords(middle, 'at', 'et')).toBe('kivi ja kännu vahel');
+      expect(placeWords(middle, 'into', 'en')).toBe('between the rock and the stump');
     });
   });
 

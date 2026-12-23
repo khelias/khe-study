@@ -57,14 +57,15 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Nine games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, Numbrimadu (the six snake bindings), and seven in the lit
+Ten games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, Numbrimadu (the six snake bindings), and eight in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
-harakas (`compare_sizes`), and Sõnameister, Silbimeister and Tähedetektiiv,
-which share one place, the squirrel's oak (`src/components/oak/`). Those seven are pictures drawn by `art/`,
+harakas (`compare_sizes`), Peitus (`sentence_logic`), and Sõnameister,
+Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak
+(`src/components/oak/`). Those eight are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run is a canvas. All nine declare `GameConfig.stage: 'immersive'`
+moves them, but the run is a canvas. All ten declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -122,7 +123,7 @@ src/
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
   features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
-  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/, raft/, gameViews/
+  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/, raft/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration

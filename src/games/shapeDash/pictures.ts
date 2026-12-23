@@ -58,6 +58,8 @@ export const drawOak = (
   y: number,
 ): boolean => draw(ctx, oakUrl(name), oakBox(name), x, y);
 
-export const NUT_URL = URLS['nut'] ?? '';
+export const pieceUrl = (name: PieceName): string => URLS[name] ?? '';
+export const pieceBox = (name: PieceName): readonly number[] => places[name];
+export const NUT_URL = pieceUrl('nut');
 export const plateUrl = (shape: ShapeDashShape): string => URLS[`plate-${shape}`] ?? '';
 export const plateBox = (shape: ShapeDashShape): readonly number[] => places[`plate-${shape}`];
