@@ -4,8 +4,9 @@ import {
   getBalanceEquationProgression,
   type BalanceEquationProgressionItem,
 } from '../../curriculum/packs/math/balance_equations';
+import { leastMet, nothingMet } from '../../engine/rested';
 import { getRandom, randomInt, uid } from '../../engine/rng';
-import type { BalanceScaleProblem, RngFunction } from '../../types/game';
+import type { BalanceScaleProblem, GeneratorContext, RngFunction } from '../../types/game';
 
 /** `total` as `count` weights, each at least `min`. */
 const splitWeights = (rng: RngFunction, total: number, count: number, min: number): number[] => {
@@ -34,10 +35,23 @@ export function panSums(
   };
 }
 
+/** What the learner's memory calls a load. */
+export const loadName = ({ display: { left, right, hidden } }: BalanceScaleProblem): string =>
+  `${left.join('+')}|${right.join('+')}|${hidden.side}${hidden.count}`;
+
 export function generateBalanceScale(
   level: number,
   rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): BalanceScaleProblem {
+  return leastMet(
+    () => dealLoad(level, rng),
+    (one) => [loadName(one)],
+    rested,
+  );
+}
+
+function dealLoad(level: number, rng: RngFunction): BalanceScaleProblem {
   const progression = getBalanceEquationProgression(
     getPackItems<BalanceEquationProgressionItem>(MATH_BALANCE_EQUATIONS_PACK.id),
     level,

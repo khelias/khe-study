@@ -1,4 +1,5 @@
 import type { LocaleCode, SkillId } from '../curriculum/types';
+import type { Seen } from './seen';
 import type { LearnerMeta } from '../meta/types';
 
 export type Persona = 'kid' | 'adult';
@@ -61,6 +62,8 @@ export interface LearnerProfile {
   };
   skillMastery: Record<SkillId, SkillMastery>;
   mechanicPreference: Record<string, MechanicPreference>;
+  /** What the learner has met in each game, so that nothing repeats while there is something new. */
+  seen: Seen;
   /** Stars, stats, achievements, high scores and owned themes (ADR 0005 point 4). */
   meta: LearnerMeta;
   createdAt: number;

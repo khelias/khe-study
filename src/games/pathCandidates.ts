@@ -5,15 +5,17 @@
 
 import { LEGACY_GAME_SKILL_IDS } from '../learner/legacyProgress';
 import { readableFor, type PathCandidate } from '../meta/path';
-import { CATEGORIES, GAME_CONFIG } from './data';
-import { OUTGROWN } from './startLevels';
+import { CATEGORIES, GAME_CONFIG, getMechanicIdForGame } from './data';
+import { OUTGROWN, SUITS_FROM } from './startLevels';
 
 export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CONFIG).map(
   ([gameId, config]) => ({
     gameId,
+    mechanicId: getMechanicIdForGame(gameId),
     subject: config.category,
     skillIds: LEGACY_GAME_SKILL_IDS[gameId] ?? [],
     needsReading: config.needsReading ?? false,
+    suitsFrom: SUITS_FROM[gameId],
     outgrownAt: OUTGROWN[gameId],
   }),
 );

@@ -3,8 +3,9 @@
  * fox. All its time is the game loop's, so a sheet stops it.
  */
 import { useRef, useState } from 'react';
+import type { AnswerOptions } from '../../hooks/useAnswerHandler';
 import { playMoment, playSound } from '../../engine/audio';
-import { blownAway, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
+import { blownAway, clueName, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
@@ -99,9 +100,9 @@ export function useHideAndSeek(
     change({ heap: null, blown: [], ...to });
     usePlaySessionStore.getState().restartProblemTimer();
   };
-  const answer = (right: boolean, revealed = false) => {
+  const answer = (right: boolean, options?: AnswerOptions) => {
     playMoment(right ? 'right' : 'wrong', soundEnabled);
-    onAnswer(right, revealed ? { revealed } : undefined);
+    onAnswer(right, options);
   };
 
   const hunt = () => {
@@ -168,7 +169,8 @@ export function useHideAndSeek(
             ? { phase: 'found', heap, gone: [...gone, heap] }
             : { phase: 'other', heap, missed: [...missed, heap] },
         );
-        answer(found, found && missed.length > 0);
+        const item = clueName(problem.seek, problem.seek.clues[turn]!);
+        answer(found, { revealed: found && missed.length > 0, item });
       } else if (phase === 'choose') {
         change({ phase: 'leap', heap, path: pathTo(problem.hide.looks[turn] ?? []), looked: 0 });
         playSound('hop', soundEnabled);

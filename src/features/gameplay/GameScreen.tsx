@@ -24,9 +24,10 @@ export const GameScreen: React.FC = () => {
   } = useGameScreenStores();
 
   // Composite hooks
-  const { generateUniqueProblemForGame } = useGameEngine();
+  const engine = useGameEngine();
+  const { generateProblemForGame } = engine;
   const { playClick } = useGameAudio(soundEnabled);
-  const { handleAnswer } = useAnswerHandler();
+  const { handleAnswer } = useAnswerHandler(engine);
   const { timeUp } = useRoundFlow();
 
   const [dialog, setDialog] = useState<'menu' | 'description' | 'level' | null>(null);
@@ -41,7 +42,7 @@ export const GameScreen: React.FC = () => {
 
   useGameScreenEffects({
     setShowGameDescription,
-    generateUniqueProblemForGame,
+    generateProblemForGame,
   });
 
   // Another level starts a new round at it.

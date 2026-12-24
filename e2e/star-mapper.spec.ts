@@ -239,8 +239,8 @@ test.describe('Tähistaevas', () => {
       const errors = trackErrors(page);
       await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
       await seedForPlay(page);
-      // Seed 1's first task is Suur Vanker, with Mizar and Alcor beside its handle.
-      await openSky(page, '?seed=1');
+      // This seed's first task is Suur Vanker, with Mizar and Alcor beside its handle.
+      await openSky(page, '?seed=23');
       const sparkle = page.locator('[data-k="treasure"] path');
       const box = await sparkle.boundingBox();
       if (!box) throw new Error('no treasure on screen');
@@ -256,7 +256,16 @@ test.describe('Tähistaevas', () => {
       await page.mouse.move(centre.x, centre.y);
       for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -400);
       await page.waitForTimeout(500);
-      await page.getByRole('button', { name: 'Peidetud aare' }).click();
+      const treasure = page.getByRole('button', { name: 'Peidetud aare' });
+      // Mizar is under it: a line drawn from there is a line, and only a tap opens the treasure.
+      const on = (await treasure.boundingBox())!;
+      await page.mouse.move(on.x + on.width / 2, on.y + on.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(on.x + on.width / 2, on.y + 120, { steps: 4 });
+      await expect(page.locator('[data-k="drag"]')).toBeVisible();
+      await page.mouse.up();
+      await expect(page.getByText('Aare', { exact: true })).toHaveCount(0);
+      await treasure.click();
       await expect(page.getByText('Aare', { exact: true })).toBeVisible();
       if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/treasure-${width}.png` });
       await page.getByRole('button', { name: 'Sulge', exact: true }).click();

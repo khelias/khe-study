@@ -532,14 +532,21 @@ export function getBattleLearnSequencePatterns(
   return patterns;
 }
 
+/** The factors a multiplication pack asks at a level; a mixed pack has none. */
+export const findBattleLearnMultiplicationFactStage = (
+  items: readonly BattleLearnCurriculumItem[],
+  level: number,
+): BattleLearnMultiplicationFactStageItem | undefined =>
+  items.find(
+    (item): item is BattleLearnMultiplicationFactStageItem =>
+      item.kind === 'multiplication_fact_stage' && levelMatches(item, level),
+  );
+
 export function getBattleLearnMultiplicationFactStage(
   items: readonly BattleLearnCurriculumItem[],
   level: number,
 ): BattleLearnMultiplicationFactStageItem {
-  const stage = items.find(
-    (item): item is BattleLearnMultiplicationFactStageItem =>
-      item.kind === 'multiplication_fact_stage' && levelMatches(item, level),
-  );
+  const stage = findBattleLearnMultiplicationFactStage(items, level);
   if (!stage) {
     throw new Error(`Missing BattleLearn multiplication fact stage for level ${level}`);
   }

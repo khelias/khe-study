@@ -7,8 +7,9 @@
 
 import { useCallback } from 'react';
 import { useGameStore } from '../stores/gameStore';
+import { dealNextOn } from '../stores/dealing';
 import { usePlaySessionStore } from '../stores/playSessionStore';
-import { useGameEngine } from './useGameEngine';
+import type { useGameEngine } from './useGameEngine';
 import { processAnswer } from '../engine/answerHandler';
 import { GAME_CONFIG } from '../games/data';
 import { gameRegistry } from '../games/registry';
@@ -52,20 +53,44 @@ export interface AnswerOptions {
   revealed?: boolean;
   /** Which of the round's tasks was answered, for a game that holds them all in one problem and sums them up at its end. */
   asked?: { label: string; fact?: string };
+  /** Which of the problem's `itemsOf` this answers, when it has several and `asked` does not say. */
+  item?: string;
+  /** What the child has met of them, where no single one was right or wrong. */
+  met?: string[];
+}
+
+/** The item an answer is about, and whether it was asked only now: in a round that lies in one problem. */
+function answeredItem(
+  gameType: string,
+  problem: Problem,
+  options: AnswerOptions | undefined,
+): { item: string; askedNow: boolean } | null {
+  const items = gameRegistry.get(gameType)?.itemsOf?.(problem) ?? [];
+  if (items.length === 1) return { item: items[0]!, askedNow: false };
+  const item = items.length > 0 ? (options?.item ?? options?.asked?.label) : undefined;
+  return item === undefined ? null : { item, askedNow: true };
 }
 
 export interface UseAnswerHandlerResult {
   handleAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
 }
 
-export function useAnswerHandler(): UseAnswerHandlerResult {
-  const { getRng, generateUniqueProblemForGame } = useGameEngine();
+/**
+ * With the engine that dealt the first problem: another one would start the same series of random
+ * numbers again and could give the next problem the uid of the first.
+ */
+export function useAnswerHandler({
+  getRng,
+  generateProblemForGame,
+}: ReturnType<typeof useGameEngine>): UseAnswerHandlerResult {
   const { finishRound, failTask } = useRoundFlow();
 
   // Global state
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
   const recordAnswer = useGameStore((state) => state.recordAnswer);
   const recordSkillAttempt = useGameStore((state) => state.recordSkillAttempt);
+  const noteAsked = useGameStore((state) => state.noteAsked);
+  const noteAnswer = useGameStore((state) => state.noteAnswer);
   const updateHighScore = useGameStore((state) => state.updateHighScore);
 
   // Session state
@@ -104,8 +129,13 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
         // Per-skill rolling stats + per-fact mastery for closed-set skills.
         const factKey = options?.asked ? options.asked.fact : resolveFactKey(problem, gameType);
         recordSkillAttempt(gameType, isCorrect, responseMs, factKey);
-
         submitAnswer(isCorrect);
+      }
+      const answered = answeredItem(gameType, problem, options);
+      if (options?.met) noteAsked(gameType, options.met);
+      if (answered) {
+        const { item, askedNow } = answered;
+        noteAnswer(gameType, item, isAttempt ? isCorrect : null, askedNow);
       }
       const newStreak = !isAttempt ? currentStreak : isCorrect ? currentStreak + 1 : 0;
 
@@ -156,16 +186,11 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
             if (entry?.nextProblem) {
               const held = usePlaySessionStore.getState().problem;
               if (held?.type !== problem.type) return;
-              const { contentPackId } = entry;
-              const next = entry.nextProblem(held, {
-                level: currentLevel,
-                rng: getRng(),
-                contentPackId,
-              });
+              const next = dealNextOn(held, gameType, getRng());
               if (next) setProblem(next);
               return;
             }
-            const newProblem = generateUniqueProblemForGame(gameType, currentLevel);
+            const newProblem = generateProblemForGame(gameType, currentLevel);
             if (newProblem) setProblem(newProblem);
           }, 600);
         }
@@ -183,6 +208,8 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       currentStreak,
       recordAnswer,
       recordSkillAttempt,
+      noteAsked,
+      noteAnswer,
       setProblem,
       addScore,
       submitAnswer,
@@ -192,7 +219,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       failTask,
       getLevelForGame,
       getRng,
-      generateUniqueProblemForGame,
+      generateProblemForGame,
       updateHighScore,
       recordSnakeFact,
       trackSnakeStreak,

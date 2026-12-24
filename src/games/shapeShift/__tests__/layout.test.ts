@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blockRoundAt, GEOMETRY_FIGURES_PACK } from '../../../curriculum/packs/geometry/figures';
 import { drawingOf } from '../../../engine/blocks';
 import { dealBlocks } from '../../../engine/blockTasks';
+import { nothingMet } from '../../../engine/rested';
 import { createRng } from '../../../engine/rng';
 import { FINGER, layBlocks } from '../layout';
 
@@ -22,7 +23,7 @@ describe('where the blocks lie', () => {
         for (const task of dealBlocks(
           blockRoundAt(level),
           GEOMETRY_FIGURES_PACK.items,
-          [],
+          nothingMet(),
           createRng(seed),
         ))
           for (const [width, height] of SIZES) {

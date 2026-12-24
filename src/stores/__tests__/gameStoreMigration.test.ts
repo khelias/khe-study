@@ -57,7 +57,7 @@ describe('gameStore persist migration', () => {
     expect(state.activeLearnerProfile.meta.stats.collectedStars).toBe(14);
     expect('hearts' in state).toBe(false);
     expect(state.favouriteGameIds).toEqual(['battlelearn', 'word_cascade']);
-    expect(state.playedContentByPack).toEqual({});
+    expect('playedContentByPack' in state).toBe(false);
     // Legacy `levels` (v4 nested + v5 flat) is folded into the learner's
     // skill mastery so v6 keeps the highest level reached, then dropped from
     // the persisted state.
@@ -222,8 +222,32 @@ describe('gameStore persist migration', () => {
     addNestNuts(0);
     addNestNuts(5);
     const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}');
-    expect(stored.version).toBe(14);
+    expect(stored.version).toBe(15);
     expect(stored.state.learners[0].meta.nestNuts).toBe(17);
+  });
+
+  it('gives a v14 learner an empty memory, and mends a broken one', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };
+    const broken = {
+      ...createActiveLearnerProfile(),
+      id: 'ott',
+      seen: { word_builder: { kala: { at: 5 }, koer: 'x' }, star_mapper: null },
+    };
+    const state = {
+      learners: [v14, broken],
+      activeLearnerId: 'mia',
+      activeLearnerProfile: v14,
+      playedContentByPack: { x: ['kala'] },
+    };
+    localStorage.setItem(APP_KEY, JSON.stringify({ state, version: 14 }));
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+
+    const { learners } = useGameStore.getState();
+    expect(learners[0]?.seen).toEqual({});
+    expect(learners[1]?.seen.word_builder).toEqual({ kala: { at: 5 } });
+    expect(useGameStore.getState()).not.toHaveProperty('playedContentByPack');
   });
 
   it('migrates v8 state with no theme ownership', async () => {
@@ -374,7 +398,7 @@ describe('gameStore persist migration', () => {
       expect(state.soundEnabled).toBe(false);
       expect(state.hasSeenTutorial).toBe(true);
       expect(state.favouriteGameIds).toEqual(['word_builder']);
-      expect(state.playedContentByPack).toEqual({ pack: ['x'] });
+      expect('playedContentByPack' in state).toBe(false);
       expect(state.demoStarsEnabled).toBe(false);
       const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}').state;
       for (const field of ['stars', 'score', 'stats', 'unlockedAchievements', 'highScores']) {
@@ -404,6 +428,21 @@ describe('gameStore persist migration', () => {
         highScores: {},
         ownedThemeIds: ['sea'],
       });
+    });
+
+    it('gives both learners of an old store an empty memory', async () => {
+      const { a, b } = await learnerPair();
+      const old = [a, b].map(({ seen: _, ...learner }) => learner);
+      const store = await hydrate({
+        ...deviceRewards,
+        learners: old,
+        activeLearnerId: 'a',
+        activeLearnerProfile: old[0],
+      });
+      expect(store.getState().learners.map(({ id, seen }) => [id, seen])).toEqual([
+        ['a', {}],
+        ['b', {}],
+      ]);
     });
 
     it('gives a store without learners one learner holding the rewards', async () => {

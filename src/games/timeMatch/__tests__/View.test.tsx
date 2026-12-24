@@ -89,7 +89,7 @@ describe('TimeMatchView', () => {
     expect(said()).toBe('Supp saab valmis kell pool kaksteist päeval. Keera kella osuteid.');
     expect(dial()).toHaveAttribute('aria-valuetext', 'kell kümme hommikul');
     turn(1, 1);
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: '690' }]]);
     expect(said()).toBe('Supp saab valmis!');
     wait(2300);
     expect(said()).toBe('Karu läheb telki magama kell kaheksa õhtul.');
@@ -102,7 +102,7 @@ describe('TimeMatchView', () => {
     turn(1);
     expect(onAnswer).not.toHaveBeenCalled();
     turn(0, -1);
-    expect(onAnswer.mock.calls).toEqual([[true, { revealed: true }]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: true, item: '690' }]]);
   });
 
   it('tells the right hands from the right half of the day', () => {
@@ -115,7 +115,7 @@ describe('TimeMatchView', () => {
     turn(12);
     turn(12);
     turn(12);
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: '690' }]]);
   });
 
   it('says the time to a screen reader as the keys turn it', () => {
@@ -143,7 +143,7 @@ describe('TimeMatchView', () => {
     fireEvent.pointerUp(dial(), { pointerId: 2 });
     fireEvent.pointerUp(dial(), { pointerId: 1 });
     turn(1);
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: '690' }]]);
   });
 
   it('shows the day as a film that a tap skips, then lets the clock be stopped in time', () => {
@@ -202,14 +202,14 @@ describe('TimeMatchView', () => {
     wait(700);
     expect(onAnswer).not.toHaveBeenCalled();
     turn(0, 1);
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: '690' }]]);
     wait(2300);
     // Half past eleven becomes half past eight: the minutes are left to the child.
     takeHint('set_hour');
     wait(700);
     expect(onAnswer).toHaveBeenCalledTimes(1);
     turn(0, -1);
-    expect(onAnswer).toHaveBeenLastCalledWith(true, undefined);
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: false, item: '480' });
   });
 
   it('gives no first try where the hint set it all, and is off where the hour is right', () => {
@@ -218,7 +218,7 @@ describe('TimeMatchView', () => {
     const hint = screen.getByTestId('paid-hint-set_hour');
     takeHint('set_hour');
     wait(700);
-    expect(onAnswer.mock.calls).toEqual([[true, { revealed: true }]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: true, item: '690' }]]);
     wait(2300);
     turn(9);
     expect(said()).toContain('Praegu on kell pool üheksa.');

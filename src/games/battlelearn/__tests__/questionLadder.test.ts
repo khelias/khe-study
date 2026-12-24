@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as pack from '../../../curriculum/packs/math/battlelearn';
 import { generateBattleLearn } from '../generator';
 import { generateBattleLearnQuestion, generateBattleLearnQuestionForStage } from '../questions';
+import { nothingMet } from '../../../engine/rested';
 import { createRng } from '../../../engine/rng';
 
 vi.mock('../../../curriculum/packs/math/battlelearn', async (importOriginal) => {
@@ -50,6 +51,18 @@ describe('BattleLearn questions on the level ladder', () => {
     expect([...new Set(counts)].sort()).toEqual([2, 3, 4, 5]);
   });
 
+  it('goes on asking to count the ships when every count has been met', () => {
+    const rng = createRng(7919);
+    const rested = nothingMet();
+    let board = generateBattleLearn(1, rng, { rested });
+    let counted = 0;
+    for (let i = 0; i < 80; i++) {
+      board = generateBattleLearnQuestion(board, 1, rng, undefined, rested);
+      if (board.question.shipsToCount !== undefined) counted += 1;
+    }
+    expect(counted).toBeGreaterThan(15);
+  });
+
   it('names squares as the board does, in the question and its answers', () => {
     const rng = createRng(3);
     let board = generateBattleLearn(12, rng);
@@ -64,5 +77,44 @@ describe('BattleLearn questions on the level ladder', () => {
       for (const option of options) expect(option).toMatch(/^[A-G][1-7]$/);
     }
     expect(asked).toBeGreaterThan(0);
+  });
+
+  const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
+
+  /** The numbers of every question of a wording, over many deals. */
+  const asked = (packId: string, wording: RegExp, levels = LEVELS) => {
+    const { items } = [
+      pack.MATH_BATTLELEARN_PACK,
+      pack.MATH_BATTLELEARN_MULTIPLICATION_PACK,
+      pack.MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
+    ].find(({ id }) => id === packId)!;
+    const found: number[][] = [];
+    for (const level of levels) {
+      const rng = createRng(level * 7919);
+      for (let i = 0; i < 200; i++) {
+        const { prompt } = generateBattleLearnQuestionForStage(items, 'followup', level, rng, 6);
+        if (wording.test(prompt)) found.push((prompt.match(/\d+/g) ?? []).map(Number));
+      }
+    }
+    return found;
+  };
+
+  it('compares two different numbers', () => {
+    const pairs = asked(pack.MATH_BATTLELEARN_PACK.id, /suurem|väiksem/);
+    expect(pairs.length).toBeGreaterThan(50);
+    for (const [a, b] of pairs) expect(a).not.toBe(b);
+  });
+
+  it('keeps a multiplication game to its own factors, in words too', () => {
+    for (const { id, items } of [
+      pack.MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
+      pack.MATH_BATTLELEARN_MULTIPLICATION_PACK,
+    ])
+      for (const level of [1, 3, 6, 20]) {
+        const { minFactor, maxFactor } = pack.getBattleLearnMultiplicationFactStage(items, level);
+        const factors = asked(id, /./, [level]).flat();
+        expect(Math.max(...factors), `${id} ${level}`).toBe(maxFactor);
+        expect(Math.min(...factors), `${id} ${level}`).toBe(minFactor);
+      }
   });
 });

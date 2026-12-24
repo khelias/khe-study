@@ -1,18 +1,11 @@
 import { useState, useCallback } from 'react';
 import { gameRegistry } from '../games/registry';
 import { createRng } from '../engine/rng';
-import { getMechanicIdForGame } from '../games/data';
-import { LEGACY_GAME_SKILL_IDS } from '../learner';
-import { useGameStore } from '../stores/gameStore';
+import { dealProblem } from '../stores/dealing';
 import type { Problem } from '../types/game';
 
 // Import registrations to ensure games are registered
 import '../games/registrations';
-
-// Shared buffers across all hook instances to prevent duplicate problems
-// Module-level to ensure useAnswerHandler and GameScreen share the same state
-const sharedLastKeys: Record<string, string[]> = {};
-const sharedLastWords: Record<string, string[]> = {};
 
 export function useGameEngine() {
   const [rng] = useState(() => {
@@ -27,98 +20,9 @@ export function useGameEngine() {
 
   const getRng = useCallback(() => rng, [rng]);
 
-  const generateUniqueProblem = useCallback(
-    (type: string, level: number): Problem | null => {
-      const buffer = sharedLastKeys[type] || [];
-      // Normalize wordBuffer to lowercase for case-insensitive comparison
-      const wordBuffer = (sharedLastWords[type] || []).map((w) => w.toLowerCase());
-      let attempt = 0;
-      let prob: Problem;
-      let key: string;
-
-      // Get generator from registry
-      const gameEntry = gameRegistry.get(type);
-      if (!gameEntry) {
-        console.error(`Game not found in registry: ${type}`);
-        return null;
-      }
-
-      const generator = gameEntry.generator;
-      const contentPackId = gameEntry.contentPackId;
-      const playedContentIds = contentPackId
-        ? useGameStore.getState().getPlayedContent(contentPackId)
-        : [];
-
-      // Per-learner mechanic variant and ageHint let the generator pick its UX
-      // register (only picture_pairs reads them).
-      const learner = useGameStore.getState().activeLearnerProfile;
-      const mechanicId = getMechanicIdForGame(type);
-      const variant = learner.mechanicPreference?.[mechanicId]?.variant;
-      const ageHint = learner.ageHint;
-      // Per-skill state lets closed-set generators use spaced repetition. The
-      // binding's primary skill is the first entry in LEGACY_GAME_SKILL_IDS;
-      // open-set generators ignore it.
-      const skillId = LEGACY_GAME_SKILL_IDS[type]?.[0];
-      const factsKnown = skillId ? learner.skillMastery[skillId]?.factsKnown : undefined;
-      const skillChallenge = factsKnown ? { factsKnown } : undefined;
-      const keyOf = (problem: Problem): string =>
-        gameEntry.problemKey?.(problem) ?? `${problem.type}:${problem.uid}`;
-      // Words compare case-insensitively since applyLetterCase changes case by level.
-      const wordsOf = (problem: Problem): string[] =>
-        [gameEntry.dedupeWord?.(problem) ?? []].flat().map((word) => word.toLowerCase());
-
-      do {
-        prob = generator(level, rng, {
-          avoidContentIds: playedContentIds,
-          contentPackId,
-          variant,
-          ageHint,
-          skillChallenge,
-          recentWords: wordBuffer,
-        });
-        key = keyOf(prob);
-        attempt++;
-        const words = wordsOf(prob);
-        const isDuplicateWord = words.length === 1 && wordBuffer.includes(words[0]!);
-        if (!isDuplicateWord && !buffer.includes(key)) break;
-      } while (attempt < 50);
-
-      if (attempt >= 50) {
-        console.warn(
-          `generateUniqueProblem: Hit max attempts (50) for type ${type}, level ${level}`,
-        );
-      }
-
-      sharedLastKeys[type] = [key, ...buffer].slice(0, 50);
-
-      const words = wordsOf(prob);
-      if (words.length > 0) {
-        const filtered = wordBuffer.filter((word) => !words.includes(word));
-        sharedLastWords[type] = [...words, ...filtered].slice(0, 25);
-      }
-
-      const contentItemIds = gameEntry.contentItemIds?.(prob) ?? [];
-      if (contentPackId && contentItemIds.length > 0) {
-        for (const contentItemId of contentItemIds) {
-          useGameStore.getState().recordPlayedContent(contentPackId, contentItemId);
-        }
-      }
-
-      return prob;
-    },
+  const generateProblemForGame = useCallback(
+    (gameType: string, level: number): Problem | null => dealProblem(gameType, level, rng),
     [rng],
-  );
-
-  const generateUniqueProblemForGame = useCallback(
-    (gameType: string, level: number): Problem | null => {
-      try {
-        return generateUniqueProblem(gameType, level);
-      } catch (error) {
-        console.error('Error generating problem:', error);
-        return null;
-      }
-    },
-    [generateUniqueProblem],
   );
 
   const validateAnswer = useCallback((problem: Problem, userAnswer: unknown): boolean => {
@@ -136,7 +40,7 @@ export function useGameEngine() {
   }, []);
 
   return {
-    generateUniqueProblemForGame,
+    generateProblemForGame,
     validateAnswer,
     getRng,
   };

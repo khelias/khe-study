@@ -90,7 +90,7 @@ describe('CompareSizesView', () => {
     wait(UNCOVERED_MS);
     fireEvent.click(heap('right'));
     fireEvent.click(heap('right'));
-    expect(onAnswer.mock.calls).toEqual([[true]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { item: '1 | 5' }]]);
     expect(said()).toBe('1 < 5');
     expect(score()).toContain('Sinu pähklid: 5');
     expect(score()).toContain('Haraka pähklid: 1');
@@ -102,11 +102,11 @@ describe('CompareSizesView', () => {
     show(heaps(pair(1, 5), pair(3, 3)));
     wait(UNCOVERED_MS);
     fireEvent.click(heap('left'));
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { item: '1 | 5' }]]);
     expect(said()).toBe('1 < 5. Suurema sai harakas.');
     wait(NEXT_MS);
     fireEvent.click(screen.getByRole('button', { name: 'Võrdsed' }));
-    expect(onAnswer).toHaveBeenLastCalledWith(true);
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { item: '3 | 3' });
     expect(said()).toBe('3 = 3. Mõlemad on sinu!');
     expect(score()).toContain('Sinu pähklid: 7');
   });
@@ -128,7 +128,7 @@ describe('CompareSizesView', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight', altKey: true });
     expect(onAnswer).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(onAnswer.mock.calls).toEqual([[true]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { item: '1 | 5' }]]);
   });
 
   it('lets the magpie have a late pair for no life, and waits after two of them', () => {
@@ -165,7 +165,7 @@ describe('CompareSizesView', () => {
     wait(20_000);
     expect(heap('right')).toBeEnabled();
     fireEvent.click(heap('right'));
-    expect(onAnswer.mock.calls).toEqual([[true]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { item: '1 | 5' }]]);
   });
 
   it('shows numbers and sums, and the sum’s heap is no bigger to look at', () => {

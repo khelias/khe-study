@@ -23,5 +23,5 @@ gameRegistry.register<LetterMatchProblem>({
   validator: validateLetterMatch,
   skillIds: [LANGUAGE_VOCABULARY_SKILL.id],
   renderKey: () => 'oak',
-  problemKey: (p) => `letter:${p.display}`,
+  itemsOf: (p) => [p.display],
 });

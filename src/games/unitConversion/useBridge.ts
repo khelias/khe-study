@@ -3,7 +3,7 @@
  * much or a trough to fill. All its time is the game loop's, so a sheet stops it.
  */
 import { playMoment, playSound } from '../../engine/audio';
-import { crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
+import { bridgeName, crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
@@ -90,11 +90,11 @@ export function useBridge(
   const wrong = (phase: 'over' | 'left') => {
     change({ phase, missed: true });
     playMoment('wrong', soundEnabled);
-    onAnswer(false);
+    onAnswer(false, { item: bridgeName(taskNow()) });
   };
   const right = () => {
     playMoment('right', soundEnabled);
-    onAnswer(true, playRef.current.missed ? { revealed: true } : undefined);
+    onAnswer(true, { revealed: playRef.current.missed, item: bridgeName(taskNow()) });
   };
   const next = () => {
     const turn = playRef.current.turn + 1;

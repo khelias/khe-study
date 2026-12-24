@@ -24,7 +24,6 @@ gameRegistry.register<SyllableBuilderProblem>({
   validator: validateSyllableBuilder,
   skillIds: [LANGUAGE_SYLLABIFICATION_SKILL.id],
   renderKey: () => 'oak',
-  problemKey: (p) => `syll:${p.target}`,
-  dedupeWord: (p) => p.target,
+  itemsOf: (p) => [p.target],
   cloneProblem: (p) => ({ ...p, shuffled: [...p.shuffled] }),
 });

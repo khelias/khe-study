@@ -22,6 +22,7 @@ function makeSnakeGenerator(packId: string) {
   ): MathSnakeProblem => {
     const specs = getPackItems<ArithmeticSpec>(packId);
     return createMathSnakeProblem(specs, level, rng, {
+      rested: context?.rested,
       factsKnown: context?.skillChallenge?.factsKnown,
     });
   };

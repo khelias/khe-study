@@ -2,9 +2,12 @@ import { getPackItemsForLocale } from '../../curriculum';
 import { LANGUAGE_SYLLABIFICATION_SKILL } from '../../curriculum/skills/language';
 import { getSyllableWordsForLevel, type SyllableWord } from '../../curriculum/packs/language/types';
 import { getTrackLevel } from '../../curriculum/levelLadder';
-import { getRandom, uid } from '../../engine/rng';
+import { nothingMet, restedFirst } from '../../engine/rested';
+import { uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
-import type { RngFunction, SyllableBuilderProblem } from '../../types/game';
+import type { GeneratorContext, RngFunction, SyllableBuilderProblem } from '../../types/game';
+
+const wordOf = ({ syllables }: SyllableWord): string => syllables.join('');
 
 /**
  * syllable_builder generator. Mechanic: order scrambled syllables into the
@@ -14,12 +17,13 @@ import type { RngFunction, SyllableBuilderProblem } from '../../types/game';
 export function generateSyllableBuilder(
   level: number,
   rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): SyllableBuilderProblem {
   const locale = getLocale();
   const words = getPackItemsForLocale<SyllableWord>(LANGUAGE_SYLLABIFICATION_SKILL.id, locale);
   const { track, stageLevel } = getTrackLevel(level);
   const filtered = getSyllableWordsForLevel(words, track, stageLevel);
-  const wordObj = getRandom(filtered, rng);
+  const [wordObj] = restedFirst(filtered, wordOf, rested, rng);
   if (!wordObj) {
     throw new Error('No word found for syllable_builder game');
   }
@@ -33,7 +37,7 @@ export function generateSyllableBuilder(
 
   return {
     type: 'syllable_builder',
-    target: syllables.join(''),
+    target: wordOf(wordObj),
     emoji: wordObj.emoji,
     syllables,
     shuffled,

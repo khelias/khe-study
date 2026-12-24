@@ -25,18 +25,17 @@ vi.mock('../../engine/audio', () => ({
 }));
 
 function renderRound() {
-  return renderHook(() => ({
-    engine: useGameEngine(),
-    answer: useAnswerHandler(),
-    flow: useRoundFlow(),
-  }));
+  return renderHook(() => {
+    const engine = useGameEngine();
+    return { engine, answer: useAnswerHandler(engine), flow: useRoundFlow() };
+  });
 }
 
 function startWith(gameType: string) {
   usePlaySessionStore.getState().resetSessionState();
   usePlaySessionStore.getState().startGame(gameType);
   const { result, rerender } = renderRound();
-  const problem = result.current.engine.generateUniqueProblemForGame(gameType, 1);
+  const problem = result.current.engine.generateProblemForGame(gameType, 1);
   act(() => usePlaySessionStore.getState().setProblem(problem));
   rerender();
   return { result, rerender, problem: problem as Problem };

@@ -8,6 +8,7 @@ import {
   getConstellationById,
 } from '../../../curriculum/packs/astronomy/visibleFromEstonia';
 import { generateStarMapper } from '../generator';
+import { metBefore } from '../../../test/metBefore';
 import { createRng } from '../../../engine/rng';
 import type { StarMapperProblem } from '../../../types/game';
 
@@ -40,9 +41,9 @@ const problemFor = (id: string, mode: StarMapperProblem['mode'] = 'draw'): StarM
   const constellation = getConstellationById(ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items, id);
   if (!constellation) throw new Error(`No constellation ${id}`);
   const generated = generateStarMapper(1, createRng(1), {
-    avoidContentIds: ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items
-      .map((c) => c.id)
-      .filter((c) => c !== id),
+    rested: metBefore(
+      ...ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items.map((c) => c.id).filter((c) => c !== id),
+    ),
   });
   return {
     ...base,

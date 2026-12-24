@@ -88,7 +88,7 @@ export function useBlocks(
       return change({ mine, misfit: false });
     change({ mine, misfit: false, phase: 'joy' });
     playMoment('right', soundEnabled);
-    onAnswer(true, nowRef.current.helped ? { revealed: true } : undefined);
+    onAnswer(true, { revealed: nowRef.current.helped, item: task.figure });
   };
   const withOne = (id: number, more: Partial<MyBlock>) =>
     nowRef.current.mine.map((block) => (block.id === id ? { ...block, ...more } : block));

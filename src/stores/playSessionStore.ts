@@ -9,6 +9,7 @@ import { getLocale } from '../i18n';
 import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
+import { dealNextOn } from './dealing';
 import { useGameStore } from './gameStore';
 
 type GameState = 'menu' | 'playing' | 'round_over';
@@ -261,14 +262,8 @@ const leaveRound = (state: PlaySessionStore): LeftRound | null => {
   // A game that plays its whole round in one problem goes on only from what its view kept.
   const oneProblem = entry?.nextProblem !== undefined && round.spec.size > 1;
   if (oneProblem && !viewKept) return null;
-  const next = (): Problem | null =>
-    entry?.nextProblem
-      ? (entry.nextProblem(problem, {
-          level: useGameStore.getState().getLevelForGame(gameType),
-          rng: createRng(Date.now()),
-          contentPackId: entry.contentPackId,
-        }) ?? problem)
-      : null;
+  const next = () =>
+    entry?.nextProblem ? (dealNextOn(problem, gameType, createRng(Date.now())) ?? problem) : null;
   const task = taskDone ? next() : problem;
   return {
     playedMs: playedBeforeMs + (gameStartTime ? Date.now() - gameStartTime : 0),

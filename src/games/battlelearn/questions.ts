@@ -16,6 +16,7 @@ import { getPackItems } from '../../curriculum';
 import { getTrackLevel } from '../../curriculum/levelLadder';
 import {
   MATH_BATTLELEARN_PACK,
+  findBattleLearnMultiplicationFactStage,
   getBattleLearnMultiplicationFactStage,
   getBattleLearnQuestionStage,
   getBattleLearnSequencePatterns,
@@ -24,6 +25,7 @@ import {
   type BattleLearnQuestionKind,
 } from '../../curriculum/packs/math/battlelearn';
 import { getTranslations } from '../../i18n/index';
+import { leastMet, nothingMet, type Rested } from '../../engine/rested';
 import { randomInt, shuffle } from '../../engine/rng';
 import type { BattleLearnProblem, BattleLearnQuestion, RngFunction } from '../../types/game';
 
@@ -54,10 +56,46 @@ export function generateBattleLearnQuestionForStage(
   rng: RngFunction,
   gridSize: number,
 ): GeneratedBattleLearnQuestion {
-  const { track, stageLevel } = getTrackLevel(level);
-  const stage = getBattleLearnQuestionStage(curriculumItems, flow, track, stageLevel);
-  const kind = stage.questionKinds[Math.floor(rng() * stage.questionKinds.length)]!;
+  const kind = pickQuestionKind(curriculumItems, flow, level, rng);
   return generateBattleLearnQuestionByKind(kind, curriculumItems, level, rng, gridSize);
+}
+
+function pickQuestionKind(
+  curriculumItems: readonly BattleLearnCurriculumItem[],
+  flow: BattleLearnQuestionFlow,
+  level: number,
+  rng: RngFunction,
+): BattleLearnQuestionKind {
+  const { track, stageLevel } = getTrackLevel(level);
+  const { questionKinds } = getBattleLearnQuestionStage(curriculumItems, flow, track, stageLevel);
+  return questionKinds[Math.floor(rng() * questionKinds.length)]!;
+}
+
+/** What waits to be asked again, or else the least met question of a kind. */
+export function dealQuestion(
+  curriculumItems: readonly BattleLearnCurriculumItem[],
+  flow: BattleLearnQuestionFlow,
+  level: number,
+  rng: RngFunction,
+  gridSize: number,
+  rested: Rested,
+): GeneratedBattleLearnQuestion {
+  const namesOf = (one: GeneratedBattleLearnQuestion) => [questionName(one)];
+  if (rested.anyDue) {
+    const again = leastMet(
+      () => generateBattleLearnQuestionForStage(curriculumItems, flow, level, rng, gridSize),
+      namesOf,
+      rested,
+    );
+    if (rested.isDue(questionName(again))) return again;
+  }
+  // "How many ships?" has few numbers, so by the memory alone it would soon stay away: the kind is dealt first.
+  const kind = pickQuestionKind(curriculumItems, flow, level, rng);
+  return leastMet(
+    () => generateBattleLearnQuestionByKind(kind, curriculumItems, level, rng, gridSize),
+    namesOf,
+    rested,
+  );
 }
 
 function generateBattleLearnQuestionByKind(
@@ -113,7 +151,7 @@ function generateBattleLearnQuestionByKind(
     case 'multi_move':
       return generateMultiMoveQuestion(level, rng, gridSize);
     case 'fleet_multiply':
-      return generateFleetMultiplyQuestion(level, rng);
+      return generateFleetMultiplyQuestion(level, rng, curriculumItems);
     case 'multiplication_fact':
       return generateMultiplicationFactQuestion(level, rng, curriculumItems);
     case 'formation_count':
@@ -179,13 +217,19 @@ function generateSimpleSubtraction(
   };
 }
 
+/** Two to compare, never the same twice. */
+function twoNumbers(rng: RngFunction): [number, number] {
+  const a = randomInt(1, 10, rng);
+  const b = randomInt(1, 9, rng);
+  return [a, b < a ? b : b + 1];
+}
+
 function generateGreaterThanQuestion(
   _level: number,
   rng: RngFunction,
 ): { prompt: string; correctAnswer: number } {
   const t = getTranslations();
-  const a = Math.floor(rng() * 10) + 1;
-  const b = Math.floor(rng() * 10) + 1;
+  const [a, b] = twoNumbers(rng);
   const larger = Math.max(a, b);
   return {
     prompt: formatQuestion(t.battlelearn.questions.greaterThan, { a, b }),
@@ -198,8 +242,7 @@ function generateLessThanQuestion(
   rng: RngFunction,
 ): { prompt: string; correctAnswer: number } {
   const t = getTranslations();
-  const a = Math.floor(rng() * 10) + 1;
-  const b = Math.floor(rng() * 10) + 1;
+  const [a, b] = twoNumbers(rng);
   const smaller = Math.min(a, b);
   return {
     prompt: formatQuestion(t.battlelearn.questions.lessThan, { a, b }),
@@ -532,12 +575,15 @@ function generateMultiMoveQuestion(
 }
 
 function generateFleetMultiplyQuestion(
-  _level: number,
+  level: number,
   rng: RngFunction,
+  curriculumItems: readonly BattleLearnCurriculumItem[],
 ): { prompt: string; correctAnswer: number } {
   const t = getTranslations();
-  const ships = Math.floor(rng() * 4) + 3;
-  const cannons = Math.floor(rng() * 5) + 4;
+  // A multiplication game asks its own factors in words too.
+  const stage = findBattleLearnMultiplicationFactStage(curriculumItems, level);
+  const ships = randomInt(stage?.minFactor ?? 3, stage?.maxFactor ?? 6, rng);
+  const cannons = randomInt(stage?.minFactor ?? 4, stage?.maxFactor ?? 8, rng);
   return {
     prompt: formatQuestion(t.battlelearn.questions.fleetMultiply, { ships, cannons }),
     correctAnswer: ships * cannons,
@@ -686,10 +732,12 @@ export function layQuestion(
   };
 }
 
-const isSameQuestion = (
-  next: GeneratedBattleLearnQuestion,
-  now: BattleLearnProblem['question'],
-): boolean => next.prompt === now.prompt && next.shipsToCount === now.shipsToCount;
+/** What the learner's memory calls a question: "How many ships?" is asked in the same words for every count. */
+export const questionName = ({
+  prompt,
+  shipsToCount,
+}: Pick<BattleLearnQuestion, 'prompt' | 'shipsToCount'>): string =>
+  shipsToCount === undefined ? prompt : `${prompt} ${shipsToCount}`;
 
 /** The board as it is with another question, never the one just answered. */
 export function generateBattleLearnQuestion(
@@ -697,15 +745,12 @@ export function generateBattleLearnQuestion(
   level: number,
   rng: RngFunction = Math.random,
   contentPackId: string = MATH_BATTLELEARN_PACK.id,
+  rested: Rested = nothingMet(),
 ): BattleLearnProblem {
   const gridSize = currentProblem.gridSize;
   const curriculumItems = getPackItems<BattleLearnCurriculumItem>(contentPackId);
-  const ask = () =>
-    generateBattleLearnQuestionForStage(curriculumItems, 'followup', level, rng, gridSize);
-  let question = ask();
-  for (let again = 0; again < 20 && isSameQuestion(question, currentProblem.question); again++) {
-    question = ask();
-  }
+  rested.note(questionName(currentProblem.question));
+  const question = dealQuestion(curriculumItems, 'followup', level, rng, gridSize, rested);
   // The uid stays, so the view keeps its board.
   return {
     ...currentProblem,

@@ -93,7 +93,9 @@ describe('MagpieMemoryView', () => {
       look(2 * pair - 1, 2 * pair);
       wait(TAKEN);
     }
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([
+      [true, { revealed: false, met: ['1 + 1', '1 + 2', '1 + 3', '1 + 4'] }],
+    ]);
     expect(said()).toBe('Sina võitsid! Sinul 4, harakal 0');
   });
 
@@ -138,7 +140,7 @@ describe('MagpieMemoryView', () => {
       }
       wait(SEEN + 4 * ITS_TURN);
     }
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { met: expect.any(Array) }]]);
     wait(3000);
     expect(said()).toBe('Leia paarid! Uued hunnikud, uus katse.');
     expect(shut()).toBe(8);
@@ -201,7 +203,7 @@ describe('MagpieMemoryView', () => {
       look(2 * pair - 1, 2 * pair);
       wait(TAKEN);
     }
-    expect(onAnswer.mock.calls).toEqual([[true, { revealed: true }]]);
+    expect(onAnswer.mock.calls).toEqual([[true, expect.objectContaining({ revealed: true })]]);
   });
 
   it('has an animal sing when its leaves fly off, and stops under a sheet', () => {

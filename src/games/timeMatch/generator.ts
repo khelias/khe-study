@@ -5,11 +5,16 @@ import {
   stageMinutes,
   type TimeReadingStageItem,
 } from '../../curriculum/packs/math/time_reading';
-import { dealDayClock } from '../../engine/dayClock';
+import { dealDayClock, timesIn } from '../../engine/dayClock';
+import { leastMet, nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
-import type { RngFunction, TimeMatchProblem } from '../../types/game';
+import type { GeneratorContext, RngFunction, TimeMatchProblem } from '../../types/game';
 
-export function generateTimeMatch(level: number, rng: RngFunction = Math.random): TimeMatchProblem {
+export function generateTimeMatch(
+  level: number,
+  rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
+): TimeMatchProblem {
   const stage = getTimeReadingStage(
     getPackItems<TimeReadingStageItem>(MATH_TIME_READING_PACK.id),
     level,
@@ -17,7 +22,11 @@ export function generateTimeMatch(level: number, rng: RngFunction = Math.random)
   const { style, stepMinutes: step, later } = stage;
   return {
     type: 'time_match',
-    ...dealDayClock(level, { style, step, later, minutes: stageMinutes(stage) }, rng),
+    ...leastMet(
+      () => dealDayClock(level, { style, step, later, minutes: stageMinutes(stage) }, rng),
+      timesIn,
+      rested,
+    ),
     uid: uid(rng),
   };
 }

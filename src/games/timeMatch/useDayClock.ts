@@ -19,6 +19,7 @@ import {
   sameHour,
   type DayEventId,
   type Stopped,
+  timeName,
 } from '../../engine/dayClock';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
@@ -143,7 +144,7 @@ export function useDayClock(
     }
     change({ phase: 'came', at, reading: null, shown: problem.events[turn]!.id });
     playMoment('right', soundEnabled);
-    onAnswer(true, byHint || rests >= TRIES ? { revealed: true } : undefined);
+    onAnswer(true, { revealed: byHint || rests >= TRIES, item: timeName(goal) });
   };
 
   const askEvent = (turn: number) => {

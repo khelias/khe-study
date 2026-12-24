@@ -45,6 +45,8 @@ export interface DragLine {
   pointerId: number;
   x: number;
   y: number;
+  /** Pressed on the treasure over the star: let go in place, it opens the treasure. */
+  onTreasure?: boolean;
 }
 
 interface SkyOverlayProps {
@@ -67,7 +69,7 @@ interface SkyOverlayProps {
   positionsRef: React.RefObject<Map<number, ScreenPoint>>;
   dragRef: React.RefObject<DragLine | null>;
   /** True when the view took the press; otherwise it falls through to the sky's pan. */
-  onStarPointerDown: (hip: number, e: React.PointerEvent<SVGGElement>) => boolean;
+  onStarPointerDown: (hip: number, e: React.PointerEvent<SVGGraphicsElement>) => boolean;
   onStarActivate: (hip: number) => void;
   onAtlasOpen: (id: string) => void;
   backgroundProps: React.SVGProps<SVGSVGElement>;
@@ -79,6 +81,8 @@ interface SkyOverlayProps {
   /** The problem's hidden treasure: a sparkle, and a button when zoomed in. */
   treasure: { ra: number; dec: number; label: string } | null;
   onTreasure: () => void;
+  /** A press on the treasure may still be a line drawn from the star under it. */
+  onTreasurePointerDown: (e: React.PointerEvent<SVGGraphicsElement>) => void;
   meteorLabel: string;
   onMeteor: () => void;
 }
@@ -134,6 +138,7 @@ export const SkyOverlay: React.FC<SkyOverlayProps> = ({
   glowFigures,
   treasure,
   onTreasure,
+  onTreasurePointerDown,
   meteorLabel,
   onMeteor,
 }) => {
@@ -358,34 +363,6 @@ export const SkyOverlay: React.FC<SkyOverlayProps> = ({
         </marker>
       </defs>
 
-      {treasure && (
-        <g data-k="treasure" display="none">
-          <path
-            d="M12 -14 L14 -6 L22 -4 L14 -2 L12 6 L10 -2 L2 -4 L10 -6 Z"
-            className="sky-sparkle"
-            aria-hidden
-          />
-          <g data-k="treasure-zoom" display="none">
-            <ellipse rx={46} ry={34} className="sky-treasure-glow" aria-hidden />
-            <circle
-              r={26}
-              className="sky-hit cursor-pointer"
-              role="button"
-              tabIndex={0}
-              aria-label={treasure.label}
-              onPointerDown={(e) => e.stopPropagation()}
-              onPointerUp={(e) => e.stopPropagation()}
-              onClick={onTreasure}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onTreasure();
-                }
-              }}
-            />
-          </g>
-        </g>
-      )}
       <line data-k="meteor" className="sky-meteor" display="none" aria-hidden />
       {/* A meteor crosses in 1.6 s: a tap target for the finger only. */}
       <g data-k="meteor-btn" display="none" aria-hidden>
@@ -434,6 +411,46 @@ export const SkyOverlay: React.FC<SkyOverlayProps> = ({
           </g>
         );
       })}
+
+      {/* Over the stars: Mizar and Albireo are treasures and stars of a figure in one place. */}
+      {treasure && (
+        <g data-k="treasure" display="none">
+          <path
+            d="M12 -14 L14 -6 L22 -4 L14 -2 L12 6 L10 -2 L2 -4 L10 -6 Z"
+            className="sky-sparkle pointer-events-none"
+            aria-hidden
+          />
+          <g data-k="treasure-zoom" display="none">
+            <ellipse
+              rx={46}
+              ry={34}
+              className="sky-treasure-glow pointer-events-none"
+              aria-hidden
+            />
+            <circle
+              r={26}
+              className="sky-hit cursor-pointer"
+              role="button"
+              tabIndex={0}
+              aria-label={treasure.label}
+              onPointerDown={(e) => {
+                onTreasurePointerDown(e);
+                e.stopPropagation();
+              }}
+              onPointerUp={(e) => {
+                if (!dragRef.current) e.stopPropagation();
+              }}
+              onClick={onTreasure}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onTreasure();
+                }
+              }}
+            />
+          </g>
+        </g>
+      )}
 
       {atlas
         ?.filter((f) => f.found)

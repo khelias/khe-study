@@ -7,7 +7,7 @@
 
 import { MATH_UNIT_CONVERSIONS_PACK } from '../../curriculum/packs/math/unit_conversions';
 import { MATH_UNIT_CONVERSIONS_SKILL } from '../../curriculum/skills/math';
-import { GAPS, LOADS } from '../../engine/bridge';
+import { bridgeName, GAPS, LOADS } from '../../engine/bridge';
 import { gameRegistry } from '../registry';
 import { UNIT_CONVERSION_CONFIG } from './config';
 import { generateUnitConversion } from './generator';
@@ -26,4 +26,5 @@ gameRegistry.register<UnitConversionProblem>({
   validator: validateUnitConversion,
   skillIds: [MATH_UNIT_CONVERSIONS_SKILL.id],
   contentPackId: MATH_UNIT_CONVERSIONS_PACK.id,
+  itemsOf: ({ tasks }) => tasks.map(bridgeName),
 });

@@ -12,6 +12,7 @@ export function createLearnerMeta(): LearnerMeta {
     races: {},
     ownedThemeIds: [],
     path: null,
+    pathDays: {},
     streak: { days: 0, lastDay: null },
     album: [],
     focus: null,
@@ -52,6 +53,7 @@ export function mergeLearnerMeta(a: LearnerMeta, b: LearnerMeta): LearnerMeta {
     races,
     ownedThemeIds: [...new Set([...a.ownedThemeIds, ...b.ownedThemeIds])],
     path: b.path ?? a.path,
+    pathDays: { ...a.pathDays, ...b.pathDays },
     streak: b.streak.days >= a.streak.days ? b.streak : a.streak,
     album: [...a.album, ...b.album.filter((s) => !a.album.some((t) => sameSticker(s, t)))],
     focus: b.focus ?? a.focus,
@@ -116,6 +118,11 @@ export function normalizeLearnerMeta(value: unknown): LearnerMeta {
     races,
     ownedThemeIds: stringIds(raw.ownedThemeIds),
     path: normalizePath(raw.path),
+    pathDays: isRecord(raw.pathDays)
+      ? Object.fromEntries(
+          Object.entries(raw.pathDays).filter((one): one is [string, string] => isDay(one[1])),
+        )
+      : {},
     streak: isRecord(raw.streak)
       ? {
           days: Math.floor(nonNegative(raw.streak.days)),

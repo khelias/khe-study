@@ -79,7 +79,7 @@ describe('SentenceLogicView', () => {
     show();
     expect(said()).toBe('Siil on kivi taga.');
     fireEvent.click(heap('Kivi taga'));
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'behind rock' }]]);
     expect(said()).toBe('Siil on kivi taga. Siin ma olen!');
     wait(1500);
     expect(said()).toBe('Öökull on kivi peal.');
@@ -89,7 +89,7 @@ describe('SentenceLogicView', () => {
   it('shows who was in a wrong heap, covers it again, and a find after it is no first try', () => {
     show();
     fireEvent.click(heap('Maja ees'));
-    expect(onAnswer.mock.calls).toEqual([[false, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { revealed: false, item: 'behind rock' }]]);
     expect(said()).toContain('Mina olen part!');
     // While someone is out no other heap opens.
     fireEvent.click(heap('Kivi taga'));
@@ -97,7 +97,7 @@ describe('SentenceLogicView', () => {
     wait(1700);
     expect(heap('Maja ees')).toBeInTheDocument();
     fireEvent.click(heap('Kivi taga'));
-    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'behind rock' });
   });
 
   it('says what the place is not', () => {

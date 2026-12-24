@@ -11,7 +11,7 @@ import { MATH_BALANCE_EQUATIONS_PACK } from '../../curriculum/packs/math/balance
 import { MATH_BALANCE_EQUATIONS_SKILL } from '../../curriculum/skills/math';
 import { gameRegistry } from '../registry';
 import { BALANCE_SCALE_CONFIG } from './config';
-import { generateBalanceScale } from './generator';
+import { generateBalanceScale, loadName } from './generator';
 import { validateBalanceScale } from './validator';
 import { BalanceScaleView } from './View';
 import type { BalanceScaleProblem } from '../../types/game';
@@ -25,8 +25,7 @@ gameRegistry.register<BalanceScaleProblem>({
   validator: validateBalanceScale,
   skillIds: [MATH_BALANCE_EQUATIONS_SKILL.id],
   contentPackId: MATH_BALANCE_EQUATIONS_PACK.id,
-  problemKey: (p) =>
-    `bal:${p.display.left.join(',')}|${p.display.right.join(',')}|${p.display.hidden.side}${p.display.hidden.count}`,
+  itemsOf: (p) => [loadName(p)],
   cloneProblem: (p) => ({
     ...p,
     display: {

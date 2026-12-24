@@ -5,7 +5,7 @@ import type { Problem } from '../types/game';
 
 interface UseGameScreenEffectsParams {
   setShowGameDescription: (v: boolean) => void;
-  generateUniqueProblemForGame: (gameType: string, level: number) => Problem | null;
+  generateProblemForGame: (gameType: string, level: number) => Problem | null;
 }
 
 /**
@@ -14,7 +14,7 @@ interface UseGameScreenEffectsParams {
  */
 export const useGameScreenEffects = ({
   setShowGameDescription,
-  generateUniqueProblemForGame,
+  generateProblemForGame,
 }: UseGameScreenEffectsParams): void => {
   const hasAutoShownDescriptionRef = useRef(false);
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
@@ -31,10 +31,10 @@ export const useGameScreenEffects = ({
   useEffect(() => {
     if (gameType && !problem) {
       const currentLevel = getLevelForGame(gameType);
-      const newProblem = generateUniqueProblemForGame(gameType, currentLevel);
+      const newProblem = generateProblemForGame(gameType, currentLevel);
       setProblem(newProblem);
     }
-  }, [gameType, problem, getLevelForGame, generateUniqueProblemForGame, setProblem]);
+  }, [gameType, problem, getLevelForGame, generateProblemForGame, setProblem]);
 
   // Auto-show game description on first entry. Defer open to next frame so modal opens after first paint (fixes iOS).
   // Do not cancel rAF in cleanup: clearing the flag re-runs this effect and would cancel the scheduled open.

@@ -19,7 +19,7 @@ import { resolveFactKey } from '../../hooks/useAnswerHandler';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { createRng } from '../../engine/rng';
-import type { Problem } from '../../types/game';
+import type { GeneratorFunction, Problem } from '../../types/game';
 import '../registrations';
 
 const FIXTURE_ID = 'registry_fixture';
@@ -29,30 +29,22 @@ interface FixtureProblem {
   type: typeof FIXTURE_ID;
   uid: string;
   board: string;
-  word: string;
   question: string;
 }
 
 const asFixture = (problem: Problem) => problem as unknown as FixtureProblem;
 
 describe('a new game needs only its registry entry', () => {
-  // Boards repeat ('a' twice) and words repeat in a different case ('Kass'
-  // after 'kass'), so the engine has to skip by the entry's key and word.
-  const queue: Array<Pick<FixtureProblem, 'board' | 'word'>> = [
-    { board: 'a', word: 'kass' },
-    { board: 'a', word: 'koer' },
-    { board: 'b', word: 'Kass' },
-    { board: 'c', word: 'hiir' },
-  ];
+  const queue = ['a', 'b'];
   let uid = 0;
-  const generator = vi.fn(() => {
-    const next = queue.shift() ?? { board: `z${uid}`, word: `z${uid}` };
+  const generator = vi.fn((..._dealt: Parameters<GeneratorFunction>) => {
+    const board = queue.shift() ?? `z${uid}`;
     uid += 1;
     return {
       type: FIXTURE_ID,
       uid: `fixture-${uid}`,
       question: 'q1',
-      ...next,
+      board,
     } as unknown as Problem;
   });
   const cloneProblem = vi.fn((problem: Problem) => ({ ...problem }));
@@ -67,9 +59,7 @@ describe('a new game needs only its registry entry', () => {
       validator: () => true,
       round: { kind: 'tasks', size: 8 },
       contentPackId: FIXTURE_PACK,
-      problemKey: (problem) => `fixture:${asFixture(problem).board}`,
-      dedupeWord: (problem) => asFixture(problem).word,
-      contentItemIds: (problem) => [`item-${asFixture(problem).board}`],
+      itemsOf: (problem) => [`item-${asFixture(problem).board}`],
       cloneProblem,
       questionKey,
       factKey: (problem) => `fact:${asFixture(problem).board}`,
@@ -80,14 +70,17 @@ describe('a new game needs only its registry entry', () => {
     gameRegistry.unregister(FIXTURE_ID);
   });
 
-  it('dedupes by the entry key and word, and records its content ids', () => {
+  it('hands the generator what the learner has met, and notes what it asks at once', () => {
     const { result } = renderHook(() => useGameEngine());
-    const generate = () => asFixture(result.current.generateUniqueProblemForGame(FIXTURE_ID, 1)!);
+    const { restedFor } = useGameStore.getState();
+    const generate = () => asFixture(result.current.generateProblemForGame(FIXTURE_ID, 1)!);
 
     expect(generate().board).toBe('a');
-    // 'a' again is a repeated key; 'b' brings back 'Kass', a repeated word.
-    expect(generate().board).toBe('c');
-    expect(useGameStore.getState().getPlayedContent(FIXTURE_PACK)).toEqual(['item-c', 'item-a']);
+    expect(restedFor(FIXTURE_ID).rankOf('item-a')).toBeGreaterThan(0);
+    expect(restedFor(FIXTURE_ID).rankOf('item-b')).toBe(0);
+    generate();
+    const [, , context] = generator.mock.lastCall!;
+    expect(context!.rested!.rankOf('ITEM-A')).toBeGreaterThan(0);
   });
 
   it('records an answer under the fact the entry names', () => {
@@ -101,7 +94,7 @@ describe('a new game needs only its registry entry', () => {
     try {
       const { startGame, setProblem } = usePlaySessionStore.getState();
       startGame(FIXTURE_ID);
-      const problem = generator();
+      const problem = generator(1);
 
       setProblem(problem);
       vi.setSystemTime(2_000);
@@ -120,24 +113,29 @@ describe('a new game needs only its registry entry', () => {
     }
   });
 
-  it('records no content ids for a binding without a content pack', () => {
-    gameRegistry.register({
-      id: `${FIXTURE_ID}_nopack`,
+  it('notes nothing for a game that names no items, nor a whole round before it is asked', () => {
+    const id = `${FIXTURE_ID}_round`;
+    const entry = {
+      id,
       component: () => null,
       generator,
-      config: { ...BALANCE_SCALE_CONFIG, id: `${FIXTURE_ID}_nopack` },
+      config: { ...BALANCE_SCALE_CONFIG, id },
       validator: () => true,
       round: { kind: 'tasks', size: 8 },
-      contentItemIds: () => ['item-x'],
-    });
-    const record = vi.spyOn(useGameStore.getState(), 'recordPlayedContent');
-    try {
+    } as const;
+    const deal = () => {
       const { result } = renderHook(() => useGameEngine());
-      expect(result.current.generateUniqueProblemForGame(`${FIXTURE_ID}_nopack`, 1)).not.toBeNull();
-      expect(record).not.toHaveBeenCalled();
+      expect(result.current.generateProblemForGame(id, 1)).not.toBeNull();
+      return Object.keys(useGameStore.getState().activeLearnerProfile.seen?.[id] ?? {});
+    };
+    gameRegistry.register(entry);
+    try {
+      expect(deal()).toEqual([]);
+      gameRegistry.unregister(id);
+      gameRegistry.register({ ...entry, itemsOf: () => ['one', 'two'] });
+      expect(deal()).toEqual([]);
     } finally {
-      record.mockRestore();
-      gameRegistry.unregister(`${FIXTURE_ID}_nopack`);
+      gameRegistry.unregister(id);
     }
   });
 

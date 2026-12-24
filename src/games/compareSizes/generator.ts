@@ -6,11 +6,12 @@ import {
 } from '../../curriculum/packs/math/compare_numbers';
 import { dealPairs } from '../../engine/magpieRace';
 import { uid } from '../../engine/rng';
-import type { CompareSizesProblem, RngFunction } from '../../types/game';
+import type { CompareSizesProblem, GeneratorContext, RngFunction } from '../../types/game';
 
 export function generateCompareSizes(
   level: number,
   rng: RngFunction = Math.random,
+  { rested }: GeneratorContext = {},
 ): CompareSizesProblem {
   const stage = getCompareNumberStage(
     getPackItems<CompareNumberStageItem>(MATH_COMPARE_NUMBERS_PACK.id),
@@ -18,7 +19,7 @@ export function generateCompareSizes(
   );
   return {
     type: 'compare_sizes',
-    pairs: dealPairs(level, stage, rng),
+    pairs: dealPairs(level, stage, rng, rested),
     canBeEqual: stage.symbolOptions.includes('equal'),
     uid: uid(rng),
   };

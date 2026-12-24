@@ -23,6 +23,12 @@ export interface HiddenFace {
 /** A board: the face under each heap, row by row. */
 export type HiddenBoard = readonly HiddenFace[];
 
+/** What the learner's memory calls the pairs of a board: the sums, or the words. */
+export const pairsIn = (board: readonly Pick<HiddenFace, 'kind' | 'name'>[]): string[] => {
+  const sums = board.filter(({ kind }) => kind === 'sum');
+  return [...new Set((sums.length > 0 ? sums : board).map(({ name }) => name))];
+};
+
 /** A lost board costs a life and the next one is laid, so a round needs no more than its lives. */
 export const BOARDS = ROUND_LIVES;
 

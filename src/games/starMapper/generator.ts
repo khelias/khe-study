@@ -3,7 +3,8 @@ import {
   getConstellationsForLevel,
   ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK,
 } from '../../curriculum/packs/astronomy/visibleFromEstonia';
-import { getRandom, shuffle, uid } from '../../engine/rng';
+import { nothingMet, restedFirst, type Rested } from '../../engine/rested';
+import { shuffle, uid } from '../../engine/rng';
 import { starOrder } from './drawing';
 import type {
   Constellation,
@@ -117,17 +118,21 @@ const UNTRACED_SHARE = 1 / 3;
 
 /**
  * The constellations a memory or find task picks from: the traced ones, with
- * an untraced one now and then (it comes as Joonista), so new ones still enter.
+ * an untraced one now and then (it comes as Joonista), so new ones still enter. Where the only
+ * one was the last met, the others come instead.
  */
 function tracedFirst(
   pool: readonly Constellation[],
   traced: ReadonlySet<string>,
+  rested: Rested,
   rng: RngFunction,
 ): readonly Constellation[] {
   const done = pool.filter((c) => traced.has(c.id));
   const open = pool.filter((c) => !traced.has(c.id));
   if (done.length === 0 || open.length === 0) return pool;
-  return rng() < UNTRACED_SHARE ? open : done;
+  const [picked, others] = rng() < UNTRACED_SHARE ? [open, done] : [done, open];
+  const latest = Math.max(...pool.map(({ id }) => rested.rankOf(id)));
+  return latest > 0 && picked.every(({ id }) => rested.rankOf(id) === latest) ? others : picked;
 }
 
 function nameOptions(
@@ -159,10 +164,11 @@ export function generateStarMapper(
   const tracedIds = tracedIdsFrom(context);
   const levelMode = modeForLevel(level);
   const needsTrace = levelMode === 'memory' || levelMode === 'find';
-  const eligible = needsTrace ? tracedFirst(pool, new Set(tracedIds), rng) : pool;
-  const avoid = new Set(context.avoidContentIds ?? []);
-  const fresh = eligible.filter((c) => !avoid.has(c.id));
-  const constellation = getRandom(fresh.length > 0 ? fresh : eligible, rng) ?? pool[0];
+  const rested = context.rested ?? nothingMet();
+  const due = pool.filter(({ id }) => rested.isDue(id));
+  const eligible =
+    due.length > 0 ? due : needsTrace ? tracedFirst(pool, new Set(tracedIds), rested, rng) : pool;
+  const constellation = restedFirst(eligible, ({ id }) => id, rested, rng)[0] ?? pool[0];
   if (!constellation) throw new Error('Star Mapper: the constellation pack is empty');
   const mode = needsTrace && !tracedIds.includes(constellation.id) ? 'draw' : levelMode;
 

@@ -123,6 +123,11 @@ export function dealDayClock(level: number, pack: PackTimes, rng: RngFunction): 
   return { ...rest(level, rng), ...pack, start, events };
 }
 
+/** What the learner's memory calls a time the hands are set to, in either half of the day. */
+export const timeName = (at: number): string => String(dialTime(at));
+export const timesIn = ({ events }: Pick<DayClock, 'events'>): string[] =>
+  events.map(({ at }) => timeName(at));
+
 /** Where hands let go at `minutes` come to rest. */
 export const restAt = (minutes: number, step: number): number =>
   dayTime(Math.round(minutes / step) * step);

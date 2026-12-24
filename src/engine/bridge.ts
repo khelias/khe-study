@@ -4,6 +4,7 @@
  * millimetres, grams or millilitres.
  */
 import type { RngFunction } from '../types/game';
+import { leastMet, nothingMet, type Rested } from './rested';
 import { getRandom, randomInt, shuffle } from './rng';
 
 export type Unit = 'mm' | 'cm' | 'm' | 'km' | 'g' | 'kg' | 't' | 'ml' | 'dl' | 'l';
@@ -243,7 +244,24 @@ export const GAPS = 5;
 export const LOADS = 3;
 
 /** The round's eight tasks. */
-export function dealBridges(level: number, units: readonly Unit[], rng: RngFunction): BridgeTask[] {
+export function dealBridges(
+  level: number,
+  units: readonly Unit[],
+  rng: RngFunction,
+  rested: Rested = nothingMet(),
+): BridgeTask[] {
+  return leastMet(
+    () => dealRound(level, units, rng),
+    (tasks) => tasks.map(bridgeName),
+    rested,
+  );
+}
+
+/** What the learner's memory calls a task. */
+export const bridgeName = ({ kind, mark }: BridgeTask): string =>
+  [kind, ...mark.map(({ count, unit }) => `${count} ${unit}`)].join(' ');
+
+function dealRound(level: number, units: readonly Unit[], rng: RngFunction): BridgeTask[] {
   const [walks, pours, tonnes] = [units.includes('km'), units.includes('l'), units.includes('t')];
   const who = shuffle([...TRAVELLERS], rng);
   const tasks: BridgeTask[] = [];

@@ -8,6 +8,7 @@
 import { MATH_ADDITION_MEMORY_PACK } from '../../curriculum/packs/math/addition_memory';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import { MATH_ADDITION_MEMORY_SKILL } from '../../curriculum/skills/math';
+import { pairsIn } from '../../engine/magpieMemory';
 import type { HiddenPairsProblem, MemoryMathProblem, PicturePairsProblem } from '../../types/game';
 import { gameRegistry, type GameRegistryEntry } from '../registry';
 import { MEMORY_MATH_CONFIG, PICTURE_PAIRS_CONFIG } from './config';
@@ -22,12 +23,11 @@ const duel = {
   component: MagpieMemoryView,
   validator: validateHiddenPairs,
 } satisfies Partial<GameRegistryEntry>;
-const problemKey = ({ boards }: HiddenPairsProblem) =>
-  `pairs:${(boards[0] ?? []).map(({ text }) => text).join('|')}`;
+const itemsOf = ({ boards }: HiddenPairsProblem) => pairsIn(boards[0] ?? []);
 
 gameRegistry.register<MemoryMathProblem>({
   ...duel,
-  problemKey,
+  itemsOf,
   id: 'memory_math',
   generator: generateMemoryMath,
   config: MEMORY_MATH_CONFIG,
@@ -37,7 +37,7 @@ gameRegistry.register<MemoryMathProblem>({
 
 gameRegistry.register<PicturePairsProblem>({
   ...duel,
-  problemKey,
+  itemsOf,
   id: 'picture_pairs',
   generator: generatePicturePairs,
   config: PICTURE_PAIRS_CONFIG,

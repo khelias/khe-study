@@ -19,6 +19,7 @@ import {
   type Laid,
   type Turned,
 } from './blocks';
+import { restedFirst, type Rested } from './rested';
 import { shuffle } from './rng';
 
 export const BLOCK_TASKS = 4;
@@ -112,13 +113,11 @@ function layTask(
 export function dealBlocks(
   round: BlockRound,
   figures: readonly FigureItem[],
-  met: readonly string[],
+  rested: Rested,
   rng: RngFunction,
 ): BlockTask[] {
   const [least, most] = round.blocks;
-  // The newest is the first of those met.
-  const since = (id: string) => (met.includes(id) ? met.indexOf(id) : met.length);
-  const left = shuffle([...figures], rng).sort((a, b) => since(b.id) - since(a.id));
+  const left = restedFirst(figures, ({ id }) => id, rested, rng);
   const named = new Set<string>();
   return round.wishes.map((wish) => {
     const suits = (figure: FigureItem) =>

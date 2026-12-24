@@ -1,6 +1,7 @@
 import { ALPHABET } from '../../curriculum/packs/language/vocabulary';
+import { nothingMet, restedFirst } from '../../engine/rested';
 import { getRandom, uid } from '../../engine/rng';
-import type { LetterMatchProblem, RngFunction } from '../../types/game';
+import type { GeneratorContext, LetterMatchProblem, RngFunction } from '../../types/game';
 
 /** Lowercase letters a child mixes up by their shape. */
 export const LOOK_ALIKE_GROUPS: readonly (readonly string[])[] = [
@@ -24,8 +25,9 @@ const LOOK_ALIKE_FROM_LEVEL = 3;
 export function generateLetterMatch(
   level: number,
   rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): LetterMatchProblem {
-  const targetUpper = getRandom(ALPHABET, rng);
+  const [targetUpper] = restedFirst(ALPHABET, (letter) => letter, rested, rng);
   if (!targetUpper) {
     throw new Error('No letter found for letter_match game');
   }

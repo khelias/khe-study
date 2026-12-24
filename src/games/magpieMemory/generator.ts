@@ -8,7 +8,15 @@ import {
   type MemoryMathProgressionItem,
 } from '../../curriculum/packs/math/addition_memory';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
-import { BOARDS, layPairs, pairsAt, skillAt, type HiddenFace } from '../../engine/magpieMemory';
+import {
+  BOARDS,
+  layPairs,
+  pairsAt,
+  pairsIn,
+  skillAt,
+  type HiddenFace,
+} from '../../engine/magpieMemory';
+import { leastMet, nothingMet, restedFirst } from '../../engine/rested';
 import { randomInt, shuffle, uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
 import type {
@@ -40,6 +48,7 @@ const TWO_SUMS_FROM = 17;
 export function generateMemoryMath(
   level: number,
   rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): MemoryMathProblem {
   const { track, stageLevel } = getTrackLevel(level);
   const { minAnswerSum, maxAnswerSum, minAddend } = getMemoryMathProgression(
@@ -75,7 +84,13 @@ export function generateMemoryMath(
           { ...face('sum', `${other} + ${answer - other}`), ...makes },
         ];
       });
-  return { type: 'memory_math', ...lay(level, pairs, rng) };
+  const namesOf = (some: Pair[]) => pairsIn(some.flat());
+  const next = () => {
+    const board = leastMet(pairs, namesOf, rested);
+    rested.note(...namesOf(board));
+    return board;
+  };
+  return { type: 'memory_math', ...lay(level, next, rng) };
 }
 
 /** From here on a word goes with the same word in the other language. */
@@ -85,6 +100,13 @@ const NOT_THE_SAME: readonly string[] = ['KOHV', 'KODU'];
 
 /** So many of a board's pictures at least are animals that are alive, if the level has their words. */
 const ALIVE = 3;
+
+/** The first word of each picture. */
+const byPictureOf = (words: readonly VocabularyWord[]) => {
+  const first = new Map<string, VocabularyWord>();
+  for (const word of words) if (!first.has(word.e)) first.set(word.e, word);
+  return first;
+};
 
 export function generatePicturePairs(
   level: number,
@@ -107,12 +129,17 @@ export function generatePicturePairs(
       ({ w, e }) => [e, w],
     ),
   );
+  const { rested = nothingMet() } = context;
+  /** The three boards of a round have different words while there are any. */
+  const next = (some: readonly VocabularyWord[]) => restedFirst(some, ({ w }) => w, rested, rng);
   const twoLanguages = withWords && level >= TWO_LANGUAGES_FROM;
   const pairs = (): Pair[] => {
     if (twoLanguages) {
       const both = single(words).filter(({ w, e }) => abroad.has(e) && abroad.get(e) !== w);
-      const byWord = new Map(shuffle(both, rng).map((word) => [word.e, word]));
-      return [...byWord.values()].slice(0, pairsAt(level)).map(({ w, e }) => {
+      const byWord = byPictureOf(next(both));
+      const picks = [...byWord.values()].slice(0, pairsAt(level));
+      rested.note(...picks.map(({ w }) => w));
+      return picks.map(({ w, e }) => {
         const far = abroad.get(e)!;
         return [
           { kind: 'text', text: w, name: w.toLowerCase() },
@@ -121,9 +148,10 @@ export function generatePicturePairs(
       });
     }
     // Two words may have one picture, which would make a pair of the wrong two.
-    const byPicture = new Map(shuffle([...words], rng).map((word) => [word.e, word]));
+    const byPicture = byPictureOf(next(words));
     const alive = [...byPicture.values()].filter(({ e }) => livingOf(e)).slice(0, ALIVE);
     const picks = [...new Set([...alive, ...byPicture.values()])].slice(0, pairsAt(level));
+    rested.note(...picks.map(({ w }) => w));
     return picks.map(({ w, e }) => {
       const name = w.toLowerCase();
       const picture = { kind: 'picture', text: e, name } as const;

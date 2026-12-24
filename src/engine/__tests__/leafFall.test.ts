@@ -21,6 +21,7 @@ import {
   type Fall,
   type FallHappening,
 } from '../leafFall';
+import { metBefore } from '../../test/metBefore';
 import { createRng } from '../rng';
 
 const PHONE = { width: 390, height: 560 };
@@ -86,12 +87,14 @@ describe('a round of Sõnakosk', () => {
   it('deals words the child has not met lately, as long as there are any', () => {
     for (const id of ['word_cascade', 'word_cascade_long']) {
       const { generator } = gameRegistry.get(id)!;
-      let recentWords: string[] = [];
+      let met: string[] = [];
       for (let round = 0; round < 3; round++) {
-        const problem = generator(1, createRng(round), { recentWords }) as WordCascadeProblem;
-        const words = problem.words.map(({ word }) => word.toLowerCase());
-        if (round < 2) expect(words.some((word) => recentWords.includes(word))).toBe(false);
-        recentWords = [...words, ...recentWords];
+        const problem = generator(1, createRng(round), {
+          rested: metBefore(...met),
+        }) as WordCascadeProblem;
+        const words = problem.words.map(({ word }) => word.toUpperCase());
+        if (round < 2) expect(words.some((word) => met.includes(word))).toBe(false);
+        met = [...words, ...met];
       }
     }
   });

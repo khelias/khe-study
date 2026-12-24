@@ -12,7 +12,9 @@ import {
   type MechanicLevelProgress,
   type RoundLevelOutcome,
 } from '../engine/progression';
+import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile } from '../learner';
+import { noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import type { LearnerMeta, ParentFocus, ParentPin, TodayPath } from '../meta/types';
 import { completeSlot, localDay, pathForDay, pathAfterFocus, type SlotResult } from '../meta/path';
@@ -39,8 +41,6 @@ export type RoundRecord = RoundLevelOutcome & { newAchievements: AchievementData
 
 export const STAR_PURCHASE_AMOUNT = 50;
 
-const MAX_PLAYED_CONTENT_IDS_PER_PACK = 100;
-
 export interface GameStore {
   // State
   // Several learners per device. `learners` is the canonical list,
@@ -52,7 +52,6 @@ export interface GameStore {
   soundEnabled: boolean;
   hasSeenTutorial: boolean;
   favouriteGameIds: string[]; // User-chosen games shown in Favourites section
-  playedContentByPack: Record<string, string[]>; // Content-pack item ids seen on this device
   /** The shop's free stars, for showing the app without playing (ADR 0005 point 5). */
   demoStarsEnabled: boolean;
   /** The parent's PIN on this device, null until a parent sets one (ADR 0005 point 6). */
@@ -129,8 +128,14 @@ export interface GameStore {
   setLevel: (gameType: string, level: number) => void;
   updateHighScore: (gameType: string, score: number) => boolean; // Update high score, returns true if new record
   getHighScore: (gameType: string) => number; // Get high score for a game type
-  recordPlayedContent: (packId: string, itemId: string) => void;
-  getPlayedContent: (packId: string) => string[];
+  /** What the active learner has met in a game, for its generator to deal by. */
+  restedFor: (gameType: string) => Rested;
+  noteAsked: (gameType: string, items: readonly string[]) => void;
+  /**
+   * An answer to an item, `askedNow` when it was not noted as asked before; `right` is null when it was
+   * no try. A missed item comes again the next day.
+   */
+  noteAnswer: (gameType: string, item: string, right: boolean | null, askedNow?: boolean) => void;
   /** Spend stars on a theme, grant it and apply it to the active learner. */
   buyTheme: (themeId: string) => boolean;
   /** Apply an owned (or the default) theme to the active learner. */
@@ -142,6 +147,20 @@ const initialActiveLearner = createActiveLearnerProfile();
 type LearnerState = Pick<GameStore, 'learners' | 'activeLearnerId' | 'activeLearnerProfile'>;
 
 const withMeta = withLearnerMeta;
+
+/** Changes the active learner's memory of one game; nothing is written when it stays the same. */
+function changeSeen(
+  state: LearnerState,
+  set: (patch: Partial<LearnerState>) => void,
+  gameType: string,
+  change: (met: SeenItems) => SeenItems,
+): void {
+  const learner = state.activeLearnerProfile;
+  const met = learner.seen[gameType] ?? {};
+  const next = change(met);
+  if (next === met) return;
+  set(commitActiveLearner(state, { ...learner, seen: { ...learner.seen, [gameType]: next } }));
+}
 
 /** New stats (and `extra` meta) for the active learner, and the achievements they unlock. */
 function withStats(
@@ -170,7 +189,6 @@ export const useGameStore = create<GameStore>()(
       soundEnabled: true,
       hasSeenTutorial: false,
       favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
-      playedContentByPack: {},
       demoStarsEnabled: false,
       parentPin: null,
 
@@ -316,7 +334,6 @@ export const useGameStore = create<GameStore>()(
           soundEnabled: true,
           hasSeenTutorial: false,
           favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
-          playedContentByPack: {},
           demoStarsEnabled: false,
           parentPin: null,
         });
@@ -372,8 +389,9 @@ export const useGameStore = create<GameStore>()(
         const learner = state.activeLearnerProfile;
         const day = localDay(now);
         if (learner.meta.path?.day === day) return learner.meta.path;
-        const path = pathForDay(learner.meta, pathLearnerOf(learner), PATH_CANDIDATES, day);
-        set(withMeta(state, { path }));
+        const who = pathLearnerOf(learner, day);
+        const path = pathForDay(learner.meta, who, PATH_CANDIDATES, day);
+        set(withMeta(state, { path, pathDays: who.lastDays }));
         return path;
       },
 
@@ -389,12 +407,9 @@ export const useGameStore = create<GameStore>()(
       setParentFocus: (focus, now = Date.now()) => {
         const state = get();
         const learner = state.activeLearnerProfile;
-        const path = pathAfterFocus(
-          learner.meta,
-          { ...pathLearnerOf(learner), focus },
-          PATH_CANDIDATES,
-          localDay(now),
-        );
+        const day = localDay(now);
+        const who = { ...pathLearnerOf(learner, day), focus };
+        const path = pathAfterFocus(learner.meta, who, PATH_CANDIDATES, day);
         set(withMeta(state, { focus, path }));
       },
 
@@ -415,7 +430,7 @@ export const useGameStore = create<GameStore>()(
                   focus: null,
                   path: pathAfterFocus(
                     l.meta,
-                    { ...pathLearnerOf(l), focus: null },
+                    { ...pathLearnerOf(l, day), focus: null },
                     PATH_CANDIDATES,
                     day,
                   ),
@@ -463,26 +478,20 @@ export const useGameStore = create<GameStore>()(
         return get().activeLearnerProfile.meta.highScores[gameType] || 0;
       },
 
-      recordPlayedContent: (packId: string, itemId: string) => {
-        if (!packId || !itemId) return;
-        const state = get();
-        const current = state.playedContentByPack[packId] ?? [];
-        const next = [itemId, ...current.filter((id) => id !== itemId)].slice(
-          0,
-          MAX_PLAYED_CONTENT_IDS_PER_PACK,
-        );
-
-        set({
-          playedContentByPack: {
-            ...state.playedContentByPack,
-            [packId]: next,
-          },
-        });
+      restedFor: (gameType) => {
+        return restedIn(get().activeLearnerProfile.seen[gameType] ?? {}, Date.now());
       },
 
-      getPlayedContent: (packId: string) => {
-        const state = get();
-        return state.playedContentByPack[packId] ?? [];
+      noteAsked: (gameType, items) => {
+        changeSeen(get(), set, gameType, (met) => noteAsked(met, items, Date.now()));
+      },
+
+      noteAnswer: (gameType, item, right, askedNow = false) => {
+        const now = Date.now();
+        changeSeen(get(), set, gameType, (met) => {
+          const asked = askedNow ? noteAsked(met, [item], now) : met;
+          return right === null ? asked : noteAnswer(asked, item, right, now);
+        });
       },
 
       setFavouriteGameIds: (ids: string[]) => {
@@ -522,7 +531,8 @@ export const useGameStore = create<GameStore>()(
         const { meta } = learner;
         if (!meta.path) return;
         // Today's open rounds are picked anew, for a child of this age.
-        const path = pathAfterFocus(meta, pathLearnerOf(learner), PATH_CANDIDATES, meta.path.day);
+        const { day } = meta.path;
+        const path = pathAfterFocus(meta, pathLearnerOf(learner, day), PATH_CANDIDATES, day);
         set(withMeta(get(), { path }));
       },
 
@@ -578,7 +588,6 @@ export const useGameStore = create<GameStore>()(
         soundEnabled: state.soundEnabled,
         hasSeenTutorial: state.hasSeenTutorial,
         favouriteGameIds: state.favouriteGameIds,
-        playedContentByPack: state.playedContentByPack,
         demoStarsEnabled: state.demoStarsEnabled,
         parentPin: state.parentPin,
       }),

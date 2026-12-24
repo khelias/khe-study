@@ -3,6 +3,7 @@
  * leaves is the magpie's. Pure; the pack's stages say how big the heaps are.
  */
 import type { RngFunction } from '../types/game';
+import { leastMet, nothingMet, type Rested } from './rested';
 import { getRandom, randomInt } from './rng';
 
 export type Grab = 'left' | 'right' | 'equal';
@@ -102,17 +103,31 @@ function dealPair(level: number, stage: PairStage, sums: boolean, rng: RngFuncti
   };
 }
 
-export function dealPairs(level: number, stage: PairStage, rng: RngFunction): NutPair[] {
+/** What the learner's memory calls a pair, whichever side each heap lies on. */
+export const pairName = ({ left, right, faces }: NutPair): string =>
+  [faces[0] ?? `${left}`, faces[1] ?? `${right}`].sort().join(' | ');
+
+export function dealPairs(
+  level: number,
+  stage: PairStage,
+  rng: RngFunction,
+  rested: Rested = nothingMet(),
+): NutPair[] {
+  // By its heaps too, so that a sum does not bring the same two at once.
+  const namesOf = (pair: NutPair) => [pairName(pair), `${pair.left}, ${pair.right}`];
   const pairs: NutPair[] = [];
   while (pairs.length < PAIRS + SPARE_PAIRS) {
     const sums = level >= SUMS_FROM && pairs.length % 3 === 2;
-    let pair = dealPair(level, stage, sums, rng);
-    // Not the same two heaps twice in a row.
-    for (let go = 0; go < 20; go++) {
-      const last = pairs[pairs.length - 1];
-      if (last?.left !== pair.left || last.right !== pair.right) break;
-      pair = dealPair(level, stage, sums, rng);
-    }
+    const deal = () => dealPair(level, stage, sums, rng);
+    // Equal heaps are few, so by the memory alone they would soon stay away: how often they come is dealt first.
+    const equal = answerOf(deal()) === 'equal';
+    const alike = () => {
+      let one = deal();
+      while ((answerOf(one) === 'equal') !== equal) one = deal();
+      return one;
+    };
+    const pair = leastMet(alike, namesOf, rested);
+    rested.note(...namesOf(pair));
     pairs.push(pair);
   }
   return pairs;

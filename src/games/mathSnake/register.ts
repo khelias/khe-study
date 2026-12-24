@@ -47,7 +47,7 @@ const snakeProblemHooks = {
   round: { kind: 'tasks', size: SNAKE_TASKS },
   // All the tasks lie in one problem.
   nextProblem: () => null,
-  problemKey: ({ tasks }: MathSnakeProblem) => `snake:${labelOf(tasks[0]!)}`,
+  itemsOf: ({ tasks }: MathSnakeProblem) => tasks.map(labelOf),
 } satisfies Partial<GameRegistryEntry<MathSnakeProblem>>;
 
 // Addition kuni 20

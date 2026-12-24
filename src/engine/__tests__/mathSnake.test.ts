@@ -13,6 +13,7 @@ import {
   mayNeed,
   SNAKE_TASKS,
 } from '../mathSnake';
+import { metBefore } from '../../test/metBefore';
 import { createRng } from '../rng';
 
 const SNAKES = [
@@ -169,5 +170,35 @@ describe('a bite', () => {
     expect(askOf(pick, [9])).toBe('9 − ? = 4');
     expect(askOf(row, [3, 6])).toBe('3, 6, ?');
     expect(askOf(row, [3, 6, 9])).toBe('3, 6, 9');
+  });
+});
+
+describe('a weak fact', () => {
+  it('is drilled in the multiplication snakes however lately it was met', () => {
+    const { generator, contentPackId } = gameRegistry.get('multiplication_big_snake')!;
+    const pairs = Array.from({ length: 9 }, (_, i) => i + 2).flatMap((a) =>
+      Array.from({ length: 11 - a }, (_, i) => [a, a + i] as const),
+    );
+    const factsKnown = Object.fromEntries(
+      pairs.map(([a, b]) => [
+        `${a}x${b}`,
+        { attempts: 10, correct: a === 7 && b === 8 ? 3 : 10, avgResponseMs: 0, lastSeen: 0 },
+      ]),
+    );
+    const rested = () =>
+      metBefore('7 × 8', '8 × 7', '7 × ? = 56', '? × 8 = 56', '? × 7 = 56', '8 × ? = 56');
+    const rounds = Array.from(
+      { length: 40 },
+      (_, i) =>
+        generator(20, createRng((i + 1) * 7919), {
+          contentPackId,
+          rested: rested(),
+          skillChallenge: { factsKnown },
+        }) as MathSnakeProblem,
+    );
+    const drilled = rounds.filter(({ tasks }) =>
+      tasks.some((task) => task.kind === 'answer' && task.fact === '7x8'),
+    );
+    expect(drilled.length).toBeGreaterThan(20);
   });
 });

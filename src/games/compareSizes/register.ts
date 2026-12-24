@@ -12,7 +12,7 @@ import { COMPARE_SIZES_CONFIG } from './config';
 import { generateCompareSizes } from './generator';
 import { validateCompareSizes } from './validator';
 import { CompareSizesView } from './View';
-import { PAIRS } from '../../engine/magpieRace';
+import { pairName, PAIRS } from '../../engine/magpieRace';
 import type { CompareSizesProblem } from '../../types/game';
 
 gameRegistry.register<CompareSizesProblem>({
@@ -26,4 +26,6 @@ gameRegistry.register<CompareSizesProblem>({
   validator: validateCompareSizes,
   skillIds: [MATH_COMPARE_NUMBERS_SKILL.id],
   contentPackId: MATH_COMPARE_NUMBERS_PACK.id,
+  // The spare pairs may never be shown.
+  itemsOf: ({ pairs }) => pairs.slice(0, PAIRS).map(pairName),
 });

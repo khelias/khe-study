@@ -43,6 +43,8 @@ export interface LearnerMeta {
   ownedThemeIds: string[];
   /** Today's path, or the last day's until a new day replaces it (ADR 0005 point 6). */
   path: TodayPath | null;
+  /** The day each game was last on a path, but for the path above. */
+  pathDays: Record<string, string>;
   /** Days in a row with a finished path, counted up to `lastDay`. */
   streak: { days: number; lastDay: string | null };
   /** The path stickers earned, oldest first; achievement stickers follow `achievements`. */

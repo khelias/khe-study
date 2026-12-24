@@ -28,5 +28,5 @@ gameRegistry.register<ShapeShiftProblem>({
   validator: validateShapeShift,
   skillIds: [MATH_GEOMETRY_SHAPES_SPATIAL_SKILL.id],
   contentPackId: GEOMETRY_FIGURES_PACK.id,
-  contentItemIds: (p) => p.tasks.map(({ figure }) => figure),
+  itemsOf: (p) => p.tasks.map(({ figure }) => figure),
 });

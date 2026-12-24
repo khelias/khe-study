@@ -59,7 +59,7 @@ describe('where a child begins', () => {
 
   it("leaves outgrown games out of today's path, unless a parent asks for them", () => {
     const days = Array.from({ length: 60 }, (_, i) => `2026-01-${i}`);
-    const learner = { id: 'x', ageHint: 9, skills: {}, focus: null };
+    const learner = { id: 'x', ageHint: 9, skills: {}, focus: null, lastDays: {} };
     const picked = (more: object) =>
       new Set(days.flatMap((day) => pickPath({ ...learner, ...more }, PATH_CANDIDATES, day)));
     expect(picked({ ageHint: 7 })).toContain('letter_match');

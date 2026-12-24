@@ -13,9 +13,11 @@ import {
   type Grab,
   type NutPair,
   type Shared,
+  pairName,
 } from '../../engine/magpieRace';
 import { playMoment, playSound } from '../../engine/audio';
 import { useGameLoop } from '../../hooks/useGameLoop';
+import { useGameStore } from '../../stores/gameStore';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { CompareSizesProblem } from '../../types/game';
@@ -138,10 +140,13 @@ export function useRace(
       magpie: magpie + shared.magpie,
       held: false,
     });
-    if (grab === 'late') playSound('take', soundEnabled);
-    else {
+    if (grab === 'late') {
+      playSound('take', soundEnabled);
+      // No answer, but the pair was shown.
+      useGameStore.getState().noteAsked(problem.type, [pairName(pair)]);
+    } else {
       playMoment(right ? 'right' : 'wrong', soundEnabled);
-      onAnswer(right);
+      onAnswer(right, { item: pairName(pair) });
     }
   };
 

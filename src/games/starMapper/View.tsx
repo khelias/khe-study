@@ -408,7 +408,7 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
     return best;
   };
 
-  const onStarPointerDown = (hip: number, e: React.PointerEvent<SVGGElement>): boolean => {
+  const onStarPointerDown = (hip: number, e: React.PointerEvent<SVGGraphicsElement>): boolean => {
     if (phase !== 'draw' || dawnFailed) return false;
     const svg = e.currentTarget.ownerSVGElement;
     capturePointer(svg, e.pointerId);
@@ -421,6 +421,13 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
       ...point,
     };
     return true;
+  };
+
+  const onTreasurePointerDown = (e: React.PointerEvent<SVGGraphicsElement>) => {
+    const { x, y } = localPoint(e);
+    const under = nearestStar(x, y);
+    if (under !== null && onStarPointerDown(under, e) && dragRef.current)
+      dragRef.current = { ...dragRef.current, onTreasure: true };
   };
 
   const figureCentre = (): Vec3 =>
@@ -467,8 +474,10 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
         const end = nearestStar(x, y);
         if (end !== null && end !== drag.fromHip) connect(drag.fromHip, end);
         // A drag let go over empty sky is dropped, not taken as a tap.
-        else if (Math.hypot(x - dragStartRef.current.x, y - dragStartRef.current.y) < 12)
-          activateStar(drag.fromHip);
+        else if (Math.hypot(x - dragStartRef.current.x, y - dragStartRef.current.y) < 12) {
+          if (drag.onTreasure) openTreasure();
+          else activateStar(drag.fromHip);
+        }
         return;
       }
       bind.onPointerUp(e);
@@ -789,6 +798,7 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
             : null
         }
         onTreasure={openTreasure}
+        onTreasurePointerDown={onTreasurePointerDown}
         meteorLabel={sm.meteorLabel}
         onMeteor={openMeteor}
       />

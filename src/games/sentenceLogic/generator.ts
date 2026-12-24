@@ -6,13 +6,14 @@ import {
 } from '../../curriculum/packs/language/spatialSentences';
 import { dealHideAndSeek } from '../../engine/hideAndSeek';
 import { shuffle, uid } from '../../engine/rng';
-import type { RngFunction, SentenceLogicProblem } from '../../types/game';
+import type { GeneratorContext, RngFunction, SentenceLogicProblem } from '../../types/game';
 
 export function generateSentenceLogic(
   level: number,
   rng: RngFunction = Math.random,
+  { rested }: GeneratorContext = {},
 ): SentenceLogicProblem {
-  const game = dealHideAndSeek(level, rng);
+  const game = dealHideAndSeek(level, rng, rested);
   const words = getPackItems<SpatialSentenceItem>(LANGUAGE_SPATIAL_SENTENCES_PACK.id);
   const animals = itemsOf(words, 'animal').map(({ id }) => id);
   return {

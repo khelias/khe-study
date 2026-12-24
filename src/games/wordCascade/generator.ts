@@ -5,6 +5,7 @@ import {
   LANGUAGE_VOCABULARY_SKILL,
 } from '../../curriculum/skills/language';
 import { COUNT_LEVEL, FALL_WORDS } from '../../engine/leafFall';
+import { nothingMet, restedFirst, type Rested } from '../../engine/rested';
 import { shuffle, uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
 import type {
@@ -36,28 +37,20 @@ function commonLetters(words: readonly VocabularyWord[]): string {
 interface Dealing {
   level: number;
   rng: RngFunction;
-  recent: readonly string[];
+  rested: Rested;
 }
 
-/** Five different words, those the child has not met lately first. */
+/** Five different words, those the child has not met for longest first. */
 function deal(
   words: readonly VocabularyWord[],
-  { level, rng, recent }: Dealing,
+  { level, rng, rested }: Dealing,
   fits: (word: string, at: number) => boolean,
   givenIn: (word: string) => number,
 ): WordCascadeProblem {
   const dealt: FallingWord[] = [];
-  const left = shuffle([...words], rng);
-  /** 0 for a word not met lately, and the more the later it was. */
-  const met = ({ w }: VocabularyWord) => {
-    const at = recent.indexOf(w.toLowerCase());
-    return at === -1 ? 0 : recent.length - at;
-  };
+  const left = restedFirst(words, ({ w }) => w, rested, rng);
   for (let i = 0; i < FALL_WORDS; i++) {
-    const fitting = left.filter(({ w }) => fits(w, i));
-    const chosen = (fitting.length > 0 ? fitting : left).reduce((best, one) =>
-      met(one) < met(best) ? one : best,
-    );
+    const chosen = left.find(({ w }) => fits(w, i)) ?? left[0]!;
     left.splice(left.indexOf(chosen), 1);
     const places = Array.from(chosen.w, (_, at) => at);
     dealt.push({
@@ -82,12 +75,12 @@ function deal(
 export function generateWordCascade(
   level: number,
   rng: RngFunction = Math.random,
-  context?: GeneratorContext,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): WordCascadeProblem {
   const length = LENGTHS[Math.min(level, LENGTHS.length) - 1]!;
   return deal(
     getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, getLocale()),
-    { level, rng, recent: context?.recentWords ?? [] },
+    { level, rng, rested },
     (word, at) => word.length === length + (at > 2 ? 1 : 0),
     () => 0,
   );
@@ -97,7 +90,7 @@ export function generateWordCascade(
 export function generateWordCascadeLong(
   level: number,
   rng: RngFunction = Math.random,
-  context?: GeneratorContext,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): WordCascadeProblem {
   const locale = getLocale();
   const long = getPackItemsForLocale<VocabularyWord>(LANGUAGE_LONG_VOCABULARY_SKILL.id, locale);
@@ -106,7 +99,7 @@ export function generateWordCascadeLong(
   );
   return deal(
     [...long, ...others],
-    { level, rng, recent: context?.recentWords ?? [] },
+    { level, rng, rested },
     (word) => (level <= 4 ? word.length <= LONG + 1 : word.length > LONG),
     // Where the places are not shown, none can be filled.
     (word) => (level >= COUNT_LEVEL ? 0 : Math.max(0, word.length - 4 - Math.floor(level / 2))),

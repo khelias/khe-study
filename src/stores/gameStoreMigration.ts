@@ -11,9 +11,10 @@ import {
   DEFAULT_FAVOURITE_GAME_IDS,
   readMechanicLevelProgress,
 } from './gameStoreHelpers';
+import { normalizeSeen } from '../learner/seen';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 14;
+export const GAME_STORE_VERSION = 15;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -149,7 +150,6 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
     soundEnabled: true,
     hasSeenTutorial: false,
     favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
-    playedContentByPack: {},
     demoStarsEnabled: false,
     parentPin: null,
   };
@@ -203,9 +203,8 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   if (!Array.isArray(stateObj.favouriteGameIds)) {
     stateObj.favouriteGameIds = DEFAULT_FAVOURITE_GAME_IDS;
   }
-  if (!stateObj.playedContentByPack || typeof stateObj.playedContentByPack !== 'object') {
-    stateObj.playedContentByPack = {};
-  }
+  // v14 -> v15: what was seen is each learner's and per game, and starts empty.
+  delete stateObj.playedContentByPack;
   if (!isLearnerProfile(stateObj.activeLearnerProfile)) {
     stateObj.activeLearnerProfile = createActiveLearnerProfile();
   }
@@ -262,14 +261,16 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // shows, if the device owned it, so it does not fall back unasked.
   const attachMeta = (learner: LearnerProfile): LearnerProfile => {
     const own = normalizeLearnerMeta(learner.meta);
-    if (version >= 11) return { ...learner, meta: own };
+    const seen = normalizeSeen(learner.seen);
+    if (version >= 11) return { ...learner, meta: own, seen };
     if (learner.id === activeLearner.id) {
-      return { ...learner, meta: mergeLearnerMeta(own, deviceMeta) };
+      return { ...learner, seen, meta: mergeLearnerMeta(own, deviceMeta) };
     }
     const shown = learner.preferences?.theme;
     const kept = shown && deviceMeta.ownedThemeIds.includes(shown) ? [shown] : [];
     return {
       ...learner,
+      seen,
       meta: { ...own, ownedThemeIds: [...new Set([...own.ownedThemeIds, ...kept])] },
     };
   };

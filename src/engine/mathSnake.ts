@@ -2,6 +2,7 @@
  * What Numbrimadu asks: a round is one list of tasks, each a set of numbers on apples and the order
  * or the company in which they may be eaten. How the snake moves is `snakeMeadow.ts`.
  */
+import { leastMet, nothingMet, type Rested } from './rested';
 import { randomInt, shuffle, uid } from './rng';
 import type { FactStats } from '../learner/types';
 import { factPairKey, pickWeakestFact } from './factDrill';
@@ -93,6 +94,9 @@ interface MaterializedEquation {
 const addFact = (a: number, b: number): string => `${Math.min(a, b)}+${Math.max(a, b)}`;
 const subFact = (a: number, b: number): string => `${a}−${b}`;
 
+/** The closed sets, whose facts are drilled one by one. */
+const isTimes = (op: EquationOp): boolean => op.startsWith('mul') || op.startsWith('div');
+
 const materializeEquation = (
   spec: ArithmeticSpec,
   level: number,
@@ -105,12 +109,7 @@ const materializeEquation = (
   // For closed-set multiplication / division specs, use spaced repetition over
   // factsKnown when available; the pool is cut with the factor range, so a new
   // child's weak facts come from the same bottom third.
-  const useSpacedRep =
-    factsKnown &&
-    (spec.op === 'mul_result' ||
-      spec.op === 'mul_missing' ||
-      spec.op === 'div_result' ||
-      spec.op === 'div_missing');
+  const useSpacedRep = factsKnown && isTimes(spec.op);
   let spacedPair: [number, number] | null = null;
   if (useSpacedRep) {
     const pool: [number, number][] = [];
@@ -566,16 +565,19 @@ export const kindsAt = (level: number): SnakeTask['kind'][] => {
 
 export interface MathSnakeOptions {
   factsKnown?: Readonly<Record<string, FactStats>>;
+  rested?: Rested;
 }
 
 export const createMathSnakeProblem = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction = Math.random,
-  { factsKnown }: MathSnakeOptions = {},
+  { factsKnown, rested = nothingMet() }: MathSnakeOptions = {},
 ): MathSnakeProblem => {
   const tasks: SnakeTask[] = [];
-  const seen = new Set<string>();
+  /** Weak facts come by how often they went right (`pickWeakestFact`), so only this round's are kept away. */
+  const thisRound = nothingMet();
+  const drills = Object.keys(factsKnown ?? {}).length > 0 && specs.every(({ op }) => isTimes(op));
   let answers = 0;
   let picks = 0;
   for (const kind of kindsAt(level)) {
@@ -586,9 +588,9 @@ export const createMathSnakeProblem = (
       if (level >= SAME_LEVEL && answers === 1) return sameTask(specs, level, rng);
       return answerTask(specs, level, rng, factsKnown);
     };
-    let task = make();
-    for (let tries = 0; tries < 12 && seen.has(labelOf(task)); tries++) task = make();
-    seen.add(labelOf(task));
+    const by = drills && kind === 'answer' ? thisRound : rested;
+    const task = leastMet(make, (one) => [labelOf(one)], by);
+    for (const memory of [thisRound, rested]) memory.note(labelOf(task));
     tasks.push(task);
     if (kind === 'answer') answers++;
     if (kind === 'pick') picks++;

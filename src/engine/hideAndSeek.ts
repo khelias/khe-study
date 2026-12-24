@@ -4,6 +4,7 @@
  * are the meadow's own units, `y` grows downwards and a thing stands on its `y`.
  */
 import type { RngFunction } from '../types/game';
+import { leastMet, nothingMet, type Rested } from './rested';
 import { getRandom, shuffle } from './rng';
 import { ROUND_LIVES } from './round';
 
@@ -246,8 +247,22 @@ function dealHide(level: number, rng: RngFunction): HideAndSeek['hide'] {
   return { heaps, looks };
 }
 
-export const dealHideAndSeek = (level: number, rng: RngFunction): HideAndSeek => ({
-  seek: dealSeek(level, rng),
+/** What the learner's memory calls a clue. */
+export const clueName = ({ heaps }: HideAndSeek['seek'], { heap, not }: Clue): string => {
+  const { thing, way, ...between } = heaps[heap]!;
+  return not
+    ? `${way} not ${[...not].sort().join(' ')}`
+    : [way, thing, ...Object.values(between)].join(' ');
+};
+export const cluesIn = (seek: HideAndSeek['seek']): string[] =>
+  seek.clues.map((clue) => clueName(seek, clue));
+
+export const dealHideAndSeek = (
+  level: number,
+  rng: RngFunction,
+  rested: Rested = nothingMet(),
+): HideAndSeek => ({
+  seek: leastMet(() => dealSeek(level, rng), cluesIn, rested),
   hide: dealHide(level, rng),
 });
 

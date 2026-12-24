@@ -19,9 +19,7 @@ import { gameRegistry } from '../../games/registry';
 import { createRng } from '../../engine/rng';
 import type { GeneratorContext } from '../../types/game';
 
-const BASE_CONTEXT: GeneratorContext = {
-  avoidContentIds: [],
-};
+const BASE_CONTEXT: GeneratorContext = {};
 
 interface SkillBinding {
   skillId: string;

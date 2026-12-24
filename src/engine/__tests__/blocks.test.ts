@@ -17,6 +17,7 @@ import {
   type Laid,
   type Turn,
 } from '../blocks';
+import { nothingMet } from '../rested';
 import { createRng } from '../rng';
 
 const at = (shape: Laid['shape'], x: number, y: number, turn: Turn = 0): Laid => ({
@@ -79,7 +80,7 @@ const each = (check: (task: BlockTask, level: number, i: number) => void) => {
       dealBlocks(
         blockRoundAt(level),
         GEOMETRY_FIGURES_PACK.items,
-        [],
+        nothingMet(),
         createRng(seed * 31 + level),
       ).forEach((task, i) => check(task, level, i));
 };
@@ -103,7 +104,7 @@ describe('the figures of every level', () => {
       const tasks = dealBlocks(
         blockRoundAt(minLevel),
         GEOMETRY_FIGURES_PACK.items,
-        [],
+        nothingMet(),
         createRng(3),
       );
       expect(new Set(tasks.map(({ figure }) => figure.replace('-half', ''))).size).toBe(4);

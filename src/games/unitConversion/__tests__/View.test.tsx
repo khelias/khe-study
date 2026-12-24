@@ -99,7 +99,7 @@ describe('UnitConversionView', () => {
     expect(pick('2 meetrit')).toHaveAttribute('aria-pressed', 'true');
     expect(onAnswer).not.toHaveBeenCalled();
     tap('50 sentimeetrit');
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'gap 2 m 50 cm' }]]);
     expect(said()).toBe('Sobib täpselt!');
     // Nothing more is laid on it while somebody crosses.
     tap('1 meeter');
@@ -114,7 +114,7 @@ describe('UnitConversionView', () => {
     expect(pick('2 sentimeetrit')).toHaveAttribute('aria-pressed', 'false');
     expect(onAnswer).not.toHaveBeenCalled();
     tap('1 meeter');
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { item: 'gap 2 m 50 cm' }]]);
     expect(said()).toBe('50\u00a0cm liiga pikk!');
     wait(1400);
     expect(playSound).toHaveBeenCalledWith('splash', true);
@@ -122,7 +122,7 @@ describe('UnitConversionView', () => {
     expect(pick('1 meeter')).toHaveAttribute('aria-pressed', 'false');
     expect(pick('2 meetrit')).toHaveAttribute('aria-pressed', 'true');
     tap('50 sentimeetrit');
-    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'gap 2 m 50 cm' });
   });
 
   it('fills the trough and gives who waited a drink', () => {
@@ -148,7 +148,7 @@ describe('UnitConversionView', () => {
     tap('öökull, 2000 grammi');
     fireEvent.click(go());
     wait(2600);
-    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'load 4 kg' }]]);
     expect(said()).toBe('Kõik on üle!');
   });
 
@@ -160,7 +160,7 @@ describe('UnitConversionView', () => {
     // Now the rest cannot make it, so the whole herd starts again.
     tap('rebane, 3 kilogrammi', 'öökull, 2000 grammi');
     expect(said()).toBe('1\u00a0kg liiga raske!');
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { item: 'load 4 kg' }]]);
     wait(2100);
     expect(pick('hiir, 20 grammi')).toHaveAttribute('aria-pressed', 'false');
     expect(said()).toContain('Vii kõik loomad üle kahe käiguga!');
@@ -175,7 +175,7 @@ describe('UnitConversionView', () => {
     fireEvent.click(screen.getByTestId('bridge-go'));
     wait(2600);
     expect(said()).toBe('Keegi jäi maha. Alusta uuesti!');
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { item: 'load 4 kg' }]]);
     wait(2400);
     expect(pick('hiir, 20 grammi')).toBeInTheDocument();
   });

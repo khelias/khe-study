@@ -95,7 +95,7 @@ describe('ShapeDashView', () => {
     wait(10_000);
     fireEvent.click(plate('Ring'));
     fireEvent.click(plate('Ring'));
-    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
+    expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'q' }]]);
     wait(600);
     expect(area()).toBeTruthy();
     wait(4000);
@@ -107,11 +107,11 @@ describe('ShapeDashView', () => {
     wait(2000);
     fireEvent.click(plate('Ruut'));
     fireEvent.click(plate('Ruut'));
-    expect(onAnswer.mock.calls).toEqual([[false]]);
+    expect(onAnswer.mock.calls).toEqual([[false, { item: 'q' }]]);
     expect(said()).toBe('Vale kujund. Proovi teist.');
     expect(plate('Ruut')).toBeDisabled();
     fireEvent.click(plate('Ring'));
-    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
+    expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'q' });
     // The next gate starts clean.
     wait(5000);
     expect(plate('Ruut')).toBeEnabled();
@@ -299,7 +299,7 @@ describe('ShapeDashView', () => {
     expect(spendStars.mock.calls).toEqual([[2]]);
     expect(said()).toBe('Ring');
     fireEvent.click(plate('Ring'));
-    expect(onAnswer).toHaveBeenCalledWith(true, { revealed: true });
+    expect(onAnswer).toHaveBeenCalledWith(true, { revealed: true, item: 'q' });
   });
 
   it('shows the row a "what comes next" question is about', () => {

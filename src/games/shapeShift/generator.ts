@@ -5,6 +5,7 @@ import {
   type GradedFigure,
 } from '../../curriculum/packs/geometry/figures';
 import { dealBlocks } from '../../engine/blockTasks';
+import { nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import type { GeneratorContext, RngFunction, ShapeShiftProblem } from '../../types/game';
 
@@ -12,12 +13,12 @@ import type { GeneratorContext, RngFunction, ShapeShiftProblem } from '../../typ
 export function generateShapeShift(
   level: number,
   rng: RngFunction = Math.random,
-  { avoidContentIds = [] }: GeneratorContext = {},
+  { rested = nothingMet() }: GeneratorContext = {},
 ): ShapeShiftProblem {
   const figures = getPackItems<GradedFigure>(GEOMETRY_FIGURES_PACK.id);
   return {
     type: 'shape_shift',
     uid: uid(rng),
-    tasks: dealBlocks(blockRoundAt(level), figures, avoidContentIds, rng),
+    tasks: dealBlocks(blockRoundAt(level), figures, rested, rng),
   };
 }

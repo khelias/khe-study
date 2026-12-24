@@ -5,6 +5,7 @@ import {
   getShapeDashShapeLabel,
   type ShapeDashGateQuestionItem,
 } from '../../curriculum/packs/math/geometry_shapes';
+import { nothingMet, restedFirst, type Rested } from '../../engine/rested';
 import { BOARD, GATE_HALF } from '../../engine/shapeDash';
 import { SLOPE, grassAt, slopeLength } from '../../engine/shapeDash/slope';
 import { shuffle, uid } from '../../engine/rng';
@@ -24,14 +25,12 @@ export const GATES = 5;
 function pickQuestions(
   level: number,
   rng: RngFunction,
-  avoid: readonly string[],
+  rested: Rested,
 ): ShapeDashGateQuestionItem[] {
   const pool = getPackItems<ShapeDashGateQuestionItem>(MATH_GEOMETRY_SHAPES_PACK.id).filter(
     (item) => item.from <= level,
   );
-  const order = shuffle(pool, rng);
-  const fresh = order.filter((item) => !avoid.includes(item.id));
-  return [...fresh, ...order.filter((item) => avoid.includes(item.id))].slice(0, GATES);
+  return restedFirst(pool, ({ id }) => id, rested, rng).slice(0, GATES);
 }
 
 function layGate(question: ShapeDashGateQuestionItem, x: number, rng: RngFunction): ShapeDashGate {
@@ -180,14 +179,14 @@ const WALK = { start: 330, after: 160, past: 80, home: 135 };
 export function generateShapeDash(
   level: number,
   rng: RngFunction = Math.random,
-  context: GeneratorContext = {},
+  { rested = nothingMet() }: GeneratorContext = {},
 ): ShapeDashProblem {
   const hard = Math.min(4, Math.max(0, level - 1));
   const speed = SLOWEST + hard * 8;
   const others = [layLeaves, layRopes, laySlope, layGlide];
   const order =
     level <= 1 ? [layStumps, ...shuffle(others, rng)] : shuffle([layStumps, ...others], rng);
-  const questions = pickQuestions(level, rng, context.avoidContentIds ?? []);
+  const questions = pickQuestions(level, rng, rested);
 
   const nuts: ShapeDashProblem['nuts'] = [];
   const stretches: ShapeDashStretch[] = [];

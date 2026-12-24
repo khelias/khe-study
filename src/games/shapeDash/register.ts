@@ -26,5 +26,5 @@ gameRegistry.register<ShapeDashProblem>({
   validator: validateShapeDash,
   skillIds: [MATH_GEOMETRY_SHAPES_VERBAL_SKILL.id],
   contentPackId: MATH_GEOMETRY_SHAPES_PACK.id,
-  contentItemIds: (p) => p.gates.map((gate) => gate.contentItemId),
+  itemsOf: (p) => p.gates.map((gate) => gate.contentItemId),
 });

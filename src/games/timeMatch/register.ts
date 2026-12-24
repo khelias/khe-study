@@ -7,7 +7,7 @@
 
 import { MATH_TIME_READING_PACK } from '../../curriculum/packs/math/time_reading';
 import { MATH_TIME_READING_SKILL } from '../../curriculum/skills/math';
-import { EVENTS_IN_DAY, STOPS } from '../../engine/dayClock';
+import { EVENTS_IN_DAY, STOPS, timesIn } from '../../engine/dayClock';
 import { gameRegistry } from '../registry';
 import { TIME_MATCH_CONFIG } from './config';
 import { generateTimeMatch } from './generator';
@@ -26,4 +26,5 @@ gameRegistry.register<TimeMatchProblem>({
   validator: validateTimeMatch,
   skillIds: [MATH_TIME_READING_SKILL.id],
   contentPackId: MATH_TIME_READING_PACK.id,
+  itemsOf: timesIn,
 });

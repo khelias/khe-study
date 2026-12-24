@@ -10,6 +10,10 @@ import type { AlbumSticker, LearnerMeta, ParentFocus, TodayPath } from './types'
 import { PATH_STICKER_IDS } from './stickers';
 
 export const PATH_LENGTH = 3;
+/** A skill is weak below this share of right answers, once there are a few. */
+const WEAK = { below: 0.9, answers: 5 };
+/** A game that practises a weak skill comes back after this many days at the soonest. */
+const WEAK_RESTS_DAYS = 3;
 /** With a focus, this many of the three rounds come from it. */
 export const FOCUS_SLOTS = 2;
 /** A learner younger than this gets no game that needs reading on the path. */
@@ -18,11 +22,14 @@ export const READING_AGE = 7;
 /** A game the path may pick. */
 export interface PathCandidate {
   gameId: string;
+  /** The game family it is one of: the snakes, say. */
+  mechanicId: string;
   /** The picker's subject: language, math, logic or memory. */
   subject: string;
   skillIds: readonly string[];
   needsReading: boolean;
-  /** The age from which it has nothing new for a child. */
+  /** The age from which it suits a child, and the one from which it has nothing new. */
+  suitsFrom?: number;
   outgrownAt?: number;
 }
 
@@ -33,6 +40,8 @@ export interface PathLearner {
   /** Per skill: answers given and how many were right. */
   skills: Readonly<Record<string, { attempts: number; correct: number }>>;
   focus: ParentFocus | null;
+  /** The day each game was last on a path before today. */
+  lastDays: Readonly<Record<string, string>>;
 }
 
 /** The learner's local calendar day, `YYYY-MM-DD`. */
@@ -69,13 +78,20 @@ export const readableFor = (
 ): readonly PathCandidate[] =>
   candidates.filter((c) => !(c.needsReading && ageHint !== undefined && ageHint < READING_AGE));
 
+/** Whether a game asks what a child of an age learns; an age that is not known holds nothing back. */
+export const suitsAge = (
+  { suitsFrom = 0, outgrownAt = Infinity }: PathCandidate,
+  age: number | undefined,
+): boolean => age === undefined || (age >= suitsFrom && age < outgrownAt);
+
 const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
   focus.kind === 'subject' ? c.subject === focus.subject : c.skillIds.includes(focus.skillId);
 
 /**
- * Today's three games: with a focus two from it, then the learner's weakest
- * skills, then one game per subject not yet on the path. The same learner on
- * the same day gets the same path.
+ * Today's three games. A parent's focus brings two of them, whatever the child's age or what was
+ * played yesterday. Then comes a game for the weakest skill, if one has rested, and then the games
+ * whose family was longest away, from different subjects and none for the same skill. The same learner
+ * on the same day gets the same path.
  */
 export function pickPath(
   learner: PathLearner,
@@ -83,55 +99,71 @@ export function pickPath(
   day: string,
 ): string[] {
   const rng = createRng(seedOf(`${learner.id}:${day}`));
-  const readable = readableFor(candidates, learner.ageHint);
-  const playable = shuffle([...readable], rng);
-  // Only a parent's focus still brings a game the child has outgrown.
-  const pool = playable.filter(({ outgrownAt = Infinity }) => (learner.ageHint ?? 0) < outgrownAt);
+  const lastDay = ({ gameId }: PathCandidate): string => learner.lastDays[gameId] ?? '';
+  const familyDays = new Map<string, string>();
+  for (const c of candidates) {
+    const before = familyDays.get(c.mechanicId) ?? '';
+    familyDays.set(c.mechanicId, lastDay(c) > before ? lastDay(c) : before);
+  }
+  const familyDay = ({ mechanicId }: PathCandidate): string => familyDays.get(mechanicId)!;
+  // Days compare as text, and a game never on a path has an empty one.
+  const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const rested = shuffle([...readableFor(candidates, learner.ageHint)], rng).sort(
+    (a, b) => byText(familyDay(a), familyDay(b)) || byText(lastDay(a), lastDay(b)),
+  );
+  const pool = rested.filter((c) => suitsAge(c, learner.ageHint));
+
   const picked: PathCandidate[] = [];
-  const take = (from: readonly PathCandidate[], count: number) => {
+  const isFresh = (c: PathCandidate): boolean =>
+    !picked.some((p) => p.mechanicId === c.mechanicId) &&
+    !c.skillIds.some((skillId) => picked.some((p) => p.skillIds.includes(skillId)));
+  const take = (from: readonly PathCandidate[], count: number, fits = isFresh) => {
     for (const c of from) {
       if (picked.length >= PATH_LENGTH || count <= 0) return;
-      if (picked.some((p) => p.gameId === c.gameId)) continue;
+      if (picked.includes(c) || !fits(c)) continue;
       picked.push(c);
       count--;
     }
   };
 
-  if (learner.focus) {
-    const focus = learner.focus;
-    take(
-      playable.filter((c) => fitsFocus(focus, c)),
-      FOCUS_SLOTS,
-    );
+  const { focus } = learner;
+  if (focus) {
+    const fitting = rested.filter((c) => fitsFocus(focus, c));
+    take(fitting, FOCUS_SLOTS, (c) => !picked.some((p) => p.mechanicId === c.mechanicId));
+    take(fitting, FOCUS_SLOTS - picked.length, () => true);
   }
 
-  const accuracy = (skillId: string): number | null => {
-    const s = learner.skills[skillId];
-    return s && s.attempts > 0 ? s.correct / s.attempts : null;
-  };
-  const weakest = Object.keys(learner.skills)
-    .filter((id) => accuracy(id) !== null)
-    .sort((a, b) => accuracy(a)! - accuracy(b)!);
-  for (const skillId of weakest) {
-    if (picked.length >= PATH_LENGTH) break;
-    // One game per weak skill, so the path is not three takes on one skill.
-    take(
-      pool.filter((c) => c.skillIds.includes(skillId)),
-      1,
-    );
-  }
+  const asked = [...picked];
 
-  const subjects = [...new Set(pool.map((c) => c.subject))];
-  for (const subject of subjects) {
-    if (picked.some((p) => p.subject === subject)) continue;
-    take(
-      pool.filter((c) => c.subject === subject),
-      1,
-    );
-  }
+  let weakDay = day;
+  for (let i = 0; i < WEAK_RESTS_DAYS; i++) weakDay = previousDay(weakDay);
+  const weakest = Object.entries(learner.skills)
+    .map(([id, { attempts, correct }]) => ({ id, attempts, share: correct / attempts }))
+    .filter(({ attempts, share }) => attempts >= WEAK.answers && share < WEAK.below)
+    .sort((a, b) => a.share - b.share);
+  const forWeak = weakest.flatMap(({ id }) =>
+    pool.filter((c) => c.skillIds.includes(id) && lastDay(c) <= weakDay),
+  );
+  take(forWeak, 1);
+
+  // The weak skill's game does not take its subject's turn, or the other games of it would wait for long.
+  const forWeakSkill = picked.find((c) => !asked.includes(c));
+  const isNewSubject = (c: PathCandidate) =>
+    isFresh(c) && !picked.some((p) => p !== forWeakSkill && p.subject === c.subject);
+  take(pool, PATH_LENGTH, isNewSubject);
   take(pool, PATH_LENGTH);
+  take(pool, PATH_LENGTH, () => true);
   return picked.map((c) => c.gameId);
 }
+
+/** The days each game was last on a path before `day`, the stored path of an earlier day included. */
+export const pathDaysBefore = (
+  { path, pathDays }: Pick<LearnerMeta, 'path' | 'pathDays'>,
+  day: string,
+): Record<string, string> =>
+  !path || path.day === day
+    ? pathDays
+    : { ...pathDays, ...Object.fromEntries(path.slots.map(({ gameId }) => [gameId, path.day])) };
 
 /** The learner's path for `day`: today's if there is one, else a new one. */
 export function pathForDay(

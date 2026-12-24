@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { STAR_PURCHASE_AMOUNT, useGameStore } from '../gameStore';
 import { APP_KEY } from '../../games/data';
 import type { LearnerProfile } from '../../learner/types';
@@ -530,16 +530,39 @@ describe('gameStore', () => {
     });
   });
 
-  describe('Content History', () => {
-    it('records played content ids per content pack without duplicates', () => {
-      const { recordPlayedContent, getPlayedContent } = useGameStore.getState();
+  describe('what a learner has met', () => {
+    afterEach(() => vi.useRealTimers());
 
-      recordPlayedContent('pack.shape_shift', 'sun');
-      recordPlayedContent('pack.shape_shift', 'house');
-      recordPlayedContent('pack.shape_shift', 'sun');
+    it('is their own, for each game', () => {
+      const { addLearner, noteAsked, restedFor, setActiveLearner } = useGameStore.getState();
+      noteAsked('word_builder', ['KASS']);
+      expect(restedFor('word_builder').rankOf('kass')).toBeGreaterThan(0);
+      expect(restedFor('word_cascade').rankOf('kass')).toBe(0);
+      setActiveLearner(addLearner({ displayName: 'Mia' }));
+      expect(restedFor('word_builder').rankOf('kass')).toBe(0);
+    });
 
-      expect(getPlayedContent('pack.shape_shift')).toEqual(['sun', 'house']);
-      expect(getPlayedContent('other.pack')).toEqual([]);
+    it('brings a missed one first the next day, until it goes right', () => {
+      const { noteAnswer, noteAsked, restedFor } = useGameStore.getState();
+      const rank = (item: string) => restedFor('word_builder').rankOf(item);
+      vi.useFakeTimers({ now: new Date(2026, 0, 5, 20) });
+      noteAsked('word_builder', ['kass']);
+      vi.advanceTimersByTime(1000);
+      noteAnswer('word_builder', 'kass', false);
+      // The same word put right does not take it back.
+      noteAnswer('word_builder', 'kass', true);
+      expect(rank('kass')).toBeGreaterThan(0);
+      expect(restedFor('word_builder').anyDue).toBe(false);
+
+      vi.setSystemTime(new Date(2026, 0, 6, 7));
+      expect(rank('kass')).toBeLessThan(0);
+      expect(restedFor('word_builder').anyDue).toBe(true);
+      noteAsked('word_builder', ['kass']);
+      expect(rank('kass')).toBeGreaterThan(0);
+      vi.advanceTimersByTime(1000);
+      noteAnswer('word_builder', 'kass', true);
+      vi.setSystemTime(new Date(2026, 0, 7, 7));
+      expect(rank('kass')).toBeGreaterThan(0);
     });
   });
 });

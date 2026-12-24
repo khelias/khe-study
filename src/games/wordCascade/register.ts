@@ -22,8 +22,7 @@ const wordCascadeHooks = {
   round: { kind: 'tasks', size: FALL_WORDS },
   // All the words lie in one problem.
   nextProblem: () => null,
-  problemKey: ({ words }: WordCascadeProblem) => words.map(({ word }) => word).join(' '),
-  dedupeWord: ({ words }: WordCascadeProblem) => words.map(({ word }) => word),
+  itemsOf: ({ words }: WordCascadeProblem) => words.map(({ word }) => word),
 } satisfies Partial<GameRegistryEntry<WordCascadeProblem>>;
 
 gameRegistry.register({

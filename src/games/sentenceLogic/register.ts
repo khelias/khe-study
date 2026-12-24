@@ -7,7 +7,7 @@
 
 import { LANGUAGE_SPATIAL_SENTENCES_PACK } from '../../curriculum/packs/language/spatialSentences';
 import { LANGUAGE_SPATIAL_SENTENCES_SKILL } from '../../curriculum/skills/language';
-import { FINDS, HIDES } from '../../engine/hideAndSeek';
+import { cluesIn, FINDS, HIDES } from '../../engine/hideAndSeek';
 import type { SentenceLogicProblem } from '../../types/game';
 import { gameRegistry } from '../registry';
 import { SENTENCE_LOGIC_CONFIG } from './config';
@@ -26,4 +26,5 @@ gameRegistry.register<SentenceLogicProblem>({
   validator: validateSentenceLogic,
   skillIds: [LANGUAGE_SPATIAL_SENTENCES_SKILL.id],
   contentPackId: LANGUAGE_SPATIAL_SENTENCES_PACK.id,
+  itemsOf: ({ seek }) => cluesIn(seek),
 });

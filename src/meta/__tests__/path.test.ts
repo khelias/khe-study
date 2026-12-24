@@ -20,13 +20,55 @@ import { PATH_STICKER_IDS } from '../stickers';
 import type { LearnerMeta, TodayPath } from '../types';
 
 const candidates: PathCandidate[] = [
-  { gameId: 'word_builder', subject: 'language', skillIds: ['vocab'], needsReading: true },
-  { gameId: 'letter_match', subject: 'language', skillIds: ['vocab'], needsReading: false },
-  { gameId: 'addition_snake', subject: 'math', skillIds: ['add20'], needsReading: false },
-  { gameId: 'balance_scale', subject: 'math', skillIds: ['equations'], needsReading: false },
-  { gameId: 'pattern', subject: 'logic', skillIds: ['patterns'], needsReading: false },
-  { gameId: 'robo_path', subject: 'logic', skillIds: ['sequencing'], needsReading: false },
-  { gameId: 'memory_math', subject: 'memory', skillIds: ['memory'], needsReading: false },
+  {
+    gameId: 'word_builder',
+    mechanicId: 'word_builder',
+    subject: 'language',
+    skillIds: ['vocab'],
+    needsReading: true,
+  },
+  {
+    gameId: 'letter_match',
+    mechanicId: 'letter_match',
+    subject: 'language',
+    skillIds: ['vocab'],
+    needsReading: false,
+  },
+  {
+    gameId: 'addition_snake',
+    mechanicId: 'addition_snake',
+    subject: 'math',
+    skillIds: ['add20'],
+    needsReading: false,
+  },
+  {
+    gameId: 'balance_scale',
+    mechanicId: 'balance_scale',
+    subject: 'math',
+    skillIds: ['equations'],
+    needsReading: false,
+  },
+  {
+    gameId: 'pattern',
+    mechanicId: 'pattern',
+    subject: 'logic',
+    skillIds: ['patterns'],
+    needsReading: false,
+  },
+  {
+    gameId: 'robo_path',
+    mechanicId: 'robo_path',
+    subject: 'logic',
+    skillIds: ['sequencing'],
+    needsReading: false,
+  },
+  {
+    gameId: 'memory_math',
+    mechanicId: 'memory_math',
+    subject: 'memory',
+    skillIds: ['memory'],
+    needsReading: false,
+  },
 ];
 const subjectOf = (gameId: string) => candidates.find((c) => c.gameId === gameId)!.subject;
 
@@ -34,6 +76,7 @@ const learner = (overrides: Partial<PathLearner> = {}): PathLearner => ({
   id: 'mia',
   skills: {},
   focus: null,
+  lastDays: {},
   ...overrides,
 });
 
@@ -73,21 +116,32 @@ describe('pickPath', () => {
     expect(new Set([day.join(), ...others]).size).toBeGreaterThan(1);
   });
 
-  it('starts from the weakest skills', () => {
-    const path = pickPath(
-      learner({
-        skills: {
-          add20: { attempts: 10, correct: 3 },
-          patterns: { attempts: 10, correct: 9 },
-          memory: { attempts: 10, correct: 5 },
-        },
-      }),
-      candidates,
-      '2026-11-28',
-    );
-    expect(path[0]).toBe('addition_snake');
-    expect(path[1]).toBe('memory_math');
-    expect(path).toContain('pattern');
+  it('starts from the weakest skill, while the rest are games longest away', () => {
+    const skills = {
+      add20: { attempts: 10, correct: 3 },
+      patterns: { attempts: 10, correct: 5 },
+      memory: { attempts: 2, correct: 0 },
+    };
+    const path = (lastDays = {}) =>
+      pickPath(learner({ skills, lastDays }), candidates, '2026-11-28');
+    expect(path()[0]).toBe('addition_snake');
+    // It rests for some days, and the next weakest comes.
+    expect(path({ addition_snake: '2026-11-27' })[0]).toBe('pattern');
+    expect(path({ addition_snake: '2026-11-25' })[0]).toBe('addition_snake');
+  });
+
+  it('brings nothing that is too hard for a child, unless a parent asks for it', () => {
+    const hard = candidates.map((c) => (c.subject === 'math' ? { ...c, suitsFrom: 8 } : c));
+    const on = (more: Partial<PathLearner>) => pickPath(learner(more), hard, '2026-11-28');
+    expect(on({ ageHint: 7 }).map(subjectOf)).not.toContain('math');
+    expect(on({ ageHint: 8 }).map(subjectOf)).toContain('math');
+    const focus = { kind: 'subject', subject: 'math' } as const;
+    expect(on({ ageHint: 7, focus }).slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
+    // Of a child whose age is not known nothing is held back.
+    const all = Array.from({ length: 9 }, (_, i) =>
+      pickPath(learner(), hard, `2026-12-0${i + 1}`),
+    ).flat();
+    expect(all.map(subjectOf)).toContain('math');
   });
 
   it('takes two rounds from a focus and one from elsewhere', () => {
@@ -105,6 +159,18 @@ describe('pickPath', () => {
       '2026-11-28',
     );
     expect(skill.slice(0, 2).sort()).toEqual(['letter_match', 'word_builder']);
+  });
+
+  it('takes the two of a focus from different families, if it has them', () => {
+    const snakes = ['a', 'b', 'c'].map((id) => ({
+      ...candidates[2]!,
+      gameId: `${id}_snake`,
+      mechanicId: 'snake',
+    }));
+    const focus = { kind: 'subject', subject: 'math' } as const;
+    const lastDays = { balance_scale: '2026-11-27' };
+    const path = pickPath(learner({ focus, lastDays }), [...snakes, candidates[3]!], '2026-11-28');
+    expect(path).toContain('balance_scale');
   });
 
   it('leaves out games that need reading for a learner under 7', () => {

@@ -2,9 +2,15 @@ import { getPackItemsForLocale } from '../../curriculum';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import type { VocabularyWord } from '../../curriculum/packs/language/types';
 import { ALPHABET, getVocabularyWordsForLevel } from '../../curriculum/packs/language/vocabulary';
-import { getRandom, uid } from '../../engine/rng';
+import { nothingMet, restedFirst } from '../../engine/rested';
+import { uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
-import type { LetterObject, RngFunction, WordBuilderProblem } from '../../types/game';
+import type {
+  GeneratorContext,
+  LetterObject,
+  RngFunction,
+  WordBuilderProblem,
+} from '../../types/game';
 import { applyLetterCase } from '../letterCase';
 
 /**
@@ -172,6 +178,7 @@ const ALL_ALONE_FROM = 10;
 export function generateWordBuilder(
   level: number,
   rng: RngFunction = Math.random,
+  { rested = nothingMet() }: GeneratorContext = {},
 ): WordBuilderProblem {
   const locale = getLocale();
   const words = getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, locale);
@@ -179,7 +186,7 @@ export function generateWordBuilder(
     preferWithoutDiacritics: locale !== 'en' && level <= 2,
   });
 
-  const wordObj = getRandom(availableWords, rng);
+  const [wordObj] = restedFirst(availableWords, ({ w }) => w, rested, rng);
   if (!wordObj) {
     throw new Error('No word found for word_builder game');
   }

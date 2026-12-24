@@ -236,6 +236,7 @@ export function createLearnerProfileFromLegacyProgress({
     preferences: { locale },
     skillMastery: migrateLegacyGameLevelsToSkillMastery(gameLevels, now),
     mechanicPreference: {},
+    seen: {},
     meta: createLearnerMeta(),
     createdAt: now,
     updatedAt: now,

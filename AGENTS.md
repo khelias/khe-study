@@ -161,6 +161,9 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   (lifetime accuracy; `lastSeen` is stored but not read yet). A registry
   entry's `factKey` names the fact an answer is recorded under; star_mapper
   returns the constellation, so a traced one is `factsKnown[id].correct > 0`.
+  What a learner has met in each game is `LearnerProfile.seen` (store v15); a
+  new game names its items in `itemsOf` and deals by `context.rested`
+  (ARCHITECTURE.md), or it repeats itself.
 - ADR-0001 (bounded contexts): Curriculum and Learner are live;
   Meta-progression has started (`src/meta/`, its state in each learner's `meta`);
   PlaySession and Identity moves are still ahead. Work with both ADRs,

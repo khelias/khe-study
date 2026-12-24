@@ -1,3 +1,4 @@
+import { metBefore } from '../../test/metBefore';
 import { beforeEach, describe, it, expect } from 'vitest';
 import { generateBalanceScale, panSums } from '../balanceScale/generator';
 import { generateTimeMatch } from '../timeMatch/generator';
@@ -902,7 +903,7 @@ describe('Generators', () => {
 
     it('asks what was not asked lately first', () => {
       const ids = questions.map((item) => item.id);
-      const problem = generate(10, 456, { avoidContentIds: ids.slice(1) });
+      const problem = generate(10, 456, { rested: metBefore(...ids.slice(1)) });
       expect(problem.gates[0]!.contentItemId).toBe(ids[0]);
     });
   });

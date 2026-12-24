@@ -26,6 +26,23 @@ const STARTS: Readonly<Record<string, readonly [seven: number, eight: number, ni
   battlelearn: [2, 3, 5],
 };
 
+/** Today's path brings a game from this age on, by when the national curriculum teaches what it asks. */
+export const SUITS_FROM: Readonly<Record<string, number>> = {
+  addition_big_snake: 8,
+  subtraction_big_snake: 8,
+  addition_fact_drill_within_100: 8,
+  subtraction_fact_drill_within_100: 8,
+  multiplication_snake: 8,
+  multiplication_fact_drill_1_5: 8,
+  battlelearn_multiplication_1_5: 8,
+  division_fact_drill_1_5: 8,
+  multiplication_big_snake: 9,
+  multiplication_fact_drill_1_10: 9,
+  battlelearn_multiplication: 9,
+  division_fact_drill_1_10: 9,
+  word_cascade_long: 8,
+};
+
 /** From this age on a game has nothing new for the child, so today's path leaves it out. */
 export const OUTGROWN: Readonly<Record<string, number>> = {
   letter_match: 8,

@@ -322,13 +322,13 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     if (!shape.isCorrect) {
       marks.markWrong(i);
       setSaid(text.gateWrong);
-      onAnswer(false);
+      onAnswer(false, { item: gate.contentItemId });
       return;
     }
     const again = marks.markRight(i);
     setSaid(text.gateRight);
     keptRef.current.at = null;
-    onAnswer(true, { revealed: again || shown !== null });
+    onAnswer(true, { revealed: again || shown !== null, item: gate.contentItemId });
     openingRef.current = setTimeout(() => {
       openGate(runRef.current);
       setAt(null);

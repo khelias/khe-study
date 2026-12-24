@@ -1,4 +1,4 @@
-import type { PathLearner } from '../meta/path';
+import { pathDaysBefore, type PathLearner } from '../meta/path';
 import { checkAchievements } from '../engine/achievements';
 import type { MechanicLevelProgress } from '../engine/progression';
 import { getMechanicIdForGame } from '../games/data';
@@ -65,12 +65,13 @@ export function withLearnerMeta(
 }
 
 /** What today's path picker reads of a learner (src/meta/path.ts). */
-export function pathLearnerOf(learner: LearnerProfile): PathLearner {
+export function pathLearnerOf(learner: LearnerProfile, day: string): PathLearner {
   const skills: Record<string, { attempts: number; correct: number }> = {};
   for (const [id, mastery] of Object.entries(learner.skillMastery)) {
     skills[id] = { attempts: mastery.rollingStats.attempts, correct: mastery.rollingStats.correct };
   }
-  return { id: learner.id, ageHint: learner.ageHint, skills, focus: learner.meta.focus };
+  const { id, ageHint, meta } = learner;
+  return { id, ageHint, skills, focus: meta.focus, lastDays: pathDaysBefore(meta, day) };
 }
 
 export function withAppliedTheme(

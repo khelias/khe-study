@@ -24,7 +24,7 @@ import {
   BATTLELEARN_MULTIPLICATION_1_5_CONFIG,
 } from './config';
 import { generateBattleLearn } from './generator';
-import { generateBattleLearnQuestion } from './questions';
+import { generateBattleLearnQuestion, questionName } from './questions';
 import { validateBattleLearn } from './validator';
 import { BattleLearnView } from './View';
 import { battleLearnObjective } from './objective';
@@ -43,13 +43,12 @@ const cloneProblem = (p: BattleLearnProblem): BattleLearnProblem => ({
 /** The next question goes on the board as it is by then, with the shots fired since the answer. */
 const nextProblem = (
   board: BattleLearnProblem,
-  { level, rng, contentPackId }: NextProblemContext,
+  { level, rng, contentPackId, rested }: NextProblemContext,
 ): BattleLearnProblem | null =>
-  board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, contentPackId);
+  board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, contentPackId, rested);
 
-/** "How many ships?" is asked in the same words for every count. */
-const questionKey = ({ question }: BattleLearnProblem): string =>
-  `${question.prompt} ${question.shipsToCount ?? ''}`;
+const questionKey = ({ question }: BattleLearnProblem): string => questionName(question);
+const itemsOf = ({ question }: BattleLearnProblem): string[] => [questionName(question)];
 
 // BattleLearn (profile-based difficulty in generator)
 gameRegistry.register({
@@ -64,6 +63,7 @@ gameRegistry.register({
   cloneProblem,
   nextProblem,
   questionKey,
+  itemsOf,
   sessionObjective: battleLearnObjective,
 });
 
@@ -79,6 +79,7 @@ gameRegistry.register({
   cloneProblem,
   nextProblem,
   questionKey,
+  itemsOf,
   sessionObjective: battleLearnObjective,
 });
 
@@ -94,5 +95,6 @@ gameRegistry.register({
   cloneProblem,
   nextProblem,
   questionKey,
+  itemsOf,
   sessionObjective: battleLearnObjective,
 });

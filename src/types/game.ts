@@ -10,6 +10,7 @@ import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { HiddenBoard, MagpieSkill } from '../engine/magpieMemory';
 import type { NutPair } from '../engine/magpieRace';
+import type { Rested } from '../engine/rested';
 import type { FactStats } from '../learner/types';
 
 // Category definition
@@ -592,9 +593,8 @@ export type RngFunction = () => number;
 
 // Generator function type
 export interface GeneratorContext {
-  /** The words of the last rounds, in lower case, the newest first; for a game that deals several at once. */
-  recentWords?: readonly string[];
-  avoidContentIds?: string[];
+  /** What the learner has met in this game, by the items of its `itemsOf`; without it nothing was. */
+  rested?: Rested;
   contentPackId?: string;
   /**
    * Per-learner mechanic variant ("emoji_only", "emoji_word", …).

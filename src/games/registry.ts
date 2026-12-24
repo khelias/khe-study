@@ -17,6 +17,7 @@ import type {
   GeneratorFunction,
 } from '../types/game';
 import type { ContentPackId, SkillId } from '../curriculum/types';
+import type { Rested } from '../engine/rested';
 import type { RoundSpec } from '../engine/round';
 import type { Translations } from '../i18n';
 import type { AnswerOptions } from '../hooks/useAnswerHandler';
@@ -51,6 +52,7 @@ export interface NextProblemContext {
   level: number;
   rng: RngFunction;
   contentPackId?: ContentPackId;
+  rested?: Rested;
 }
 
 /**
@@ -94,23 +96,18 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
   /** Content pack the generator resolves via `getPackItems(id)`. */
   contentPackId?: ContentPackId;
 
-  /** Key the engine uses to avoid repeating a problem. Default: `${type}:${uid}`. */
-  problemKey?(problem: P): string;
-
   /**
-   * Word the engine also avoids repeating, compared case-insensitively. A game that deals several at
-   * once gives them all, and its generator keeps clear of the last ones itself (`recentWords`).
+   * What the problem asks, by the names the learner's memory keeps (`src/learner/seen.ts`): words, sums,
+   * figures. The generator deals by that memory (`context.rested`). Default: none, for a game whose
+   * tasks hardly ever come the same.
    */
-  dedupeWord?(problem: P): string | string[];
+  itemsOf?(problem: P): string[];
 
   /**
    * The fact a closed-set skill records this problem's answer under
    * (`SkillMastery.factsKnown`). Default: none.
    */
   factKey?(problem: P): string | undefined;
-
-  /** Content-pack items the problem used, recorded as played. */
-  contentItemIds?(problem: P): string[];
 
   /**
    * Copy with fresh nested arrays, so views that compare by reference see a
@@ -129,6 +126,15 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
 
   /** Objective shown in the game header for this problem. Default: none. */
   sessionObjective?(problem: P, text: SessionObjectiveText): GameHeaderObjective | null;
+}
+
+/**
+ * What a problem asks as soon as it is there: its one item. Of a round that lies in one problem the child
+ * may never see the end, so its view says what it asked as it is answered (`AnswerOptions`).
+ */
+export function askedAtOnce(entry: GameRegistryEntry, problem: Problem): string[] {
+  const items = entry.itemsOf?.(problem) ?? [];
+  return items.length === 1 ? items : [];
 }
 
 /**

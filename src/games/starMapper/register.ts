@@ -26,8 +26,7 @@ gameRegistry.register<StarMapperProblem>({
   validator: validateStarMapper,
   skillIds: [ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL.id],
   contentPackId: ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.id,
-  problemKey: (p) => `star:${p.constellation.id}`,
-  contentItemIds: (p) => [p.constellation.id],
+  itemsOf: (p) => [p.constellation.id],
   factKey: (p) => p.constellation.id,
   renderKey: () => 'sky',
 });

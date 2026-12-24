@@ -15,6 +15,7 @@ import {
   shareOut,
   type NutPair,
 } from '../magpieRace';
+import { metBefore } from '../../test/metBefore';
 import { createRng } from '../rng';
 import { dealt } from './dealt';
 
@@ -54,6 +55,17 @@ describe('faster than the magpie', () => {
       equal += even;
     });
     expect(equal).toBeGreaterThan(1000);
+  });
+
+  it('deals equal heaps as often to a child who has met them all', () => {
+    const stage = { maxValue: 10, minDifference: 1, equalChance: 0.2, showNumbers: true };
+    const all = Array.from({ length: 10 }, (_, i) => `${i + 1} | ${i + 1}`);
+    const equal = Array.from({ length: 60 }, (_, i) =>
+      dealPairs(6, stage, createRng((i + 1) * 7919), metBefore(...all)),
+    )
+      .flat()
+      .filter(({ left, right }) => left === right).length;
+    expect(equal / (60 * 14)).toBeGreaterThan(0.12);
   });
 
   it('never deals the same two heaps twice in a row', () => {

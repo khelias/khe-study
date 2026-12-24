@@ -20,6 +20,7 @@ import {
   type Duel,
   type HiddenBoard,
   type Player,
+  pairsIn,
 } from '../../engine/magpieMemory';
 import { createRng, getRandom } from '../../engine/rng';
 import { useGameLoop } from '../../hooks/useGameLoop';
@@ -184,13 +185,13 @@ export function useDuel(
     change({ phase: 'over', from: now.to, to: 'home' });
     const won = isWon(playRef.current);
     playMoment(won ? 'right' : 'wrong', soundEnabled);
-    if (won) onAnswer(true, now.helped ? { revealed: true } : undefined);
+    if (won) onAnswer(true, { revealed: now.helped, met: pairsIn(boardNow()) });
   };
   /** Who won is read before the heart goes, and with the last one the round. */
   const afterOver = () => {
     if (isWon(playRef.current)) return;
     change({ phase: 'lost', from: 'home' });
-    onAnswer(false);
+    onAnswer(false, { met: pairsIn(boardNow()) });
   };
   /** The next board is laid, unless that was the last life. */
   const afterLost = () => {

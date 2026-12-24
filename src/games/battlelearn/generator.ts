@@ -7,6 +7,7 @@ import {
 } from '../../curriculum/packs/math/battlelearn';
 import { getTrackLevel } from '../../curriculum/levelLadder';
 import { placeShips } from '../../engine/battlelearn';
+import { nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import type {
   BattleLearnProblem,
@@ -14,7 +15,7 @@ import type {
   GeneratorContext,
   RngFunction,
 } from '../../types/game';
-import { generateBattleLearnQuestionForStage, layQuestion } from './questions';
+import { dealQuestion, layQuestion } from './questions';
 
 /**
  * battlelearn generator. Mechanic: a right answer gives cones to shoot into the
@@ -25,10 +26,10 @@ import { generateBattleLearnQuestionForStage, layQuestion } from './questions';
 export function generateBattleLearn(
   level: number,
   rng: RngFunction = Math.random,
-  context?: GeneratorContext,
+  { contentPackId, rested = nothingMet() }: GeneratorContext = {},
 ): BattleLearnProblem {
   const curriculumItems = getPackItems<BattleLearnCurriculumItem>(
-    context?.contentPackId ?? MATH_BATTLELEARN_PACK.id,
+    contentPackId ?? MATH_BATTLELEARN_PACK.id,
   );
   const { track, stageLevel } = getTrackLevel(level);
   const profileStage = getBattleLearnProfileStage(curriculumItems, track, stageLevel);
@@ -79,7 +80,7 @@ export function generateBattleLearn(
   const ships = placeShips(gridSize, shipLengths, rng);
   const cellGrid = buildBattleLearnCellGrid(gridSize, ships, rng);
   const question = layQuestion(
-    generateBattleLearnQuestionForStage(curriculumItems, 'initial', level, rng, gridSize),
+    dealQuestion(curriculumItems, 'initial', level, rng, gridSize, rested),
     gridSize,
     rng,
   );

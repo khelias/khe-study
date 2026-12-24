@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../../../curriculum';
+import { metBefore } from '../../../test/metBefore';
 import { createRng } from '../../../engine/rng';
 import { gameRegistry } from '../../registry';
 import '../register';
@@ -23,6 +24,7 @@ import {
   modeForLevel,
   tracedIdsFrom,
 } from '../generator';
+import { restedBy } from '../../../engine/rested';
 import { treasureNear, TREASURES } from '../treasures';
 
 const ALL_IDS = ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items.map((c) => c.id);
@@ -155,7 +157,7 @@ describe('star_mapper generator', () => {
     const avoid = easy.slice(0, -1);
     for (let seed = 1; seed <= 10; seed++) {
       expect(
-        generateStarMapper(1, createRng(seed), { avoidContentIds: avoid }).constellation.id,
+        generateStarMapper(1, createRng(seed), { rested: metBefore(...avoid) }).constellation.id,
       ).toBe(easy[easy.length - 1]);
     }
   });
@@ -165,7 +167,7 @@ describe('star_mapper generator', () => {
       .filter((c) => c.difficulty === 'easy')
       .map((c) => c.id);
     const context: GeneratorContext = {
-      avoidContentIds: easy,
+      rested: metBefore(...easy),
       skillChallenge: { factsKnown: Object.fromEntries(easy.map((id) => [id, fact(1)])) },
     };
     const modes = Array.from(
@@ -174,6 +176,32 @@ describe('star_mapper generator', () => {
     );
     expect(modes.filter((m) => m === 'memory').length).toBeGreaterThan(10);
     expect(modes).toContain('draw');
+  });
+
+  it('asks a missed one again first, traced or not', () => {
+    const easy = ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items
+      .filter((c) => c.difficulty === 'easy')
+      .map((c) => c.id);
+    const [traced, untraced] = [easy[0]!, easy[1]!];
+    const factsKnown = Object.fromEntries(
+      easy.filter((id) => id !== untraced).map((id) => [id, fact(1)]),
+    );
+    for (const due of [traced, untraced])
+      for (let seed = 1; seed <= 20; seed++) {
+        const rested = restedBy((key) => (key === due ? -1 : 0), true);
+        const context = { rested, skillChallenge: { factsKnown } };
+        expect(generateStarMapper(6, createRng(seed * 7919), context).constellation.id).toBe(due);
+      }
+  });
+
+  it('does not ask the only traced one twice in a row', () => {
+    const only = { skillChallenge: { factsKnown: { orion: fact(1) } } };
+    for (let seed = 1; seed <= 40; seed++) {
+      const context = { ...only, rested: metBefore('orion') };
+      expect(generateStarMapper(5, createRng(seed * 7919), context).constellation.id).not.toBe(
+        'orion',
+      );
+    }
   });
 
   it('puts at most one treasure in a problem, near the target', () => {

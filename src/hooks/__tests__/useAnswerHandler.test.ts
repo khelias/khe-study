@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAnswerHandler } from '../useAnswerHandler';
 import { useGameEngine } from '../useGameEngine';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { gameRegistry } from '../../games/registry';
 import { useGameStore } from '../../stores/gameStore';
 import { generateBattleLearn } from '../../games/battlelearn/generator';
 import { createRng } from '../../engine/rng';
@@ -19,7 +20,10 @@ vi.mock('../../engine/audio', () => ({
 const START = new Date('2026-01-01T10:00:00Z').getTime();
 
 function renderAnswerHandler() {
-  return renderHook(() => ({ engine: useGameEngine(), answer: useAnswerHandler() }));
+  return renderHook(() => {
+    const engine = useGameEngine();
+    return { engine, answer: useAnswerHandler(engine) };
+  });
 }
 
 describe('useAnswerHandler session response time', () => {
@@ -35,7 +39,7 @@ describe('useAnswerHandler session response time', () => {
 
   it('measures the response time from when the problem was shown', () => {
     const { result, rerender } = renderAnswerHandler();
-    const problem = result.current.engine.generateUniqueProblemForGame('word_builder', 1);
+    const problem = result.current.engine.generateProblemForGame('word_builder', 1);
     expect(problem).not.toBeNull();
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
@@ -46,6 +50,31 @@ describe('useAnswerHandler session response time', () => {
     const skillId = LEGACY_GAME_SKILL_IDS['word_builder']?.[0] ?? '';
     const { skillMastery } = useGameStore.getState().activeLearnerProfile;
     expect(skillMastery[skillId]?.rollingStats.avgResponseMs).toBe(2500);
+  });
+});
+
+describe('useAnswerHandler next problem', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: START });
+    usePlaySessionStore.getState().resetSessionState();
+    usePlaySessionStore.getState().startGame('letter_match');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is a task of its own, not the first one over again', () => {
+    const { result } = renderAnswerHandler();
+    const first = result.current.engine.generateProblemForGame('letter_match', 1)!;
+    act(() => usePlaySessionStore.getState().setProblem(first));
+    act(() => result.current.answer.handleAnswer(true));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    const next = usePlaySessionStore.getState().problem!;
+    expect(next).not.toBe(first);
+    expect(next.uid).not.toBe(first.uid);
   });
 });
 
@@ -107,7 +136,7 @@ describe('useAnswerHandler shown answer', () => {
       useGameStore.getState().activeLearnerProfile.skillMastery[skillId]?.rollingStats.attempts ??
       0;
     const { result, rerender } = renderAnswerHandler();
-    const problem = result.current.engine.generateUniqueProblemForGame('letter_match', 1);
+    const problem = result.current.engine.generateProblemForGame('letter_match', 1);
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
 
@@ -128,7 +157,7 @@ describe('useAnswerHandler shown answer', () => {
     const mastery = () => useGameStore.getState().activeLearnerProfile.skillMastery[skillId];
     usePlaySessionStore.getState().startGame('multiplication_snake');
     const { result, rerender } = renderAnswerHandler();
-    const problem = result.current.engine.generateUniqueProblemForGame('multiplication_snake', 1);
+    const problem = result.current.engine.generateProblemForGame('multiplication_snake', 1);
     if (problem?.type !== 'math_snake') throw new Error('Expected a snake problem');
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
@@ -145,5 +174,51 @@ describe('useAnswerHandler shown answer', () => {
 
     expect(mastery()?.rollingStats.attempts).toBe(attempts);
     expect(usePlaySessionStore.getState().currentStreak).toBe(0);
+  });
+});
+
+describe('what an answer leaves in the memory', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: START });
+    useGameStore.getState().resetGame();
+    usePlaySessionStore.getState().resetSessionState();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const begin = (gameType: string) => {
+    usePlaySessionStore.getState().startGame(gameType);
+    const { result, rerender } = renderAnswerHandler();
+    const problem = result.current.engine.generateProblemForGame(gameType, 3)!;
+    act(() => usePlaySessionStore.getState().setProblem(problem));
+    rerender();
+    vi.advanceTimersByTime(1000);
+    const seen = () => useGameStore.getState().activeLearnerProfile.seen[gameType] ?? {};
+    return { result, items: gameRegistry.get(gameType)!.itemsOf!(problem), seen };
+  };
+
+  it('is the task it was about, in a round that lies in one problem', () => {
+    const { result, items, seen } = begin('shape_dash');
+    expect(seen()).toEqual({});
+    act(() => result.current.answer.handleAnswer(false, { item: items[1] }));
+    expect(Object.keys(seen())).toEqual([items[1]!.toLowerCase()]);
+    act(() => result.current.answer.handleAnswer(true, { item: items[1], revealed: true }));
+    expect(seen()[items[1]!.toLowerCase()]?.missed).toBeDefined();
+    act(() => result.current.answer.handleAnswer(true, { item: items[2] }));
+    expect(seen()[items[2]!.toLowerCase()]).toEqual({ at: START + 1000 });
+  });
+
+  it('is the one task of a problem, which a right answer after a wrong one leaves missed', () => {
+    const { result, items, seen } = begin('word_builder');
+    const word = items[0]!.toLowerCase();
+    expect(seen()[word]).toEqual({ at: START });
+    act(() => result.current.answer.handleAnswer(false));
+    act(() => result.current.answer.handleAnswer(true));
+    expect(seen()[word]).toEqual({ at: START, missed: START + 1000 });
+  });
+
+  it('is every pair of a board of the magpie, and none of them missed', () => {
+    const { result, seen } = begin('memory_math');
+    act(() => result.current.answer.handleAnswer(false, { met: ['1 + 1', '1 + 2'] }));
+    expect(seen()).toEqual({ '1 + 1': { at: START + 1000 }, '1 + 2': { at: START + 1000 } });
   });
 });
