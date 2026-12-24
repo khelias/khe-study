@@ -84,7 +84,7 @@ test.describe('Kaalud in the lit world', () => {
     await expect(laid(page)).toHaveCount(0);
     await page.locator('[data-weight="1"]').click();
     await expect(laid(page)).toHaveCount(2);
-    await expect(page.getByText('Iga kaalu läheb kausile kaks')).toBeVisible();
+    await expect(page.getByText('Iga raskust läheb kausile kaks')).toBeVisible();
   });
 });
 
