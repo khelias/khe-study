@@ -24,6 +24,16 @@ describe('Progression Engine (Phase 3)', () => {
       expect(third).toEqual({ highestLevel: 2, roundsReached: 0, leveledUp: true, counted: true });
     });
 
+    it('raises the level at once after a round without a lost life, at the highest level only', () => {
+      const progress = { highestLevel: 4, roundsReached: 1 };
+      expect(applyRoundToLevel(progress, 4, true, true)).toMatchObject({
+        highestLevel: 5,
+        roundsReached: 0,
+        leveledUp: true,
+      });
+      expect(applyRoundToLevel(progress, 3, true, true).leveledUp).toBe(false);
+    });
+
     it('does not count a lost round', () => {
       const outcome = applyRoundToLevel({ highestLevel: 3, roundsReached: 2 }, 3, false);
       expect(outcome).toEqual({

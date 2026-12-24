@@ -71,7 +71,7 @@ test.describe('Kaalud in the lit world', () => {
       timeout: 5_000,
     });
     await expect(end.getByText(/^Said \d+ täh/)).toBeVisible();
-    await expect(end.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeVisible();
+    await expect(end.getByText('Tasemel 3: suuremad arvud')).toBeVisible();
   });
 
   test('level 12 lays every weight as a pair where level 11 lays one', async ({ page }) => {

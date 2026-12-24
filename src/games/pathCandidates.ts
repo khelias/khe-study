@@ -6,6 +6,7 @@
 import { LEGACY_GAME_SKILL_IDS } from '../learner/legacyProgress';
 import { readableFor, type PathCandidate } from '../meta/path';
 import { CATEGORIES, GAME_CONFIG } from './data';
+import { OUTGROWN } from './startLevels';
 
 export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CONFIG).map(
   ([gameId, config]) => ({
@@ -13,6 +14,7 @@ export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CON
     subject: config.category,
     skillIds: LEGACY_GAME_SKILL_IDS[gameId] ?? [],
     needsReading: config.needsReading ?? false,
+    outgrownAt: OUTGROWN[gameId],
   }),
 );
 

@@ -118,14 +118,36 @@ describe('HomeScreen', () => {
   });
 
   it('switches the learner, whose own stars it then shows', () => {
-    const first = useGameStore.getState().activeLearnerId;
-    useGameStore.getState().addLearner({ displayName: 'Mari' });
-    useGameStore.getState().setActiveLearner(first);
+    const store = useGameStore.getState();
+    const first = store.activeLearnerId;
+    store.setLearnerAge(7);
+    store.setActiveLearner(store.addLearner({ displayName: 'Mari', ageHint: 7 }));
+    store.setActiveLearner(first);
     renderHome();
     fireEvent.click(screen.getByTestId('learner-chip'));
     fireEvent.click(screen.getByRole('button', { name: 'Mari' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('learner-chip')).toHaveTextContent('Mari');
     expect(screen.getByRole('button', { name: 'Tähed 0, ava pood' })).toBeInTheDocument();
+  });
+
+  it('asks a learner without an age how old they are, once a visit', () => {
+    const store = useGameStore.getState();
+    store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
+    renderHome();
+    expect(screen.getByTestId('age-dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '8' }));
+    expect(screen.queryByTestId('age-dialog')).toBeNull();
+    expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(7);
+  });
+
+  it('asks no more in this visit once the question is closed', () => {
+    const store = useGameStore.getState();
+    store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
+    const { unmount } = renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
+    unmount();
+    renderHome();
+    expect(screen.queryByTestId('age-dialog')).toBeNull();
   });
 });

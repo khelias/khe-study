@@ -40,7 +40,7 @@ Skill and content now live in `src/curriculum/` (Phase 1); meta-progression stat
 
 ### What is solid
 
-- Pure engine layer (`src/engine/`): `rng.ts`, `adaptiveDifficulty.ts`, `progression.ts`, `achievements.ts`, `stats.ts` — deterministic, testable, UI-independent, with CI coverage floors.
+- Pure engine layer (`src/engine/`): `rng.ts`, `progression.ts`, `achievements.ts`, `stats.ts` — deterministic, testable, UI-independent, with CI coverage floors.
 - Declarative game registry: each mechanic registers its bindings in `src/games/<mechanic>/register.ts`, `src/games/registrations.ts` imports them and `src/games/registry.ts` holds them. Extension pattern proven.
 - TypeScript strict mode (`noUncheckedIndexedAccess`, no implicit `any`), ESLint with `no-explicit-any`, Prettier enforced in CI, colocated `__tests__/` throughout.
 - State split: persistent `gameStore` + session `playSessionStore` in `src/stores/`.
@@ -201,7 +201,7 @@ Each phase is **self-contained**: stopping after any of them leaves the project 
 
 - Define types for `Skill`, `ContentPack`, `ContentItem` in a new `src/curriculum/` directory.
 - Migrate existing inline content (`constellations.ts`, `puzzles.ts`, `syllableWords.ts`, `sentenceTranslations.ts`, `generators.ts`) into ContentPacks, versioned, locale-tagged.
-- Introduce `LearnerProfile`, `SkillMastery`, and (added in Phase 5) `MechanicPreference` types. Effective level resolution reads from `LearnerProfile` (specifically `mechanicPreference[mechanicId].difficulty` after the Phase 5 axis split), not from the old difficulty-tier `ProfileType`. Session-scoped adaptive nudging stays in `engine/adaptiveDifficulty.ts` on top of that base.
+- Introduce `LearnerProfile`, `SkillMastery`, and (added in Phase 5) `MechanicPreference` types. Effective level resolution reads from `LearnerProfile` (specifically `mechanicPreference[mechanicId].difficulty` after the Phase 5 axis split), not from the old difficulty-tier `ProfileType`.
 - `registrations.ts` entries become bindings: each game declares optional `skillIds` and `contentPackId` on the registry entry, plus an optional `mechanic` field on `config` for multi-binding mechanics (`math_snake`, `fact_drill`). Runtime resolves the pack via `getPackItems` / `getPackItemsForLocale`.
 - Update `ARCHITECTURE.md` section _Game Data_ to describe the new model. Leave a migration note pointing to ADR-0001.
 - Tests: every `Skill` must have at least one golden-path test asserting that its content flows into at least one mechanic without error.

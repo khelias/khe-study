@@ -17,7 +17,7 @@ import type { ShapeShiftProblem } from '../../types/game';
 
 gameRegistry.register<ShapeShiftProblem>({
   id: 'shape_shift',
-  round: { kind: 'puzzle', size: 2 },
+  round: { kind: 'puzzle', size: 2, safe: true },
   component: ShapeShiftView,
   generator: generateShapeShift,
   config: SHAPE_SHIFT_CONFIG,

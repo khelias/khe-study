@@ -1,22 +1,10 @@
-import { test, expect } from './fixtures';
+import { test, expect, seedStore } from './fixtures';
 
 /** The shell from its pages into a game and back, and an answer that is recorded. */
 
 const GAME_STORE_KEY = 'smart_adv_v45_pro';
-const LOCALE_STORAGE_KEY = 'app_locale';
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(
-    ({ storeKey, localeKey }: { storeKey: string; localeKey: string }) => {
-      window.localStorage.setItem(
-        storeKey,
-        JSON.stringify({ state: { hasSeenTutorial: true }, version: 0 }),
-      );
-      window.localStorage.setItem(localeKey, 'et');
-    },
-    { storeKey: GAME_STORE_KEY, localeKey: LOCALE_STORAGE_KEY },
-  );
-});
+test.beforeEach(({ page }) => seedStore(page));
 
 test.describe('smart games — smoke', () => {
   test("home shows today's path, and the picker lists the games", async ({ page }) => {

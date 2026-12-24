@@ -1,8 +1,4 @@
 import { create } from 'zustand';
-import {
-  createAdaptiveDifficulty,
-  updateAdaptiveDifficulty as updateDifficulty,
-} from '../engine/adaptiveDifficulty';
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
 import { createRng } from '../engine/rng';
@@ -31,15 +27,6 @@ export interface RoundResult {
   achievements: AchievementUnlock[];
   /** A path round that reached its goal: its sticker, and the streak when it finished the day. */
   path: { stickerId: string; dayStreak: number | null } | null;
-}
-
-interface AdaptiveDifficulty {
-  recentAccuracy: boolean[];
-  averageResponseTime: number[];
-  consecutiveCorrect: number;
-  consecutiveWrong: number;
-  difficultyMultiplier: number;
-  levelAdjustment: number;
 }
 
 /**
@@ -80,7 +67,6 @@ const heldByRound = (state: PlaySessionStore) => ({
   score: state.score,
   currentStreak: state.currentStreak,
   bestStreak: state.bestStreak,
-  adaptiveDifficulty: state.adaptiveDifficulty,
   round: state.round,
   roundAchievements: state.roundAchievements,
   snakeSessionStats: state.snakeSessionStats,
@@ -111,7 +97,6 @@ export interface PlaySessionStore {
   currentStreak: number;
   /** Longest run of right answers in this round. */
   bestStreak: number;
-  adaptiveDifficulty: AdaptiveDifficulty;
   /** The round being played (ADR 0005 point 1). */
   round: RoundState | null;
   /** Set when a round ends; its end screen reads it. */
@@ -186,7 +171,6 @@ export interface PlaySessionStore {
   removeNotification: (id: string) => void;
   clearNotifications: () => void;
 
-  updateAdaptiveDifficulty: (isCorrect: boolean, responseTime?: number) => void;
   setScore: (score: number) => void;
   addScore: (points: number) => void;
   resetSessionState: () => void;
@@ -202,7 +186,6 @@ const initialState = {
   score: 0,
   currentStreak: 0,
   bestStreak: 0,
-  adaptiveDifficulty: createAdaptiveDifficulty(),
   round: null as RoundState | null,
   roundResult: null as RoundResult | null,
   roundAchievements: [] as AchievementUnlock[],
@@ -302,7 +285,6 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       set({
         ...freshRound(gameType),
         gameType,
-        adaptiveDifficulty: createAdaptiveDifficulty(),
         autoShowGameDescription: options?.autoShowGameDescription ?? false,
         firstMove: options?.firstMove ?? false,
         pathSlot: options?.pathSlot ?? null,
@@ -413,12 +395,6 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         round: null,
         roundResult: null,
       });
-    },
-
-    updateAdaptiveDifficulty: (isCorrect: boolean, responseTime?: number) => {
-      const state = get();
-      const updated = updateDifficulty(state.adaptiveDifficulty, isCorrect, responseTime || null);
-      set({ adaptiveDifficulty: updated });
     },
 
     recordSnakeFact: (equation: string, isCorrect: boolean) => {

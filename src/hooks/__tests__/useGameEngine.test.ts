@@ -17,31 +17,10 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('generates unique problem UIDs on consecutive calls', () => {
     const { result } = renderHook(() => useGameEngine());
 
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
     // Generate multiple problems for word_builder
-    const problem1 = result.current.generateUniqueProblemForGame(
-      'word_builder',
-      1,
-      adaptiveDifficulty,
-    );
-    const problem2 = result.current.generateUniqueProblemForGame(
-      'word_builder',
-      1,
-      adaptiveDifficulty,
-    );
-    const problem3 = result.current.generateUniqueProblemForGame(
-      'word_builder',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem1 = result.current.generateUniqueProblemForGame('word_builder', 1);
+    const problem2 = result.current.generateUniqueProblemForGame('word_builder', 1);
+    const problem3 = result.current.generateUniqueProblemForGame('word_builder', 1);
 
     // All problems should have unique UIDs
     expect(problem1?.uid).toBeDefined();
@@ -58,31 +37,10 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('generates unique UIDs for word_cascade problems', () => {
     const { result } = renderHook(() => useGameEngine());
 
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
     // Generate multiple problems for word_cascade
-    const problem1 = result.current.generateUniqueProblemForGame(
-      'word_cascade',
-      1,
-      adaptiveDifficulty,
-    );
-    const problem2 = result.current.generateUniqueProblemForGame(
-      'word_cascade',
-      1,
-      adaptiveDifficulty,
-    );
-    const problem3 = result.current.generateUniqueProblemForGame(
-      'word_cascade',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem1 = result.current.generateUniqueProblemForGame('word_cascade', 1);
+    const problem2 = result.current.generateUniqueProblemForGame('word_cascade', 1);
+    const problem3 = result.current.generateUniqueProblemForGame('word_cascade', 1);
 
     // All problems should have unique UIDs
     expect(problem1?.uid).toBeDefined();
@@ -99,23 +57,10 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('generates unique UIDs across rapid successive calls', () => {
     const { result } = renderHook(() => useGameEngine());
 
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
     // Generate 10 problems rapidly
     const problems = [];
     for (let i = 0; i < 10; i++) {
-      const problem = result.current.generateUniqueProblemForGame(
-        'word_builder',
-        1,
-        adaptiveDifficulty,
-      );
+      const problem = result.current.generateUniqueProblemForGame('word_builder', 1);
       if (problem) {
         problems.push(problem);
       }
@@ -132,23 +77,10 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('avoids generating the same word consecutively for word games', () => {
     const { result } = renderHook(() => useGameEngine());
 
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
     // Use level 3 for a larger word pool (level 1 pool is too small for guaranteed dedup)
     const problems = [];
     for (let i = 0; i < 4; i++) {
-      const problem = result.current.generateUniqueProblemForGame(
-        'word_builder',
-        3,
-        adaptiveDifficulty,
-      );
+      const problem = result.current.generateUniqueProblemForGame('word_builder', 3);
       if (problem && problem.type === 'word_builder') {
         problems.push(problem);
       }
@@ -169,20 +101,7 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('records generated Shape Shift puzzle ids in content-pack history', () => {
     useGameStore.setState({ playedContentByPack: {} });
     const { result } = renderHook(() => useGameEngine());
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
-    const problem = result.current.generateUniqueProblemForGame(
-      'shape_shift',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.generateUniqueProblemForGame('shape_shift', 1);
 
     expect(problem?.type).toBe('shape_shift');
     if (problem?.type === 'shape_shift') {
@@ -195,20 +114,7 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
   it('records generated Shape Dash curriculum item ids in content-pack history', () => {
     useGameStore.setState({ playedContentByPack: {} });
     const { result } = renderHook(() => useGameEngine());
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
-    const problem = result.current.generateUniqueProblemForGame(
-      'shape_dash',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.generateUniqueProblemForGame('shape_dash', 1);
 
     expect(problem?.type).toBe('shape_dash');
     if (problem?.type === 'shape_dash') {
@@ -231,20 +137,7 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
       },
     });
     const { result } = renderHook(() => useGameEngine());
-    const adaptiveDifficulty = {
-      recentAccuracy: [],
-      averageResponseTime: [],
-      consecutiveCorrect: 0,
-      consecutiveWrong: 0,
-      difficultyMultiplier: 1,
-      levelAdjustment: 0,
-    };
-
-    const problem = result.current.generateUniqueProblemForGame(
-      'shape_shift',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.generateUniqueProblemForGame('shape_shift', 1);
 
     expect(problem?.type).toBe('shape_shift');
     if (problem?.type === 'shape_shift') {

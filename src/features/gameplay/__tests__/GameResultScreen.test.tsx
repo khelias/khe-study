@@ -92,7 +92,7 @@ describe('GameResultScreen', () => {
 
     renderResultScreen();
 
-    expect(screen.getByText('Uus tase: 3!')).toHaveClass('level-up-moment');
+    expect(screen.getByText('Uus tase: 3!').closest('.level-up-moment')).not.toBeNull();
   });
 
   it('plays a new level in place of the usual tune, once it has settled', () => {
@@ -110,6 +110,18 @@ describe('GameResultScreen', () => {
 
     expect(screen.getByRole('heading', { name: 'Elud said otsa' })).toBeInTheDocument();
     expect(screen.queryByText(/Said .* täh/)).not.toBeInTheDocument();
+  });
+
+  it('offers the level below after a lost round, and starts it', () => {
+    useGameStore.getState().recordMechanicLevelUp('balance_scale', 4);
+    endRoundOf('balance_scale', result({ level: 4, highestLevel: 4 }), { status: 'lost' });
+    renderResultScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Kergem: tase 3' }));
+    expect(useGameStore.getState().getLevelProgress('balance_scale')).toMatchObject({
+      level: 3,
+      highestLevel: 4,
+    });
+    expect(usePlaySessionStore.getState().round?.status).toBe('playing');
   });
 
   it('says a lower level counts nothing', () => {

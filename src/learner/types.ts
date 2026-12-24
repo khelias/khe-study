@@ -42,6 +42,8 @@ export interface MechanicPreference {
   difficulty: number;
   /** Highest level reached; `difficulty` may be set lower in the level selector. */
   highestLevel?: number;
+  /** Where the learner's age began the game when the level was last written. */
+  startedAt?: number;
   /** Rounds that reached their goal at `highestLevel`, toward the next level. */
   roundsReached?: number;
   variant?: string;

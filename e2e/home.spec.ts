@@ -1,5 +1,5 @@
 import { APP_KEY } from '../src/games/data';
-import { expect, seedStore, test, type Page } from './fixtures';
+import { expect, expectLevel, seedStore, test, type Page } from './fixtures';
 
 const SCREENS = [
   [320, 568],
@@ -95,4 +95,19 @@ test('a linked language stays in the address through a navigation, so a reload k
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await page.evaluate(() => window.localStorage.getItem('app_locale'))).toBeNull();
+});
+
+test('a child whose age is not known is asked once, and the games begin where that age does', async ({
+  page,
+}) => {
+  await page.addInitScript(() => window.localStorage.setItem('app_locale', 'et'));
+  await page.goto('/study/');
+  const dialog = page.getByRole('dialog', { name: 'Kui vana sa oled?' });
+  await dialog.getByRole('button', { name: '8', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await page.goto('/study/games/balance-scale');
+  await expectLevel(page, 7);
 });

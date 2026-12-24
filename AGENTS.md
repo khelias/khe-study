@@ -4,8 +4,8 @@ Workspace-wide rules (push, review, docs, estate ADRs) are in [khe-workspace
 `AGENTS.md`](https://github.com/khelias/khe-workspace/blob/main/AGENTS.md).
 
 Nupukas: small educational games for the Estonian curriculum (reading,
-math, logic, memory) with two-axis adaptive difficulty (per-mechanic
-difficulty, per-skill mastery), rounds with three lives of their own, stars
+math, logic, memory) with two axes of difficulty (per-mechanic
+level, per-skill mastery), rounds with three lives of their own, stars
 and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
 the detail; `ROADMAP.md` the phases.
 
@@ -116,7 +116,7 @@ Do not widen that exclusion without an ADR.
 
 ```
 src/
-  engine/       pure logic: RNG, scoring, progression, adaptive difficulty,
+  engine/       pure logic: RNG, scoring, progression,
                 answer handling, achievements, error boundary. No UI.
   curriculum/   skill packs by domain + skill definitions (ADR-0002)
   learner/      LearnerProfile, SkillMastery, MechanicPreference, FactStats
@@ -166,7 +166,9 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   PlaySession and Identity moves are still ahead. Work with both ADRs,
   and ask when a change seems to fight them.
 - ADR-0005 (Accepted 2026-10-24): games play in rounds with three lives of
-  their own, a level rises after three rounds that reach their goal, and
+  their own, a level rises after three rounds that reach their goal or one
+  without a lost life, a game begins where the learner's age does
+  (`src/games/startLevels.ts`), what a level brings is in the locales' `news`, and
   stars, achievements, records, stats and owned themes belong to the
   learner. Run 3 of ROADMAP Phase 1.7 built the rounds: each registry entry
   declares its `round` (`src/engine/round.ts`), `useRoundFlow` ends a round

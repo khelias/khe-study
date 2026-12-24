@@ -39,7 +39,7 @@ next ([ROADMAP.md](ROADMAP.md)).
 - Everything is stored in the browser. Nothing syncs across devices yet.
 
 The numbers behind these rules live in `src/engine/` (`progression.ts`,
-`adaptiveDifficulty.ts`, `factDrill.ts`); the games themselves are registered
+`factDrill.ts`); the games themselves are registered
 in `src/games/registrations.ts`.
 
 ## Run it

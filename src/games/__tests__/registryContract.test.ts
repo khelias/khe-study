@@ -35,15 +35,6 @@ interface FixtureProblem {
 
 const asFixture = (problem: Problem) => problem as unknown as FixtureProblem;
 
-const adaptiveDifficulty = {
-  recentAccuracy: [],
-  averageResponseTime: [],
-  consecutiveCorrect: 0,
-  consecutiveWrong: 0,
-  difficultyMultiplier: 1,
-  levelAdjustment: 0,
-};
-
 describe('a new game needs only its registry entry', () => {
   // Boards repeat ('a' twice) and words repeat in a different case ('Kass'
   // after 'kass'), so the engine has to skip by the entry's key and word.
@@ -91,8 +82,7 @@ describe('a new game needs only its registry entry', () => {
 
   it('dedupes by the entry key and word, and records its content ids', () => {
     const { result } = renderHook(() => useGameEngine());
-    const generate = () =>
-      asFixture(result.current.generateUniqueProblemForGame(FIXTURE_ID, 1, adaptiveDifficulty)!);
+    const generate = () => asFixture(result.current.generateUniqueProblemForGame(FIXTURE_ID, 1)!);
 
     expect(generate().board).toBe('a');
     // 'a' again is a repeated key; 'b' brings back 'Kass', a repeated word.
@@ -143,9 +133,7 @@ describe('a new game needs only its registry entry', () => {
     const record = vi.spyOn(useGameStore.getState(), 'recordPlayedContent');
     try {
       const { result } = renderHook(() => useGameEngine());
-      expect(
-        result.current.generateUniqueProblemForGame(`${FIXTURE_ID}_nopack`, 1, adaptiveDifficulty),
-      ).not.toBeNull();
+      expect(result.current.generateUniqueProblemForGame(`${FIXTURE_ID}_nopack`, 1)).not.toBeNull();
       expect(record).not.toHaveBeenCalled();
     } finally {
       record.mockRestore();

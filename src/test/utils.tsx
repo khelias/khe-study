@@ -46,16 +46,6 @@ export const createTestStats = (overrides: Partial<Stats> = {}): Stats => ({
   ...overrides,
 });
 
-export const createTestAdaptiveDifficulty = (overrides = {}) => ({
-  recentAccuracy: [],
-  averageResponseTime: [],
-  consecutiveCorrect: 0,
-  consecutiveWrong: 0,
-  difficultyMultiplier: 1.0,
-  levelAdjustment: 0,
-  ...overrides,
-});
-
 // Wait utilities
 export const waitForMs = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

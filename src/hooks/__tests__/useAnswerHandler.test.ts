@@ -33,14 +33,9 @@ describe('useAnswerHandler session response time', () => {
     vi.useRealTimers();
   });
 
-  it('measures the adaptive-difficulty response time from when the problem was shown', () => {
+  it('measures the response time from when the problem was shown', () => {
     const { result, rerender } = renderAnswerHandler();
-    const { adaptiveDifficulty } = usePlaySessionStore.getState();
-    const problem = result.current.engine.generateUniqueProblemForGame(
-      'word_builder',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.engine.generateUniqueProblemForGame('word_builder', 1);
     expect(problem).not.toBeNull();
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
@@ -48,26 +43,9 @@ describe('useAnswerHandler session response time', () => {
     vi.setSystemTime(START + 2500);
     act(() => result.current.answer.handleAnswer(true));
 
-    expect(usePlaySessionStore.getState().adaptiveDifficulty.averageResponseTime).toEqual([2500]);
-  });
-
-  it('records no response time when the problem start is unknown', () => {
-    const { result, rerender } = renderAnswerHandler();
-    const { adaptiveDifficulty } = usePlaySessionStore.getState();
-    const problem = result.current.engine.generateUniqueProblemForGame(
-      'word_builder',
-      1,
-      adaptiveDifficulty,
-    );
-    act(() => usePlaySessionStore.setState({ problem, problemStartedAt: null }));
-    rerender();
-
-    vi.setSystemTime(START + 2500);
-    act(() => result.current.answer.handleAnswer(true));
-
-    const state = usePlaySessionStore.getState().adaptiveDifficulty;
-    expect(state.recentAccuracy).toEqual([true]);
-    expect(state.averageResponseTime).toEqual([]);
+    const skillId = LEGACY_GAME_SKILL_IDS['word_builder']?.[0] ?? '';
+    const { skillMastery } = useGameStore.getState().activeLearnerProfile;
+    expect(skillMastery[skillId]?.rollingStats.avgResponseMs).toBe(2500);
   });
 });
 
@@ -99,7 +77,6 @@ describe('useAnswerHandler game-win confirmation', () => {
     expect(session.round?.status).toBe('reached');
     expect(learnerMeta().stats.correctAnswers).toBe(correctBefore);
     expect(attempts()).toBe(attemptsBefore);
-    expect(session.adaptiveDifficulty.recentAccuracy).toEqual([]);
     expect(session.currentStreak).toBe(0);
   });
 
@@ -130,12 +107,7 @@ describe('useAnswerHandler shown answer', () => {
       useGameStore.getState().activeLearnerProfile.skillMastery[skillId]?.rollingStats.attempts ??
       0;
     const { result, rerender } = renderAnswerHandler();
-    const { adaptiveDifficulty } = usePlaySessionStore.getState();
-    const problem = result.current.engine.generateUniqueProblemForGame(
-      'letter_match',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.engine.generateUniqueProblemForGame('letter_match', 1);
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
 
@@ -156,12 +128,7 @@ describe('useAnswerHandler shown answer', () => {
     const mastery = () => useGameStore.getState().activeLearnerProfile.skillMastery[skillId];
     usePlaySessionStore.getState().startGame('multiplication_snake');
     const { result, rerender } = renderAnswerHandler();
-    const { adaptiveDifficulty } = usePlaySessionStore.getState();
-    const problem = result.current.engine.generateUniqueProblemForGame(
-      'multiplication_snake',
-      1,
-      adaptiveDifficulty,
-    );
+    const problem = result.current.engine.generateUniqueProblemForGame('multiplication_snake', 1);
     if (problem?.type !== 'math_snake') throw new Error('Expected a snake problem');
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();

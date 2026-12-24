@@ -22,6 +22,8 @@ export interface PathCandidate {
   subject: string;
   skillIds: readonly string[];
   needsReading: boolean;
+  /** The age from which it has nothing new for a child. */
+  outgrownAt?: number;
 }
 
 /** What the picker knows about the learner. */
@@ -60,7 +62,7 @@ export const sameFocus = (a: ParentFocus | null, b: ParentFocus | null): boolean
       ? b.kind === 'subject' && a.subject === b.subject
       : b.kind === 'skill' && a.skillId === b.skillId;
 
-/** The candidates a learner of `ageHint` gets: none that needs reading under seven. */
+/** The candidates a learner of `ageHint` can play: none that needs reading under seven. */
 export const readableFor = (
   candidates: readonly PathCandidate[],
   ageHint: number | undefined,
@@ -82,7 +84,9 @@ export function pickPath(
 ): string[] {
   const rng = createRng(seedOf(`${learner.id}:${day}`));
   const readable = readableFor(candidates, learner.ageHint);
-  const pool = shuffle([...readable], rng);
+  const playable = shuffle([...readable], rng);
+  // Only a parent's focus still brings a game the child has outgrown.
+  const pool = playable.filter(({ outgrownAt = Infinity }) => (learner.ageHint ?? 0) < outgrownAt);
   const picked: PathCandidate[] = [];
   const take = (from: readonly PathCandidate[], count: number) => {
     for (const c of from) {
@@ -96,7 +100,7 @@ export function pickPath(
   if (learner.focus) {
     const focus = learner.focus;
     take(
-      pool.filter((c) => fitsFocus(focus, c)),
+      playable.filter((c) => fitsFocus(focus, c)),
       FOCUS_SLOTS,
     );
   }

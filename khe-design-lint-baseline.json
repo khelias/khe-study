@@ -8,9 +8,6 @@
       "shadow": 1,
       "tracking": 1
     },
-    "src/games/letterCase.ts": {
-      "caps": 3
-    },
     "src/games/letterMatch/generator.ts": {
       "caps": 1
     },

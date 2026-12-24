@@ -118,6 +118,8 @@ export const et = {
   // Home, the picker and the game's own menu
   home: {
     whoPlays: 'Kes mängib?',
+    howOld: 'Kui vana sa oled?',
+    age: 'Vanus',
     choose: 'Vali ise',
   },
   gameMenu: {
@@ -763,10 +765,80 @@ export const et = {
     forgotConfirm: 'Kustuta PIN ja fookus',
     forgotCancel: 'Proovin veel',
   },
+  // What a level brings that the one before had not, by mechanic; the round's end shows the next.
+  news: {
+    balance_scale: {
+      3: 'suuremad arvud',
+      5: 'kümnene raskus',
+      6: 'tundmatu ka vasakul',
+      8: 'kolm raskust ühel kausil',
+      12: 'kaks ühesugust tundmatut',
+    },
+    time_match: {
+      2: 'pooltunnid',
+      3: 'veerandtunnid',
+      5: 'kümne minuti kaupa',
+      6: 'viie minuti kaupa',
+      8: 'natuke enne ja pärast täistundi',
+      10: '24 tunni kell',
+      13: 'kõik kellaajad segamini',
+    },
+    compare_sizes: {
+      4: 'numbrid hunnikute peal',
+      6: 'peaaegu ühesuured hunnikud',
+      10: 'tehted hunnikute peal',
+      12: 'arvud sajani',
+    },
+    unit_conversion: {
+      4: 'küna, mille täidad kannudega',
+      11: 'laaditud vankrid, kilomeetrid ja tonnid',
+      15: 'neli palki ühes sillas',
+    },
+    pattern: {
+      3: 'neli tühja vagunit',
+      5: 'tühjad vagunid keset rongi',
+      9: 'viis tühja vagunit',
+    },
+    memory_math: {
+      4: 'harakas vahetab hunnikuid sagedamini',
+      5: 'kuusteist hunnikut',
+      12: 'kakskümmend hunnikut',
+      13: 'harakas vahetab iga kord',
+    },
+    picture_pairs: {
+      4: 'harakas vahetab hunnikuid sagedamini',
+      5: 'kuusteist hunnikut',
+      12: 'kakskümmend hunnikut',
+      13: 'harakas vahetab iga kord',
+    },
+    sentence_logic: {
+      3: 'kaheksa hunnikut',
+      6: 'peidukoht kahe asja vahel',
+      8: 'laused, kus on „ei“',
+    },
+    letter_match: {
+      3: 'sarnased tähed',
+    },
+    word_builder: {
+      3: 'üks täht on üleliigne',
+      5: 'kaks tähte on üleliigsed',
+      7: 'väikesed tähed',
+      8: 'kolm tähte on üleliigsed',
+    },
+    star_mapper: {
+      3: 'tähtkujude nimed',
+      5: 'joonistad mälu järgi',
+      9: 'otsid tähtkuju ise taevast üles',
+    },
+  },
+
   roundEnd: {
     reachedTitle: 'Ring tehtud!',
     lostTitle: 'Elud said otsa',
     levelUp: 'Uus tase: {level}!',
+    easier: 'Kergem: tase {level}',
+    ahead: 'Tasemel {level}: {news}',
+    brings: 'Nüüd uus: {news}',
     newAchievement: 'Uus saavutus',
     levelPassed: 'Selle taseme oled juba läbinud.',
     roundsToLevel_one: 'Veel {count} ring ja tuleb tase {level}.',

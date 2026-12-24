@@ -8,7 +8,13 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { calculateStarReward } from '../engine/progression';
 import { playMoment } from '../engine/audio';
-import { isRoundPerfect, isTimedRound, roundHasLives, type RoundState } from '../engine/round';
+import {
+  isRoundPastLevel,
+  isRoundPerfect,
+  isTimedRound,
+  roundHasLives,
+  type RoundState,
+} from '../engine/round';
 import { gameRegistry } from '../games/registry';
 import type { AchievementUnlock } from '../types/achievement';
 
@@ -53,7 +59,7 @@ export function useRoundFlow(): UseRoundFlowResult {
     // A timed round has no levels to climb (the drill plays at none), so it leaves them alone.
     const record = isTimedRound(round.spec)
       ? null
-      : game.recordRoundResult(gameType, level, reached);
+      : game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round));
     if (record) addAchievements(record.newAchievements);
 
     const pathResult =

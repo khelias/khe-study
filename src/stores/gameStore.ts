@@ -24,7 +24,7 @@ import {
   createActiveLearnerProfile,
   DEFAULT_FAVOURITE_GAME_IDS,
   pathLearnerOf,
-  readMechanicLevelProgress,
+  levelProgressOf,
   unlockAchievementsFor,
   withAppliedTheme,
   withLearnerMeta,
@@ -67,7 +67,12 @@ export interface GameStore {
    * Records a finished round at `level`: a reached round at the highest
    * reached level counts toward the next, and the third raises it.
    */
-  recordRoundResult: (gameType: string, level: number, reached: boolean) => RoundRecord;
+  recordRoundResult: (
+    gameType: string,
+    level: number,
+    reached: boolean,
+    perfect?: boolean,
+  ) => RoundRecord;
   /** The level the learner plays at, the highest reached and the rounds toward the next. */
   getLevelProgress: (gameType: string) => { level: number } & MechanicLevelProgress;
   recordMechanicLevelUp: (mechanicId: string, newLevel: number) => void;
@@ -80,6 +85,8 @@ export interface GameStore {
     persona?: 'kid' | 'adult';
     ageHint?: number;
   }) => string;
+  /** The active learner's age: every game begins at least where that age does. */
+  setLearnerAge: (age: number) => void;
   /** Remove a learner by id. Switches to the first remaining if the
    *  active one is removed; refuses to remove the last learner. */
   removeLearner: (id: string) => void;
@@ -192,11 +199,11 @@ export const useGameStore = create<GameStore>()(
         return { newAchievements };
       },
 
-      recordRoundResult: (gameType: string, level: number, reached: boolean) => {
+      recordRoundResult: (gameType, level, reached, perfect = false) => {
         const state = get();
         const mechanicId = getMechanicIdForGame(gameType);
-        const pref = state.activeLearnerProfile.mechanicPreference?.[mechanicId];
-        const outcome = applyRoundToLevel(readMechanicLevelProgress(pref), level, reached);
+        const progress = levelProgressOf(state.activeLearnerProfile, gameType);
+        const outcome = applyRoundToLevel(progress, level, reached, perfect);
         const { leveledUp, counted, highestLevel, roundsReached } = outcome;
         if (!counted) return { ...outcome, newAchievements: [] };
 
@@ -221,9 +228,7 @@ export const useGameStore = create<GameStore>()(
       },
 
       getLevelProgress: (gameType: string) => {
-        const mechanicId = getMechanicIdForGame(gameType);
-        const pref = get().activeLearnerProfile.mechanicPreference?.[mechanicId];
-        return { level: get().getLevelForGame(gameType), ...readMechanicLevelProgress(pref) };
+        return levelProgressOf(get().activeLearnerProfile, gameType);
       },
 
       recordMechanicLevelUp: (mechanicId: string, newLevel: number) => {
@@ -248,7 +253,9 @@ export const useGameStore = create<GameStore>()(
         const now = Date.now();
         const mechanicPreference = { ...(learner.mechanicPreference ?? {}) };
         if (variant === null) {
-          const next = { ...(existing ?? { mechanicId, difficulty: 1, lastUpdatedAt: now }) };
+          const next = {
+            ...(existing ?? { mechanicId, difficulty: 1, lastUpdatedAt: now }),
+          };
           delete next.variant;
           mechanicPreference[mechanicId] = { ...next, mechanicId, lastUpdatedAt: now };
         } else {
@@ -291,12 +298,7 @@ export const useGameStore = create<GameStore>()(
       },
 
       getLevelForGame: (gameType: string) => {
-        // Single source of truth is mechanicPreference. Cold-start
-        // learners and bindings with no recorded preference default to 1.
-        const learner = get().activeLearnerProfile;
-        const mechanicId = getMechanicIdForGame(gameType);
-        const pref = learner.mechanicPreference?.[mechanicId];
-        return pref && pref.difficulty > 0 ? pref.difficulty : 1;
+        return levelProgressOf(get().activeLearnerProfile, gameType).level;
       },
 
       toggleSound: () => {
@@ -427,9 +429,7 @@ export const useGameStore = create<GameStore>()(
       setLevel: (gameType: string, level: number) => {
         const state = get();
         const mechanicId = getMechanicIdForGame(gameType);
-        const { highestLevel } = readMechanicLevelProgress(
-          state.activeLearnerProfile.mechanicPreference?.[mechanicId],
-        );
+        const { highestLevel } = levelProgressOf(state.activeLearnerProfile, gameType);
         if (level > highestLevel) return;
         const newLevel = Math.max(1, Math.floor(level));
         // Mechanic preference only; skill mastery does not drive the level badge.
@@ -501,6 +501,21 @@ export const useGameStore = create<GameStore>()(
           learners: [...state.learners, newLearner],
         });
         return newLearner.id;
+      },
+
+      setLearnerAge: (age) => {
+        const state = get();
+        const learner = {
+          ...state.activeLearnerProfile,
+          ageHint: age,
+          updatedAt: Date.now(),
+        };
+        set(commitActiveLearner(state, learner));
+        const { meta } = learner;
+        if (!meta.path) return;
+        // Today's open rounds are picked anew, for a child of this age.
+        const path = pathAfterFocus(meta, pathLearnerOf(learner), PATH_CANDIDATES, meta.path.day);
+        set(withMeta(get(), { path }));
       },
 
       buyTheme: (themeId: string) => {

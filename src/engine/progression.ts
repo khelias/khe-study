@@ -10,7 +10,10 @@ export const ROUND_BASE_STARS = 5;
 /** A harder game's round gives more, so easy games are not the way to farm stars. */
 const GAME_DIFFICULTY_BONUS: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
 
-/** Rounds that reach their goal at the highest reached level before it rises (ADR 0005 point 3). */
+/**
+ * Rounds that reach their goal at the highest reached level before it rises (ADR 0005 point 3). One
+ * without a lost life is enough on its own: the child has shown that it is past the level.
+ */
 export const ROUNDS_PER_LEVEL = 3;
 
 /** A learner's level in one mechanic: the highest reached and the rounds won toward the next. */
@@ -27,18 +30,19 @@ export interface RoundLevelOutcome extends MechanicLevelProgress {
 
 /**
  * Applies one finished round to the level. Only a round that reached its goal
- * at the highest reached level counts; the third such round raises the level.
+ * at the highest reached level counts; the third such round raises the level, or a faultless one at once.
  */
 export const applyRoundToLevel = (
   progress: MechanicLevelProgress,
   roundLevel: number,
   reached: boolean,
+  perfect = false,
 ): RoundLevelOutcome => {
   if (!reached || roundLevel !== progress.highestLevel) {
     return { ...progress, leveledUp: false, counted: false };
   }
   const roundsReached = progress.roundsReached + 1;
-  if (roundsReached >= ROUNDS_PER_LEVEL) {
+  if (perfect || roundsReached >= ROUNDS_PER_LEVEL) {
     return {
       highestLevel: progress.highestLevel + 1,
       roundsReached: 0,

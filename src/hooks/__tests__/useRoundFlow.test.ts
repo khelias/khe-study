@@ -39,11 +39,7 @@ function startWith(gameType: string) {
   usePlaySessionStore.getState().resetSessionState();
   usePlaySessionStore.getState().startGame(gameType);
   const { result, rerender } = renderRound();
-  const problem = result.current.engine.generateUniqueProblemForGame(
-    gameType,
-    1,
-    usePlaySessionStore.getState().adaptiveDifficulty,
-  );
+  const problem = result.current.engine.generateUniqueProblemForGame(gameType, 1);
   act(() => usePlaySessionStore.getState().setProblem(problem));
   rerender();
   return { result, rerender, problem: problem as Problem };
@@ -113,9 +109,10 @@ describe('rounds through the answer handler', () => {
     const stars = calculateStarReward('letter_match', 1, true);
     expect(session.gameState).toBe('round_over');
     expect(session.round?.status).toBe('reached');
-    expect(session.roundResult).toMatchObject({ starsEarned: stars, roundsReached: 1 });
+    // Not one mistake: the next level at once.
+    expect(session.roundResult).toMatchObject({ starsEarned: stars, leveledUp: true });
     expect(learnerMeta().stars).toBe(stars);
-    expect(useGameStore.getState().getLevelProgress('letter_match').roundsReached).toBe(1);
+    expect(useGameStore.getState().getLevelProgress('letter_match').level).toBe(2);
   });
 
   it('raft: a reached round lets the raft dock before the end screen', () => {

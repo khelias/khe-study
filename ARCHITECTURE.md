@@ -101,7 +101,7 @@ Pure rules, no React: `themeCatalog.ts` validates every `themes/<id>/theme.json`
 
 ### `playSessionStore` (in-memory, per play)
 
-Owns session state: current `gameType`, `problem`, `score`, the `round` being played and the `roundResult` of the one that ended, `bestStreak`, `adaptiveDifficulty` snapshot, notifications queue, `gameStartTime`. Actions: `setProblem`, `addScore`, `addNotification` / `removeNotification`, `recordRoundAnswer`, `loseRoundLife`, `finishTimedRound`, `endRound`, `startNextRound`, `returnToMenu`, `updateAdaptiveDifficulty`. `returnToMenu` clears it, but a round left before its end, or a board of a one-board round begun, stays in `leftRounds` until the app is closed ("Rounds").
+Owns session state: current `gameType`, `problem`, `score`, the `round` being played and the `roundResult` of the one that ended, `bestStreak`, notifications queue, `gameStartTime`. Actions: `setProblem`, `addScore`, `addNotification` / `removeNotification`, `recordRoundAnswer`, `loseRoundLife`, `finishTimedRound`, `endRound`, `startNextRound`, `returnToMenu`. `returnToMenu` clears it, but a round left before its end, or a board of a one-board round begun, stays in `leftRounds` until the app is closed ("Rounds").
 
 ### Rounds
 
@@ -123,22 +123,21 @@ User input → component handler → store action → store update
 
 Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test coverage.
 
-| Module                  | Responsibility                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `rng.ts`                | Seeded deterministic RNG, `createRng(seed)`.                                        |
-| `adaptiveDifficulty.ts` | `(recentAccuracy, streaks) → effectiveLevel` adjustment.                            |
-| `round.ts`              | A round's goal, lives and end: the goal per kind, a life lost, the timed judgement. |
-| `progression.ts`        | The level rule (three reached rounds at the highest level), star rewards.           |
-| `achievements.ts`       | Static `ACHIEVEMENTS` table: progress per achievement, unlock derived from it.      |
-| `stats.ts`              | Stats aggregation (answers, streaks, play time, highest levels, max snake length).  |
-| `answerHandler.ts`      | Pure answer-processing logic; used by `useAnswerHandler`.                           |
-| `mathSnake.ts`          | Snake step, turn queue, board fit, apple layout, answer resolution (Numbrimadu).    |
-| `shapeShiftGrid.ts`     | Shape Shift grid coordinate conversion, snap math, draw ordering, bounds checks.    |
-| `shapeDash/`            | One step of the run, and a file per stretch: stumps, leaves, ropes, slope, glide.   |
-| `factDrill.ts`          | Fact Drill sprint session: fact pool, weakest-fact picking, scoring, timer ticks.   |
-| `battlelearn.ts`        | BattleLearn ship placement, cones, shot resolution, sunk and win checks.            |
-| `audio.ts`              | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.   |
-| `errorBoundary.tsx`     | React error boundary used in root composition.                                      |
+| Module              | Responsibility                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `rng.ts`            | Seeded deterministic RNG, `createRng(seed)`.                                        |
+| `round.ts`          | A round's goal, lives and end: the goal per kind, a life lost, the timed judgement. |
+| `progression.ts`    | The level rule (three reached rounds at the highest level), star rewards.           |
+| `achievements.ts`   | Static `ACHIEVEMENTS` table: progress per achievement, unlock derived from it.      |
+| `stats.ts`          | Stats aggregation (answers, streaks, play time, highest levels, max snake length).  |
+| `answerHandler.ts`  | Pure answer-processing logic; used by `useAnswerHandler`.                           |
+| `mathSnake.ts`      | Snake step, turn queue, board fit, apple layout, answer resolution (Numbrimadu).    |
+| `shapeShiftGrid.ts` | Shape Shift grid coordinate conversion, snap math, draw ordering, bounds checks.    |
+| `shapeDash/`        | One step of the run, and a file per stretch: stumps, leaves, ropes, slope, glide.   |
+| `factDrill.ts`      | Fact Drill sprint session: fact pool, weakest-fact picking, scoring, timer ticks.   |
+| `battlelearn.ts`    | BattleLearn ship placement, cones, shot resolution, sunk and win checks.            |
+| `audio.ts`          | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.   |
+| `errorBoundary.tsx` | React error boundary used in root composition.                                      |
 
 ## Custom hooks
 

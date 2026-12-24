@@ -19,6 +19,8 @@ export interface RoundSpec {
    * that confirms a won game (BattleLearn, whose right answers fire shots).
    */
   countsOn?: 'answer' | 'win';
+  /** Nothing in the game costs a life, so a round without a lost one does not raise the level at once. */
+  safe?: boolean;
 }
 
 export type RoundStatus = 'playing' | 'reached' | 'lost';
@@ -99,3 +101,7 @@ export const roundAccuracy = (state: RoundState): number =>
 export const isRoundPerfect = (state: RoundState): boolean =>
   state.status === 'reached' &&
   (roundHasLives(state.spec) ? !state.lostLife : state.correct === state.answered);
+
+/** A round that shows the child is past the level: it could have lost a life and did not. */
+export const isRoundPastLevel = (state: RoundState): boolean =>
+  !state.spec.safe && isRoundPerfect(state);

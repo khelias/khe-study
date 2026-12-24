@@ -3,6 +3,7 @@ import {
   createRound,
   finishTimedRound,
   gainRoundLife,
+  isRoundPastLevel,
   isRoundPerfect,
   loseRoundLife,
   recordRoundAnswer,
@@ -91,6 +92,9 @@ describe('round', () => {
       const withLoss = answerTimes(loseRoundLife(createRound(spec)), 2);
       expect(withLoss.status).toBe('reached');
       expect(isRoundPerfect(withLoss)).toBe(false);
+      expect(isRoundPastLevel(answerTimes(createRound(spec), 2))).toBe(true);
+      // Where no life can be lost, a round without a lost one says nothing.
+      expect(isRoundPastLevel(answerTimes(createRound({ ...spec, safe: true }), 2))).toBe(false);
     });
 
     it('gives a lost life back up to three, and a regained life is still not perfect', () => {

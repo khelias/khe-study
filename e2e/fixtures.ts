@@ -18,7 +18,7 @@ export const test = base.extend({
 });
 
 /**
- * Seeds the persisted game store and the Estonian locale before every load of the page, or with
+ * Seeds the persisted game store, with one learner whose age is known, and the Estonian locale before every load of the page, or with
  * `once` only on the tab's first load, so a reload keeps what the page stored.
  */
 export function seedStore(
@@ -36,7 +36,7 @@ export function seedStore(
       );
       window.localStorage.setItem('app_locale', 'et');
     },
-    { storeKey: APP_KEY, seed: state, once },
+    { storeKey: APP_KEY, seed: { ...onlyLearner(learnerProfile()), ...state }, once },
   );
 }
 
@@ -65,15 +65,25 @@ export function seedForPlay(
 
 /** A fresh learner profile, as the store keeps it. */
 export function learnerProfile(displayName = 'Learner', id?: string) {
-  return createLearnerProfileFromLegacyProgress({
-    id,
-    displayName,
-    legacyProfileId: '__active__',
-    levelsByProfile: { __active__: {} },
-    locale: 'et',
-    now: 0,
-  });
+  // Old enough that no one asks, young enough that every game begins at level 1.
+  return {
+    ageHint: 6,
+    ...createLearnerProfileFromLegacyProgress({
+      id,
+      displayName,
+      legacyProfileId: '__active__',
+      levelsByProfile: { __active__: {} },
+      locale: 'et',
+      now: 0,
+    }),
+  };
 }
+
+const onlyLearner = (learner: ReturnType<typeof learnerProfile>) => ({
+  learners: [learner],
+  activeLearnerId: learner.id,
+  activeLearnerProfile: learner,
+});
 
 /** A learner playing `mechanicId` at `level`, with levels up to `highestLevel` reached. */
 export function learnerAtLevel(
@@ -95,7 +105,7 @@ export function learnerAtLevel(
       },
     },
   };
-  return { learners: [learner], activeLearnerId: learner.id, activeLearnerProfile: learner };
+  return onlyLearner(learner);
 }
 
 /** A learner with `roundsReached` rounds won at level 1 of a mechanic. */

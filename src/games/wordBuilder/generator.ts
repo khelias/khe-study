@@ -182,7 +182,7 @@ export function generateWordBuilder(
   }
 
   // Apply letter case transformation based on level
-  const displayWord = applyLetterCase(wordObj.w, level, rng);
+  const displayWord = applyLetterCase(wordObj.w, level);
 
   // Generate letter objects
   let letters: LetterObject[] = displayWord.split('').map((c, i) => ({

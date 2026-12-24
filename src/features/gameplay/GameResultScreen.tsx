@@ -15,6 +15,7 @@ import { playMoment } from '../../engine/audio';
 import { isSnakeGameType } from '../../engine/mathSnake';
 import { roundLevelLine } from '../../engine/progression';
 import { isTimedRound, roundAccuracy } from '../../engine/round';
+import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { SnakeSessionSummary } from './SnakeSessionSummary';
 import { Flame } from '../../components/pictures/Picture';
@@ -90,6 +91,20 @@ export const GameResultScreen: React.FC = () => {
             .replace('{count}', String(line.roundsLeft))
             .replace('{level}', String(line.nextLevel));
 
+  // What the level just reached brings, else what the next one with something new will.
+  const allNews: Record<string, Record<number, string> | undefined> = t.news;
+  const news: Record<number, string | undefined> =
+    allNews[gameType] ?? allNews[getMechanicIdForGame(gameType)] ?? {};
+  const brought = line.kind === 'leveledUp' ? news[line.level] : undefined;
+  const ahead = Object.keys(news)
+    .map(Number)
+    .find((level) => level > result.highestLevel);
+  const newsLine = brought
+    ? t.roundEnd.brings.replace('{news}', brought)
+    : ahead !== undefined && line.kind !== 'passed'
+      ? t.roundEnd.ahead.replace('{level}', String(ahead)).replace('{news}', news[ahead]!)
+      : null;
+
   const after = nextAfterRound({
     path: todayPath,
     pathSlot,
@@ -115,6 +130,15 @@ export const GameResultScreen: React.FC = () => {
       recordGameStart(gameType);
       startNextRound(after.pathSlot);
     }
+  };
+
+  // A round lost where the child's age or a quick climb took it: the way down is right here.
+  const easier = !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
+  const handleEasier = (level: number) => {
+    playClick();
+    useGameStore.getState().setLevel(gameType, level);
+    recordGameStart(gameType);
+    startNextRound(pathSlot);
   };
 
   const handleMenu = () => {
@@ -190,7 +214,17 @@ export const GameResultScreen: React.FC = () => {
                 className={`${cardClass} ${line.kind === 'leveledUp' ? 'level-up-moment text-xl' : ''}`}
               >
                 <Thing name="star-gold" size={line.kind === 'leveledUp' ? 56 : 40} />
-                {formatText(levelLine)}
+                <span>
+                  {formatText(levelLine)}
+                  {newsLine && (
+                    <span
+                      data-testid="round-end-news"
+                      className="block text-[17px] font-normal text-ink-2"
+                    >
+                      {formatText(newsLine)}
+                    </span>
+                  )}
+                </span>
               </p>
             )}
             {isTimed && !reached && <p className={cardClass}>{formatText(t.roundEnd.timedGoal)}</p>}
@@ -227,6 +261,16 @@ export const GameResultScreen: React.FC = () => {
             </dl>
           </div>
 
+          {easier !== null && (
+            <button
+              type="button"
+              data-testid="round-end-easier"
+              onClick={() => handleEasier(easier)}
+              className="ui-btn mt-2 shrink-0"
+            >
+              {formatText(t.roundEnd.easier.replace('{level}', String(easier)))}
+            </button>
+          )}
           <div className="mt-1 flex shrink-0 gap-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
             <button
               type="button"

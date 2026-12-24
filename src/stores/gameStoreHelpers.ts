@@ -1,6 +1,8 @@
 import type { PathLearner } from '../meta/path';
 import { checkAchievements } from '../engine/achievements';
 import type { MechanicLevelProgress } from '../engine/progression';
+import { getMechanicIdForGame } from '../games/data';
+import { startLevel } from '../games/startLevels';
 import { DEFAULT_LOCALE, getTranslations } from '../i18n';
 import {
   createLearnerProfileFromLegacyProgress,
@@ -92,6 +94,23 @@ export function readMechanicLevelProgress(
   };
 }
 
+/**
+ * The learner's level in a game and its progress. A game begins where the learner's age does; one
+ * played before goes up when that start is higher than the one it last had, and never down.
+ */
+export function levelProgressOf(
+  learner: LearnerProfile,
+  gameType: string,
+): { level: number } & MechanicLevelProgress {
+  const pref = learner.mechanicPreference?.[getMechanicIdForGame(gameType)];
+  const start = startLevel(gameType, learner.ageHint);
+  const progress = readMechanicLevelProgress(pref);
+  if (progress.highestLevel < start && (pref?.startedAt ?? 0) < start) {
+    return { level: start, highestLevel: start, roundsReached: 0 };
+  }
+  return { level: pref && pref.difficulty > 0 ? pref.difficulty : 1, ...progress };
+}
+
 /** The one writer of a mechanic's level: the level played, the highest reached and rounds toward the next. */
 export function writeMechanicLevel(
   learner: LearnerProfile,
@@ -104,7 +123,13 @@ export function writeMechanicLevel(
     ...learner,
     mechanicPreference: {
       ...(learner.mechanicPreference ?? {}),
-      [mechanicId]: { ...(existing ?? { mechanicId }), mechanicId, ...level, lastUpdatedAt: now },
+      [mechanicId]: {
+        ...(existing ?? { mechanicId }),
+        mechanicId,
+        ...level,
+        startedAt: startLevel(mechanicId, learner.ageHint),
+        lastUpdatedAt: now,
+      },
     },
     updatedAt: now,
   };
@@ -121,7 +146,7 @@ export function applyMechanicLevelToLearner(
   now: number,
 ): LearnerProfile {
   const existing = learner.mechanicPreference?.[mechanicId];
-  const progress = readMechanicLevelProgress(existing);
+  const progress = levelProgressOf(learner, mechanicId);
   const highestLevel = Math.max(progress.highestLevel, newLevel);
   if (existing && existing.difficulty === newLevel && existing.highestLevel === highestLevel) {
     return learner;

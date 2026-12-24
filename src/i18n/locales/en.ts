@@ -119,6 +119,8 @@ export const en = {
 
   // Home, the picker and the game's own menu
   home: {
+    howOld: 'How old are you?',
+    age: 'Age',
     whoPlays: 'Who is playing?',
     choose: 'Choose a game',
   },
@@ -765,10 +767,80 @@ export const en = {
     forgotConfirm: 'Delete the PIN and focus',
     forgotCancel: 'Try again',
   },
+  // What a level brings that the one before had not, by mechanic; the round's end shows the next.
+  news: {
+    balance_scale: {
+      3: 'bigger numbers',
+      5: 'a weight of ten',
+      6: 'the unknown on the left too',
+      8: 'three weights on one pan',
+      12: 'two equal unknowns',
+    },
+    time_match: {
+      2: 'half hours',
+      3: 'quarter hours',
+      5: 'ten minutes at a time',
+      6: 'five minutes at a time',
+      8: 'just before and after the hour',
+      10: 'the 24-hour clock',
+      13: 'all times mixed',
+    },
+    compare_sizes: {
+      4: 'numbers on the heaps',
+      6: 'heaps nearly the same size',
+      10: 'sums on the heaps',
+      12: 'numbers up to a hundred',
+    },
+    unit_conversion: {
+      4: 'a trough to fill with jugs',
+      11: 'loaded carts, kilometres and tonnes',
+      15: 'four logs in one bridge',
+    },
+    pattern: {
+      3: 'four empty cars',
+      5: 'empty cars in the middle of the train',
+      9: 'five empty cars',
+    },
+    memory_math: {
+      4: 'the magpie swaps heaps more often',
+      5: 'sixteen heaps',
+      12: 'twenty heaps',
+      13: 'the magpie swaps every time',
+    },
+    picture_pairs: {
+      4: 'the magpie swaps heaps more often',
+      5: 'sixteen heaps',
+      12: 'twenty heaps',
+      13: 'the magpie swaps every time',
+    },
+    sentence_logic: {
+      3: 'eight heaps',
+      6: 'a hiding place between two things',
+      8: 'sentences with “not”',
+    },
+    letter_match: {
+      3: 'letters that look alike',
+    },
+    word_builder: {
+      3: 'one letter too many',
+      5: 'two letters too many',
+      7: 'small letters',
+      8: 'three letters too many',
+    },
+    star_mapper: {
+      3: 'the names of constellations',
+      5: 'drawing from memory',
+      9: 'finding the constellation in the sky yourself',
+    },
+  },
+
   roundEnd: {
     reachedTitle: 'Round done!',
     lostTitle: 'Out of lives',
     levelUp: 'New level: {level}!',
+    easier: 'Easier: level {level}',
+    ahead: 'At level {level}: {news}',
+    brings: 'New now: {news}',
     newAchievement: 'New achievement',
     levelPassed: 'You have passed this level already.',
     roundsToLevel_one: '{count} more round to level {level}.',

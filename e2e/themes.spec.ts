@@ -1,28 +1,10 @@
-import { test, expect, type Page } from './fixtures';
-
-const GAME_STORE_KEY = 'smart_adv_v45_pro';
-const LOCALE_STORAGE_KEY = 'app_locale';
-const SEEDED_FLAG = 'e2e_themes_seeded';
+import { test, expect, seedStore, type Page } from './fixtures';
 
 const CLASSIC_BG = '#cfe3ea';
 const SEA_BG = '#e0f2fe';
 
-// Seed once per tab: addInitScript reruns on reload and would otherwise wipe
-// the purchase this test is checking survives.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(
-    ({ storeKey, localeKey, flag }: { storeKey: string; localeKey: string; flag: string }) => {
-      if (window.sessionStorage.getItem(flag)) return;
-      window.sessionStorage.setItem(flag, '1');
-      window.localStorage.setItem(
-        storeKey,
-        JSON.stringify({ state: { hasSeenTutorial: true, stars: 100 }, version: 0 }),
-      );
-      window.localStorage.setItem(localeKey, 'et');
-    },
-    { storeKey: GAME_STORE_KEY, localeKey: LOCALE_STORAGE_KEY, flag: SEEDED_FLAG },
-  );
-});
+// Once per tab, or a reload would wipe the purchase this test checks survives.
+test.beforeEach(({ page }) => seedStore(page, { stars: 100 }, { once: true }));
 
 async function appBg(page: Page): Promise<string> {
   return page.evaluate(() => document.documentElement.style.getPropertyValue('--app-bg').trim());

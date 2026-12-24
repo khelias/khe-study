@@ -47,7 +47,7 @@ export function generateWordCascade(
   };
 
   // Keep casing aligned with the existing word builder logic
-  const target = applyLetterCase(chosen.w, level, rng);
+  const target = applyLetterCase(chosen.w, level);
 
   return {
     type: 'word_cascade',
@@ -77,7 +77,7 @@ export function generateWordCascadeLong(
     e: '🔭',
   };
 
-  const target = applyLetterCase(chosen.w, level, rng);
+  const target = applyLetterCase(chosen.w, level);
 
   return {
     type: 'word_cascade',

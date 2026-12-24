@@ -3,22 +3,9 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import type { Problem } from '../types/game';
 
-interface AdaptiveDifficulty {
-  recentAccuracy: boolean[];
-  averageResponseTime: number[];
-  consecutiveCorrect: number;
-  consecutiveWrong: number;
-  difficultyMultiplier: number;
-  levelAdjustment: number;
-}
-
 interface UseGameScreenEffectsParams {
   setShowGameDescription: (v: boolean) => void;
-  generateUniqueProblemForGame: (
-    gameType: string,
-    level: number,
-    adaptiveDifficulty: AdaptiveDifficulty,
-  ) => Problem | null;
+  generateUniqueProblemForGame: (gameType: string, level: number) => Problem | null;
 }
 
 /**
@@ -34,7 +21,6 @@ export const useGameScreenEffects = ({
 
   const gameType = usePlaySessionStore((state) => state.gameType);
   const problem = usePlaySessionStore((state) => state.problem);
-  const adaptiveDifficulty = usePlaySessionStore((state) => state.adaptiveDifficulty);
   const autoShowGameDescription = usePlaySessionStore((state) => state.autoShowGameDescription);
   const setAutoShowGameDescription = usePlaySessionStore(
     (state) => state.setAutoShowGameDescription,
@@ -45,17 +31,10 @@ export const useGameScreenEffects = ({
   useEffect(() => {
     if (gameType && !problem) {
       const currentLevel = getLevelForGame(gameType);
-      const newProblem = generateUniqueProblemForGame(gameType, currentLevel, adaptiveDifficulty);
+      const newProblem = generateUniqueProblemForGame(gameType, currentLevel);
       setProblem(newProblem);
     }
-  }, [
-    gameType,
-    problem,
-    getLevelForGame,
-    adaptiveDifficulty,
-    generateUniqueProblemForGame,
-    setProblem,
-  ]);
+  }, [gameType, problem, getLevelForGame, generateUniqueProblemForGame, setProblem]);
 
   // Auto-show game description on first entry. Defer open to next frame so modal opens after first paint (fixes iOS).
   // Do not cancel rAF in cleanup: clearing the flag re-runs this effect and would cancel the scheduled open.

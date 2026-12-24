@@ -24,15 +24,6 @@ describe('playSessionStore', () => {
       expect(state.currentStreak).toBe(0);
       expect(state.gameStartTime).toBeTruthy();
     });
-
-    it('should reset adaptive difficulty on game start', () => {
-      const { startGame } = usePlaySessionStore.getState();
-      startGame('word_builder');
-
-      const state = usePlaySessionStore.getState();
-      expect(state.adaptiveDifficulty.recentAccuracy).toEqual([]);
-      expect(state.adaptiveDifficulty.consecutiveCorrect).toBe(0);
-    });
   });
 
   describe('Game State Management', () => {

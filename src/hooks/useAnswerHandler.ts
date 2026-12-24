@@ -92,12 +92,10 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
   const sessionProblem = usePlaySessionStore((state) => state.problem);
   const problemStartedAt = usePlaySessionStore((state) => state.problemStartedAt);
   const currentStreak = usePlaySessionStore((state) => state.currentStreak);
-  const adaptiveDifficulty = usePlaySessionStore((state) => state.adaptiveDifficulty);
 
   // Session actions
   const setProblem = usePlaySessionStore((state) => state.setProblem);
   const addScore = usePlaySessionStore((state) => state.addScore);
-  const updateAdaptiveDifficulty = usePlaySessionStore((state) => state.updateAdaptiveDifficulty);
   const submitAnswer = usePlaySessionStore((state) => state.submitAnswer);
   const recordSnakeFact = usePlaySessionStore((state) => state.recordSnakeFact);
   const trackSnakeLength = usePlaySessionStore((state) => state.trackSnakeLength);
@@ -123,8 +121,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       // (idle tabs etc.) for skill stats.
       const responseMs = problemStartedAt ? answerStartTime - problemStartedAt : 0;
       if (isAttempt) {
-        updateAdaptiveDifficulty(isCorrect, responseMs);
-
         // Per-skill rolling stats + per-fact mastery for closed-set skills.
         const factKey = resolveFactKey(problem, gameType);
         recordSkillAttempt(gameType, isCorrect, responseMs, factKey);
@@ -201,11 +197,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
               if (next) setProblem(next);
               return;
             }
-            const newProblem = generateUniqueProblemForGame(
-              gameType,
-              currentLevel,
-              adaptiveDifficulty,
-            );
+            const newProblem = generateUniqueProblemForGame(gameType, currentLevel);
             if (newProblem) setProblem(newProblem);
           }, 600);
         }
@@ -239,13 +231,11 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       sessionProblem,
       problemStartedAt,
       currentStreak,
-      adaptiveDifficulty,
       recordAnswer,
       recordSkillAttempt,
       updateStats,
       setProblem,
       addScore,
-      updateAdaptiveDifficulty,
       submitAnswer,
       recordRoundAnswer,
       noteRoundAchievements,

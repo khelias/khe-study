@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { gameRegistry } from '../games/registry';
-import { getEffectiveLevel } from '../engine/adaptiveDifficulty';
 import { createRng } from '../engine/rng';
 import { getMechanicIdForGame } from '../games/data';
 import { LEGACY_GAME_SKILL_IDS } from '../learner';
@@ -9,15 +8,6 @@ import type { Problem } from '../types/game';
 
 // Import registrations to ensure games are registered
 import '../games/registrations';
-
-interface AdaptiveDifficulty {
-  recentAccuracy: boolean[];
-  averageResponseTime: number[];
-  consecutiveCorrect: number;
-  consecutiveWrong: number;
-  difficultyMultiplier: number;
-  levelAdjustment: number;
-}
 
 // Shared buffers across all hook instances to prevent duplicate problems
 // Module-level to ensure useAnswerHandler and GameScreen share the same state
@@ -125,10 +115,9 @@ export function useGameEngine() {
   );
 
   const generateUniqueProblemForGame = useCallback(
-    (gameType: string, level: number, adaptiveDifficulty: AdaptiveDifficulty): Problem | null => {
+    (gameType: string, level: number): Problem | null => {
       try {
-        const effectiveLevel = getEffectiveLevel(level, adaptiveDifficulty);
-        return generateUniqueProblem(gameType, effectiveLevel);
+        return generateUniqueProblem(gameType, level);
       } catch (error) {
         console.error('Error generating problem:', error);
         return null;
