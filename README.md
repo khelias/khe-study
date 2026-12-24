@@ -59,9 +59,9 @@ Every other command and the quality gate CI enforces are in
 
 ## Where it runs
 
-Every push to `main` builds on a self-hosted runner on the homelab VM and
-copies the static site into the directory the
-[khe-homelab](https://github.com/khelias/khe-homelab) nginx serves. There is
+Every push to `main` builds the static site on GitHub and commits it to the
+branch `site`, which the homelab fetches every two minutes and
+[khe-homelab](https://github.com/khelias/khe-homelab)'s nginx serves. There is
 no server component yet.
 
 ## More

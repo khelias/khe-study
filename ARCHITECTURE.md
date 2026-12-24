@@ -68,7 +68,7 @@ docs/
 ├── decisions/           # Architecture Decision Records (authoritative)
 ├── shared-components.md # The shell's classes, by example
 e2e/                     # Playwright specs
-.github/workflows/       # ci.yml (quality gate) + codeql.yml + deploy.yml (self-hosted runner → homelab)
+.github/workflows/       # ci.yml (quality gate) + codeql.yml + deploy.yml (branch `site` → homelab)
 ```
 
 ## Architecture principles
@@ -412,7 +412,7 @@ Three workflows in `.github/workflows/`:
 
 - **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage, build, and the Playwright E2E tests in five parallel shards, which the required `e2e` job sums up. PRs also get dependency review.
 - **`codeql.yml`**: CodeQL analysis on push to `main`, on PRs and weekly (see [ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
-- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, on a self-hosted runner on the homelab VM: lint, typecheck and unit tests, then build and publish `dist` with the homelab checkout's `scripts/publish-static.sh` into `/srv/data/games/study/`, the directory nginx serves as `games.khe.ee/study/`. It does not wait for CI.
+- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck and unit tests, then build and commit `dist` to the branch `site`, which the homelab fetches every two minutes and nginx serves as `games.khe.ee/study/`. It does not wait for CI.
 
 The build also holds the web app manifest and the service worker that make the app installable and playable offline ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)); `AGENTS.md` "Installed app" has how it updates and how to withdraw it.
 

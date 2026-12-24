@@ -7,7 +7,7 @@ const SOURCE_DIR = import.meta.dirname;
 // Licence texts are for reading online.
 const NOT_PRECACHED = /\.(md|txt)$/;
 
-/** Every file under `dir`, relative to it. Dotfiles are left out: the deploy's `cp` skips them. */
+/** Every file under `dir`, relative to it. Dotfiles are left out: the deploy's artifact skips them. */
 function filesUnder(dir: string, prefix = ''): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => !entry.name.startsWith('.'))

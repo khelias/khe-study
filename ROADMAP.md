@@ -46,7 +46,7 @@ Skill and content now live in `src/curriculum/` (Phase 1); meta-progression stat
 - State split: persistent `gameStore` + session `playSessionStore` in `src/stores/`.
 - Persistence: `gameStore` persists to localStorage through zustand `persist`.
 - i18n scaffolding live (`src/i18n/locales/{et,en}.ts`).
-- CI/CD: GitHub Actions quality gate (lint / dead-code check / typecheck / format-check / unit / E2E / build) plus self-hosted-runner deploy → `games.khe.ee/study/`. See `.github/workflows/ci.yml` + `deploy.yml`.
+- CI/CD: GitHub Actions quality gate (lint / dead-code check / typecheck / format-check / unit / E2E / build) plus the deploy to `games.khe.ee/study/`. See `.github/workflows/ci.yml` + `deploy.yml`.
 - Playwright E2E safety net: smoke scenarios (menu load, category expansion, game navigation, balance-scale answer → stats), focused interaction tests for the high-risk mechanics, and vocabulary flows in both locales.
 - Whole-game Playwright QA: every `GAME_CONFIG` game route now has a render smoke that fails on route errors, lingering loading state, `console.error`, or page exceptions.
 - Manual full-game browser QA baseline recorded in [docs/qa/2026-04-27-full-game-qa.md](docs/qa/2026-04-27-full-game-qa.md): menu/modals plus all 23 game routes were opened in the in-app browser and each route received at least one real interaction. Immediate findings already fixed: Shape Dash hardcoded English strings, Shop/Level close aria labels, and Shape Shift drag anchoring/release.

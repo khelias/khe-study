@@ -261,11 +261,13 @@ normal build.
 
 ## Deployment
 
-Push to main runs lint, typecheck and unit tests on the self-hosted homelab
-runner, then builds and publishes `dist/` into `/srv/data/games/study/` with
-khe-homelab's `scripts/publish-static.sh` from the runner's checkout; a failure
-stops the deploy. Because of that runner, a fork PR's run is approved as
-the workspace `AGENTS.md` says
+Push to main runs lint, typecheck and unit tests on a GitHub-hosted runner,
+then builds and commits `dist/` to the branch `site`, as `study/`, through
+khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
+deploy. The homelab looks at that branch every two minutes and serves it
+([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).
+Never commit to `site` by hand. While this repo's former homelab runner is
+still registered, a fork PR's run is approved as the workspace `AGENTS.md` says
 ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)
 point 5).
 E2E runs only in CI. No runtime server; backend and sync are ROADMAP

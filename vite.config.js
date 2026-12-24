@@ -21,7 +21,7 @@ const skyDataLicensePlugin = () => ({
 export default defineConfig({
   base: PRODUCT_ROOT,
   plugins: [react(), tailwindcss(), serviceWorkerPlugin(), skyDataLicensePlugin()],
-  // The default .vite/license.md is not published: the deploy skips top-level dotfiles.
+  // The default .vite/license.md is not published: the deploy's artifact skips dotfiles.
   build: { license: { fileName: LICENSE_FILE } },
   // The consent banner is khe-sites', served at the games.khe.ee root (estate ADR-019).
   server: {
