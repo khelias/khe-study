@@ -142,7 +142,7 @@ export const HomeScreen: React.FC = () => {
         )}
       </Scene>
 
-      <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-5xl flex-col justify-between pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] [&>*>*]:pointer-events-auto">
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 [&>*>*]:pointer-events-auto">
         <div>
           <div data-home-bar className="flex justify-end gap-2">
             {streak > 0 && (
