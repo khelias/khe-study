@@ -1,6 +1,6 @@
 /**
- * Numbrimadu's meadow: the snake that crawls after a finger, the apples and berries it eats, and what
- * else is there. Lengths are units, a grown snake being about 36 wide; time is seconds. It changes the
+ * Numbrimadu's meadow: the snake that crawls after a finger, the berries it eats until a big apple with
+ * a task ripens, the apples with numbers that one bursts into, and what else is there. Lengths are units, a grown snake being about 36 wide; time is seconds. It changes the
  * world it is given and says what happened. Pure otherwise, and without words.
  */
 import type { MathSnakeProblem, RngFunction, SnakeTask } from '../types/game';
@@ -48,14 +48,16 @@ export const MOST_BEADS = 60;
 const APPLE_BEADS = 2;
 const BERRY_BEADS = 1;
 const BERRIES = 6;
+/** Berries eaten before the round's first task ripens, and before each of the others. */
+const HUNGRY = { first: 3, next: 2 };
 /** Beads a hedgehog's prick costs, which turn into berries. */
 const PRICKED = 3;
 
 /** Radians a second. */
 const TURN = 5.6;
 /** The head and what it touches, as distances between their middles. */
-const REACH = { apple: 38, berry: 30, hedgehog: 42, stone: 48, burrow: 24 };
-export const RADIUS = { apple: 27, berry: 11, stone: 36, burrow: 40, hedgehog: 26 };
+const REACH = { apple: 38, big: 66, berry: 30, hedgehog: 42, stone: 48, burrow: 24 };
+export const RADIUS = { apple: 27, big: 60, berry: 11, stone: 36, burrow: 40, hedgehog: 26 };
 /** An apple is bitten head on, or from very near: one brushed by from the side is not. */
 const HEAD_ON = 1;
 const VERY_NEAR = 22;
@@ -72,6 +74,8 @@ export interface Apple extends Spot {
   value: number;
   age: number;
 }
+/** The apple that has the task written on it. */
+export type BigApple = Omit<Apple, 'value'>;
 export interface Berry extends Spot {
   id: number;
 }
@@ -114,6 +118,9 @@ export interface Meadow {
   eaten: number[];
   /** A wrong apple was eaten in this task. */
   missed: boolean;
+  /** Berries to eat before the big apple ripens. */
+  hungry: number;
+  big: BigApple | null;
   apples: Apple[];
   berries: Berry[];
   stones: Spot[];
@@ -134,12 +141,16 @@ export interface Meadow {
 
 export type Happening =
   | { what: 'bite' | 'done' | 'wrong'; value: number; at: Spot }
-  | { what: 'berry' | 'prick' | 'burrow' | 'magpie' | 'drop' | 'deal' };
+  | { what: 'burst'; at: Spot }
+  | { what: 'ripe' | 'berry' | 'prick' | 'burrow' | 'magpie' | 'drop' | 'deal' };
 
 /** Where the child wants the snake: a point to go to, or a way to go. */
 export type Aim = { to: Spot } | { way: number } | null;
 
 const apart = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
+/** The berry nearest to its head. */
+export const nearestBerry = ({ berries, head }: Meadow): Berry | undefined =>
+  [...berries].sort((a, b) => apart(a, head) - apart(b, head))[0];
 const turnBetween = (from: number, to: number): number => {
   const by = (to - from) % (2 * Math.PI);
   return by > Math.PI ? by - 2 * Math.PI : by < -Math.PI ? by + 2 * Math.PI : by;
@@ -152,12 +163,13 @@ function spotFor(
   rng: RngFunction,
   { edge = 40, clear = 0 }: { edge?: number; clear?: number } = {},
 ): Spot {
-  const { field, head, apples, berries, stones, burrows, magpie } = world;
+  const { field, head, apples, big, berries, stones, burrows, magpie } = world;
   const taken: [Spot, number][] = [
     ...apples.map((one): [Spot, number] => [one, RADIUS.apple]),
     ...berries.map((one): [Spot, number] => [one, RADIUS.berry]),
     ...stones.map((one): [Spot, number] => [one, RADIUS.stone]),
     ...burrows.flat().map((one): [Spot, number] => [one, RADIUS.burrow]),
+    ...(big ? [[big, RADIUS.big] as [Spot, number]] : []),
     ...(magpie ? [[magpie.to, RADIUS.apple] as [Spot, number]] : []),
   ];
   let best = { x: field.width / 2, y: field.height / 2 };
@@ -195,20 +207,29 @@ const layApple = (world: Meadow, value: number, rng: RngFunction): void => {
   });
 };
 
-const deal = (world: Meadow, task: SnakeTask, rng: RngFunction): void => {
+/** A task begins with berries alone. */
+const deal = (world: Meadow, hungry: number, rng: RngFunction): void => {
   world.eaten = [];
   world.missed = false;
-  // The berries make way, since apples need the room more.
-  world.berries = world.berries.slice(0, 3);
-  for (const value of task.values) layApple(world, value, rng);
+  world.hungry = hungry;
   layBerries(world, rng);
 };
 
-export function freshMeadow(
-  { level, tasks }: MathSnakeProblem,
-  field: Field,
-  rng: RngFunction,
-): Meadow {
+/** The big apple comes up in the middle of nothing, where the child sees it at once. */
+const ripen = (world: Meadow, rng: RngFunction): void => {
+  // The berries make way, since apples need the room more.
+  world.berries = world.berries.slice(0, 3);
+  const at = spotFor(world, RADIUS.big, rng, { edge: 74, clear: 110 });
+  world.big = { id: world.ids++, age: 0, ...at };
+};
+
+/** Bitten, it bursts into the apples with the task's numbers. */
+export const burst = (world: Meadow, task: SnakeTask, rng: RngFunction): void => {
+  world.big = null;
+  for (const value of task.values) layApple(world, value, rng);
+};
+
+export function freshMeadow({ level }: MathSnakeProblem, field: Field, rng: RngFunction): Meadow {
   const { hedgehogs, stones, burrows, magpie } = dangersAt(level);
   const head = { x: field.width / 2, y: field.height * 0.62 };
   const world: Meadow = {
@@ -229,6 +250,8 @@ export function freshMeadow(
     task: 0,
     eaten: [],
     missed: false,
+    hungry: 0,
+    big: null,
     apples: [],
     berries: [],
     stones: [],
@@ -259,7 +282,7 @@ export function freshMeadow(
   for (let i = 0; i < hedgehogs; i++) {
     world.hedgehogs.push({ id: world.ids++, x: 0, y: 0, way: 1, away: 1.5 + i * 4 });
   }
-  deal(world, tasks[0]!, rng);
+  deal(world, HUNGRY.first, rng);
   return world;
 }
 
@@ -281,6 +304,7 @@ export function refit(world: Meadow, field: Field): void {
   }
   const { apples, berries, stones, hedgehogs, magpie } = world;
   [...apples, ...berries, ...stones, ...hedgehogs, ...world.burrows.flat()].forEach(move);
+  if (world.big) move(world.big);
   if (magpie) [magpie.from, magpie.to].forEach(move);
   if (world.surfaced) move(world.surfaced);
 }
@@ -515,13 +539,14 @@ export function step(
       ? Math.min(world.grown, world.beads + 7 * dt)
       : Math.max(world.grown, world.beads - 14 * dt);
   for (const apple of world.apples) apple.age += dt;
+  if (world.big) world.big.age += dt;
 
   if (world.rest > 0) {
     world.rest -= dt;
     if (world.rest <= 0) {
       if (world.task + 1 < tasks.length) {
         world.task++;
-        deal(world, tasks[world.task]!, rng);
+        deal(world, HUNGRY.next, rng);
         happened.push({ what: 'deal' });
       } else world.over = true;
     }
@@ -537,9 +562,22 @@ export function step(
 
   const berries = world.berries.filter((one) => apart(one, world.head) >= REACH.berry);
   if (berries.length < world.berries.length && world.stun <= 0) {
-    grow(world, BERRY_BEADS * (world.berries.length - berries.length));
+    const eaten = world.berries.length - berries.length;
+    grow(world, BERRY_BEADS * eaten);
     world.berries = berries;
     happened.push({ what: 'berry' });
+    if (world.hungry > 0 && world.rest <= 0) {
+      world.hungry = Math.max(0, world.hungry - eaten);
+      if (world.hungry === 0) {
+        ripen(world, rng);
+        happened.push({ what: 'ripe' });
+      }
+    }
+  }
+  const { big } = world;
+  if (big && big.age >= RIPE && world.stun <= 0 && apart(big, world.head) < REACH.big) {
+    burst(world, tasks[world.task]!, rng);
+    happened.push({ what: 'burst', at: { x: big.x, y: big.y } });
   }
   const carried = world.magpie?.phase === 'carries' ? world.magpie.apple : null;
   const apple = world.apples.find(

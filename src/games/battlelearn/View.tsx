@@ -11,6 +11,7 @@ import { Thing } from '../../components/pictures/Thing';
 import { isLow } from '../../components/world/fit';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import {
+  CONES_PER_ANSWER,
   hiddenSquare,
   isRevealed,
   isShipSunk,
@@ -33,19 +34,19 @@ import type { BattleLearnProblem, Ship } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import { CUP, layShips, ON_PIER, ROW, SQUARE, type ShipsLayout } from './layout';
 import { Piece } from './Piece';
-import { LAKE, pieceBox, SHIPS, type PieceName } from './pictures';
+import { LAKE, SHIPS, type PieceName } from './pictures';
 
 const COLUMNS = 'ABCDEFGH';
 const cellName = (row: number, col: number) => `${COLUMNS[col] ?? ''}${row + 1}`;
 
 const FLIGHT_MS = 420;
+/** A question of so many letters is written large and in one line. */
+const SHORT = 16;
 /** The right answer is seen before the cones come. */
 const RIGHT_MS = 500;
 const WIN_CONFIRM_DELAY_MS = 1000;
 const BLOCKS: readonly PieceName[] = ['block-1', 'block-2', 'block-3', 'block-4'];
 const MISTS: readonly PieceName[] = ['mist-1', 'mist-2', 'mist-3'];
-/** How far a ship's side rises over the water it stands on. */
-const HULL = 8;
 
 const sound = (shot: Shot, on: boolean) => {
   if (shot === 'miss') playSound('splash', on);
@@ -56,20 +57,8 @@ const sound = (shot: Shot, on: boolean) => {
   } else if (shot === 'heart') playSound('success', on);
 };
 
-/** The part of a ship's picture over one of its squares; the rest stays under the mist. */
-function clipTo(ship: Ship, name: PieceName, down: boolean, i: number): string {
-  const [left = 0, top = 0, width = 0, height = 0] = pieceBox(name);
-  const [step, start, end] = down
-    ? [ROW, top + HULL, top + height + HULL]
-    : [SQUARE, left, left + width];
-  const from = i === 0 ? start : (i - ship.length / 2) * step;
-  const to = i === ship.length - 1 ? end : (i + 1 - ship.length / 2) * step;
-  return down
-    ? `inset(${from - start}px 0 ${end - to}px 0)`
-    : `inset(0 ${end - to}px 0 ${from - start}px)`;
-}
-
-const ShipOnLake: React.FC<{ ship: Ship; board: BattleLearnProblem }> = ({ ship, board }) => {
+/** A ship is seen once it is sunk: a hit shows a fire on its square, not which way the ship lies. */
+const ShipOnLake: React.FC<{ ship: Ship }> = ({ ship }) => {
   const [first = [0, 0], last = [0, 0]] = [ship.positions[0], ship.positions[ship.length - 1]];
   const down = first[1] === last[1];
   const name = `ship-${ship.length}${down ? '-down' : ''}` as PieceName;
@@ -77,13 +66,19 @@ const ShipOnLake: React.FC<{ ship: Ship; board: BattleLearnProblem }> = ({ ship,
     x: ((first[1] + last[1] + 1) / 2) * SQUARE,
     y: ((first[0] + last[0] + 1) / 2) * ROW,
   };
-  if (isShipSunk(ship)) return <Piece name={name} {...at} className="ship-sunk" />;
-  return ship.positions.map(([row, col], i) =>
-    isRevealed(board, row, col) ? (
-      <Piece key={i} name={name} {...at} style={{ clipPath: clipTo(ship, name, down, i) }} />
-    ) : null,
-  );
+  return <Piece name={name} {...at} className="ship-sunk" />;
 };
+
+/** As many ships as are to be counted, or found. */
+const SmallShips: React.FC<{ count: number }> = ({ count }) => (
+  <span className="flex max-w-[210px] flex-wrap justify-center">
+    {Array.from({ length: count }, (_, i) => (
+      <span key={i} className="relative block h-6 w-10">
+        <Piece name="ship-2" x={19} y={15} size={0.3} />
+      </span>
+    ))}
+  </span>
+);
 
 /** Everything on the water, a row at a time, so what is nearer covers what is behind it. */
 const Lake = React.memo(function Lake({ board }: { board: BattleLearnProblem }) {
@@ -96,9 +91,9 @@ const Lake = React.memo(function Lake({ board }: { board: BattleLearnProblem }) 
       {Array.from({ length: gridSize }, (_, row) => (
         <React.Fragment key={row}>
           {board.ships
-            .filter((ship) => lastRow(ship) === row)
+            .filter((ship) => isShipSunk(ship) && lastRow(ship) === row)
             .map((ship) => (
-              <ShipOnLake key={ship.id} ship={ship} board={board} />
+              <ShipOnLake key={ship.id} ship={ship} />
             ))}
           {Array.from({ length: gridSize }, (_, col) => {
             const at = { x: (col + 0.5) * SQUARE, y: (row + 0.5) * ROW };
@@ -121,7 +116,9 @@ const Lake = React.memo(function Lake({ board }: { board: BattleLearnProblem }) 
                     <Thing name={cell === 'star' ? 'star-gold' : 'heart-full'} size={40} />
                   </span>
                 )}
-                {open && ship && !isShipSunk(ship) && <Piece name="flame" {...at} />}
+                {open && ship && !isShipSunk(ship) && (
+                  <Piece name="flame" x={at.x} y={at.y + 16} size={1.9} className="world-lay" />
+                )}
                 <Piece
                   name={MISTS[(row * 3 + col * 2) % MISTS.length] ?? 'mist-1'}
                   {...at}
@@ -223,6 +220,8 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
     return held?.type === 'battlelearn' && held.uid === problem.uid ? held : problem;
   }, [problem]);
 
+  // The first shot of a new player hits.
+  const firstShot = problem.ships[0]?.positions[0];
   const answering = cones === 0 && !gameWon && !flight;
   const restartTimer = usePlaySessionStore((state) => state.restartProblemTimer);
   useEffect(() => {
@@ -291,6 +290,8 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
 
   const shoot = (row: number, col: number, from: Element) => {
     if (cones === 0 || gameWon || flight || isRevealed(problem, row, col)) return;
+    // A board shot at goes on when the child comes back, also before its first question.
+    usePlaySessionStore.getState().keep('round', problem.uid, true);
     playSound('take', soundEnabled);
     setFlight({ row, col });
     beatRef.current = setTimeout(() => land(row, col, from), stillness ? 0 : FLIGHT_MS);
@@ -350,6 +351,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
               key={`${row}-${col}`}
               type="button"
               data-testid={`battlelearn-cell-${row}-${col}`}
+              {...markFirst(first && cones > 0 && row === firstShot?.[0] && col === firstShot[1])}
               data-qa-cell-type={import.meta.env.DEV ? cell : undefined}
               disabled={cones === 0 || gameWon}
               aria-label={text.cell.replace('{cell}', cellName(row, col))}
@@ -389,7 +391,6 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
                   key={i}
                   type="button"
                   data-testid={`battlelearn-answer-${i}`}
-                  {...markFirst(first && i === question.correctIndex)}
                   data-qa-correct={import.meta.env.DEV ? i === question.correctIndex : undefined}
                   disabled={right || isShut(i)}
                   onClick={() => answer(i)}
@@ -437,7 +438,7 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
     ? 'whitespace-nowrap'
     : length > 45
       ? `world-prompt-long max-[767px]:text-[14.5px] ${length > 60 ? 'max-[359px]:text-[12.5px]' : 'max-[359px]:text-[14px]'}`
-      : length > 16
+      : length > SHORT
         ? 'max-[767px]:text-[17px]'
         : 'world-prompt-big';
   return (
@@ -445,7 +446,6 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
       <WorldFrame
         taskKey={problem.uid}
         ready={ready}
-        hints={hints.length}
         promptFrom={(safe) => (isLow(safe) ? safe.width * 0.6 : undefined)}
         status={`${found} ${cones > 0 && !flight ? text.conesLeft.replace('{count}', String(cones)) : ''}`}
         prompt={
@@ -454,13 +454,14 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
               <span
                 role="img"
                 aria-label={text.shipsToCount.replace('{count}', String(question.shipsToCount))}
-                className="flex max-w-[210px] flex-wrap justify-center"
               >
-                {Array.from({ length: question.shipsToCount }, (_, i) => (
-                  <span key={i} className="relative block h-6 w-10">
-                    <Piece name="ship-2" x={19} y={15} size={0.3} />
-                  </span>
-                ))}
+                <SmallShips count={question.shipsToCount} />
+              </span>
+            )}
+            {/* What the mist hides still. */}
+            {!answering && !gameWon && (
+              <span aria-hidden>
+                <SmallShips count={problem.ships.filter((ship) => !isShipSunk(ship)).length} />
               </span>
             )}
             <p
@@ -469,6 +470,20 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
             >
               {formatText(gameWon ? text.won : answering ? question.prompt : text.aim)}
             </p>
+            {/* What a right answer brings, where the question and the screen leave room for it: the cones that were just used up. */}
+            {answering && length <= SHORT && (
+              <span
+                aria-hidden
+                data-testid="answer-brings"
+                className="mt-1 flex justify-center [@media(max-height:740px)]:hidden"
+              >
+                {Array.from({ length: CONES_PER_ANSWER }, (_, i) => (
+                  <span key={i} className="relative block h-8 w-9">
+                    <Piece name="cone" x={18} y={18} size={0.62} />
+                  </span>
+                ))}
+              </span>
+            )}
           </>
         }
         hint={

@@ -174,7 +174,7 @@ describe('rounds through the answer handler', () => {
 
     expect(round()?.status).toBe('reached');
     expect(usePlaySessionStore.getState().score).toBe(5 * GATE_POINTS);
-    expect(useGameStore.getState().getHighScore('shape_dash')).toBe(5 * GATE_POINTS);
+    expect(learnerMeta().highScores.shape_dash).toBe(5 * GATE_POINTS);
     // The squirrel is on its way home and at the nest before the end screen.
     act(() => {
       vi.advanceTimersByTime(3000);
@@ -228,6 +228,25 @@ describe('rounds through the answer handler', () => {
     // Finishing again would add the play time a second time.
     expect(learnerMeta().stats.totalTimePlayed).toBe(playedAtEnd);
     expect(usePlaySessionStore.getState().gameState).toBe('round_over');
+  });
+
+  it('BattleLearn: ships sunk with the free cones alone win the round, but no level', () => {
+    useGameStore.getState().recordMechanicLevelUp('battlelearn', 3);
+    const { result } = startWith('battlelearn');
+    const before = useGameStore.getState().getLevelProgress('battlelearn');
+    act(() => {
+      void result.current.answer.handleAnswer(true, { confirmsGameWin: true });
+    });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(round()?.status).toBe('reached');
+    expect(usePlaySessionStore.getState().roundResult).toMatchObject({
+      leveledUp: false,
+      highestLevel: before.highestLevel,
+      roundsReached: before.roundsReached,
+    });
+    expect(useGameStore.getState().getLevelProgress('battlelearn')).toEqual(before);
   });
 
   it('BattleLearn: a lost life keeps the board', () => {

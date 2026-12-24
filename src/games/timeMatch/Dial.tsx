@@ -1,12 +1,31 @@
 /** The clock: its face, two hands that a finger or the arrow keys turn, and nothing else. */
 import React, { useReducer, useRef } from 'react';
 import { markFirst } from '../../components/markFirst';
-import { handUnder, angleOf, RIM, turned, type DayLayout, type Hand } from './layout';
+import { handAngle, handUnder, angleOf, RIM, turned, type DayLayout, type Hand } from './layout';
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-const Face: React.FC = () => (
+/** A clock that shows a time and is not touched. */
+export const SmallClock: React.FC<{ minutes: number; size: number }> = ({ minutes, size }) => (
+  <span
+    aria-hidden
+    data-testid="day-goal"
+    className="day-goal relative inline-block shrink-0"
+    style={
+      {
+        width: size,
+        height: size,
+        '--hour': `${handAngle(minutes, 'hour')}deg`,
+        '--minute': `${handAngle(minutes, 'minute')}deg`,
+      } as React.CSSProperties
+    }
+  >
+    <Face />
+  </span>
+);
+
+const Face = React.memo(() => (
   <svg
     viewBox={`${-RIM} ${-RIM} ${2 * RIM} ${2 * RIM}`}
     aria-hidden
@@ -47,7 +66,8 @@ const Face: React.FC = () => (
     </g>
     <circle r="8" fill="var(--ink)" />
   </svg>
-);
+));
+Face.displayName = 'Face';
 
 interface DialProps {
   layout: DayLayout;
@@ -68,25 +88,18 @@ interface DialProps {
   firstTo: number | null;
 }
 
-/** The first move turns the hour hand no further than this at once, in degrees. */
-const FIRST_TURN = 60;
-
 /** Where the end of the hour hand is at an angle, in shares of the clock's own box. */
 const endOfHour = (angle: number): React.CSSProperties => ({
   left: `${50 + (Math.sin((angle * Math.PI) / 180) * 46 * 50) / RIM}%`,
   top: `${50 - (Math.cos((angle * Math.PI) / 180) * 46 * 50) / RIM}%`,
 });
 
-const FirstTurn: React.FC<{ from: number; to: number }> = ({ from, to }) => {
-  const way = ((((to - from) % 360) + 540) % 360) - 180;
-  const turn = Math.sign(way) * Math.min(FIRST_TURN, Math.abs(way));
-  return (
-    <>
-      <span {...markFirst(true)} className="absolute" style={endOfHour(from)} />
-      <span {...markFirst(true, 'to')} className="absolute" style={endOfHour(from + turn)} />
-    </>
-  );
-};
+const FirstTurn: React.FC<{ from: number; to: number }> = ({ from, to }) => (
+  <>
+    <span {...markFirst(true)} className="absolute" style={endOfHour(from)} />
+    <span {...markFirst(true, 'to')} className="absolute" style={endOfHour(to)} />
+  </>
+);
 
 export const Dial: React.FC<DialProps> = ({
   layout,

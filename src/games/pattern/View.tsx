@@ -4,10 +4,11 @@
  * of its own, and finds whom the magpie swapped.
  */
 import React, { useRef } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
-import { useFirstMove } from '../../components/markFirst';
-import { PaidHintButtons } from '../../components/shared';
+import { markAsked, useFirstMove } from '../../components/markFirst';
+import { PaidHintButtons, SignButton } from '../../components/shared';
+import { isLow, promptExtra } from '../../components/world/fit';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
@@ -55,7 +56,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
     if (trainRef.current && layoutRef.current)
       paintTrain(trainRef.current, layoutRef.current, still ? 0 : share);
   };
-  const { song, shareRef, seat, tapCar, go, hear, goOn, help } = useSong(
+  const { song, shareRef, seat, tapCar, go, hear, singFree, goOn, help } = useSong(
     problem,
     { ready, paused, soundEnabled, onAnswer },
     roll,
@@ -97,6 +98,8 @@ export const PatternView: React.FC<PatternViewProps> = ({
         ready={ready}
         status={[first, more].filter(Boolean).join(' ')}
         prompt={null}
+        // Its own words stand in the middle of the ring on a low screen, and else under the bar.
+        taskFoot={(room) => (isLow(room) ? 0 : 90 + promptExtra(room))}
         hint={
           <PaidHintButtons
             hints={hints}
@@ -145,6 +148,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
               />
               <div
                 data-testid="world-prompt"
+                {...markAsked}
                 className="world-say world-prompt pointer-events-none absolute z-[1070] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-xl px-4 py-1.5 text-center font-bold leading-tight text-ink max-[359px]:px-2.5 max-[359px]:py-1 md:px-6 md:py-2 low:px-3 low:py-1"
                 style={{ left: words.x, top: words.top, maxWidth: words.most }}
               >
@@ -201,26 +205,36 @@ export const PatternView: React.FC<PatternViewProps> = ({
                   >
                     <Volume2 size={26} aria-hidden />
                   </button>
-                  {seating && (
+                  {seating && !own && (
                     <button
                       type="button"
+                      data-testid="train-free"
+                      aria-label={text.own}
+                      onClick={singFree}
+                      className={`${button} world-say grid size-12 place-items-center`}
+                    >
+                      <Music size={26} strokeWidth={2.5} aria-hidden />
+                    </button>
+                  )}
+                  {seating && (
+                    <SignButton
+                      sign="play"
+                      label={text.go}
                       data-testid="train-go"
                       disabled={phase !== 'seat' || !isFull(song)}
                       onClick={go}
-                      className={`${button} world-go h-13 px-6 text-xl ${low ? 'order-last' : ''}`}
-                    >
-                      {text.go}
-                    </button>
+                      className={`world-go pointer-events-auto ${low ? 'order-last' : ''}`}
+                    />
                   )}
                   {own && (
-                    <button
-                      type="button"
+                    <SignButton
+                      sign="next"
+                      main
+                      label={text.goOn}
                       data-testid="train-on"
                       onClick={goOn}
-                      className={`${button} world-say h-12 px-5 text-lg`}
-                    >
-                      {text.goOn}
-                    </button>
+                      className="pointer-events-auto"
+                    />
                   )}
                 </div>
               )}

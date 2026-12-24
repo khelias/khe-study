@@ -396,7 +396,7 @@ describe('gameStore', () => {
       expect(learnerMeta().stars).toBe(7);
       expect(learnerMeta().stats.gamesPlayed).toBe(1);
       expect(learnerMeta().achievements).toContain('first_game');
-      expect(useGameStore.getState().getHighScore('word_builder')).toBe(40);
+      expect(learnerMeta().highScores.word_builder).toBe(40);
       const sibling = useGameStore.getState().learners.find((l) => l.id === siblingId);
       expect(sibling?.meta.stars).toBe(2);
     });

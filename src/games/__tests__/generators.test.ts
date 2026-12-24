@@ -529,7 +529,8 @@ describe('Generators', () => {
       expect(problem.ships).toBeInstanceOf(Array);
       expect(problem.ships.length).toBeGreaterThan(0);
       expect(problem.revealed).toEqual([]);
-      expect(problem.cones).toBe(0);
+      // The first shots are free.
+      expect(problem.cones).toBe(3);
       expect(problem.gameWon).toBe(false);
       expect(problem.question).toBeDefined();
       expect(problem.question.prompt).toBeTruthy();

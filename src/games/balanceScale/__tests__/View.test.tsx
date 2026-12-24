@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { BalanceScaleView } from '../View';
-import { takeHint } from '../../../test/takeHint';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
+import { createRound } from '../../../engine/round';
+import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { BalanceScaleProblem } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -21,14 +23,16 @@ const task = (over: Partial<BalanceScaleProblem> = {}): BalanceScaleProblem => (
 const lay = (weight: number) =>
   fireEvent.click(screen.getByRole('button', { name: `Pane kausile ${weight}` }));
 const laid = () => screen.queryAllByRole('button', { name: /^Võta maha/ });
-const letGo = () => screen.getByTestId('let-go');
 const settle = () =>
   act(() => {
     vi.advanceTimersByTime(1500);
   });
 
 describe('BalanceScaleView', () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    usePlaySessionStore.getState().resetSessionState();
+  });
   afterEach(() => vi.useRealTimers());
 
   const show = (problem = task(), props = {}) => {
@@ -39,25 +43,17 @@ describe('BalanceScaleView', () => {
     return { onAnswer, ...view };
   };
 
-  it('answers with a sum of several weights, once however often the button is tapped', () => {
+  it('answers with a sum of several weights as soon as the scale is level', () => {
     const { onAnswer } = show();
-    expect(letGo()).toHaveProperty('disabled', true);
     lay(2);
     lay(2);
+    settle();
+    expect(onAnswer).not.toHaveBeenCalled();
     lay(1);
-    fireEvent.click(letGo());
-    fireEvent.click(letGo());
+    expect(laid()[0]).toBeDisabled();
     settle();
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
     expect(screen.getByRole('status').textContent).toBe('Tasakaalus!');
-  });
-
-  it('says when the load is too light', () => {
-    show();
-    lay(2);
-    fireEvent.click(letGo());
-    settle();
-    expect(screen.getByRole('status').textContent).toBe('Liiga kerge');
   });
 
   it('leaves a plain block under the number of a weight whose picture fails', () => {
@@ -70,24 +66,54 @@ describe('BalanceScaleView', () => {
     expect(laid()).toHaveLength(1);
   });
 
-  it('keeps a wrong load to be mended, and lets go again only after a change', () => {
+  it('costs one life for too much, until some of it is taken off', () => {
     const { onAnswer } = show();
+    lay(5 - 3);
     lay(5);
-    lay(1);
-    fireEvent.click(letGo());
-    expect(laid()[0]).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toBe('Liiga raske');
+    settle();
     settle();
     expect(onAnswer.mock.calls).toEqual([[false]]);
-    expect(screen.getByRole('status').textContent).toBe('Liiga raske');
-    expect(laid()).toHaveLength(2);
-    fireEvent.click(letGo());
-    settle();
-    expect(onAnswer).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Võta maha 1' }));
-    fireEvent.click(letGo());
+    // Nothing more goes on a scale that is too heavy.
+    expect(screen.getByRole('button', { name: 'Pane kausile 1' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Võta maha 2' }));
     settle();
     expect(onAnswer.mock.calls).toEqual([[false], [true, { revealed: true }]]);
+  });
+
+  it('costs nothing when a weight too many is taken off at once', () => {
+    const { onAnswer } = show();
+    lay(5 - 3);
+    lay(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Võta maha 5' }));
+    settle();
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('costs its life also when what is taken off at once does not help', () => {
+    const { onAnswer } = show();
+    lay(1);
+    lay(2);
+    lay(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Võta maha 1' }));
+    settle();
+    expect(onAnswer.mock.calls).toEqual([[false]]);
+    // Judged once, it costs no second one on the way down.
+    fireEvent.click(screen.getByRole('button', { name: 'Võta maha 2' }));
+    settle();
+    expect(onAnswer.mock.calls).toEqual([[false], [true, { revealed: true }]]);
+  });
+
+  it('comes back without the weight that was being judged when it was left', () => {
+    usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 8 }) });
+    const { unmount } = show();
+    lay(2);
+    lay(5);
+    unmount();
+    const { onAnswer } = show();
+    expect(laid()).toHaveLength(1);
+    settle();
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 
   it('lays each weight as a pair at two equal unknowns', () => {
@@ -102,8 +128,6 @@ describe('BalanceScaleView', () => {
     expect(laid()).toHaveLength(2);
     lay(2);
     lay(1);
-    expect(screen.getByRole('button', { name: 'Pane kausile 1' })).toHaveProperty('disabled', true);
-    fireEvent.click(letGo());
     settle();
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
   });
@@ -119,7 +143,6 @@ describe('BalanceScaleView', () => {
       />,
     );
     expect(laid()).toHaveLength(0);
-    expect(letGo()).toHaveProperty('disabled', true);
   });
 
   it("shows the full pan's sum for a star, and once", () => {
@@ -128,15 +151,14 @@ describe('BalanceScaleView', () => {
     takeHint('show_sum');
     expect(screen.getByText('Kokku 7')).toBeTruthy();
     expect(spendStars).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('paid-hint-show_sum')).toBeNull();
+    expect(hintsOffered()).toEqual([]);
   });
 
-  it('sells no hint once the scale is let go', () => {
+  it('sells no hint once the scale is level', () => {
     const spendStars = vi.fn(() => true);
     show(task(), { stars: 3, spendStars });
     lay(5);
-    fireEvent.click(letGo());
-    expect(screen.getByTestId('paid-hint-show_sum')).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     expect(spendStars).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,12 @@
-import { answerLetterMatch, expect, seedForPlay, test, type Page } from './fixtures';
+import {
+  answerLetterMatch,
+  expect,
+  goHome,
+  pressMain,
+  seedForPlay,
+  test,
+  type Page,
+} from './fixtures';
 
 /** The dots of the bar that are done. */
 const goal = (page: Page) => page.getByTestId('round-goal');
@@ -11,7 +19,7 @@ async function pick(page: Page, game: string): Promise<void> {
 
 /** Leaves the game for the page it was picked on, and picks it again. */
 async function leaveAndComeBack(page: Page, game: string): Promise<void> {
-  await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+  await goHome(page);
   await expect(page).toHaveURL(/\/study\/choose/);
   await pick(page, game);
 }
@@ -43,17 +51,14 @@ test('the list keeps its place, and a game from home goes home', async ({ page }
   await last.scrollIntoViewIfNeeded();
   const top = (await last.boundingBox())!.y;
   await last.click();
-  await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+  await goHome(page);
   await expect(page).toHaveURL(/\/study\/choose/);
   expect(Math.abs((await last.boundingBox())!.y - top)).toBeLessThan(2);
 
   await page.goto('/study/');
-  await page
-    .getByRole('button', { name: /^Mängi/ })
-    .last()
-    .click();
+  await pressMain(page, 'Mängi: ');
   await expect(page).toHaveURL(/\/games\//);
-  await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+  await goHome(page);
   await expect(page).toHaveURL(/\/study\/(\?|$)/);
 });
 
@@ -62,7 +67,13 @@ test('a new game shows its first move in place of a sheet', async ({ page }) => 
   await page.goto('/study/games/word-builder');
   await expect(page.getByTestId('first-move')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByTestId('oak-block-0').click();
+  // The hand goes on from letter to letter until the word is laid.
+  const next = page.locator('[data-first-move]').first();
+  await next.click();
+  await expect(page.locator('.oak-block[data-laid]')).toHaveCount(1);
+  await expect(page.getByTestId('first-move')).toBeVisible();
+  while ((await next.count()) > 0) await next.click();
+  await expect(page.getByTestId('round-goal')).toContainText('1/6');
   await expect(page.getByTestId('first-move')).toHaveCount(0);
 });
 
@@ -150,4 +161,22 @@ test('Päev kellaga goes on with the next thing of the day', async ({ page }) =>
   await leaveAndComeBack(page, 'Päev kellaga');
   await expect(goal(page)).toContainText('5/8');
   await phase('run');
+});
+
+test('Laevade uputamine keeps a board on which only free cones were shot', async ({ page }) => {
+  await pick(page, 'Laevade uputamine');
+  await page
+    .getByRole('button', { name: /^Laevade uputamine(?!:)/ })
+    .last()
+    .click();
+  const status = stage(page).getByRole('status');
+  await page.locator('[data-qa-cell-type="empty"]:enabled').first().click({ timeout: 10_000 });
+  await expect(status).toContainText('Käbisid alles: 2');
+  await goHome(page);
+  await pick(page, 'Laevade uputamine');
+  await page
+    .getByRole('button', { name: /^Laevade uputamine(?!:)/ })
+    .last()
+    .click();
+  await expect(status).toContainText('Käbisid alles: 2', { timeout: 10_000 });
 });

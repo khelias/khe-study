@@ -23,18 +23,6 @@ describe('StreakLine', () => {
     expect(screen.getByTestId('streak-line')).toHaveTextContent('3 õiget järjest');
   });
 
-  it('keeps clear of where the game says what to do', () => {
-    const top = (promptLow?: boolean | 'sideways') => {
-      const { container, unmount } = render(<StreakLine promptLow={promptLow} />);
-      const { className } = container.firstElementChild!;
-      unmount();
-      return className;
-    };
-    expect(top()).toContain(' top-[calc(var(--bar,0px)+4.75rem)]');
-    expect(top(true)).toContain(' top-[calc(var(--bar,0px)+0.25rem)]');
-    expect(top('sideways')).toContain('max-height:519px)]:top-[calc(var(--bar,0px)+0.25rem)]');
-  });
-
   it('stays quiet once the round is over', () => {
     usePlaySessionStore.setState({
       currentStreak: 4,

@@ -129,6 +129,9 @@ export async function expectLevel(page: Page, level: number): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
+/** What a game of the lit world tells a screen reader. */
+export const status = (page: Page) => page.getByTestId('world-stage').getByRole('status');
+
 /** Which task is on a stage that stays mounted from one to the next. */
 export const taskKey = (page: Page) => page.getByTestId('world-stage').getAttribute('data-task');
 
@@ -211,7 +214,7 @@ export const promptBox = (page: Page) =>
   page.getByTestId('world-prompt').evaluate((pill) => {
     const box = pill.getBoundingClientRect();
     const covered = Array.from(
-      document.querySelectorAll('[data-tip] button, [data-testid^="paid-hint"]'),
+      document.querySelectorAll('[data-tip] button, [data-testid="hint-lamp"]'),
     )
       .map((button) => button.getBoundingClientRect())
       .some(
@@ -221,6 +224,28 @@ export const promptBox = (page: Page) =>
     return { bottom: box.bottom, covered, cut };
   });
 
+/** The whole prompt is in sight and clear of the buttons, once the layout has met a new screen. */
+export const promptFits = (page: Page, what: string) =>
+  expect
+    .poll(
+      async () => {
+        const { covered, cut } = await promptBox(page);
+        return { covered, cut };
+      },
+      { message: `the prompt at ${what}` },
+    )
+    .toEqual({ covered: false, cut: false });
+
+/** Presses the button in the sun's colour, which beats and so is never still enough for a plain click. */
+export const pressMain = (page: Page, name: string) =>
+  page.locator('.ui-sign-main').and(page.getByRole('button', { name })).click({ force: true });
+
+/** Leaves the game by the sign of home in its menu. */
+export async function goHome(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Seaded' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Koju' }).click();
+}
+
 /** On every screen: each control within reach, and the whole prompt in sight. */
 export async function checkEveryScreen(page: Page, controls: string, what: string): Promise<void> {
   for (const viewport of SCREENS) {
@@ -228,16 +253,12 @@ export async function checkEveryScreen(page: Page, controls: string, what: strin
     await expect
       .poll(() => outOfReach(page, controls, 44), { message: `${what} at ${viewport.width}` })
       .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `${what} at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
+    await promptFits(page, `${what}, ${viewport.width}`);
   }
 }
 
-/** Takes a paid hint: its button says what it does, and the star goes in the offer. */
+/** Takes a paid hint: the lamp opens the offer, and the hint's own button there takes the star. */
 export async function takeHint(page: Page, id: string): Promise<void> {
-  await page.getByTestId(`paid-hint-${id}`).click();
-  await page.getByTestId('hint-take').click();
+  await page.getByTestId('hint-lamp').click();
+  await page.getByTestId(`hint-take-${id}`).click();
 }

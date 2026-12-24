@@ -1,11 +1,10 @@
 import {
+  checkEveryScreen,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   stepToLevel,
+  status,
   test,
   type Page,
 } from './fixtures';
@@ -18,7 +17,6 @@ async function openDay(page: Page): Promise<void> {
 }
 
 const dial = (page: Page) => page.getByTestId('day-dial');
-const status = (page: Page) => page.getByTestId('world-stage').getByRole('status');
 /** The minutes since midnight that the running clock or the sentence asks for. */
 const goal = async (page: Page) =>
   Number((await page.locator('[data-qa-goal]').getAttribute('data-qa-goal'))?.split(' ')[1]);
@@ -83,22 +81,12 @@ test('the hands bring five things of the day, and a clock stopped too early cost
   });
 });
 
-const CONTROLS = '[data-testid="day-dial"], [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid="day-dial"], [data-testid="hint-lamp"], [data-tip] button';
 
 test('the clock, the hint and the tip can be reached on every screen', async ({ page }) => {
   await seedForPlay(page, { ...learnerAtLevel('time_match', 3, 3), stars: 9 });
   await openDay(page);
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the clock');
 });
 
 test('level 7 writes the time where level 6 says it in words', async ({ page }) => {

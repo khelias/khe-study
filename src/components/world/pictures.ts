@@ -10,7 +10,6 @@ import pan from './art/pan.webp';
 import pier from './art/pier.webp';
 import raft from './art/raft.webp';
 import squirrelHappy from './art/squirrel-happy.webp';
-import squirrelHold from './art/squirrel-hold.webp';
 import squirrelOops from './art/squirrel-oops.webp';
 import weight1 from './art/weight-1.webp';
 import weight2 from './art/weight-2.webp';
@@ -26,7 +25,6 @@ const URLS: Record<PieceName, string> = {
   pier,
   raft,
   'squirrel-happy': squirrelHappy,
-  'squirrel-hold': squirrelHold,
   'squirrel-oops': squirrelOops,
   'weight-1': weight1,
   'weight-2': weight2,

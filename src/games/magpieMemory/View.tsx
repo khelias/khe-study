@@ -15,6 +15,7 @@ import {
   faceAt,
   isGone,
   isWon,
+  partnerOf,
   type HiddenBoard,
   type HiddenFace,
   type Player,
@@ -28,7 +29,7 @@ import type { GameViewProps } from '../registry';
 import { Face, Heap } from './Heap';
 import { layDuel, magpieAt, tradeAt, type DuelLayout } from './layout';
 import { CLEARING_PICTURES } from './pictures';
-import { FLIES, MOVES, SWAPS, useDuel, type Play } from './useDuel';
+import { FLIES, MOVES, pairShown, SWAPS, useDuel, type Play } from './useDuel';
 
 const PLAYERS: readonly Player[] = ['child', 'magpie'];
 
@@ -102,6 +103,10 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
   const [first = '', more = ''] = saying(play, board, text).map((line) => formatText(line));
   const over = play.phase === 'over' || play.phase === 'lost';
   const mood = over ? isWon(play) && 'duel-cheers' : play.turn === 'child' && 'duel-turn';
+  // The hand turns over the pair the magpie has shown.
+  const next =
+    play.open.length === 0 ? pairShown(problem)[0] : partnerOf(board, play, play.open[0]!);
+
   const buyHint = () => {
     const cost = hints[0]?.cost;
     if (cost) showPair(() => spendStars?.(cost) ?? false);
@@ -160,7 +165,8 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
                           ? { ...goal, size: small / size }
                           : null
                       }
-                      first={toShow && play.phase === 'mine' && i === 1}
+                      first={toShow && play.phase === 'mine' && i === next}
+                      goesOn={play.open.length === 0}
                       onTurn={() => turn(i)}
                     />
                   );
@@ -209,7 +215,8 @@ function saying(
   board: HiddenBoard,
   text: ReturnType<typeof useTranslation>['gameScreen']['magpieMemory'],
 ): string[] {
-  const { phase, turn, again, found, turns, open } = play;
+  const { phase, turn, again, found, turns, open, shows } = play;
+  if (shows) return [text.watch, phase === 'seen' ? text.pair : text.shows];
   const child = turn === 'child';
   switch (phase) {
     case 'mine':

@@ -16,6 +16,7 @@ export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CON
     subject: config.category,
     skillIds: LEGACY_GAME_SKILL_IDS[gameId] ?? [],
     needsReading: config.needsReading ?? false,
+    sums: config.sums ?? false,
     suitsFrom: SUITS_FROM[gameId],
     outgrownAt: OUTGROWN[gameId],
   }),

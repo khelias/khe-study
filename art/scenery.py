@@ -151,12 +151,11 @@ def limb(a, b, r0, r1, n=7):
 SQUIRREL = 0.94
 
 
-def squirrel(pose, hung_from=0.87):
+def squirrel(pose):
     def draw():
         fur, light = mat("cf6a2c", 0.75, bump=0.3, scale=120), mat("fbe6c6", 0.8)
         o = link(bpy.data.objects.new("squirrel", None), None, (0, 0, 0), (0, 0, -0.22), SQUIRREL)
         paws = {
-            "hold": ((-0.052, -0.05, 0.215), (0.03, -0.062, 0.235)),
             "happy": ((-0.115, -0.02, 0.215), (0.115, -0.02, 0.215)),
             "oops": ((-0.030, -0.100, 0.150), (0.030, -0.100, 0.150)),
             "hang": ((-0.046, -0.030, 0.352), (0.046, -0.030, 0.352)),
@@ -196,10 +195,7 @@ def squirrel(pose, hung_from=0.87):
             ball(glow("ffffff", 2), 0.0042, (side * 0.034 - 0.004, -0.0865, 0.220), o, n=12)
             ball(mat("f2a07a", 0.8), 0.013, (side * 0.058, -0.066, 0.188), o, (0.9, 0.45, 0.6))
         ball(mat("4a2417", 0.3, coat=0.8), 0.0095, (0, -0.103, 0.190), o, (1.25, 0.8, 0.85))
-        if pose == "hold":
-            top = Vector((-0.052, -0.05, hung_from / SQUIRREL))
-            tube([(-0.052, -0.062, 0.13), (-0.052, -0.066, 0.215), tuple(top)], 0.006, rope, o, smooth=False)
-        elif pose in ("happy", "hang", "carry"):
+        if pose in ("happy", "hang", "carry"):
             ball(mat("7a2f22", 0.6), 0.013, (0, -0.0985, 0.166), o, (1, 0.45, 0.8))
 
     return draw

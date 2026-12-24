@@ -90,7 +90,18 @@ export const MECHANICS: Record<string, MechanicConfig> = {
     desc: 'Uputa laevad vastustega',
     category: 'math',
   },
+  magpie_memory: {
+    id: 'magpie_memory',
+    title: 'MAGPIE PAIRS',
+    desc: 'Find the pairs before the magpie',
+    category: 'memory',
+    thing: 'picture_pairs',
+  },
 };
+
+/** The card a game stands on in the picker, when it shares one. */
+export const cardOf = ({ card, mechanic }: GameConfig): MechanicConfig | undefined =>
+  MECHANICS[card ?? mechanic ?? ''];
 
 // Paid hints: only add game-specific hints that give a real advantage in that game.
 // Use the same system (GAME_CONFIG.paidHints, PaidHintButtons, stars/spendStars) for all.
@@ -101,8 +112,8 @@ export const GAME_CONFIG: Record<string, GameConfig> = {
   syllable_builder: SYLLABLE_BUILDER_CONFIG,
   pattern: PATTERN_CONFIG,
   sentence_logic: SENTENCE_LOGIC_CONFIG,
-  memory_math: MEMORY_MATH_CONFIG,
   picture_pairs: PICTURE_PAIRS_CONFIG,
+  memory_math: MEMORY_MATH_CONFIG,
   robo_path: ROBO_PATH_CONFIG,
   addition_snake: ADDITION_SNAKE_CONFIG,
   addition_big_snake: ADDITION_BIG_SNAKE_CONFIG,

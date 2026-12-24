@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FirstMove } from '../FirstMove';
-import { markFirst } from '../markFirst';
+import { markAsked, markFirst } from '../markFirst';
+import { learnerMeta } from '../../test/utils';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 
 const show = (ends: React.ReactNode, paused = false) => {
@@ -47,6 +48,40 @@ describe('FirstMove', () => {
     expect(hand()).not.toBeNull();
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
     expect(hand()).toBeNull();
+  });
+
+  it('stays for the next tap of a move that has several, and notes the move once it is over', () => {
+    usePlaySessionStore.setState({ gameType: 'robo_path' });
+    show(<span {...markFirst(true, 'from', true)} />);
+    fireEvent.pointerDown(screen.getByTestId('stage'));
+    expect(hand()).not.toBeNull();
+    expect(learnerMeta().movesShown).not.toContain('robo_path');
+    cleanup();
+    show(<span {...markFirst(true)} />);
+    fireEvent.pointerDown(screen.getByTestId('stage'));
+    expect(hand()).toBeNull();
+    expect(learnerMeta().movesShown).toContain('robo_path');
+  });
+
+  it('comes still after a touch that was too early for it', () => {
+    usePlaySessionStore.setState({ gameType: 'picture_pairs' });
+    show(<span {...markFirst(false)} />);
+    fireEvent.pointerDown(screen.getByTestId('stage'));
+    expect(usePlaySessionStore.getState().firstMove).toBe(true);
+    expect(learnerMeta().movesShown).not.toContain('picture_pairs');
+  });
+
+  it('dims everything but the move and what is asked', () => {
+    show(
+      <>
+        <p {...markAsked}>Vii robot laadijani.</p>
+        <span {...markFirst(true)} />
+        <span {...markFirst(true, 'to')} />
+      </>,
+    );
+    const lit = hand()!.querySelector('mask')!;
+    expect(lit.querySelectorAll('rect[fill="black"]')).toHaveLength(1);
+    expect(lit.querySelectorAll('circle')).toHaveLength(1);
   });
 
   it('shows none where the game marks nothing, or while it waits', () => {

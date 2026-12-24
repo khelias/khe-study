@@ -41,6 +41,7 @@ const show = (
   boards: HiddenBoard[],
   skill = NOTHING,
   type: 'memory_math' | 'picture_pairs' = 'memory_math',
+  watches = true,
 ) => {
   const problem = { type, uid: 'duel', boards, skill, seed: 5 };
   const view = (more = {}) => (
@@ -54,6 +55,8 @@ const show = (
     />
   );
   const { rerender } = render(view());
+  // The magpie shows a pair first; a board left halfway has none of it.
+  if (watches && said()?.startsWith('Jälgi!')) wait(SHOWN);
   return (more: object) => rerender(view(more));
 };
 const wait = (ms: number) => {
@@ -68,7 +71,7 @@ const look = (...heaps: number[]) => heaps.forEach((n) => fireEvent.click(heap(n
 const said = () => screen.getByRole('status').textContent;
 const shut = () => screen.queryAllByRole('button', { name: /^Hunnik/ }).length;
 const pile = (who: 'child' | 'magpie') => screen.getByTestId(`pile-${who}`).children.length;
-const [TAKEN, SEEN] = [1700, 1600];
+const [TAKEN, SEEN, SHOWN] = [1700, 1600, 5200];
 /** The magpie's whole turn when it finds nothing. */
 const ITS_TURN = 5500;
 
@@ -80,6 +83,24 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('MagpieMemoryView', () => {
+  it('begins with the magpie turning over a pair, which is covered again and not remembered', () => {
+    show([SUMS], { recalls: 1, swapsEvery: 99 }, 'memory_math', false);
+    expect(said()).toContain('Harakas näitab üht paari.');
+    look(1);
+    expect(shut()).toBe(8);
+    wait(3300);
+    expect(said()).toContain('Need on paar. Jäta meelde!');
+    const up = screen
+      .getAllByTestId(/^heap-/)
+      .filter((one) => !/^Hunnik/.test(one.getAttribute('aria-label')!));
+    expect(up).toHaveLength(2);
+    expect(up[0]!.dataset.qaPair).toBe(up[1]!.dataset.qaPair);
+    wait(2000);
+    expect(said()).toContain('Leia paarid!');
+    expect(shut()).toBe(8);
+    expect(pile('magpie')).toBe(0);
+  });
+
   it('gives a found pair to the child, who goes on, and wins the board', () => {
     show([SUMS]);
     expect(said()).toContain('Leia paarid!');
@@ -247,6 +268,14 @@ describe('MagpieMemoryView', () => {
   it('shows a new child a heap to look under', () => {
     usePlaySessionStore.setState({ firstMove: true });
     show([SUMS]);
-    expect(document.querySelectorAll('[data-first-move="from"]')).toHaveLength(1);
+    const hand = () => document.querySelectorAll<HTMLElement>('[data-first-move="from"]');
+    expect(hand()).toHaveLength(1);
+    const pair = hand()[0]!.dataset.qaPair;
+    fireEvent.click(hand()[0]!);
+    // And then the one that goes with it.
+    expect(hand()).toHaveLength(1);
+    expect(hand()[0]!.dataset.qaPair).toBe(pair);
+    fireEvent.click(hand()[0]!);
+    expect(said()).toContain('Paar on sinu!');
   });
 });

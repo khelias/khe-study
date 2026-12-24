@@ -108,7 +108,9 @@ describe('HomeScreen', () => {
     renderHome();
     expect(screen.getByRole('heading', { name: 'Tänane rada tehtud!' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Mängi/ })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Vali ise' })).toHaveClass('ui-btn-primary');
+    // The middle button is the album now, and there is no other one to it.
+    expect(screen.getByRole('link', { name: 'Minu album' })).toHaveClass('ui-sign-main');
+    expect(screen.getByRole('link', { name: 'Vali ise' })).toBeInTheDocument();
   });
 
   it("names the parent's focus over the path", () => {

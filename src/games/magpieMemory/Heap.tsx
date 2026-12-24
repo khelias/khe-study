@@ -77,8 +77,10 @@ export const Heap: React.FC<{
   goes: (Point & { size: number }) | null;
   /** The hand shows a new child to turn this one over. */
   first: boolean;
+  /** Another one is to be turned over after it. */
+  goesOn: boolean;
   onTurn: () => void;
-}> = ({ at, index, face, label, cell, size, open, gone, goes, first, onTurn }) => {
+}> = ({ at, index, face, label, cell, size, open, gone, goes, first, goesOn, onTurn }) => {
   if (gone) return null;
   return (
     <div
@@ -117,7 +119,7 @@ export const Heap: React.FC<{
         data-qa-pair={import.meta.env.DEV ? face.pair : undefined}
         aria-label={label}
         onClick={onTurn}
-        {...markFirst(first)}
+        {...markFirst(first, 'from', goesOn)}
         className="absolute rounded-lg"
         style={{
           left: at.x - cell * 0.48,

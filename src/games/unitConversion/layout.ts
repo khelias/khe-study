@@ -31,7 +31,9 @@ const BUTTON = { width: 104, height: 52 };
 const FOOT = 12;
 
 export interface Cell extends Point {
+  /** How high its place is, and how wide the thing in it. */
   d: number;
+  width: number;
 }
 
 export interface BridgeLayout {
@@ -57,7 +59,7 @@ export function layBridge(screen: { width: number; height: number }, safe: Room)
   const tall = safe.height > safe.width;
   const at = (share: number) => safe.top + safe.height * share;
   const y = Math.round(at(low ? 0.45 : tall ? 0.35 : 0.41));
-  const edge = Math.round(at(low ? 0.7 : tall ? 0.61 : 0.66));
+  const edge = Math.round(at(low || tall ? 0.61 : 0.66));
   const thick = clamp(H * 0.036, 18, 34);
 
   const water = y + (low ? 30 : 58);
@@ -144,10 +146,49 @@ export function layPile({ width, height, left, top }: Room, count: number, butto
     const wide = here * (d + gap) - gap + (last ? BUTTON.width + gap : 0);
     const x0 = left + (width - wide) / 2;
     const y = top + (height - rows * (d + gap) + gap) / 2 + row * (d + gap) + d / 2;
-    for (let i = 0; i < here; i++) cells.push({ x: x0 + i * (d + gap) + d / 2, y, d });
+    for (let i = 0; i < here; i++) cells.push({ x: x0 + i * (d + gap) + d / 2, y, d, width: d });
     if (last) go = { ...go, left: x0 + here * (d + gap), top: y - BUTTON.height / 2 };
   }
   return { cells, go };
+}
+
+/** The room of a log with its name under it, at most and at least, and the least a log is seen as. */
+const LOG = { most: 92, least: 28, gap: 14, twig: 22, name: 58 };
+
+/**
+ * The logs on the shore as long as they would lie on the bridge, the longest first, in as few rows as
+ * hold them. One marked in much too large a unit is only a little longer than the river is wide.
+ */
+export function layLogPile(
+  { deck, pile }: BridgeLayout,
+  { goal, pieces }: { goal: number; pieces: readonly Piece[] },
+): Cell[] {
+  const span = deck.right - deck.left;
+  const most = Math.min(span * 1.12, pile.width - 24);
+  const logs = pieces.map(({ size }, i) => ({
+    i,
+    width: clamp((size / goal) * span, LOG.twig, most),
+  }));
+  const rows: { logs: typeof logs; wide: number }[] = [];
+  const roomOf = (width: number) => Math.max(width, LOG.name) + LOG.gap;
+  for (const log of [...logs].sort((a, b) => b.width - a.width)) {
+    const row = rows.find(({ wide }) => wide + roomOf(log.width) <= pile.width - 10);
+    if (row) {
+      row.logs.push(log);
+      row.wide += roomOf(log.width);
+    } else rows.push({ logs: [log], wide: roomOf(log.width) });
+  }
+  const d = clamp(pile.height / rows.length, LOG.least, LOG.most);
+  const top = pile.top + (pile.height - d * rows.length) / 2 + d / 2;
+  const cells: Cell[] = [];
+  rows.forEach(({ logs: some, wide }, row) => {
+    let x = pile.left + (pile.width - wide) / 2;
+    for (const { i, width } of some) {
+      cells[i] = { x: x + roomOf(width) / 2, y: top + row * d, d: d - 4, width };
+      x += roomOf(width);
+    }
+  });
+  return cells;
 }
 
 /** How low the bridge hangs in its middle: a thickness and a half under the most it holds. */

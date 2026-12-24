@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FocusTrap } from '../../components/AccessibilityHelpers';
 import { Thing } from '../../components/pictures/Thing';
-import { Switch } from '../../components/shared';
+import { SignButton, Switch } from '../../components/shared';
 import { gameHasLevels, getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
@@ -114,12 +114,16 @@ export const GameMenu: React.FC<GameMenuProps> = ({
             />
           )}
 
-          <button type="button" onClick={onClose} className="ui-btn ui-btn-primary mt-2 min-h-16">
-            {formatText(t.gameMenu.playOn)}
-          </button>
-          <button type="button" onClick={onReturnToMenu} className="ui-btn min-h-14">
-            {formatText(t.gameMenu.home)}
-          </button>
+          <div className="ui-sign-row mb-2 mt-4">
+            <SignButton sign="home" label={formatText(t.gameMenu.home)} onClick={onReturnToMenu} />
+            <SignButton
+              sign="play"
+              main
+              size={100}
+              label={formatText(t.gameMenu.playOn)}
+              onClick={onClose}
+            />
+          </div>
           <Link
             to="/parent"
             className="mx-auto flex min-h-11 items-center px-3 text-[17px] font-bold text-white underline underline-offset-4"

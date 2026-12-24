@@ -1,44 +1,53 @@
 /**
- * Tehtesprint (ADR 0008): a race on the clearing. Every right answer is a leap of the squirrel, and an
- * animal runs beside it at an even pace; who is beaten makes room for a faster one.
+ * Tehtesprint (ADR 0008): a race over rows of stones on the meadow. The squirrel leaps to the stone
+ * with the right number, and an animal goes beside it at an even pace; who is beaten makes room for a
+ * faster one.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { Delete } from 'lucide-react';
+import React, { useRef } from 'react';
 import { Animal } from '../../components/animals/Animal';
 import { Leaves } from '../../components/animals/Leaves';
 import { markFirst, useFirstMove } from '../../components/markFirst';
-import { Clearing } from '../../components/oak/Clearing';
+import { Piece } from '../../components/oak/Piece';
+import { AnswerBadge } from '../../components/shared/AnswerMark';
+import { isLow } from '../../components/world/fit';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
-import { isAhead, RACE_S, type Race } from '../../engine/race';
+import { isAhead, RACE_S, STONES, type Race } from '../../engine/race';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { FactDrillProblem } from '../../types/game';
+import { clamp } from '../../utils/clamp';
+import { layMeadow } from '../mathSnake/layout';
+import { MeadowBackdrop } from '../mathSnake/MeadowBackdrop';
 import type { GameViewProps } from '../registry';
-import { pieceBox, pieceUrl } from '../shapeDash/pictures';
-import { layRace, promptEnd, type RaceLayout } from './layout';
-import { LEAP, POST, RACE_PICTURES, TRACK, walkOf } from './pictures';
+import { columnAt, layRace, lineAt, type RaceLayout } from './layout';
+import { POST, RACE_PICTURES, stoneOf, walkOf } from './pictures';
 import { useRace, type Shown } from './useRace';
 
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
-const LEAP_MS = 420;
-/** The lanes' distance from the middle of the path, the rival's in front: it is the lower one. */
-const LANE = 23;
-/** How far before the runners' last place the finish is, so that who wins is past its posts. */
-const PAST = 44;
-const SQUIRREL = 1.15;
-const RIVAL = 0.92;
+/** Rows drawn past the one the squirrel stands on, and before it. */
+const ROWS = { ahead: 5, behind: 2 };
+/** The rival is drawn this many rows away at most, so that it is always seen coming. */
+const SIDE = { ahead: 2.35, behind: 0.35 };
+/** Against a stone's own unit. */
+const SQUIRREL = 0.8;
+const RIVAL = 0.62;
+/** How fast the meadow goes by for the rival after a leap, as the stones do in `.race-field`. */
+const SCROLLS = 9.75;
 
-const xAt = ({ track }: RaceLayout, share: number): number =>
-  track.from + (track.to - track.from) * Math.min(1, share);
+const rivalShare = ({ seconds }: Race): number => seconds / RACE_S;
 
-function paintRival(root: HTMLElement, race: Race, layout: RaceLayout): void {
-  const rival = root.querySelector<HTMLElement>('[data-rival]');
-  if (!rival) return;
-  const x = xAt(layout, race.seconds / RACE_S);
-  rival.style.transform = `translate(${x}px, ${layout.track.y + LANE * layout.size}px) scale(${layout.size})`;
+/** Moves the rival, beside the stones and on the line, to where it is by now. */
+function paintRival(root: HTMLElement, race: Race, layout: RaceLayout, leaps: number): void {
+  const beside = root.querySelector<HTMLElement>('[data-rival]');
+  const onLine = root.querySelector<HTMLElement>('[data-rival-line]');
+  const rows = rivalShare(race) * race.rival.answers - leaps;
+  const seen = clamp(rows, -SIDE.behind, SIDE.ahead);
+  if (beside) {
+    beside.style.transform = `translate(${layout.rival}px, ${layout.foot - seen * layout.row}px) scale(${layout.size})`;
+  }
+  if (onLine) onLine.style.transform = `translateX(${lineAt(layout, rivalShare(race))}px)`;
 }
 
 interface FactDrillViewProps extends Omit<GameViewProps, 'problem'> {
@@ -61,141 +70,184 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
   const toShow = useFirstMove();
   const layoutRef = useRef<RaceLayout | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const paint = (race: Race) => {
-    if (rootRef.current && layoutRef.current) paintRival(rootRef.current, race, layoutRef.current);
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
+  /** How many rows the meadow has gone by for the rival, which follows a leap softly. */
+  const scrolledRef = useRef(0);
+  const paint = (race: Race, dt = 0, settles = still) => {
+    if (!rootRef.current || !layoutRef.current) return;
+    const left = race.leaps - scrolledRef.current;
+    scrolledRef.current =
+      settles || Math.abs(left) < 0.01
+        ? race.leaps
+        : scrolledRef.current + left * (1 - Math.exp(-SCROLLS * dt));
+    paintRival(rootRef.current, race, layoutRef.current, scrolledRef.current);
   };
-  const { shown, type, erase, raceRef } = useRace(
+  const { shown, step, raceRef } = useRace(
     problem,
     { gameType, ready, paused, soundEnabled, onAnswer, onTimeUp },
     paint,
   );
-  const { race, typed, over } = shown;
-  const { fact, rival } = race;
+  const { race, steps, tried, over } = shown;
+  const { fact, stones, rival, leaps } = race;
   const wrong = race.stumble > 0;
   const line = formatText(sayingOf(shown, text));
-  const keysOff = wrong || over !== null;
-  const firstDigit = String(fact.answer)[typed.length];
 
   return (
     <div className="absolute inset-0 isolate">
       <WorldFrame
-        taskKey={`${problem.uid} ${race.leaps}`}
+        taskKey={`${problem.uid} ${leaps}`}
+        taskFoot={(room) => (isLow(room) ? undefined : layRace(room).field.top - room.top)}
         ready={ready}
-        hints={0}
-        promptTo={promptEnd}
         status={`${line} ${over ? '' : fact.equation}`}
         prompt={<p className="text-balance font-bold leading-tight text-ink">{line}</p>}
       >
         {(screen, safe) => {
-          const layout = layRace(screen, safe);
-          const { size, track, keys } = layout;
-          const unit = size;
-          const at = (x: number, y: number) => ({
-            transform: `translate(${x}px, ${y}px) scale(${unit})`,
-          });
+          const layout = layRace(safe);
+          const { size, row, foot, sum } = layout;
+          const { grass, trees } = layMeadow(screen, safe);
+          const yOf = (at: number) => foot - at * row;
+          const from = Math.max(0, leaps - ROWS.behind);
           return (
             <HandOver
               layout={layout}
               layoutRef={layoutRef}
-              paint={() => paint(raceRef.current.race)}
+              paint={() => paint(raceRef.current.race, 0, still || !!over)}
             >
               <div ref={rootRef} className="absolute inset-0 isolate select-none overflow-clip">
-                <Clearing {...layout.clearing} />
+                <MeadowBackdrop grass={grass} trees={trees} />
                 <div
-                  aria-hidden
-                  className="absolute inset-x-0"
-                  style={{
-                    top: track.y - (TRACK.height / 2) * unit,
-                    height: TRACK.height * unit,
-                    backgroundImage: `url(${TRACK.url})`,
-                    backgroundSize: `${TRACK.width * unit}px 100%`,
-                  }}
-                />
-                <Post layout={layout} />
-                <div
-                  aria-hidden
-                  className="race-finish absolute"
-                  style={{
-                    left: track.to - (PAST + 11) * unit,
-                    top: track.y - 47 * unit,
-                    width: 22 * unit,
-                    height: 94 * unit,
-                    backgroundSize: `${11 * unit}px ${11 * unit}px`,
-                  }}
-                />
-                <div
-                  data-testid="race-squirrel"
-                  data-leaps={race.leaps}
-                  data-over={over ?? undefined}
-                  className="race-runner absolute left-0 top-0"
-                  style={at(xAt(layout, race.leaps / rival.answers), track.y - LANE * unit)}
+                  className="absolute inset-x-0 bottom-0 overflow-clip"
+                  style={{ top: layout.field.top }}
                 >
-                  <Runner leaps={race.leaps} stumbles={wrong} />
-                </div>
-                <div data-rival data-testid="race-rival" className="absolute left-0 top-0">
-                  <Animal name={walkOf(rival.animal)} x={0} y={0} size={RIVAL} />
-                </div>
-                {over === 'won' && (
-                  <div className="absolute left-0 top-0" style={at(track.to, track.y - 60 * unit)}>
-                    <Leaves x={0} y={0} size={1.4} />
+                  <div
+                    className="race-field absolute left-0 w-full"
+                    style={{
+                      top: -layout.field.top,
+                      transform: `translateY(${leaps * row}px)`,
+                    }}
+                  >
+                    <Finish layout={layout} y={yOf(rival.answers)} />
+                    {Array.from({ length: leaps + ROWS.ahead + 1 - from }, (_, i) => from + i)
+                      .filter((at) => at < rival.answers + 1)
+                      .map((at) => (
+                        <React.Fragment key={at}>
+                          {Array.from({ length: STONES }, (_, column) => {
+                            if (at <= leaps && steps[at] !== column) return null;
+                            const x = columnAt(layout, column);
+                            const { url, box } = stoneOf(at + column);
+                            const next = at === leaps + 1 && !over;
+                            const value = stones[column];
+                            const right = value === fact.answer;
+                            const side = layout.column * 0.96;
+                            const look = (
+                              <FlatPiece
+                                url={url}
+                                box={box}
+                                x={side / 2}
+                                y={side / 2}
+                                size={size}
+                              />
+                            );
+                            const place = {
+                              left: x - side / 2,
+                              top: yOf(at) - side / 2,
+                              width: side,
+                              height: side,
+                            };
+                            return next && value !== undefined ? (
+                              <button
+                                key={column}
+                                type="button"
+                                data-testid="race-stone"
+                                data-qa-correct={import.meta.env.DEV ? right : undefined}
+                                // Not `disabled`, which would take the keyboard's focus away with it.
+                                aria-disabled={wrong || undefined}
+                                onClick={() => step(column)}
+                                {...markFirst(toShow && right)}
+                                className={`race-stone absolute min-h-0 min-w-0 ${wrong && !right ? 'opacity-60' : ''}`}
+                                style={place}
+                              >
+                                {look}
+                                <span
+                                  className="font-display absolute inset-0 grid place-items-center leading-none tabular-nums text-ink"
+                                  style={{ fontSize: side * (value > 99 ? 0.36 : 0.44) }}
+                                >
+                                  {value}
+                                </span>
+                                {wrong && (right || column === tried) && (
+                                  <AnswerBadge
+                                    mark={right ? 'right' : 'wrong'}
+                                    className="-right-0.5 -top-0.5"
+                                  />
+                                )}
+                              </button>
+                            ) : (
+                              <span
+                                key={column}
+                                aria-hidden
+                                className={`absolute ${at > leaps + 1 ? 'opacity-55' : ''}`}
+                                style={place}
+                              >
+                                {look}
+                              </span>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))}
+                    <div
+                      data-testid="race-squirrel"
+                      data-leaps={leaps}
+                      data-over={over ?? undefined}
+                      className="race-runner absolute left-0 top-0 z-10"
+                      style={{
+                        transform: `translate(${columnAt(layout, steps[leaps] ?? 1)}px, ${yOf(leaps)}px)`,
+                      }}
+                    >
+                      <div key={leaps} className={leaps > 0 ? 'race-leaps' : ''}>
+                        <Piece
+                          key={wrong ? 'oops' : 'happy'}
+                          name={wrong ? 'squirrel-oops' : 'squirrel-happy'}
+                          x={0}
+                          y={layout.column * 0.2}
+                          size={size * SQUIRREL}
+                          act={over === 'won' ? 'sing' : undefined}
+                          className={over === 'won' ? 'world-hop' : ''}
+                        />
+                      </div>
+                    </div>
+                    {over === 'won' && (
+                      <Leaves
+                        x={columnAt(layout, steps[leaps] ?? 1)}
+                        y={yOf(leaps) - 40 * size}
+                        size={size}
+                      />
+                    )}
                   </div>
-                )}
-                <Steps layout={layout} race={race} />
+                </div>
                 <div
-                  className={`absolute flex flex-col ${over ? 'invisible' : ''}`}
-                  style={{ left: keys.left, top: keys.top, width: keys.width }}
+                  data-rival
+                  data-testid="race-rival"
+                  aria-hidden
+                  className={`absolute left-0 top-0 z-10 ${over ? 'race-settles' : ''}`}
                 >
+                  <Animal name={walkOf(rival.animal)} x={0} y={16} size={RIVAL} />
+                </div>
+                <Line layout={layout} race={race} />
+                {!over && (
                   <p
                     data-testid="race-sum"
                     data-qa-answer={fact.answer}
-                    className={`world-say mx-auto mb-2 flex h-16 w-fit items-center rounded-lg px-5 font-bold tabular-nums text-ink ${wrong ? 'race-shakes' : ''}`}
-                    style={{ fontSize: Math.min(40, keys.width / 9) }}
+                    className={`world-say absolute z-20 w-max rounded-xl px-5 py-1.5 font-bold leading-tight tabular-nums text-ink ${wrong ? 'race-shakes' : ''}`}
+                    style={{
+                      left: sum.x,
+                      top: sum.y,
+                      translate: '-50% -50%',
+                      fontSize: Math.min(54, sum.width / 5.6),
+                    }}
                   >
-                    {fact.equation}&nbsp;=&nbsp;
-                    {wrong ? (
-                      <>
-                        <s className="mr-2 text-bad">{typed}</s>
-                        <span>{fact.answer}</span>
-                      </>
-                    ) : (
-                      // A place for every digit: with one filled the child sees that more are wanted.
-                      Array.from(String(fact.answer), (_, i) => (
-                        <span key={i} className="race-digit">
-                          {typed[i] ?? ''}
-                        </span>
-                      ))
-                    )}
+                    {fact.equation}&nbsp;=&nbsp;{wrong ? fact.answer : '?'}
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {DIGITS.map((digit) => (
-                      <Key
-                        key={digit}
-                        height={keys.key}
-                        off={keysOff}
-                        first={toShow && digit === firstDigit}
-                        onPress={() => type(digit)}
-                      >
-                        {digit}
-                      </Key>
-                    ))}
-                    <Key
-                      height={keys.key}
-                      off={keysOff || typed === ''}
-                      label={formatText(text.clearLabel)}
-                      onPress={erase}
-                    >
-                      <Delete size={28} strokeWidth={2.5} aria-hidden />
-                    </Key>
-                    <Key
-                      height={keys.key}
-                      off={keysOff}
-                      first={toShow && firstDigit === '0'}
-                      onPress={() => type('0')}
-                    >
-                      0
-                    </Key>
-                  </div>
-                </div>
+                )}
               </div>
             </HandOver>
           );
@@ -205,84 +257,68 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
   );
 };
 
-const Key: React.FC<{
-  height: number;
-  off: boolean;
-  label?: string;
-  first?: boolean;
-  onPress: () => void;
-  children: React.ReactNode;
-}> = ({ height, off, label, first = false, onPress, children }) => (
-  <button
-    type="button"
-    aria-label={label}
-    // Not `disabled`, which would take the keyboard's focus away with it.
-    aria-disabled={off || undefined}
-    onClick={onPress}
-    {...markFirst(first)}
-    className="ui-btn min-h-0 px-0 text-3xl tabular-nums"
-    style={{ height }}
-  >
-    {children}
-  </button>
-);
-
-/** The post of the finish, on the far side of the path. */
-const Post: React.FC<{ layout: RaceLayout }> = ({ layout }) => (
-  <FlatPiece
-    url={POST.url}
-    box={POST.box}
-    x={layout.track.to - PAST * layout.size}
-    y={layout.track.y - 47 * layout.size}
-    size={layout.size * 0.62}
-  />
-);
-
-/** A mark along the path for every answer it takes, filled as far as the squirrel is. */
-const Steps: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) => (
-  <>
-    {Array.from({ length: race.rival.answers }, (_, i) => (
+/** The chequered line past the last row, with its post. */
+const Finish: React.FC<{ layout: RaceLayout; y: number }> = ({ layout, y }) => {
+  const { column, middle, size } = layout;
+  const check = column / 6;
+  return (
+    <>
       <span
-        key={i}
         aria-hidden
-        className={`absolute rounded-full ${i < race.leaps ? 'bg-sun' : 'bg-surface'}`}
+        className="race-finish absolute"
         style={{
-          width: 9 * layout.size,
-          height: 9 * layout.size,
-          left: xAt(layout, (i + 1) / race.rival.answers) - 4.5 * layout.size,
-          top: layout.track.y + 58 * layout.size,
+          left: middle - column * 1.5,
+          top: y - column * 0.62,
+          width: column * 3,
+          height: check * 2,
+          backgroundSize: `${check * 2}px ${check * 2}px`,
         }}
       />
-    ))}
-  </>
-);
+      <FlatPiece
+        url={POST.url}
+        box={POST.box}
+        x={middle + column * 1.5}
+        y={y - column * 0.5}
+        size={size * 0.5}
+      />
+    </>
+  );
+};
 
-/** The squirrel, waiting, bounding once for every leap, or dizzy. */
-const Runner: React.FC<{ leaps: number; stumbles: boolean }> = ({ leaps, stumbles }) => {
-  // Which leap is drawn and how far; the latest one that has not begun is at its first frame.
-  const [drawn, setDrawn] = useState({ leap: leaps, step: Number(LEAP.length) });
-  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
-  useEffect(() => {
-    if (calm) return;
-    let step = 0;
-    const id = setInterval(() => {
-      step++;
-      setDrawn({ leap: leaps, step });
-      if (step >= LEAP.length) clearInterval(id);
-    }, LEAP_MS / LEAP.length);
-    return () => clearInterval(id);
-  }, [leaps, calm]);
-  const step = drawn.leap === leaps ? drawn.step : 0;
-  const frame = !calm && leaps > 0 && step < LEAP.length ? step : null;
-  const name = stumbles ? 'oops' : frame === null ? 'wait' : LEAP[frame]!;
+/** The whole race as one line, with both of them on it. */
+const Line: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) => {
+  const { y, from, to, size } = layout.line;
+  const share = race.leaps / race.rival.answers;
   return (
-    <FlatPiece
-      url={pieceUrl(name)}
-      box={pieceBox(name)}
-      x={0}
-      y={frame === null || stumbles ? 0 : -14 * Math.sin((Math.PI * (frame + 0.5)) / LEAP.length)}
-      size={SQUIRREL}
-    />
+    <div
+      aria-hidden
+      className="absolute left-0 top-0 z-20"
+      style={{ transform: `translateY(${y}px)` }}
+    >
+      <span
+        className="world-say absolute h-3.5 rounded-full"
+        style={{ left: from - 7, width: to - from + 14, top: -7 }}
+      />
+      <span
+        className="absolute h-2 overflow-clip rounded-full"
+        style={{ left: from - 4, width: to - from + 8, top: -4 }}
+      >
+        <span
+          className="race-runner absolute inset-0 rounded-full bg-sun"
+          style={{ transform: `translateX(${lineAt(layout, share) - to}px)` }}
+        />
+      </span>
+      <FlatPiece url={POST.url} box={POST.box} x={to + 4} y={2} size={0.2 * size} />
+      <div data-rival-line className="absolute left-0 top-0">
+        <Animal name={walkOf(race.rival.animal)} x={0} y={0} size={0.3 * size} />
+      </div>
+      <div
+        className="race-runner absolute left-0 top-0"
+        style={{ transform: `translateX(${lineAt(layout, share)}px)` }}
+      >
+        <Piece name="squirrel-happy" x={0} y={0} size={0.42 * size} />
+      </div>
+    </div>
   );
 };
 

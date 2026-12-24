@@ -4,7 +4,7 @@
  * It stays mounted through a round.
  */
 import React from 'react';
-import { markFirst, useFirstMove } from '../markFirst';
+import { markAsked, markFirst, useFirstMove } from '../markFirst';
 import { playSound } from '../../engine/audio';
 import { extraBlocks, isLaid, wrongBlocks, type Block } from '../../engine/laying';
 import type { GameViewProps } from '../../games/registry';
@@ -124,6 +124,7 @@ export const OakStage: React.FC<OakStageProps> = ({
         places={layout.places}
         order={place === -1 ? laying.places.length + home : place}
         first={block.id === wanted}
+        goesOn={laying.places.filter((one) => one === null).length > 1}
         testId={home === -1 ? undefined : `${blockTestId}-${home}`}
         mark={markOf(block.id)}
         closed={isOut}
@@ -140,7 +141,6 @@ export const OakStage: React.FC<OakStageProps> = ({
       <WorldFrame
         taskKey={task.uid}
         ready={ready}
-        hints={hints.length}
         status={
           stage === 'right'
             ? text.right.replace('{word}', laying.parts.join(''))
@@ -148,11 +148,7 @@ export const OakStage: React.FC<OakStageProps> = ({
               ? text.wrong.replace('{texts}', textOf(wrong).join(', '))
               : ''
         }
-        prompt={
-          <p className={`text-balance ${hints.length > 1 ? 'max-[420px]:text-lg' : ''}`}>
-            {formatText(prompt)}
-          </p>
-        }
+        prompt={<p className="text-balance">{formatText(prompt)}</p>}
         hint={
           hints.length > 0 && (
             <PaidHintButtons
@@ -184,6 +180,7 @@ export const OakStage: React.FC<OakStageProps> = ({
                     <Piece name="stump-disc" x={0} y={0} />
                     <span
                       data-testid={askedTestId}
+                      {...markAsked}
                       className="absolute flex -translate-x-1/2 -translate-y-1/2"
                       style={{ top: -STUMP.disc }}
                     >
@@ -195,6 +192,7 @@ export const OakStage: React.FC<OakStageProps> = ({
                     <Piece name="stump" x={0} y={0} />
                     <div
                       data-testid={askedTestId}
+                      {...markAsked}
                       className="absolute"
                       style={{
                         width: BLOCK_WIDTH.letter,

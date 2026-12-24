@@ -1,4 +1,4 @@
-import { test, expect, seedStore } from './fixtures';
+import { test, expect, kaaludAnswer, loadKaalud, seedStore } from './fixtures';
 
 /** The shell from its pages into a game and back, and an answer that is recorded. */
 
@@ -39,21 +39,13 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveTitle('Nupukas | KHE Games');
   });
 
-  test('balance_scale: letting go of the scale records the attempt in stats', async ({ page }) => {
+  test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {
     await page.goto('/study/games/balance-scale');
 
-    const weight = page.locator('[data-weight]').first();
-    await expect(weight).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-weight]').first()).toBeVisible({ timeout: 10_000 });
+    await loadKaalud(page, await kaaludAnswer(page));
 
-    // Any load will do. Whether it balances or not, the engine calls recordAnswer
-    // which increments stats.correctAnswers or stats.wrongAnswers. We only care
-    // that the answer-handling path runs end-to-end.
-    await weight.click();
-    await page.getByTestId('let-go').click();
-
-    // Poll persisted zustand state for the stat increment. Keeps the assertion
-    // independent of RNG (we don't know whether the click was correct) and
-    // independent of transient UI animations.
+    // Poll persisted zustand state for the stat increment, independent of transient UI animations.
     await page.waitForFunction(
       (storeKey) => {
         const raw = window.localStorage.getItem(storeKey);

@@ -1,10 +1,10 @@
 /**
- * The game's one bar, the same on every width: the way home, how far the round is, its lives and
- * the game menu. Level, sound and the rest are in the menu; the score waits for the round's end.
+ * The game's one bar, the same on every width: pause, how far the round is and its lives. The way
+ * home, level, sound and the rest are behind the pause; the score waits for the round's end.
  */
 
 import React, { useState } from 'react';
-import { Home, Menu } from 'lucide-react';
+import { Sign } from './shared/Sign';
 import { useTranslation } from '../i18n/useTranslation';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useProfileText } from '../hooks/useProfileText';
@@ -19,7 +19,6 @@ interface GameHeaderProps {
   round: RoundState | null;
   gameType: string;
   sessionObjective?: GameHeaderObjective | null;
-  onReturnToMenu: () => void;
   onMenuClick: () => void;
 }
 
@@ -31,7 +30,6 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   round,
   gameType,
   sessionObjective,
-  onReturnToMenu,
   onMenuClick,
 }) => {
   const t = useTranslation();
@@ -64,15 +62,15 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   return (
     <div
       data-testid="game-bar"
-      className="game-bar relative z-20 mx-auto flex w-full max-w-5xl shrink-0 items-center gap-2 pb-1 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[calc(0.5rem+env(safe-area-inset-top))]"
+      className="game-bar relative z-20 mx-auto flex w-full shrink-0 items-center gap-2 pb-1 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[calc(0.5rem+env(safe-area-inset-top))]"
     >
       <button
         type="button"
-        onClick={onReturnToMenu}
-        aria-label={formatText(t.gameScreen.returnToMenu)}
+        onClick={onMenuClick}
+        aria-label={formatText(t.menu.settings)}
         className="ui-icon-btn shrink-0"
       >
-        <Home size={22} strokeWidth={2.5} aria-hidden />
+        <Sign name="pause" size={22} />
       </button>
 
       <div
@@ -82,7 +80,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
         {goal ? (
           <div
             data-testid="round-goal"
-            className="flex h-12 min-w-0 max-w-full items-center gap-2 rounded-full bg-surface px-3.5"
+            className="bar-pill flex h-12 min-w-0 max-w-full items-center gap-2 rounded-full bg-surface px-3.5 tablet:h-16 tablet:px-5"
           >
             <span className="sr-only">{goal.ariaLabel ?? `${goal.label} ${goal.value}`}</span>
             {dots ? (
@@ -91,13 +89,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                   <span
                     key={i}
                     data-dot
-                    className={`aspect-square w-2.5 min-w-0 shrink rounded-full sm:w-3 ${i < dots.done ? 'bg-study' : i === dots.done ? 'bg-sun' : 'bg-rule'}`}
+                    className={`aspect-square w-2.5 min-w-0 shrink rounded-full sm:w-3 tablet:w-4 ${i < dots.done ? 'bg-study' : i === dots.done ? 'bg-sun' : 'bg-rule'}`}
                   />
                 ))}
               </span>
             ) : (
               <>
-                <span aria-hidden className="shrink-0 text-lg font-bold tabular-nums">
+                <span
+                  aria-hidden
+                  className="shrink-0 text-lg font-bold tabular-nums tablet:text-2xl"
+                >
                   {goal.value}
                 </span>
                 <span
@@ -113,7 +114,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             )}
           </div>
         ) : (
-          <span className="flex h-12 min-w-0 items-center rounded-full bg-surface px-2.5 text-[15px] font-bold sm:px-3.5 sm:text-lg">
+          <span className="bar-pill flex h-12 min-w-0 items-center rounded-full bg-surface px-2.5 text-[15px] font-bold sm:px-3.5 sm:text-lg tablet:h-16 tablet:px-5 tablet:text-2xl">
             <span className="truncate">{formatText(gameTitle(t, gameType))}</span>
           </span>
         )}
@@ -124,7 +125,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           data-testid="round-lives"
           role="img"
           aria-label={formatText(t.gameScreen.roundLives).replace('{count}', String(lives))}
-          className={`flex h-12 shrink-0 items-center rounded-full bg-surface px-2 ${lives === 1 ? 'lives-last' : ''}`}
+          className={`bar-pill flex h-12 shrink-0 items-center rounded-full bg-surface px-2 tablet:h-16 tablet:px-4 ${lives === 1 ? 'lives-last' : ''}`}
         >
           {Array.from({ length: ROUND_LIVES }, (_, i) => {
             const justLost = lostHeart === i;
@@ -147,21 +148,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           data-star-counter=""
           role="img"
           aria-label={`${formatText(t.menu.stars)} ${stars}`}
-          className="flex h-12 shrink-0 items-center gap-1 rounded-full bg-surface pl-2 pr-4 text-lg font-bold tabular-nums"
+          className="bar-pill flex h-12 shrink-0 items-center gap-1 rounded-full bg-surface pl-2 pr-4 text-lg font-bold tabular-nums tablet:h-16 tablet:pl-3 tablet:pr-5 tablet:text-2xl"
         >
           <Thing name="star-gold" size={30} />
           {stars}
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={onMenuClick}
-        aria-label={formatText(t.menu.settings)}
-        className="ui-icon-btn shrink-0"
-      >
-        <Menu size={24} strokeWidth={2.5} aria-hidden />
-      </button>
     </div>
   );
 };

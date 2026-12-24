@@ -15,13 +15,16 @@ import { useTranslation } from '../../i18n/useTranslation';
 import type { TimeMatchProblem } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
-import { Dial } from './Dial';
+import { Dial, SmallClock } from './Dial';
 import { layDay, promptEnd, type DayLayout } from './layout';
 import { paintDay } from './paintDay';
 import { DAY_PICTURES } from './pictures';
 import { sayApart, sayTime, sayWhen } from './sayTime';
 import { useDayClock, type Day } from './useDayClock';
 import { Wood } from './Wood';
+
+/** The small clock that shows the time asked for. */
+const GOAL = 84;
 
 interface TimeMatchViewProps extends Omit<GameViewProps, 'problem'> {
   problem: TimeMatchProblem;
@@ -65,6 +68,10 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
   const said = saying(day, problem, t);
   const [say, more] = [formatText(said[0]), formatText(said[1] ?? '')];
 
+  const asks = phase === 'set' || phase === 'run';
+  /** A new player's first task has the small clock at any level. */
+  const showsGoal = asks && (problem.showsGoal || (first && phase === 'set'));
+
   const buyHint = () => {
     const cost = hints[0]?.cost;
     if (cost) setHour(() => spendStars?.(cost) ?? false);
@@ -72,7 +79,6 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
 
   return (
     <div
-      ref={stageRef}
       className="absolute inset-0 isolate"
       onKeyDownCapture={() => (byKeyRef.current = true)}
       onPointerDownCapture={() => (byKeyRef.current = false)}
@@ -82,16 +88,22 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
         ready={ready}
         status={[say, more].filter(Boolean).join(' ')}
         prompt={
-          <div data-qa-goal={import.meta.env.DEV ? `${phase} ${goal}` : undefined}>
-            <p className="text-balance">{say}</p>
-            {phase === 'stopped' && !!result?.stars && (
-              <p aria-hidden>
-                {Array.from({ length: result.stars }, (_, i) => (
-                  <Picture key={i} of="⭐" size={26} /> // design-lint-allow emoji: names the picture
-                ))}
-              </p>
-            )}
-            {more && <p className="world-prompt-sub text-balance">{more}</p>}
+          <div
+            data-qa-goal={import.meta.env.DEV ? `${phase} ${goal}` : undefined}
+            className="flex flex-col items-center justify-center gap-1 md:flex-row md:gap-3 low:flex-row low:gap-3"
+          >
+            {showsGoal && <SmallClock minutes={goal} size={GOAL} />}
+            <div>
+              <p className="text-balance">{say}</p>
+              {phase === 'stopped' && !!result?.stars && (
+                <p aria-hidden>
+                  {Array.from({ length: result.stars }, (_, i) => (
+                    <Picture key={i} of="⭐" size={26} /> // design-lint-allow emoji: names the picture
+                  ))}
+                </p>
+              )}
+              {more && <p className="world-prompt-sub text-balance">{more}</p>}
+            </div>
           </div>
         }
         promptTo={promptEnd}
@@ -112,21 +124,24 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
           const layout = layDay(screen, safe);
           return (
             <HandOver layout={layout} layoutRef={layoutRef} paint={() => paint(timeRef.current)}>
-              <Wood layout={layout} shown={shown} />
-              <Dial
-                layout={layout}
-                use={use}
-                off={phase !== 'set' && phase !== 'run'}
-                label={use === 'turn' ? text.clock : text.stopIt}
-                says={(minutes) => sayWhen(minutes, style, t)}
-                time={timeRef}
-                step={problem.step}
-                autoFocus={byKeyRef.current}
-                onTurn={turn}
-                onRest={rest}
-                onStop={stop}
-                firstTo={first && phase === 'set' ? goal : null}
-              />
+              {/* The time of day is painted here, so that a small clock in the prompt is let be. */}
+              <div ref={stageRef} className="absolute inset-0">
+                <Wood layout={layout} shown={shown} />
+                <Dial
+                  layout={layout}
+                  use={use}
+                  off={phase !== 'set' && phase !== 'run'}
+                  label={use === 'turn' ? text.clock : text.stopIt}
+                  says={(minutes) => sayWhen(minutes, style, t)}
+                  time={timeRef}
+                  step={problem.step}
+                  autoFocus={byKeyRef.current}
+                  onTurn={turn}
+                  onRest={rest}
+                  onStop={stop}
+                  firstTo={first && phase === 'set' ? goal : null}
+                />
+              </div>
               {phase === 'film' && (
                 <button
                   type="button"

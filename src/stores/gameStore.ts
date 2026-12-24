@@ -108,6 +108,8 @@ export interface GameStore {
   setDemoStarsEnabled: (enabled: boolean) => void;
   /** A round of Kujundite jooks brings its nuts to the active learner's nest. */
   addNestNuts: (count: number) => void;
+  /** The hand has shown the active learner a game's first move. */
+  noteMoveShown: (gameType: string) => void;
   /** Whom the active learner races next in a game of Tehtesprint. */
   setRace: (gameType: string, rung: number) => void;
   /** The active learner's path for today, picked and stored on a new day. */
@@ -128,7 +130,6 @@ export interface GameStore {
   /** Play at a level from 1 to the highest reached; a higher one is refused. */
   setLevel: (gameType: string, level: number) => void;
   updateHighScore: (gameType: string, score: number) => boolean; // Update high score, returns true if new record
-  getHighScore: (gameType: string) => number; // Get high score for a game type
   /** What the active learner has met in a game, for its generator to deal by. */
   restedFor: (gameType: string) => Rested;
   noteAsked: (gameType: string, items: readonly string[]) => void;
@@ -379,6 +380,14 @@ export const useGameStore = create<GameStore>()(
         set(withMeta(state, { nestNuts: state.activeLearnerProfile.meta.nestNuts + count }));
       },
 
+      noteMoveShown: (gameType: string) => {
+        const state = get();
+        const { movesShown } = state.activeLearnerProfile.meta;
+        const mechanicId = getMechanicIdForGame(gameType);
+        if (movesShown.includes(mechanicId)) return;
+        set(withMeta(state, { movesShown: [...movesShown, mechanicId] }));
+      },
+
       setRace: (gameType: string, rung: number) => {
         const state = get();
         const { races } = state.activeLearnerProfile.meta;
@@ -473,10 +482,6 @@ export const useGameStore = create<GameStore>()(
         if (score <= (highScores[gameType] || 0)) return false;
         set(withMeta(state, { highScores: { ...highScores, [gameType]: score } }));
         return true;
-      },
-
-      getHighScore: (gameType: string) => {
-        return get().activeLearnerProfile.meta.highScores[gameType] || 0;
       },
 
       restedFor: (gameType) => {

@@ -7,6 +7,7 @@ import { useUnlockedAchievementCopies } from '../../hooks/useUnlockedAchievement
 import { getLocale, setLocale, type SupportedLocale } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
+import { DEFAULT_LEARNER_NAME } from '../../stores/gameStoreHelpers';
 import { StageDialog } from '../menu/StageDialog';
 import { focusTopic } from '../menu/focusTopic';
 import { ParentModal } from '../modals/ParentModal';
@@ -59,7 +60,7 @@ export const ParentScreen: React.FC = () => {
     <Page title={formatText(t.parent.entry)} links>
       <section aria-labelledby="parent-learners" className="mb-6">
         <h2 id="parent-learners" className="ui-heading mb-2.5">
-          {formatText(t.menuSpecific.learnersHeading)}
+          {formatText(t.parent.who)}
         </h2>
         <ul className="ui-card overflow-hidden">
           {learners.map((learner) => (
@@ -112,7 +113,7 @@ export const ParentScreen: React.FC = () => {
 
       <section aria-labelledby="parent-practice" className="mb-6">
         <h2 id="parent-practice" className="ui-heading mb-2.5 truncate">
-          {formatText(learnerName(t, activeName))}
+          {activeName === DEFAULT_LEARNER_NAME ? t.parent.practice : formatText(activeName)}
         </h2>
         <div className="ui-card overflow-hidden">
           {opener(t.home.school, 'stage', stage === undefined ? undefined : t.home.stages[stage])}

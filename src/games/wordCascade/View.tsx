@@ -5,7 +5,7 @@
 import React, { useRef } from 'react';
 import { Leaves } from '../../components/animals/Leaves';
 import { Magpie } from '../../components/animals/Magpie';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { Clearing } from '../../components/oak/Clearing';
 import { Piece } from '../../components/oak/Piece';
 import { Picture } from '../../components/pictures/Picture';
@@ -45,6 +45,8 @@ const FEET = 6;
 const LOW_SCREEN = 520;
 /** Leaves that missed the basket fade on their way to the grass. */
 const FADES = 74;
+/** The lit way of the leaf that the hand shows to a new player. */
+const LANE = 96;
 
 const Thing: React.FC<{
   name: FallPiece;
@@ -123,12 +125,19 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
   const { word, emoji } = words[world?.word ?? 0]!;
   const needed = world && nextLetter(problem, world);
   const line = formatText(
-    !world || (!shown.started && world.rest <= 0)
+    !world || !world.led || (!shown.started && world.rest <= 0)
       ? byMouse
         ? text.byMouse
         : text.byFinger
       : sayingOf(problem, world, shown.note, text),
   );
+  // The hand takes the squirrel under a leaf the word needs, to where it will come down.
+  const comes =
+    toShow && needed !== undefined
+      ? world?.leaves.find(
+          ({ letter, y }) => y < world.field.height * 0.6 && sameLetter(letter, needed),
+        )
+      : undefined;
   const wordSeen = world && (world.rest > 0 || seesWord(problem, world));
   const buyHint = () => {
     const cost = hints[0]?.cost;
@@ -141,6 +150,7 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
         taskKey={`${problem.uid} ${world?.word ?? 0}`}
         ready={ready}
         status={wordSeen ? `${word}. ${line}` : line}
+        taskFoot={(room) => (low ? undefined : layFall(room, room).at.y - room.top)}
         prompt={
           low && world ? (
             <div className="flex items-center gap-3">
@@ -198,12 +208,26 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
                         told={world.told}
                       />
                     ))}
+                    {comes && (
+                      <>
+                        <span
+                          {...markFirst(true, 'to')}
+                          className="absolute h-px w-px"
+                          style={{ left: comes.lane, top: field.height - 50 }}
+                        />
+                        <span
+                          {...markAsked}
+                          className="absolute top-0 -translate-x-1/2"
+                          style={{ left: comes.lane, width: LANE, height: field.height - 50 }}
+                        />
+                      </>
+                    )}
                     <div
                       data-squirrel
                       data-testid="fall-squirrel"
                       className="absolute left-0 top-0"
                     >
-                      <span {...markFirst(toShow)} className="absolute -top-20 h-20 w-px" />
+                      <span {...markFirst(!!comes)} className="absolute -top-11 h-px w-px" />
                       <div
                         key={`caught ${shown.caught}`}
                         className={shown.caught ? 'world-hop' : ''}
@@ -233,8 +257,14 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
                     className="pointer-events-none absolute flex justify-center"
                     style={{ top: layout.word.top, left: safe.left, width: safe.width }}
                   >
-                    <div className="world-say rounded-lg px-2 py-1">
-                      <Word problem={problem} world={world} emoji={emoji} seen={wordSeen!} />
+                    <div {...markAsked} className="world-say rounded-lg px-2 py-1">
+                      <Word
+                        problem={problem}
+                        world={world}
+                        emoji={emoji}
+                        seen={wordSeen!}
+                        large={layout.word.large}
+                      />
                     </div>
                   </div>
                 )}
@@ -290,7 +320,8 @@ const Word: React.FC<{
   seen: boolean;
   /** On a low screen the prompt stands beside it. */
   beside?: boolean;
-}> = ({ problem, world, emoji, seen, beside = false }) => {
+  large?: number;
+}> = ({ problem, world, emoji, seen, beside = false, large = 1 }) => {
   const names = useTranslation().gameScreen.wordCascade;
   const letters = lettersIn(problem, world);
   const all = Array.from(problem.words[world.word]!.word);
@@ -301,8 +332,10 @@ const Word: React.FC<{
     .map((_, i) => i)
     .filter((i) => !hidesLength(problem.level) || seen || letters[i] !== null || i === next);
   // A place is 1.35 times its letter wide; all of them, the picture and the gaps fit the row.
-  const room = beside ? 'var(--fall-row)' : 'min(100vw, 640px) - 100px';
-  const letterSize = `min(34px, calc(((${room}) / ${all.length} - 4px) / 1.35))`;
+  const room = beside
+    ? 'var(--fall-row)'
+    : `min(100vw, 640px * ${large}) - ${Math.round(110 * large)}px`;
+  const letterSize = `min(${beside ? 34 : Math.round(44 * large)}px, calc(((${room}) / ${all.length} - 4px) / 1.35))`;
   return (
     <div
       key={world.word}
@@ -310,7 +343,7 @@ const Word: React.FC<{
       className={`flex items-center gap-1 ${world.rest > 0 ? 'fall-done' : ''}`}
     >
       <span data-testid="word-cascade-emoji" className="mr-1 flex">
-        <Picture of={emoji} size={50} />
+        <Picture of={emoji} size={beside ? 50 : 72 * large} />
       </span>
       {places.map((i) => {
         const letter = letters[i];

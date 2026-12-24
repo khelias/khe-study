@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { getGameTips } from '../../hooks/useGameTips';
 import { useProfileText } from '../../hooks/useProfileText';
-import { AppModal } from '../../components/shared';
+import { AppModal, SignButton } from '../../components/shared';
 import { Thing } from '../../components/pictures/Thing';
 import { menuObject } from '../../games/menuObject';
 import { gameTitle } from '../menu/gameTitle';
@@ -50,9 +50,9 @@ export const GameDescriptionModal: React.FC<GameDescriptionModalProps> = ({
           </ul>
         </>
       )}
-      <button type="button" onClick={onClose} className="ui-btn ui-btn-primary w-full">
-        {formatText(t.path.play)}
-      </button>
+      <div className="flex justify-center">
+        <SignButton sign="play" main size={84} label={formatText(t.path.play)} onClick={onClose} />
+      </div>
     </AppModal>
   );
 };

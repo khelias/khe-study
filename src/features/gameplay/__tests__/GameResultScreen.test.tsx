@@ -68,17 +68,10 @@ describe('GameResultScreen', () => {
     expect(screen.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeInTheDocument();
   });
 
-  it('names a new record, and an old one that stands', () => {
-    setLearnerMeta({ highScores: { word_builder: 7 } });
-    endRoundOf('word_builder', result());
-    const { unmount } = renderResultScreen();
-    expect(screen.getByText('Uus rekord!').nextSibling).toHaveTextContent('7');
-    unmount();
-
-    setLearnerMeta({ highScores: { word_builder: 40 } });
+  it('has as many golden stars as lives left', () => {
+    endRoundOf('word_builder', result(), { lives: 2 });
     renderResultScreen();
-    expect(screen.queryByText('Uus rekord!')).toBeNull();
-    expect(screen.getByText('40')).toBeInTheDocument();
+    expect(screen.getByTestId('round-stars')).toHaveAttribute('data-won', '2');
   });
 
   it('promises no level after a timed round, which has none', () => {
@@ -110,6 +103,7 @@ describe('GameResultScreen', () => {
     renderResultScreen();
 
     expect(screen.getByRole('heading', { name: 'Elud said otsa' })).toBeInTheDocument();
+    expect(screen.getByTestId('round-stars')).toHaveAttribute('data-won', '0');
     expect(screen.queryByText(/Said .* täh/)).not.toBeInTheDocument();
   });
 
@@ -151,7 +145,7 @@ describe('GameResultScreen', () => {
     });
 
     renderResultScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Järgmine ring' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mängi uuesti' }));
 
     const state = usePlaySessionStore.getState();
     expect(state.gameState).toBe('playing');

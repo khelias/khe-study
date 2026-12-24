@@ -53,6 +53,8 @@ export interface Play extends Duel {
   from: Perch;
   to: Perch;
   helped: boolean;
+  /** The magpie shows what a pair is before the child begins. */
+  shows: boolean;
 }
 
 /** Seconds. The magpie looks round before it leaves home, flies to a heap and lets it be seen. */
@@ -73,7 +75,24 @@ const fresh = (boards: readonly HiddenBoard[], board: number): Play => ({
   from: 'home',
   to: 'home',
   helped: false,
+  shows: false,
 });
+
+/** The heaps of the pair the magpie shows. */
+export const pairShown = ({
+  boards: [board = []],
+  seed,
+}: Pick<HiddenPairsProblem, 'boards' | 'seed'>): [number, number] => {
+  const first = seed % Math.max(1, board.length);
+  return [first, partnerOf(board, freshDuel(board), first)];
+};
+
+/** A round begins with the magpie turning over a pair, which is then covered again. */
+const shown = (problem: HiddenPairsProblem): Play => {
+  const picks = pairShown(problem);
+  const play = fresh(problem.boards, 0);
+  return { ...play, phase: 'flies', turn: 'magpie', picks, to: picks[0], shows: true };
+};
 
 const withFound = (play: Play, board: HiddenBoard): Duel['found'] =>
   taken(board, play, play.open[0]!, play.turn);
@@ -95,12 +114,13 @@ const goOn = (play: Play, boards: readonly HiddenBoard[]): Play => {
     picks: null,
     from: 'home',
     to: 'home',
+    shows: false,
   };
 };
 
 /** `paint` moves the magpie and the heaps it swaps, on every frame, past React. */
 export function useDuel(
-  { uid, boards, skill, seed }: HiddenPairsProblem,
+  problem: HiddenPairsProblem,
   {
     ready,
     paused,
@@ -114,6 +134,7 @@ export function useDuel(
   },
   paint: (play: Play, since: number) => void,
 ) {
+  const { uid, boards, skill, seed } = problem;
   const {
     now: play,
     nowRef: playRef,
@@ -122,7 +143,7 @@ export function useDuel(
   } = usePhases(
     () => {
       const kept = keptOf<Play>('round', uid);
-      return kept ? goOn(kept, boards) : fresh(boards, 0);
+      return kept ? goOn(kept, boards) : shown(problem);
     },
     (now) => usePlaySessionStore.getState().keep('round', uid, now),
   );
@@ -132,7 +153,7 @@ export function useDuel(
   /** Turns a heap over; both players see what comes up. */
   const turnOver = (heap: number) => {
     const now = playRef.current;
-    const { knows } = seen(now, heap, skill, rngRef.current);
+    const { knows } = now.shows ? now : seen(now, heap, skill, rngRef.current);
     change({ knows, open: [...now.open, heap] });
     playSound('leaves', soundEnabled);
     const { kind, text } = faceAt(boardNow(), now, heap);
@@ -144,6 +165,7 @@ export function useDuel(
     const [a, b] = now.open;
     // The magpie the child did not wait for is home by now.
     const from = now.to;
+    if (now.shows) return change({ phase: 'seen', from });
     if (!isPair(boardNow(), now, a!, b!)) return change({ phase: 'seen', from });
     change({ phase: 'taken', from });
     playSound(now.turn === 'child' ? 'correct' : 'magpie', soundEnabled);
@@ -166,6 +188,7 @@ export function useDuel(
     });
 
   const afterSeen = () => {
+    if (playRef.current.shows) return flyHome({ shows: false });
     if (playRef.current.turn === 'child') {
       return magpieGoes({ turn: 'magpie', again: false });
     }

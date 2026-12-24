@@ -15,6 +15,8 @@ export const PATH_LENGTH = 3;
 const WEAK = { below: 0.9, answers: 5 };
 /** A game that practises a weak skill comes back after this many days at the soonest. */
 const WEAK_RESTS_DAYS = 3;
+/** Without a focus on them, this many of the three are won by working out sums, and never the first. */
+const SUMS_SLOTS = 1;
 /** With a focus, this many of the three rounds come from it. */
 export const FOCUS_SLOTS = 2;
 
@@ -27,6 +29,7 @@ export interface PathCandidate {
   subject: string;
   skillIds: readonly string[];
   needsReading: boolean;
+  sums?: boolean;
   /** The school stage from which it suits a child, and the one from which it has nothing new. */
   suitsFrom?: SchoolStage;
   outgrownAt?: SchoolStage;
@@ -90,13 +93,15 @@ const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
 /**
  * Today's three games. A parent's focus brings two of them, whatever the child's stage or what was
  * played yesterday. Then comes a game for the weakest skill, if one has rested, and then the games
- * whose family was longest away, from different subjects and none for the same skill. The same learner
- * on the same day gets the same path.
+ * whose family was longest away, from different subjects and none for the same skill. Beside the
+ * focus no more than one of the day has sums, those already `done` counted too. The same learner on the
+ * same day gets the same path.
  */
 export function pickPath(
   learner: PathLearner,
   candidates: readonly PathCandidate[],
   day: string,
+  done: readonly string[] = [],
 ): string[] {
   const rng = createRng(seedOf(`${learner.id}:${day}`));
   const lastDay = ({ gameId }: PathCandidate): string => learner.lastDays[gameId] ?? '';
@@ -114,10 +119,18 @@ export function pickPath(
   const pool = rested.filter((c) => suitsStage(c, learner.stage));
 
   const picked: PathCandidate[] = [];
+  const summed = candidates.filter((c) => c.sums && done.includes(c.gameId));
+  const hasRoom = (c: PathCandidate): boolean =>
+    !c.sums || new Set([...summed, ...picked.filter((p) => p.sums)]).size < SUMS_SLOTS;
   const isFresh = (c: PathCandidate): boolean =>
     !picked.some((p) => p.mechanicId === c.mechanicId) &&
     !c.skillIds.some((skillId) => picked.some((p) => p.skillIds.includes(skillId)));
-  const take = (from: readonly PathCandidate[], count: number, fits = isFresh) => {
+  const suits = (c: PathCandidate): boolean => hasRoom(c) && isFresh(c);
+  const take = (
+    from: readonly PathCandidate[],
+    count: number,
+    fits: (c: PathCandidate) => boolean,
+  ) => {
     for (const c of from) {
       if (picked.length >= PATH_LENGTH || count <= 0) return;
       if (picked.includes(c) || !fits(c)) continue;
@@ -144,16 +157,19 @@ export function pickPath(
   const forWeak = weakest.flatMap(({ id }) =>
     pool.filter((c) => c.skillIds.includes(id) && lastDay(c) <= weakDay),
   );
-  take(forWeak, 1);
+  take(forWeak, 1, suits);
 
   // The weak skill's game does not take its subject's turn, or the other games of it would wait for long.
   const forWeakSkill = picked.find((c) => !asked.includes(c));
   const isNewSubject = (c: PathCandidate) =>
-    isFresh(c) && !picked.some((p) => p !== forWeakSkill && p.subject === c.subject);
+    suits(c) && !picked.some((p) => p !== forWeakSkill && p.subject === c.subject);
   take(pool, PATH_LENGTH, isNewSubject);
-  take(pool, PATH_LENGTH);
+  take(pool, PATH_LENGTH, suits);
+  take(pool, PATH_LENGTH, hasRoom);
   take(pool, PATH_LENGTH, () => true);
-  return picked.map((c) => c.gameId);
+  // A day begins with play, unless a parent asked for something first.
+  const first = focus ? undefined : picked.find((c) => !c.sums);
+  return (first ? [first, ...picked.filter((c) => c !== first)] : picked).map((c) => c.gameId);
 }
 
 /** The days each game was last on a path before `day`, the stored path of an earlier day included. */
@@ -293,5 +309,6 @@ export function pathAfterFocus(
   day: string,
 ): TodayPath | null {
   if (meta.path?.day !== day) return meta.path;
-  return refocusPath(meta.path, pickPath(learner, candidates, day));
+  const done = meta.path.slots.filter((s) => s.stickerId !== null).map((s) => s.gameId);
+  return refocusPath(meta.path, pickPath(learner, candidates, day, done));
 }

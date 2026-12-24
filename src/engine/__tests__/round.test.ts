@@ -4,6 +4,7 @@ import {
   finishTimedRound,
   gainRoundLife,
   isRoundPastLevel,
+  roundMovesLevel,
   isRoundPerfect,
   loseRoundLife,
   recordRoundAnswer,
@@ -95,6 +96,16 @@ describe('round', () => {
       expect(isRoundPastLevel(answerTimes(createRound(spec), 2))).toBe(true);
       // Where no life can be lost, a round without a lost one says nothing.
       expect(isRoundPastLevel(answerTimes(createRound({ ...spec, safe: true }), 2))).toBe(false);
+    });
+
+    it('moves the level, but not when nothing was answered or when it is timed', () => {
+      const board: RoundSpec = { kind: 'board', size: 1, countsOn: 'win' };
+      const won = (state: RoundState) => recordRoundAnswer(state, true, { confirmsWin: true });
+      expect(roundMovesLevel(won(createRound(board)))).toBe(false);
+      expect(roundMovesLevel(won(answerTimes(createRound(board), 1)))).toBe(true);
+      const lost = [1, 2, 3].reduce(loseRoundLife, createRound(board));
+      expect(roundMovesLevel(lost)).toBe(true);
+      expect(roundMovesLevel(createRound({ kind: 'timed', size: 0 }))).toBe(false);
     });
 
     it('gives a lost life back up to three, and a regained life is still not perfect', () => {

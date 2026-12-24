@@ -1,6 +1,7 @@
 import type { GameConfig } from '../../types/game';
 
 const DUEL = {
+  card: 'magpie_memory',
   category: 'memory',
   barOver: true,
   tipSlot: 'top',
@@ -12,6 +13,7 @@ const DUEL = {
 export const MEMORY_MATH_CONFIG: GameConfig = {
   ...DUEL,
   id: 'memory_math',
+  sums: true,
   title: 'MAGPIE SUMS',
   desc: 'Find sums and answers under the leaves',
   difficulty: 'medium',
@@ -20,7 +22,6 @@ export const MEMORY_MATH_CONFIG: GameConfig = {
 
 export const PICTURE_PAIRS_CONFIG: GameConfig = {
   ...DUEL,
-  needsReading: true,
   id: 'picture_pairs',
   remembers: 600,
   title: 'MAGPIE PAIRS',

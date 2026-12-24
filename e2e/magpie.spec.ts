@@ -1,10 +1,8 @@
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   test,
   type Page,
@@ -48,7 +46,7 @@ test('a wrong heap costs a life, a late one does not, and the hoards are counted
   });
 });
 
-const CONTROLS = '[data-testid^="race-"]:is(button), [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid^="race-"]:is(button), [data-testid="hint-lamp"], [data-tip] button';
 
 test('the heaps, the word for equal, the hint and the tip can be reached on every screen', async ({
   page,
@@ -65,15 +63,5 @@ test('the heaps, the word for equal, the hint and the tip can be reached on ever
       long: 100,
     })),
   });
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the heaps');
 });

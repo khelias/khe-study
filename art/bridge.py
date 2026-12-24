@@ -41,20 +41,6 @@ def grass(x, y):
     return lerp(lerp(lin("4f8433"), lin("7aa93c"), min(1, max(0, n * 1.5))), lin("a9bb48"), smooth(0.6, 0.95, n))
 
 
-def log_end():
-    """how long a log is only its mark tells"""
-    cyl(bark, 0.2, 0.3, (0, 0.15, 0), None, (P / 2, 0, 0), n=60, bevel=0.012)
-    cyl(pale, 0.178, 0.02, (0, -0.004, 0), None, (P / 2, 0, 0), n=60, bevel=0.004)
-    ringed = mat("cfa468", 0.7)
-    for r in (0.165, 0.148):
-        tube([(r * math.cos(t), -0.0145, r * math.sin(t)) for t in np.linspace(0, 2 * P, 60)], 0.0028, ringed, None)
-    for t in range(26):
-        q = t * 2 * P / 26 + R.uniform(-0.1, 0.1)
-        at = (0.194 * math.cos(q), 0.02, 0.194 * math.sin(q))
-        ball(bark, R.uniform(0.018, 0.03), at, None, (1, 1.6, 1), n=12)
-    ball(moss, 0.05, (-0.15, 0.0, 0.14), None, (1.2, 0.8, 0.7), n=20)
-
-
 def log_side():
     """a laid log, flat on top; the browser stretches its middle"""
     long = 640 / U
@@ -155,7 +141,6 @@ def shore():
 
 # How each is drawn: width and height in units, the camera's height and target, and whether its shadow stays.
 ALL = {
-    "log-end": (log_end, (100, 100), 6, (0, 0, 0), False),
     "log-side": (log_side, (648, 36), 15, (0, 0, 0), False),
     "sign": (sign, (200, 180), 15, (0, 0, 0.3), True),
     "stack": (stack, (130, 110), 15, (0, 0, 0.18), True),

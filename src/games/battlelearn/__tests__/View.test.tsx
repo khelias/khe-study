@@ -4,7 +4,7 @@ import { BattleLearnView } from '../View';
 import { generateBattleLearn } from '../generator';
 import { createRng } from '../../../engine/rng';
 import { createRound } from '../../../engine/round';
-import { takeHint } from '../../../test/takeHint';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { playMoment, playSound } from '../../../engine/audio';
 import { learnerMeta } from '../../../test/utils';
@@ -43,6 +43,7 @@ const task = (over: Partial<BattleLearnProblem> = {}): BattleLearnProblem => {
       },
     ],
     question,
+    cones: 0,
     ...over,
   };
 };
@@ -124,7 +125,7 @@ describe('BattleLearnView question', () => {
 
   it('draws the ships of a counting question', () => {
     show(task({ question: { ...question, prompt: 'Mitu laeva?', shipsToCount: 5 } }));
-    expect(screen.getByRole('img', { name: '5 laeva' }).children).toHaveLength(5);
+    expect(screen.getByRole('img', { name: '5 laeva' }).querySelectorAll('img')).toHaveLength(5);
   });
 });
 
@@ -145,15 +146,21 @@ describe('BattleLearnView shooting', () => {
     expect(vi.mocked(playSound)).toHaveBeenCalledWith('splash', true);
   });
 
-  it('shows only the hit part of a ship until it sinks, and then all of it', () => {
+  it('burns where a ship is hit, and shows the ship only once it sinks', () => {
     const { container } = show(task({ cones: 3 }));
-    const ships = () => [...container.querySelectorAll<HTMLElement>('img[src*="ship-2"]')];
+    const ships = () => [...container.querySelectorAll<HTMLElement>('img.ship-sunk')];
+    /** Those still to be found, over the words. */
+    const sought = () =>
+      screen.getByTestId('world-prompt').querySelectorAll('img[src*="ship-2"]').length;
     expect(ships()).toHaveLength(0);
+    const before = sought();
     shoot(0, 0);
-    expect(ships().map((ship) => ship.style.clipPath)).toEqual([expect.stringContaining('inset')]);
+    expect(sought()).toBe(before);
+    expect(ships()).toHaveLength(0);
+    expect(container.querySelectorAll('img[src*="flame"]')).toHaveLength(1);
     shoot(0, 1);
-    expect(ships().map((ship) => ship.style.clipPath)).toEqual(['']);
-    expect(ships()[0]).toHaveClass('ship-sunk');
+    expect(ships()).toHaveLength(1);
+    expect(sought()).toBe(before - 1);
   });
 
   it('takes one shot at a time', () => {
@@ -199,26 +206,22 @@ describe('BattleLearnView shooting', () => {
 });
 
 describe('BattleLearnView hints', () => {
-  const hints = () =>
-    screen.queryAllByTestId(/^paid-hint-/).map((hint) => hint.dataset.testid?.slice(10));
-
   it('takes a wrong answer away while answering, until one is left', () => {
     show();
-    expect(hints()).toEqual(['eliminate']);
-    const hint = screen.getByTestId('paid-hint-eliminate');
+    expect(hintsOffered()).toEqual(['eliminate']);
     takeHint('eliminate');
     answer(
       [0, 2, 3].find((i) => !screen.getByTestId(`battlelearn-answer-${i}`).matches(':disabled'))!,
     );
     takeHint('eliminate');
-    expect(hint).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     expect(screen.getByTestId('battlelearn-answer-1')).toBeEnabled();
     expect(spendStars).toHaveBeenCalledTimes(2);
   });
 
   it('opens a square while shooting, without a cone', () => {
     show(task({ cones: 3 }));
-    expect(hints()).toEqual(['reveal_empty', 'reveal']);
+    expect(hintsOffered()).toEqual(['reveal_empty', 'reveal']);
     takeHint('reveal');
     expect(board()).toMatchObject({ cones: 3, revealed: [[0, expect.any(Number)]] });
     takeHint('reveal_empty');

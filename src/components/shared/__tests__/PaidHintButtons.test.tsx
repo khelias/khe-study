@@ -1,38 +1,52 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PaidHintButtons } from '../PaidHintButtons';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 
-const HINT = { id: 'eliminate', cost: 1, labelKey: 'games.battlelearn.hintEliminateCost' };
+const HINTS = [
+  { id: 'eliminate', cost: 1, labelKey: 'games.battlelearn.hintEliminateCost' },
+  { id: 'reveal', cost: 3, labelKey: 'games.battlelearn.hintRevealCost' },
+];
 
 describe('PaidHintButtons', () => {
   afterEach(cleanup);
   const onHint = vi.fn();
-  const show = (stars: number) => {
+  const lamp = () => screen.getByTestId('hint-lamp');
+  const show = (stars: number, isOff?: (id: string) => boolean) => {
     onHint.mockReset();
-    render(<PaidHintButtons hints={[HINT]} stars={stars} onHintClick={onHint} />);
-    fireEvent.click(screen.getByTestId('paid-hint-eliminate'));
+    render(<PaidHintButtons hints={HINTS} stars={stars} onHintClick={onHint} isOff={isOff} />);
+    fireEvent.click(lamp());
   };
   const offer = () => screen.queryByRole('dialog');
   const waits = () => usePlaySessionStore.getState().hintOpen;
 
-  it('says what the hint does and how many stars there are, and takes the star after that', () => {
+  it('is one lamp for every hint, which says what each does and costs before a star goes', () => {
     show(5);
-    expect(offer()).toHaveAccessibleName('Eemalda üks vale vastus');
-    expect(offer()).toHaveTextContent('Sul on 5');
+    const [first, second] = within(offer()!).getAllByRole('button');
+    expect(first).toHaveTextContent('Eemalda üks vale vastus1');
+    expect(second).toHaveTextContent('3');
     expect(waits()).toBe(true);
     expect(onHint).not.toHaveBeenCalled();
 
     onHint.mockImplementation(() => expect(waits()).toBe(false));
-    fireEvent.click(screen.getByTestId('hint-take'));
+    fireEvent.click(first!);
     expect(onHint.mock.calls).toEqual([['eliminate']]);
     expect(offer()).toBeNull();
   });
 
-  it('says where stars come from to a child without enough', () => {
-    show(0);
-    expect(offer()).toHaveTextContent('Tähti saad, kui ring on tehtud.');
-    expect(screen.queryByTestId('hint-take')).toBeNull();
+  it('sells none that costs more than the child has', () => {
+    show(2);
+    expect(screen.getByTestId('hint-take-eliminate')).toBeEnabled();
+    expect(screen.getByTestId('hint-take-reveal')).toBeDisabled();
+  });
+
+  it('shows only the hints that help now, and is off when none does', () => {
+    show(5, (id) => id === 'reveal');
+    expect(within(offer()!).getAllByRole('button')).toHaveLength(1);
+    cleanup();
+    show(5, () => true);
+    expect(lamp()).toBeDisabled();
+    expect(offer()).toBeNull();
   });
 
   it('closes by a tap beside it and by Escape, for no star', () => {
@@ -41,7 +55,7 @@ describe('PaidHintButtons', () => {
     expect(offer()).not.toBeNull();
     fireEvent.click(offer()!.closest('.fixed')!);
     expect(offer()).toBeNull();
-    fireEvent.click(screen.getByTestId('paid-hint-eliminate'));
+    fireEvent.click(lamp());
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(offer()).toBeNull();
     expect(waits()).toBe(false);

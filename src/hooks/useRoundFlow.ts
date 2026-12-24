@@ -8,7 +8,12 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { calculateStarReward } from '../engine/progression';
 import { playMoment } from '../engine/audio';
-import { isRoundPastLevel, isRoundPerfect, isTimedRound, type RoundState } from '../engine/round';
+import {
+  isRoundPastLevel,
+  isRoundPerfect,
+  roundMovesLevel,
+  type RoundState,
+} from '../engine/round';
 import { gameRegistry } from '../games/registry';
 import type { AchievementUnlock } from '../types/achievement';
 
@@ -50,10 +55,10 @@ export function useRoundFlow(): UseRoundFlowResult {
     if (starsEarned > 0) {
       addAchievements(game.earnStars(starsEarned, `round_${gameType}_${level}`).newAchievements);
     }
-    // A timed round has no levels to climb (the drill plays at none), so it leaves them alone.
-    const record = isTimedRound(round.spec)
-      ? null
-      : game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round));
+    const record = roundMovesLevel(round)
+      ? game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round))
+      : null;
+    const standing = game.getLevelProgress(gameType);
     if (record) addAchievements(record.newAchievements);
 
     const pathResult =
@@ -79,8 +84,8 @@ export function useRoundFlow(): UseRoundFlowResult {
         starsEarned,
         level,
         leveledUp: record?.leveledUp ?? false,
-        highestLevel: record?.highestLevel ?? level,
-        roundsReached: record?.roundsReached ?? 0,
+        highestLevel: standing.highestLevel,
+        roundsReached: standing.roundsReached,
         achievements,
         path: pathResult && {
           stickerId: pathResult.sticker.stickerId,

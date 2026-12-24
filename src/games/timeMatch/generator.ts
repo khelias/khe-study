@@ -10,6 +10,9 @@ import { leastMet, nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import type { GeneratorContext, RngFunction, TimeMatchProblem } from '../../types/game';
 
+/** Up to this level the clock is set as another one shows, not only as the sentence says. */
+const SHOWN_TO = 4;
+
 export function generateTimeMatch(
   level: number,
   rng: RngFunction = Math.random,
@@ -27,6 +30,7 @@ export function generateTimeMatch(
       timesIn,
       rested,
     ),
+    showsGoal: level <= SHOWN_TO,
     uid: uid(rng),
   };
 }

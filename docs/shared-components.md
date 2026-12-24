@@ -23,5 +23,7 @@ Every screen of the app outside the play areas is built from the `ui-*` classes 
 ```
 
 One `ui-btn-primary` (the sun) per view; `ui-btn-bad` for deleting; `ui-icon-btn` for a round icon
-button; `ui-pill` for what lies over a scene. An emoji in
+button; `ui-pill` for what lies over a scene. What a child presses in a game, on home or at a
+round's end is a `SignButton` (`src/components/shared/Sign.tsx`): play, next, again, home or pause,
+with its words in `label` for a screen reader, `main` on the one to press next. An emoji in
 content is shown with `Picture` or `PictureText`, never as a character.

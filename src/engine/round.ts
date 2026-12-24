@@ -97,6 +97,13 @@ export const isRoundPerfect = (state: RoundState): boolean =>
   state.status === 'reached' &&
   (roundHasLives(state.spec) ? !state.lostLife : state.correct === state.answered);
 
+/**
+ * Whether a finished round counts toward the level. A timed one has none to climb, nor does a round
+ * reached before any right answer: a board of ships sunk with the first cones.
+ */
+export const roundMovesLevel = ({ spec, status, correct }: RoundState): boolean =>
+  !isTimedRound(spec) && !(status === 'reached' && correct === 0);
+
 /** A round that shows the child is past the level: it could have lost a life and did not. */
 export const isRoundPastLevel = (state: RoundState): boolean =>
   !state.spec.safe && isRoundPerfect(state);

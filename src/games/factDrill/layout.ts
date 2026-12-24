@@ -1,62 +1,82 @@
-/** Where the race and the keys lie on a screen: over each other, or side by side on a low one. */
-import { clearingFrom } from '../../components/oak/layout';
-import { isLow, promptExtra } from '../../components/world/fit';
+/** Where the rows of stones, the sum and the race's line lie on a screen. In the screen's pixels. */
+import { isLarge, isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { clamp } from '../../utils/clamp';
 
-/** The prompt under the bar. */
-const PROMPT = 60;
-/** The sum over the keys, and a row of keys with the gap under it. */
-const SUM = 74;
-const KEY = { most: 74, least: 46, gap: 8 };
-const ROWS = 4;
-/** How high the runners' part is, in units: from over the posts to under the path. */
-const SCENE = 250;
-
-/** On a low screen the keys are on the right, and the tip button in the corner over them. */
-const TIP = 72;
-const lowKeys = (safe: Room): number => clamp(safe.width * 0.36, 230, 330);
-/** There the prompt ends before the keys. */
-export const promptEnd = (safe: Room): number | undefined =>
-  isLow(safe) ? TIP + lowKeys(safe) + 10 : undefined;
+/** The prompt under the bar, and the line of the race with whoever runs on it. */
+const PROMPT = 62;
+const LINE = 64;
+/** A stone's picture is as wide as this in its own units, and stands so far from the next one. */
+const STONE = 61;
+const APART = 1.12;
+/** On a low screen the sum stands beside the stones. */
+const BESIDE = 250;
 
 export interface RaceLayout {
+  /** The race as a line: from the start to the finish. */
+  line: { y: number; from: number; to: number; size: number };
+  /** The rows of stones lie in this part, one over the other. */
+  field: { left: number; top: number; width: number; height: number };
+  /** Between two rows, and between two stones of one. */
+  row: number;
+  column: number;
+  /** Pixels to a unit of a stone. */
   size: number;
-  clearing: { left: number; top: number; scale: number };
-  /** The middle of the path, and from where to where they run. */
-  track: { y: number; from: number; to: number; left: number; right: number };
-  keys: { left: number; top: number; width: number; key: number };
+  /** The middle of the stones, where the rival runs, and where the squirrel's row lies. */
+  middle: number;
+  rival: number;
+  foot: number;
+  /** The middle of the sum, and how much room it has. */
+  sum: { x: number; y: number; width: number };
 }
 
-export function layRace(screen: { width: number; height: number }, safe: Room): RaceLayout {
+export function layRace(safe: Room): RaceLayout {
   const low = isLow(safe);
+  const right = safe.left + safe.width;
   const bottom = safe.top + safe.height;
-  const keysWidth = low ? lowKeys(safe) : Math.min(safe.width - 24, screen.width < 700 ? 420 : 460);
-  const keysHeight = low ? safe.height - 8 : Math.min(SUM + ROWS * 82, safe.height * 0.6);
-  const key = clamp((keysHeight - SUM) / ROWS - KEY.gap, KEY.least, KEY.most);
-  const height = SUM + ROWS * (key + KEY.gap);
-  const keys = {
-    left: low ? safe.left + safe.width - keysWidth - TIP : safe.left + (safe.width - keysWidth) / 2,
-    top: bottom - height - (low ? 0 : 6),
-    width: keysWidth,
-    key,
-  };
-  const right = low ? keys.left - 10 : safe.left + safe.width;
-  const top = safe.top + PROMPT + promptExtra(safe);
-  const under = low ? bottom : keys.top;
-  const room = under - top;
-  const size = clamp(Math.min(room / SCENE, (right - safe.left) / 460), 0.6, 1.7);
-  const y = top + Math.min(room - 74 * size, room * 0.72);
+  const under = safe.top + PROMPT + promptExtra(safe);
+  const big = isLarge(safe) ? 1.5 : 1;
+  const half = Math.min(safe.width / 2 - 34, 360);
+  const line = low
+    ? { y: safe.top + 46, from: right - safe.width * 0.4, to: right - 96, size: 1 }
+    : {
+        y: under + 40 * big,
+        from: safe.left + safe.width / 2 - half,
+        to: safe.left + safe.width / 2 + half,
+        size: big,
+      };
+  const top = low ? safe.top + 60 : under + LINE * big;
+  const height = bottom - top;
+  const left = low ? safe.left + BESIDE : safe.left;
+  const room = right - left;
+  // The rival has a lane as wide as a stone, on the left of the three.
+  const column = clamp(Math.min(room / 4.15, height / (low ? 2.3 : 3.5)), 64, 158);
+  const lanes = column * 4;
+  const start = left + (room - lanes) / 2;
+  const row = column * (low ? 0.98 : 1.06);
   return {
-    size,
-    clearing: clearingFrom(screen, y - 92 * size),
-    track: {
-      y,
-      from: safe.left + 78 * size,
-      to: right - 46 * size,
-      left: 0,
-      right: screen.width,
-    },
-    keys,
+    line,
+    field: { left: 0, top, width: right, height },
+    row,
+    column,
+    size: column / (STONE * APART),
+    middle: start + column * 2.5,
+    rival: start + column * 0.5,
+    foot: bottom - column * (low ? 0.42 : 0.62),
+    sum: low
+      ? { x: safe.left + BESIDE / 2 + 8, y: top + height * 0.5, width: BESIDE - 20 }
+      : {
+          x: start + column * 2.5,
+          y: bottom - column * 0.62 - row * 2 + column * 0.12,
+          width: column * 3,
+        },
   };
 }
+
+/** Where a column's middle is, from the left one on. */
+export const columnAt = ({ middle, column }: RaceLayout, at: number): number =>
+  middle + (at - 1) * column;
+
+/** How far along its line somebody is. */
+export const lineAt = ({ line }: RaceLayout, share: number): number =>
+  line.from + (line.to - line.from) * clamp(share, 0, 1);

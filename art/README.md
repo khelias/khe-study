@@ -37,7 +37,7 @@ The whole set takes about two minutes.
     art/render.sh /tmp/world 32 2 background
     art/render.sh /tmp/world 64 2.5 raft pier beam pan
     art/render.sh /tmp/world 64 3 weight-1 weight-2 weight-5 weight-10 weight-known
-    art/render.sh /tmp/world 64 3 squirrel-hold squirrel-happy squirrel-oops
+    art/render.sh /tmp/world 64 3 squirrel-happy squirrel-oops
     uv run --with pillow python art/pack.py pieces /tmp/world
 
 ## Laevade uputamine and Kujundite jooks
@@ -134,8 +134,8 @@ on the snake's meadow; `pack.py` writes to `src/games/roboPath/art/`.
 
 ## The race
 
-Tehtesprint's path, which repeats along the screen, and the post at its finish; the
-runners are the run's squirrel and the shared animals. `pack.py` writes to
+The post at Tehtesprint's finish; its stones are Roborada's slabs, its squirrel the
+oak's and its rivals the shared animals. `pack.py` writes to
 `src/games/factDrill/art/`.
 
     draw art/race.py -- /tmp/race 72 2

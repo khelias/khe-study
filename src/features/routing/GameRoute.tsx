@@ -5,7 +5,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { GameScreen } from '../gameplay/GameScreen';
 import { GameResultScreen } from '../gameplay/GameResultScreen';
 import { slugToGameId, isValidGameSlug } from '../../utils/gameSlug';
-import { GAME_CONFIG } from '../../games/data';
+import { GAME_CONFIG, getMechanicIdForGame } from '../../games/data';
 import { parsePathSlot } from '../../meta/path';
 import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -61,12 +61,12 @@ export const GameRoute: React.FC = () => {
     if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
       startedRef.current = visit;
       // Check "first time" before incrementing so GameScreen can auto-show description
-      const stats = useGameStore.getState().activeLearnerProfile.meta.stats;
+      const { stats, movesShown } = useGameStore.getState().activeLearnerProfile.meta;
       const isFirstTime = (stats?.gamesByType?.[gameId] ?? 0) === 0;
       const shows = GAME_CONFIG[gameId]?.showsFirstMove === true;
       const goesOn = startGame(gameId, {
         autoShowGameDescription: isFirstTime && !shows,
-        firstMove: isFirstTime && shows,
+        firstMove: shows && !movesShown.includes(getMechanicIdForGame(gameId)),
         pathSlot,
       });
       if (!goesOn) recordGameStart(gameId);

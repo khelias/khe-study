@@ -16,7 +16,7 @@ import type {
 } from '../types/game';
 
 /** Tasks in a round. */
-export const SNAKE_TASKS = 7;
+export const SNAKE_TASKS = 6;
 
 /** Levels below this skip missing numbers. */
 const MISSING_LEVEL = 3;
@@ -479,9 +479,9 @@ const rowTask = (specs: readonly ArithmeticSpec[], level: number, rng: RngFuncti
 export const kindsAt = (level: number): SnakeTask['kind'][] => {
   if (level < PICK_LEVEL) return Array.from({ length: SNAKE_TASKS }, () => 'answer');
   if (level < ROW_LEVEL) {
-    return ['answer', 'answer', 'pick', 'answer', 'answer', 'pick', 'answer'];
+    return ['answer', 'answer', 'pick', 'answer', 'pick', 'answer'];
   }
-  return ['answer', 'pick', 'answer', 'row', 'answer', 'pick', 'row'];
+  return ['answer', 'pick', 'answer', 'row', 'pick', 'answer'];
 };
 
 export interface MathSnakeOptions {

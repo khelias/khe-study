@@ -6,7 +6,7 @@ import React, { useRef } from 'react';
 import { markFirst, useFirstMove } from '../../components/markFirst';
 import type { Point } from '../../components/oak/layout';
 import { Piece as OakPiece } from '../../components/oak/Piece';
-import { PaidHintButtons } from '../../components/shared';
+import { PaidHintButtons, SignButton } from '../../components/shared';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
 import { BACKGROUND } from '../../components/world/pictures';
@@ -34,6 +34,7 @@ import {
   falling,
   goersAt,
   layBridge,
+  layLogPile,
   layLogs,
   layPile,
   sagOf,
@@ -149,7 +150,8 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
         {(screen, safe) => {
           const layout = layBridge(screen, safe);
           const { deck, lake, banks, shore, sign, squirrel, animal, pile } = layout;
-          const { cells, go: button } = layPile(pile, task.pieces.length, load);
+          const { cells: places, go: button } = layPile(pile, task.pieces.length, load);
+          const cells = kind === 'log' ? layLogPile(layout, task) : places;
           const deep = sagOf(task, taken, deck.thick);
           const breaks = phase === 'over' && load;
           const there = phase === 'drinks' || (still && !load && phase === 'walk');
@@ -305,16 +307,15 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                 ),
               )}
               {load && phase !== 'done' && (
-                <button
-                  type="button"
+                <SignButton
+                  sign="play"
+                  label={formatText(text.go)}
                   data-testid="bridge-go"
                   disabled={!picks || taken.length === 0}
                   onClick={go}
-                  className="world-go absolute z-50 rounded-full text-xl font-bold text-ink transition-transform duration-100 active:scale-95"
+                  className="world-go absolute z-50"
                   style={button}
-                >
-                  {formatText(text.go)}
-                </button>
+                />
               )}
             </HandOver>
           );

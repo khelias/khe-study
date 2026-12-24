@@ -1,6 +1,7 @@
 /**
- * Numbrimadu (ADR 0008): a snake that crawls after the child's finger over a lit meadow and eats the
- * apples the task asks for. Its body carries the numbers it has eaten.
+ * Numbrimadu (ADR 0008): a snake that crawls after the child's finger over a lit meadow. It eats
+ * berries and grows until a big apple ripens with a task on it; that one bursts into apples with
+ * numbers, and the snake's body carries those it has eaten.
  */
 import React, { useRef } from 'react';
 import { Animal } from '../../components/animals/Animal';
@@ -12,7 +13,14 @@ import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { askOf, fitsNext } from '../../engine/mathSnake';
-import { beadsOf, decoysOf, flightAt, MOST_BEADS, type Meadow } from '../../engine/snakeMeadow';
+import {
+  beadsOf,
+  decoysOf,
+  flightAt,
+  MOST_BEADS,
+  nearestBerry,
+  type Meadow,
+} from '../../engine/snakeMeadow';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -20,31 +28,35 @@ import type { MathSnakeProblem, SnakeTask } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
 import { layMeadow, type MeadowLayout } from './layout';
+import { MeadowBackdrop } from './MeadowBackdrop';
 import {
   HEAD_GRID,
   headAt,
-  MEADOW,
   pieceBox,
   pieceUrl,
   SNAKE_PICTURES,
-  TREES,
   type Face,
   type SnakePiece,
 } from './pictures';
 import { useCrawl, type Note } from './useCrawl';
 
 const PRICKLY = 0.62;
+/** The big apple against the others, and the room its task has on it. */
+const BIG = { size: 1.9, width: 118 };
 /** The body's last balls get smaller. */
 const TAIL = 6;
 /** Every third ball from the head carries a number the snake has eaten. */
 const carries = (bead: number): number => (bead % 3 === 2 ? (bead - 2) / 3 : -1);
 
-const Thing: React.FC<{ name: SnakePiece; x?: number; y?: number; className?: string }> = ({
-  name,
-  x = 0,
-  y = 0,
-  className,
-}) => <FlatPiece url={pieceUrl(name)} box={pieceBox(name)} x={x} y={y} className={className} />;
+const Thing: React.FC<{
+  name: SnakePiece;
+  x?: number;
+  y?: number;
+  size?: number;
+  className?: string;
+}> = ({ name, x = 0, y = 0, ...more }) => (
+  <FlatPiece url={pieceUrl(name)} box={pieceBox(name)} x={x} y={y} {...more} />
+);
 
 /** The face it makes: dizzy after a prick, its mouth open at an apple, at times a blink or its tongue. */
 function faceOf({ stun, apples, head }: Meadow, seconds: number, still: boolean): Face {
@@ -144,12 +156,20 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
   const eaten = world?.eaten ?? [];
   const left = (world?.apples ?? []).map(({ value }) => value);
   const ask = askOf(task, eaten);
+  /** The task is on the big apple or out on the meadow. */
+  const asked = !!world && world.hungry === 0;
+  /** The berry that is nearest to the head, for the first move. */
+  const nearest = toShow && world && !asked ? nearestBerry(world) : null;
   const line = formatText(
     !shown?.started && !toShow
       ? byMouse
         ? text.byMouse
         : text.byFinger
-      : sayingOf(task, shown?.note ?? null, (world?.rest ?? 0) > 0, text),
+      : !asked && !shown?.note
+        ? text.berries
+        : world?.big && !shown?.note
+          ? text.big
+          : sayingOf(task, shown?.note ?? null, (world?.rest ?? 0) > 0, text),
   );
   const buyHint = () => {
     const cost = hints[0]?.cost;
@@ -161,13 +181,23 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
       <WorldFrame
         taskKey={`${problem.uid} ${world?.task ?? 0}`}
         ready={ready}
-        status={`${ask}. ${line}`}
+        status={asked ? `${ask}. ${line}` : line}
         prompt={
           <>
+            {!asked && (
+              <p aria-hidden className="flex justify-center gap-1.5 pb-0.5">
+                {Array.from({ length: world?.hungry ?? 0 }, (_, i) => (
+                  <span key={i} className="relative block size-7">
+                    <Thing name="berry" x={12} y={18} />
+                  </span>
+                ))}
+              </p>
+            )}
             <p
               data-testid="snake-ask"
+              hidden={!asked || !!world.big}
               className="whitespace-nowrap font-bold leading-tight tabular-nums text-ink"
-              // The longest rows still fit between the hint and the tip buttons.
+              // The longest rows still fit beside the lamp.
               style={{ fontSize: `min(32px, calc((100vw - 168px) / ${ask.length * 0.48}))` }}
             >
               {ask}
@@ -208,8 +238,7 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
                   leadTo(event)
                 }
               >
-                <Backdrop picture={MEADOW} {...grass} />
-                <Backdrop picture={TREES} {...trees} />
+                <MeadowBackdrop grass={grass} trees={trees} />
                 {world && (
                   <div
                     ref={rootRef}
@@ -219,23 +248,58 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
                     {world.burrows.flat().map((spot, i) => (
                       <Thing key={i} name="burrow" {...spot} />
                     ))}
-                    <div aria-hidden className="absolute z-[1] opacity-35">
-                      {Array.from({ length: MOST_BEADS + 1 }, (_, i) => (
-                        <div key={i} data-shade className="absolute left-0 top-0">
-                          <Thing name="shade" />
-                        </div>
-                      ))}
-                    </div>
+                    <Shades />
                     {world.stones.map(({ x, y }, i) => (
                       <div key={i} className="absolute" style={{ zIndex: 10 + Math.round(y) }}>
                         <Thing name={i % 2 ? 'stone-2' : 'stone-1'} x={x} y={y} />
                       </div>
                     ))}
                     {world.berries.map(({ id, x, y }) => (
-                      <div key={id} className="absolute" style={{ zIndex: 10 + Math.round(y) }}>
+                      <div
+                        key={id}
+                        data-testid="snake-berry"
+                        className="absolute"
+                        style={{ zIndex: 10 + Math.round(y) }}
+                      >
                         <Thing name="berry" x={x} y={y} className="snake-ripens" />
+                        <span
+                          {...markFirst(id === nearest?.id)}
+                          className="absolute"
+                          style={{ left: x, top: y }}
+                        />
                       </div>
                     ))}
+                    {world.big && (
+                      <div
+                        key={world.big.id}
+                        data-testid="snake-big"
+                        role="img"
+                        aria-label={ask}
+                        className="absolute"
+                        style={{
+                          left: world.big.x,
+                          top: world.big.y,
+                          zIndex: 10 + Math.round(world.big.y),
+                        }}
+                      >
+                        <div className="snake-ripens">
+                          <div className="snake-calls">
+                            <Thing name="apple" size={BIG.size} y={20} />
+                            <span
+                              className="snake-number whitespace-nowrap text-white"
+                              style={{
+                                width: BIG.width,
+                                left: -BIG.width / 2,
+                                top: -10,
+                                fontSize: Math.min(34, BIG.width / (ask.length * 0.5)),
+                              }}
+                            >
+                              {ask}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     {world.apples.map(({ id, value }) => {
                       const fits = fitsNext(task, eaten, value, without(left, value));
                       return (
@@ -253,7 +317,6 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
                             <span
                               className={`snake-number text-white ${value > 99 ? 'text-[20px]' : 'text-[26px]'}`}
                               style={{ top: -16 }}
-                              {...markFirst(toShow && fits)}
                             >
                               {value}
                             </span>
@@ -261,35 +324,9 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
                         </div>
                       );
                     })}
-                    {Array.from({ length: MOST_BEADS }, (_, i) => {
-                      const number = world.numbers[carries(i)];
-                      return (
-                        <div
-                          key={i}
-                          data-bead={number === undefined ? '' : 'number'}
-                          aria-hidden
-                          className="absolute left-0 top-0"
-                        >
-                          <Thing
-                            name={
-                              number !== undefined
-                                ? 'body-number'
-                                : i % 3 === 1
-                                  ? 'body-dark'
-                                  : 'body'
-                            }
-                          />
-                          {number !== undefined && (
-                            <span
-                              className={`snake-number text-ink ${number > 99 ? 'text-[13px]' : 'text-[18px]'}`}
-                              style={{ top: -13 }}
-                            >
-                              {number}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {Array.from({ length: MOST_BEADS }, (_, i) => (
+                      <Bead key={i} at={i} number={world.numbers[carries(i)]} />
+                    ))}
                     <SnakeHead />
                     {world.hedgehogs.map(
                       ({ id, away, way }) =>
@@ -336,14 +373,36 @@ const without = (values: readonly number[], value: number): number[] => {
   return rest;
 };
 
-const Backdrop: React.FC<{
-  picture: { url: string };
-  left: number;
-  top: number;
-  width: number;
-}> = ({ picture, ...at }) => (
-  <img src={picture.url} alt="" draggable={false} className="absolute max-w-none" style={at} />
-);
+// The balls and their shades are moved past React, and a berry eaten renders the meadow anew.
+const Shades = React.memo(() => (
+  <div aria-hidden className="absolute z-[1] opacity-35">
+    {Array.from({ length: MOST_BEADS + 1 }, (_, i) => (
+      <div key={i} data-shade className="absolute left-0 top-0">
+        <Thing name="shade" />
+      </div>
+    ))}
+  </div>
+));
+Shades.displayName = 'Shades';
+
+const Bead = React.memo<{ at: number; number: number | undefined }>(({ at, number }) => (
+  <div
+    data-bead={number === undefined ? '' : 'number'}
+    aria-hidden
+    className="absolute left-0 top-0"
+  >
+    <Thing name={number !== undefined ? 'body-number' : at % 3 === 1 ? 'body-dark' : 'body'} />
+    {number !== undefined && (
+      <span
+        className={`snake-number text-ink ${number > 99 ? 'text-[13px]' : 'text-[18px]'}`}
+        style={{ top: -13 }}
+      >
+        {number}
+      </span>
+    )}
+  </div>
+));
+Bead.displayName = 'Bead';
 
 const SnakeHead: React.FC = () => {
   const [left = 0, top = 0, width = 0, height = 0] = pieceBox('head');

@@ -1,8 +1,11 @@
 import { fitsNext } from '../engine/mathSnake';
-import { RADIUS, type Aim, type Meadow, type Spot } from '../engine/snakeMeadow';
+import { nearestBerry, RADIUS, type Aim, type Meadow, type Spot } from '../engine/snakeMeadow';
 import type { MathSnakeProblem } from '../types/game';
 
-/** Leads the snake as a child who knows the answer does: to the right apple, round the others and what pricks. */
+/**
+ * Leads the snake as a child who knows the answer does: to berries and the big apple, then to the right
+ * apple, round the others and what pricks.
+ */
 export function leadSnake(world: Meadow, { tasks }: MathSnakeProblem, wrong = false): Aim {
   const task = tasks[world.task]!;
   const { head, apples, eaten } = world;
@@ -14,9 +17,11 @@ export function leadSnake(world: Meadow, { tasks }: MathSnakeProblem, wrong = fa
       apples.filter((one) => one.id !== id).map((one) => one.value),
     );
   const far = (a: Spot) => Math.hypot(a.x - head.x, a.y - head.y);
-  const [target] = apples
+  const [answer] = apples
     .filter(({ id, value }) => fits(id, value) !== wrong)
     .sort((a, b) => far(a) - far(b));
+  const berry = world.hungry > 0 ? nearestBerry(world) : undefined;
+  const target: Spot | undefined = world.big ?? berry ?? answer;
   if (!target) return null;
   const shy: [Spot, number][] = [
     ...apples.filter((one) => one !== target).map((one): [Spot, number] => [one, 48]),

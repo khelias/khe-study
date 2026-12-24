@@ -1,10 +1,8 @@
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   stepToLevel,
   taskKey,
@@ -113,7 +111,7 @@ test('kilometres come at level 9', async ({ page }) => {
 });
 
 const CONTROLS =
-  '[data-testid^="bridge-piece"], [data-testid="bridge-go"], [data-testid^="paid-hint"], [data-tip] button';
+  '[data-testid^="bridge-piece"], [data-testid="bridge-go"], [data-testid="hint-lamp"], [data-tip] button';
 const mark = (count: number, unit: string) => [{ count, unit }];
 
 test('every log, animal and button can be reached on every screen', async ({ page }) => {
@@ -136,16 +134,6 @@ test('every log, animal and button can be reached on every screen', async ({ pag
     if (tasks) await changeProblem(page, { uid: 'herd', tasks });
     await expect(page.getByTestId('bridge-go')).toHaveCount(tasks ? 1 : 0);
     if (tasks) await pieces(page).first().click();
-    for (const viewport of SCREENS) {
-      await page.setViewportSize(viewport);
-      await expect
-        .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-        .toEqual([]);
-      const { covered, cut } = await promptBox(page);
-      expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-        covered: false,
-        cut: false,
-      });
-    }
+    await checkEveryScreen(page, CONTROLS, tasks ? 'the herd' : 'the logs');
   }
 });

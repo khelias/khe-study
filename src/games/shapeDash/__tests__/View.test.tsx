@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ShapeDashView } from '../View';
-import { takeHint } from '../../../test/takeHint';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { playMoment, playSound } from '../../../engine/audio';
 import { NUT_POINTS } from '../../../engine/shapeDash';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
-import { setLearnerMeta } from '../../../test/utils';
+import { learnerMeta, setLearnerMeta } from '../../../test/utils';
 import type { ShapeDashGate, ShapeDashProblem, ShapeDashStretch } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -253,11 +253,11 @@ describe('ShapeDashView', () => {
     setLearnerMeta({ highScores: {} });
     show(track({ nuts: [{ id: 'n', x: 60, y: 20 }] }));
     wait(1000);
-    expect(useGameStore.getState().getHighScore('shape_dash')).toBe(0);
+    expect(learnerMeta().highScores.shape_dash).toBeUndefined();
     // As a new level does before the view leaves.
     usePlaySessionStore.setState({ score: 0 });
     cleanup();
-    expect(useGameStore.getState().getHighScore('shape_dash')).toBe(NUT_POINTS);
+    expect(learnerMeta().highScores.shape_dash).toBe(NUT_POINTS);
   });
 
   it('gives a child who uses keys the first plate, and a held Space picks nothing', () => {
@@ -291,11 +291,10 @@ describe('ShapeDashView', () => {
 
   it('shows the right shape for stars, once, and only at a gate', () => {
     show();
-    expect(screen.queryByTestId('paid-hint-reveal_gate')).toBeNull();
+    expect(hintsOffered()).toEqual([]);
     wait(2000);
-    const hint = screen.getByTestId('paid-hint-reveal_gate');
     takeHint('reveal_gate');
-    expect(hint).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     expect(spendStars.mock.calls).toEqual([[2]]);
     expect(said()).toBe('Ring');
     fireEvent.click(plate('Ring'));

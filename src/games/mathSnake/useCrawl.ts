@@ -7,6 +7,7 @@ import { labelOf } from '../../engine/mathSnake';
 import {
   freshMeadow,
   refit,
+  START_BEADS,
   step,
   takeDecoy,
   type Aim,
@@ -76,6 +77,11 @@ export function useCrawl(
         keepLength(world);
         return onAnswer(true, { asked, revealed: world.missed });
       }
+      case 'burst':
+        playMoment('munch', soundEnabled);
+        playSound('leaves', soundEnabled);
+        usePlaySessionStore.getState().restartProblemTimer();
+        return show({ note: null, burst: { id: world.ids++, ...happening.at } });
       case 'wrong':
         playMoment('munch', soundEnabled);
         playMoment('wrong', soundEnabled, AFTER_BITE_S);
@@ -86,8 +92,10 @@ export function useCrawl(
         return show({ note: { what: 'prick', value: 0, left: NOTE_S } });
       case 'deal':
         playSound('leaves', soundEnabled);
-        usePlaySessionStore.getState().restartProblemTimer();
         return show({ note: null });
+      case 'ripe':
+        // The berry before it shows it.
+        return playSound('leaves', soundEnabled);
       case 'berry':
         playSound('tap', soundEnabled);
         return show();
@@ -134,11 +142,12 @@ export function useCrawl(
     more: { note: null, burst: null },
     fresh: (field, rng) => freshMeadow(problem, field, rng),
     refit,
-    begun: ({ missed, numbers }) => missed || numbers.length > 0,
+    begun: ({ longest }) => longest > START_BEADS,
     // Let go, it still finishes the turn it was told to make.
     byKeys: (x, y) => (x === 0 && y === 0 ? null : { way: Math.atan2(y, x) }),
-    onStart: ({ eaten }) => {
-      if (eaten.length === 0) usePlaySessionStore.getState().restartProblemTimer();
+    onStart: ({ eaten, apples }) => {
+      if (eaten.length === 0 && apples.length > 0)
+        usePlaySessionStore.getState().restartProblemTimer();
     },
     tick,
     paint,

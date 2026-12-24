@@ -73,7 +73,6 @@ export const GameScreen: React.FC = () => {
         notifications={notifications}
         onNotificationDismiss={removeNotification}
         round={round}
-        onReturnToMenu={handleReturnToMenu}
         onMenuClick={() => show('menu')}
         currentLevel={currentLevel}
         gameType={gameType}

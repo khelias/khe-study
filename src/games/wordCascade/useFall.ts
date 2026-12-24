@@ -89,14 +89,12 @@ export function useFall(
     problem,
     ready,
     paused,
+    atOnce: true,
     more: { note: null, caught: 0 },
     fresh: (field) => freshFall(problem, field),
     refit: refitFall,
     begun: ({ time }) => time > 0,
     byKeys: (x) => ({ way: Math.sign(x) }),
-    onStart: ({ time }) => {
-      if (time === 0) usePlaySessionStore.getState().restartProblemTimer();
-    },
     tick: (world, dt) => {
       const before = lookOf(world);
       for (const happening of stepFall(world, problem, dt, aimRef.current, rngRef.current)) {

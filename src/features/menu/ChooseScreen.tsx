@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil } from 'lucide-react';
 import { Page } from '../../components/shared';
-import { GAME_CONFIG, MECHANICS } from '../../games/data';
+import { cardOf, GAME_CONFIG, MECHANICS } from '../../games/data';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -102,7 +102,7 @@ export const ChooseScreen: React.FC = () => {
         <PackPickerModal
           mechanicConfig={mechanic}
           bindings={Object.values(GAME_CONFIG)
-            .filter((conf) => conf.mechanic === mechanic.id)
+            .filter((conf) => cardOf(conf) === mechanic)
             .map((conf) => ({
               config: conf,
               level: getLevelForGame(conf.id),

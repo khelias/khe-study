@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CornerUpLeft, CornerUpRight, Delete, Play } from 'lucide-react';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { runCards } from '../../engine/roboRun';
@@ -13,12 +13,12 @@ import { useTranslation } from '../../i18n/useTranslation';
 import type { RoboCard, RoboPathProblem, RoboTask } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import { layMeadow } from '../mathSnake/layout';
-import { MEADOW, TREES } from '../mathSnake/pictures';
+import { MeadowBackdrop } from '../mathSnake/MeadowBackdrop';
 import type { GameViewProps } from '../registry';
 import { Board } from './Board';
-import { CARD, cornerOf, layRobo, promptEnd } from './layout';
+import { CARD, cornerOf, layRobo, promptEnd, SLAB } from './layout';
 import { ROBO_PICTURES } from './pictures';
-import { pressed, useRobo, type Robo, type RoboKey } from './useRobo';
+import { isFor, nextKey, pressed, useRobo, type Robo, type RoboKey } from './useRobo';
 
 const KEYS: Record<string, { go: RoboKey; turns: RoboKey | null }> = {
   ArrowRight: { go: { kind: 'go', way: 0 }, turns: { kind: 'turn', by: 1 } },
@@ -93,20 +93,18 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
         : text.turnLeft
       : `${one.kind === 'ahead' ? text.ahead : text.ways[one.way]} ${one.steps}`;
 
-  const firstCard = toShow && cards.length === 0 ? task.answer[0] : undefined;
+  // The hand lays the whole row, and then sends the robot.
+  const shown = toShow && lays && task.kind === 'go' ? nextKey(task, cards) : null;
   const keyFor = (of: RoboKey, at: string) => {
     const laid: RoboCard = of.kind === 'turn' ? of : { ...of, steps: 1 };
-    const first =
-      firstCard !== undefined &&
-      firstCard.kind === of.kind &&
-      (of.kind !== 'go' || (firstCard.kind === 'go' && firstCard.way === of.way));
+    const first = shown !== null && shown !== 'play' && isFor(of, shown);
     return (
       <button
         type="button"
         aria-label={nameOf(laid).replace(/ 1$/, '')}
         aria-disabled={!lays || !pressed(now, of, task) || undefined}
         onClick={() => press(of)}
-        {...markFirst(first)}
+        {...markFirst(first, 'from', true)}
         className="ui-btn min-h-0 px-0"
         style={{ gridArea: at, height: '100%' }}
       >
@@ -151,25 +149,19 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
           const { grass, trees } = layMeadow(screen, safe);
           return (
             <div className="absolute inset-0 isolate select-none overflow-clip">
-              {[
-                { url: MEADOW.url, at: grass },
-                { url: TREES.url, at: trees },
-              ].map(({ url, at }) => (
-                <img
-                  key={url}
-                  src={url}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute max-w-none"
-                  style={{ ...at, height: 'auto' }}
-                />
-              ))}
+              <MeadowBackdrop grass={grass} trees={trees} />
               <div
                 key={turn}
                 data-testid="robo-board"
                 className="robo-board absolute left-0 top-0 isolate"
                 style={cornerOf(layout)}
               >
+                <span
+                  aria-hidden
+                  {...markAsked}
+                  className="absolute left-0 top-0"
+                  style={{ width: task.width * SLAB.width, height: task.height * SLAB.height }}
+                />
                 <Board
                   task={task}
                   robo={now}
@@ -253,6 +245,7 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
                     <button
                       type="button"
                       data-testid="robo-go"
+                      {...markFirst(shown === 'play')}
                       aria-label={text.go}
                       aria-disabled={!lays || cards.length === 0 || undefined}
                       onClick={go}

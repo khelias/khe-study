@@ -4,7 +4,6 @@
  */
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore, type RaceMet } from '../../stores/playSessionStore';
@@ -13,10 +12,11 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { playMoment } from '../../engine/audio';
 import { roundLevelLine } from '../../engine/progression';
-import { isTimedRound, roundAccuracy } from '../../engine/round';
+import { isTimedRound, ROUND_LIVES, roundAccuracy } from '../../engine/round';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { SnakeSessionSummary } from './SnakeSessionSummary';
+import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
 import { Flame } from '../../components/pictures/Picture';
 import { Thing } from '../../components/pictures/Thing';
@@ -39,7 +39,6 @@ export const GameResultScreen: React.FC = () => {
   const leaveGame = useLeaveGame();
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const score = usePlaySessionStore((state) => state.score);
   const gameType = usePlaySessionStore((state) => state.gameType);
   const round = usePlaySessionStore((state) => state.round);
   const result = usePlaySessionStore((state) => state.roundResult);
@@ -48,7 +47,6 @@ export const GameResultScreen: React.FC = () => {
   const snakeSessionStats = usePlaySessionStore((state) => state.snakeSessionStats);
   const met = usePlaySessionStore((state) => state.race);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
-  const getHighScore = useGameStore((state) => state.getHighScore);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
   const todayPath = useGameStore((state) => state.activeLearnerProfile.meta.path);
   const variant = useGameStore((state) =>
@@ -77,8 +75,6 @@ export const GameResultScreen: React.FC = () => {
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
   const race = isTimed ? met : null;
-  const highScore = getHighScore(gameType);
-  const isNewRecord = score > 0 && score >= highScore;
   const dayDone = result.path !== null && result.path.dayStreak !== null;
 
   const title = dayDone
@@ -131,7 +127,14 @@ export const GameResultScreen: React.FC = () => {
       ? t.path.showAlbum
       : after.kind === 'slot'
         ? t.path.nextRound.replace('{n}', String(after.slot + 1))
-        : t.roundEnd.nextRound;
+        : reached
+          ? t.roundEnd.nextRound
+          : t.roundEnd.again;
+
+  const playRound = (slot: number | null) => {
+    recordGameStart(gameType);
+    startNextRound(slot);
+  };
 
   const handleNextRound = () => {
     playClick();
@@ -141,8 +144,7 @@ export const GameResultScreen: React.FC = () => {
       // GameRoute starts the round, the same game included.
       void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true });
     } else {
-      recordGameStart(gameType);
-      startNextRound(after.pathSlot);
+      playRound(after.pathSlot);
     }
   };
 
@@ -151,8 +153,12 @@ export const GameResultScreen: React.FC = () => {
   const handleEasier = (level: number) => {
     playClick();
     useGameStore.getState().setLevel(gameType, level);
-    recordGameStart(gameType);
-    startNextRound(pathSlot);
+    playRound(pathSlot);
+  };
+
+  const handleAgain = () => {
+    playClick();
+    playRound(null);
   };
 
   const handleMenu = () => {
@@ -170,19 +176,16 @@ export const GameResultScreen: React.FC = () => {
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">
           <h2 className="ui-title ui-title-cut">{formatText(title)}</h2>
+          <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
           {result.starsEarned > 0 && (
-            <p className="mt-2.5 inline-flex h-14 items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-5 text-2xl font-bold tabular-nums">
-              <Thing name="star-gold" size={42} />
-              <span aria-hidden>+{result.starsEarned}</span>
-              <span className="sr-only">
-                {formatText(
-                  (result.starsEarned === 1
-                    ? t.roundEnd.starsEarned_one
-                    : t.roundEnd.starsEarned_other
-                  ).replace('{count}', String(result.starsEarned)),
-                )}
-              </span>
-            </p>
+            <span className="sr-only">
+              {formatText(
+                (result.starsEarned === 1
+                  ? t.roundEnd.starsEarned_one
+                  : t.roundEnd.starsEarned_other
+                ).replace('{count}', String(result.starsEarned)),
+              )}
+            </span>
           )}
         </div>
 
@@ -256,25 +259,18 @@ export const GameResultScreen: React.FC = () => {
             {snakeSessionStats.maxSnakeLength > 0 && (
               <SnakeSessionSummary stats={snakeSessionStats} />
             )}
-            <dl className="ui-card grid grid-cols-2 gap-x-3 px-4 py-2">
-              <Figure label={formatText(t.game.score)} value={score} />
-              <Figure
-                label={formatText(isNewRecord ? t.game.newRecord : t.game.highScore)}
-                value={Math.max(score, highScore)}
-              />
-              {isTimed && (
-                <>
-                  <Figure
-                    label={formatText(t.gameScreen.factDrill.bestStreakLabel)}
-                    value={bestStreak}
-                  />
-                  <Figure
-                    label={formatText(t.gameScreen.factDrill.finalAccuracyLabel)}
-                    value={`${roundAccuracy(round)}%`}
-                  />
-                </>
-              )}
-            </dl>
+            {isTimed && (
+              <dl className="ui-card grid grid-cols-2 gap-x-3 px-4 py-2">
+                <Figure
+                  label={formatText(t.gameScreen.factDrill.bestStreakLabel)}
+                  value={bestStreak}
+                />
+                <Figure
+                  label={formatText(t.gameScreen.factDrill.finalAccuracyLabel)}
+                  value={`${roundAccuracy(round)}%`}
+                />
+              </dl>
+            )}
           </div>
 
           {easier !== null && (
@@ -287,28 +283,50 @@ export const GameResultScreen: React.FC = () => {
               {formatText(t.roundEnd.easier.replace('{level}', String(easier)))}
             </button>
           )}
-          <div className="mt-1 flex shrink-0 gap-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
-            <button
-              type="button"
-              onClick={handleMenu}
-              aria-label={formatText(t.gameMenu.home)}
-              className="ui-icon-btn h-16 w-16 shrink-0"
-            >
-              <Home size={28} strokeWidth={2.5} aria-hidden />
-            </button>
-            <button
-              type="button"
+          <div className="ui-sign-row shrink-0 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-5">
+            <SignButton sign="home" label={formatText(t.gameMenu.home)} onClick={handleMenu} />
+            <SignButton
+              sign={reached ? 'play' : 'again'}
+              main
+              size={104}
+              label={formatText(nextLabel)}
               onClick={handleNextRound}
-              className="ui-btn ui-btn-primary min-h-16 flex-1 px-3"
-            >
-              {formatText(nextLabel)}
-            </button>
+              className="ui-sign-calls"
+            />
+            {/* Else the main button already plays this game. */}
+            {after.kind !== 'again' && (
+              <SignButton sign="again" label={formatText(t.roundEnd.again)} onClick={handleAgain} />
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 };
+
+/** Three stars, as many of them golden as the round was good. */
+const RoundStars: React.FC<{ won: number }> = ({ won }) => (
+  <p
+    data-testid="round-stars"
+    data-won={won}
+    aria-hidden
+    className="mt-3 flex items-end justify-center"
+  >
+    {[92, 124, 92].map((size, i) => (
+      <span
+        key={i}
+        className={`round-star -mx-1 ${i === 1 ? '-mb-1' : 'mb-2'}`}
+        style={{ animationDelay: `${0.25 + i * 0.22}s` }}
+      >
+        <Thing
+          name="star-gold"
+          size={size}
+          className={i < won ? '' : 'opacity-45 brightness-150 grayscale'}
+        />
+      </span>
+    ))}
+  </p>
+);
 
 /** Whom the child ran against, and who comes next. */
 const RaceCard: React.FC<{ race: RaceMet; won: boolean }> = ({ race: { rival, next }, won }) => {

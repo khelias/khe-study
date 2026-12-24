@@ -9,7 +9,6 @@ export const PATTERN_CONFIG: GameConfig = {
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,
-  promptLow: 'sideways',
   // The last song fits, and everybody rejoices first.
   arrivalMs: 1900,
   paidHints: [{ id: 'show_place', cost: 1, labelKey: 'games.pattern.hintPlace' }],

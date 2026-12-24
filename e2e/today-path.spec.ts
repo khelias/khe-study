@@ -3,6 +3,7 @@ import {
   expect,
   learnerProfile,
   LETTER_MATCH_ROUND,
+  pressMain,
   seedForPlay,
   seedStore,
   test,
@@ -50,7 +51,7 @@ test.describe('phone', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Tänane rada' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
 
-    await page.getByRole('button', { name: 'Mängi: Tähedetektiiv' }).click();
+    await pressMain(page, 'Mängi: Tähedetektiiv');
     await expect(page).toHaveURL(/\/games\/letter-match\?path=1/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     const end = page.getByTestId('round-end');
@@ -58,13 +59,13 @@ test.describe('phone', () => {
       timeout: 5_000,
     });
 
-    await end.getByRole('button', { name: 'Raja 3. ring' }).click();
+    await pressMain(page, 'Raja 3. ring');
     await expect(page).toHaveURL(/\?path=2/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     await expect(end.getByTestId('path-day-stickers')).toBeVisible({ timeout: 5_000 });
     await expect(end.getByTestId('path-day-streak')).toContainText('1 päev järjest');
 
-    await end.getByRole('button', { name: 'Vaata albumit' }).click();
+    await pressMain(page, 'Vaata albumit');
     await expect(page).toHaveURL(/\/study\/album$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Minu album' })).toBeVisible();
     await expect(page.getByTestId('album-sticker')).toHaveText([
@@ -88,6 +89,10 @@ test.describe('desktop', () => {
     await seedLearner(page, {});
     await page.goto('/study/');
     await expect(page.getByTestId('path-slot-2').locator('[data-thing]')).toBeVisible();
+    // Without a focus the day begins with no sums, and has them once at most.
+    const own = (await storedPath(page)).map((id) => !!GAME_CONFIG[id]?.sums);
+    expect(own[0]).toBe(false);
+    expect(own.filter(Boolean).length).toBeLessThanOrEqual(1);
 
     await page.getByTestId('learner-chip').click();
     await page.getByRole('link', { name: 'Lapsevanemale' }).click();

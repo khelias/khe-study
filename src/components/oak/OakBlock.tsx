@@ -49,6 +49,8 @@ interface OakBlockProps {
   order: number;
   /** The hand of the first move takes it. */
   first: boolean;
+  /** Another block is to be laid after it. */
+  goesOn: boolean;
   testId?: string;
   mark: 'right' | 'wrong' | null;
   /** Tried in vain, and out. */
@@ -68,6 +70,7 @@ export const OakBlock: React.FC<OakBlockProps> = ({
   places,
   order,
   first,
+  goesOn,
   testId,
   mark,
   closed,
@@ -95,7 +98,7 @@ export const OakBlock: React.FC<OakBlockProps> = ({
     <button
       type="button"
       data-testid={testId}
-      {...markFirst(first)}
+      {...markFirst(first, 'from', goesOn)}
       data-laid={place ?? undefined}
       data-mark={mark ?? undefined}
       // Not `disabled`, which would take the keyboard's focus away with it.

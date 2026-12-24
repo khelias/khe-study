@@ -1,11 +1,10 @@
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
+  status,
   test,
   type Page,
 } from './fixtures';
@@ -17,7 +16,6 @@ async function openDuel(page: Page, slug: string): Promise<void> {
   });
 }
 
-const status = (page: Page) => page.getByTestId('world-stage').getByRole('status');
 const shut = (page: Page) => page.getByRole('button', { name: /^Hunnik/ });
 
 /** Turns over two shut heaps, a pair or not, once it is the child's turn; false when none are left. */
@@ -40,12 +38,14 @@ async function look(page: Page, pair: boolean): Promise<boolean> {
   return true;
 }
 
-test('no pair costs nothing and gives the magpie its turn, and pairs win the board', async ({
+test('the magpie shows a pair first, no pair costs nothing and gives the magpie its turn, and pairs win the board', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await seedForPlay(page, learnerAtLevel('memory_math', 1, 1));
   await openDuel(page, 'memory-math');
+  await expect(status(page)).toContainText('Harakas näitab üht paari.');
+  await expect(status(page)).toContainText('Leia paarid', { timeout: 15_000 });
   await expect(shut(page)).toHaveCount(12);
   await look(page, false);
   await expect(status(page)).toContainText('Need ei ole paar.');
@@ -60,7 +60,7 @@ test('no pair costs nothing and gives the magpie its turn, and pairs win the boa
   });
 });
 
-const CONTROLS = '[data-testid^="heap-"], [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid^="heap-"], [data-testid="hint-lamp"], [data-tip] button';
 
 test('every heap can be reached on every screen, with the longest texts open', async ({ page }) => {
   await seedForPlay(page, { ...learnerAtLevel('memory_math', 20, 20), stars: 9 });
@@ -76,17 +76,8 @@ test('every heap can be reached on every screen, with the longest texts open', a
     skill: { recalls: 0, swapsEvery: 99 },
     seed: 5,
   });
+  await expect(status(page)).toContainText('Leia paarid', { timeout: 15_000 });
   await expect(shut(page)).toHaveCount(20);
   await page.getByTestId('heap-4').click();
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the board');
 });

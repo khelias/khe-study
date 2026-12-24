@@ -11,9 +11,9 @@ import { WorldFrame } from './WorldFrame';
 
 interface WorldStageProps {
   taskKey: string;
-  /** What to do, in the sky between the hint and tip buttons. */
+  /** What to do, in the sky. */
   prompt: React.ReactNode;
-  /** The paid hint's button, left of the prompt. */
+  /** The lamp with the paid hint. */
   hint?: React.ReactNode;
   side: React.ReactNode;
   children: React.ReactNode;

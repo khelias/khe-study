@@ -6,6 +6,15 @@ import type { GameConfig } from '../../types/game';
  * pack; adding a new operation / range is one pack + one binding, no engine code.
  */
 
+const MEADOW_STAGE = {
+  sums: true,
+  barOver: true,
+  tipSlot: 'top',
+  showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
+} satisfies Partial<GameConfig>;
+
 export const ADDITION_SNAKE_CONFIG: GameConfig = {
   id: 'addition_snake',
   title: 'LIITMISUSS',
@@ -13,11 +22,7 @@ export const ADDITION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.addition_snake.hintEliminateCost' }],
 };
 
@@ -28,11 +33,7 @@ export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [
     {
       id: 'eliminate',
@@ -49,11 +50,7 @@ export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [
     {
       id: 'eliminate',
@@ -70,11 +67,7 @@ export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [
     {
       id: 'eliminate',
@@ -91,11 +84,7 @@ export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [
     {
       id: 'eliminate',
@@ -112,11 +101,7 @@ export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   mechanic: 'math_snake',
-  barOver: true,
-  tipSlot: 'top',
-  showsFirstMove: true,
-  // The last number goes down first.
-  arrivalMs: 1800,
+  ...MEADOW_STAGE,
   paidHints: [
     {
       id: 'eliminate',

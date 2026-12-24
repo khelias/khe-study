@@ -3,6 +3,7 @@
  * ways to everything else (ADR 0009). A done round leaves its sticker on its place.
  */
 import React, { useEffect, useState } from 'react';
+import { LayoutGrid } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -13,6 +14,7 @@ import { nextSlot, streakOn } from '../../meta/path';
 import { PLACES } from '../../components/scenes/fit';
 import { Scene, Standing } from '../../components/scenes/Scene';
 import { Flame } from '../../components/pictures/Picture';
+import { SignButton } from '../../components/shared';
 import { Thing } from '../../components/pictures/Thing';
 import { Sticker } from '../../components/stickers/Sticker';
 import { pathRoundUrl } from '../../utils/gameSlug';
@@ -174,31 +176,42 @@ export const HomeScreen: React.FC = () => {
           )}
         </div>
 
-        <div className="mx-auto flex w-full max-w-md flex-col gap-2.5 low:mx-0 low:w-[284px] low:self-end">
-          {path && next !== null && (
-            <button
-              type="button"
+        <div className="home-ways mx-auto flex w-full max-w-sm items-end justify-between md:max-w-md low:mx-0 low:w-[300px] low:self-end">
+          <Way to="/choose" label={formatText(t.home.choose)} onGo={playClick}>
+            <LayoutGrid size={32} fill="currentColor" strokeWidth={1} aria-hidden />
+          </Way>
+          {path && next !== null ? (
+            <SignButton
+              sign="play"
+              main
+              size={116}
               onClick={() => play(next, path.slots[next]!.gameId)}
-              aria-label={formatText(
+              label={formatText(
                 t.path.playGame.replace('{game}', titleOf(path.slots[next]!.gameId)),
               )}
-              className="ui-btn ui-btn-primary min-h-16 w-full text-[27px]"
-            >
-              {formatText(t.path.play)}
-            </button>
+              className="ui-sign-calls"
+            />
+          ) : (
+            path && (
+              // The day is done, and its last sticker is in the album.
+              <Link
+                to="/album"
+                onClick={playClick}
+                aria-label={formatText(t.album.title)}
+                data-testid="home-album"
+                className="ui-sign ui-sign-main ui-sign-calls size-[116px]"
+              >
+                <Sticker id={path.slots[path.slots.length - 1]?.stickerId ?? null} size={88} />
+              </Link>
+            )
           )}
-          <div className="flex gap-2.5">
-            <Link
-              to="/choose"
-              onClick={playClick}
-              className={`ui-btn flex-1 whitespace-nowrap px-2 ${path && next === null ? 'ui-btn-primary' : ''}`}
-            >
-              {formatText(t.home.choose)}
-            </Link>
-            <Link to="/album" onClick={playClick} className="ui-btn flex-1 whitespace-nowrap px-2">
-              {formatText(t.album.title)}
-            </Link>
-          </div>
+          {next === null ? (
+            <span className="w-20" />
+          ) : (
+            <Way to="/album" label={formatText(t.album.title)} onGo={playClick}>
+              <Sticker id="hedgehog" size={50} />
+            </Way>
+          )}
         </div>
       </div>
 
@@ -210,3 +223,22 @@ export const HomeScreen: React.FC = () => {
     </div>
   );
 };
+
+/** A way to another page: its picture on a round button, and its name small under it. */
+const Way: React.FC<{
+  to: string;
+  label: string;
+  onGo: () => void;
+  children: React.ReactNode;
+}> = ({ to, label, onGo, children }) => (
+  <Link
+    to={to}
+    onClick={onGo}
+    className="pointer-events-auto flex w-20 flex-col items-center gap-2.5"
+  >
+    <span className="ui-sign size-[68px]">{children}</span>
+    <span className="whitespace-nowrap rounded-full bg-surface px-2.5 text-[15px] font-bold leading-6">
+      {label}
+    </span>
+  </Link>
+);

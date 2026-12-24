@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFactForOperator } from '../factDrill';
+import { buildFactForOperator, buildFactPool } from '../factDrill';
 import {
   answerFact,
   factName,
@@ -10,6 +10,8 @@ import {
   nextRung,
   RACE_S,
   RIVALS,
+  STONES,
+  stonesFor,
   rivalAt,
   runOn,
   startRace,
@@ -19,7 +21,7 @@ import {
 import { createRng } from '../rng';
 
 const start = (rung = 0, seed = 1): Race =>
-  startRace(buildFactForOperator('×', [3, 7], [2, 10], createRng(seed)), rung);
+  startRace(buildFactForOperator('×', [3, 7], [2, 10], createRng(seed)), rung, createRng(seed));
 
 describe('the rivals', () => {
   it('get faster one by one, and the fox comes back faster still', () => {
@@ -75,6 +77,8 @@ describe('a race', () => {
     expect(race).toMatchObject({ leaps: 0, stumble: STUMBLE_S });
     expect(factName(race.fact)).toBe(missed);
     race = runOn(race, STUMBLE_S, rng);
+    // At the start there is nothing to fall back to.
+    expect(race.leaps).toBe(0);
     const asked: string[] = [];
     for (let i = 0; i < 4; i++) {
       asked.push(factName(race.fact));
@@ -83,10 +87,49 @@ describe('a race', () => {
     expect(asked.indexOf(missed)).toBe(2);
   });
 
+  it('goes a leap back after a wrong stone, so tapping anything wins no race', () => {
+    const rng = createRng(4);
+    let race = answerFact(start(), 21, rng);
+    race = answerFact(race, race.fact.answer, rng);
+    const { leaps } = race;
+    race = answerFact(race, race.fact.answer + 1, rng);
+    expect(race.leaps).toBe(leaps);
+    expect(runOn(race, STUMBLE_S, rng).leaps).toBe(leaps - 1);
+
+    let blind = start(0, 9);
+    const taps = createRng(5);
+    for (let s = 0; s < RACE_S && !isWon(blind); s += 0.5) {
+      if (blind.stumble <= 0)
+        blind = answerFact(blind, blind.stones[Math.floor(taps() * STONES)]!, rng);
+      blind = runOn(blind, 0.5, rng);
+    }
+    expect(isWon(blind)).toBe(false);
+  });
+
+  it('lays three different stones with the answer among them, for every fact there is', () => {
+    const rng = createRng(8);
+    // As the eight bindings ask them (`factDrill/generator.ts`).
+    const asked = [
+      ['×', [2, 10]],
+      ['÷', [2, 10]],
+      ['+', [1, 50]],
+      ['−', [1, 100]],
+    ] as const;
+    for (const [op, [from, to]] of asked) {
+      for (const pair of buildFactPool([from, to])) {
+        const fact = buildFactForOperator(op, pair, [from, to], rng);
+        const stones = stonesFor(fact, rng);
+        expect(new Set(stones).size, factName(fact)).toBe(STONES);
+        expect(stones).toContain(fact.answer);
+        expect(Math.min(...stones)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
   it('knows a subtraction and a division by their pairs', () => {
     for (const op of ['−', '÷', '+'] as const) {
       const rng = createRng(6);
-      let race = startRace(buildFactForOperator(op, [2, 5], [1, 10], rng), 0);
+      let race = startRace(buildFactForOperator(op, [2, 5], [1, 10], rng), 0, rng);
       for (let i = 0; i < 40; i++) {
         const before = factName(race.fact);
         race = answerFact(race, race.fact.answer, rng);

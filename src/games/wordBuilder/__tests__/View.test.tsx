@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { LANDING_MS, WRONG_MS } from '../../../components/oak/useLaying';
 import { createRound } from '../../../engine/round';
-import { takeHint } from '../../../test/takeHint';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { WordBuilderProblem } from '../../../types/game';
 import { WordGameView } from '../View';
@@ -246,21 +246,20 @@ describe('WordGameView', () => {
       show();
       buy('eliminate');
       expect(within(log()).queryByRole('button', { name: 'Klots X' })).toBeNull();
-      expect(screen.getByTestId('paid-hint-eliminate')).toBeDisabled();
+      expect(hintsOffered()).toEqual(['reveal_next']);
     });
 
     it('takes no star while the needless letter lies on the log', () => {
       show();
       lay('X');
-      expect(screen.getByTestId('paid-hint-eliminate')).toBeDisabled();
+      expect(hintsOffered()).toEqual(['reveal_next']);
       lay('X');
-      expect(screen.getByTestId('paid-hint-eliminate')).toBeEnabled();
+      expect(hintsOffered()).toContain('eliminate');
     });
 
     it('does not offer to take a letter away when every one is needed', () => {
       show(word({ shuffled: Array.from('TAC', (char) => ({ char, id: char })) }));
-      expect(screen.queryByTestId('paid-hint-eliminate')).toBeNull();
-      expect(screen.getByTestId('paid-hint-reveal_next')).toBeEnabled();
+      expect(hintsOffered()).toEqual(['reveal_next']);
     });
   });
 

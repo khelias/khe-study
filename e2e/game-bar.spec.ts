@@ -1,4 +1,4 @@
-import { expect, seedForPlay, test } from './fixtures';
+import { expect, goHome, seedForPlay, test } from './fixtures';
 
 for (const [width, height] of [
   [320, 568],
@@ -13,11 +13,13 @@ for (const [width, height] of [
       await seedForPlay(page);
     });
 
-    test('one bar holds the way home, a dot per task, the lives and the menu', async ({ page }) => {
+    test('one bar holds the menu, a dot per task and the lives', async ({ page }) => {
       await page.goto('/study/games/letter-match?seed=4');
       const bar = page.getByTestId('game-bar');
       await expect(bar).toBeVisible({ timeout: 10_000 });
-      expect((await bar.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(64);
+      expect((await bar.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(
+        width >= 768 && height >= 600 ? 76 : 64,
+      );
       expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await expect(page.getByTestId('round-lives')).toBeVisible();
       const goal = await page.getByTestId('round-goal').boundingBox();
@@ -38,13 +40,16 @@ for (const [width, height] of [
       await expect(page.getByRole('img', { name: /^Tähed \d+$/ })).toHaveCount(width < 480 ? 0 : 1);
     });
 
-    test('the menu holds sound, help and level, and gives the game back', async ({ page }) => {
+    test('the menu holds sound, help, level and the way home, and gives the game back', async ({
+      page,
+    }) => {
       await page.goto('/study/games/letter-match?seed=4');
       await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
       const menu = page.getByRole('dialog', { name: 'Tähedetektiiv' });
       await expect(menu.getByRole('switch', { name: 'Heli' })).toBeVisible();
       await expect(menu.getByRole('button', { name: /^Muuda taset: \d+$/ })).toBeVisible();
       await expect(menu.getByRole('button', { name: 'Kuidas mängida' })).toBeVisible();
+      await expect(menu.getByRole('button', { name: 'Koju' })).toBeVisible();
       const parent = menu.getByRole('link', { name: 'Lapsevanemale' });
       await parent.scrollIntoViewIfNeeded();
       const box = await parent.boundingBox();
@@ -95,7 +100,7 @@ test('the statistics question is asked on home only and covers nothing there', a
     document.body.append(question);
   });
   await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
-  await page.getByTestId('game-bar').getByRole('button').first().click();
+  await goHome(page);
   await expect(page.getByTestId('game-bar')).toBeHidden();
   for (const size of [
     { width: 320, height: 568 },

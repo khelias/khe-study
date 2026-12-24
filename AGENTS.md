@@ -41,6 +41,9 @@ parent's page.
   `src/components/pictures/objects/`, and two sheets of small pictures. An emoji
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
+- A button a child presses carries a sign (`SignButton`), not a word
+  (ADR 0009 point 7); a new game shows its first move with `markFirst`
+  (ADR 0008 point 8) and its goal in the picture.
 - `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
   khe-ui `AGENTS.md`), against `khe-design-lint-baseline.json`, which only
   shrinks; a departure decided on takes an opt-out on its line with the reason.
@@ -194,8 +197,13 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja and Tähistaevas nothing costs a life. Tehtesprint has no
-  levels: the learner climbs its rivals (`meta.races`, store v14).
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja and Tähistaevas nothing costs a life. In Kaalud
+  only too heavy a load costs a life. Tehtesprint has no
+  levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
+  stone costs a leap back. A board of ships won with the free cones alone moves
+  no level. The path's first game has no sums (`GameConfig.sums`) and one of the
+  three has them at most, but for a focus. What the first-move hand has shown is
+  `meta.movesShown` (store v16).
 
 ## Rules
 

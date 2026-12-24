@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LoadTask } from '../../../engine/bridge';
+import { createRng } from '../../../engine/rng';
+import { generateUnitConversion } from '../generator';
 import {
   ANIMAL,
   goersAt,
   layBridge,
+  layLogPile,
   layLogs,
   layPile,
   planksOf,
@@ -146,4 +149,37 @@ describe('the bridge on the screen', () => {
     expect(x('gap', shareOver(layout))).toBeCloseTo(layout.way.over);
     expect(x('trough', 1)).toBeCloseTo(layout.trough.guest);
   });
+});
+
+describe('layLogPile', () => {
+  it.each([...SCREENS, [667, 375]] as const)(
+    'lays the logs in scale with the gap, each clear of the others, on a %i by %i screen',
+    (w, h) => {
+      const layout = lay(w, h);
+      const span = layout.deck.right - layout.deck.left;
+      for (const level of [1, 5, 9, 13, 17, 20]) {
+        for (let seed = 1; seed <= 12; seed++) {
+          for (const task of generateUnitConversion(level, createRng(seed)).tasks) {
+            if (task.kind !== 'gap') continue;
+            const cells = layLogPile(layout, task);
+            cells.forEach(({ x, y, d, width }, i) => {
+              const what = `level ${level}, seed ${seed}, log ${i}`;
+              const real = (task.pieces[i]!.size / task.goal) * span;
+              if (real >= 22 && real <= span) expect(width, what).toBeCloseTo(real);
+              expect(d, what).toBeGreaterThanOrEqual(h < 400 ? 24 : 42);
+              expect(x - width / 2, what).toBeGreaterThanOrEqual(0);
+              expect(x + width / 2, what).toBeLessThanOrEqual(w);
+              expect(y + d / 2, what).toBeLessThanOrEqual(h);
+              for (const other of cells.slice(0, i)) {
+                const apart =
+                  Math.abs(y - other.y) >= Math.max(d, other.d) ||
+                  Math.abs(x - other.x) >= (width + other.width) / 2;
+                expect(apart, what).toBe(true);
+              }
+            });
+          }
+        }
+      }
+    },
+  );
 });

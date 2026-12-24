@@ -1,7 +1,7 @@
 /**
- * Kaalud in the lit world (ADR 0008). The squirrel holds the scale level while the child loads the
- * short pan from the weights on the pier; "Lase lahti!" lets go, and the scale tips by how much is
- * missing. A wrong load stays on the pan to be mended.
+ * Kaalud in the lit world (ADR 0008). The child loads the short pan from the weights on the pier, and
+ * the scale tips with every one by how much is still missing. Once it is level the task is done; a
+ * load that is too heavy stays on the pan until something is taken off.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
@@ -20,22 +20,13 @@ import { panSums } from './generator';
 import { isPanFull, overweight, piecesPerWeight, tiltFor } from './load';
 
 type Side = 'left' | 'right';
-/** held: the squirrel has the rope; swinging: just let go; tipped: a wrong load, until it changes. */
-type Phase = 'held' | 'swinging' | 'tipped' | 'level';
 
-/** As long as `.world-swing` moves. */
-const SETTLE_MS = 1100;
+/** Until a level scale has come to rest, and until one too heavy has: taken off before, it costs nothing. */
+const RESTS_MS = { level: 900, heavy: 700 };
 const PAN_WIDTH = 118;
 const PIER_FOOT = MARKS.pier + 5;
 const SQUIRREL = { x: 236, y: 407 };
 const SIGN = { left: -1, right: 1 };
-
-const POSES: Record<Phase, PieceName> = {
-  held: 'squirrel-hold',
-  swinging: 'squirrel-oops',
-  tipped: 'squirrel-oops',
-  level: 'squirrel-happy',
-};
 
 const PICTURES: Record<number, PieceName> = {
   1: 'weight-1',
@@ -116,7 +107,6 @@ interface BalanceScaleViewProps {
 const fresh = (uid: string) => ({
   uid,
   load: [] as number[],
-  phase: 'held' as Phase,
   missed: false,
   sumShown: false,
 });
@@ -135,19 +125,26 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   const text = t.games.balance_scale;
   const paidHints = GAME_CONFIG[gameType ?? 'balance_scale']?.paidHints ?? [];
 
-  // The view stays from task to task; a new one starts with an empty, held pan.
-  const [task, setTask] = useState(() => ({
-    ...fresh(problem.uid),
-    ...keptOf<Partial<ReturnType<typeof fresh>>>('task', problem.uid),
-  }));
+  // The view stays from task to task; a new one starts with an empty pan.
+  const [task, setTask] = useState(() => {
+    const kept = {
+      ...fresh(problem.uid),
+      ...keptOf<Partial<ReturnType<typeof fresh>>>('task', problem.uid),
+    };
+    // Left while the scale came to rest: the last weight is laid again.
+    const over = kept.load.length > 0 && overweight(problem, kept.load) >= 0;
+    return over ? { ...kept, load: kept.load.slice(0, -1) } : kept;
+  });
   if (task.uid !== problem.uid) setTask(fresh(problem.uid));
-  const { load, phase, missed, sumShown } = task;
+  const { load, missed, sumShown } = task;
   useEffect(() => {
     const { uid, load, missed, sumShown } = task;
     usePlaySessionStore.getState().keep('task', uid, { load, missed, sumShown });
   }, [task]);
 
   const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Too heavy a load has not cost its life yet. */
+  const weighs = useRef(false);
   useEffect(() => () => clearTimeout(settling.current), []);
 
   const { hidden, left, right, mark } = problem.display;
@@ -155,43 +152,44 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   const fullSide: Side = hidden.side === 'left' ? 'right' : 'left';
   const difference = overweight(problem, load);
   const perWeight = piecesPerWeight(problem);
-  const busy = phase === 'swinging' || phase === 'level';
+  const done = difference === 0;
+  const heavy = difference > 0;
   const full = isPanFull(problem, load);
+  /** Nothing more goes on the pan. */
+  const shut = full || heavy;
   /** The largest weight that is not too much, for the hand of the first move. */
   const fits = Math.max(
     ...problem.weights.filter((weight) => overweight(problem, [...load, weight]) <= 0),
   );
-  const canLetGo = phase === 'held' && load.length > 0;
-
   const change = (next: number[]) => {
-    if (busy) return;
-    playSound(next.length > load.length ? 'lay' : 'take', soundEnabled);
-    setTask({ ...task, load: next, phase: 'held' });
-  };
-
-  const letGo = () => {
-    if (!canLetGo) return;
+    if (done) return;
+    clearTimeout(settling.current);
+    const lays = next.length > load.length;
+    playSound(lays ? 'lay' : 'take', soundEnabled);
+    setTask({ ...task, load: next });
+    const now = overweight(problem, next);
+    if (lays) weighs.current = now > 0;
+    if (now < 0 || (now > 0 && !weighs.current)) return;
     playSound('tilt', soundEnabled);
-    const right = difference === 0;
-    setTask({ ...task, phase: right ? 'level' : 'swinging' });
-    settling.current = setTimeout(() => {
-      playMoment(right ? 'right' : 'wrong', soundEnabled);
-      if (right) {
-        onAnswer(true, { revealed: missed });
-        return;
-      }
-      setTask((now) => ({ ...now, phase: 'tipped', missed: true }));
-      onAnswer(false);
-    }, SETTLE_MS);
+    settling.current = setTimeout(
+      () => {
+        playMoment(now === 0 ? 'right' : 'wrong', soundEnabled);
+        weighs.current = false;
+        if (now === 0) return onAnswer(true, { revealed: missed });
+        setTask((one) => ({ ...one, missed: true }));
+        onAnswer(false);
+      },
+      now === 0 ? RESTS_MS.level : RESTS_MS.heavy,
+    );
   };
 
   const showSum = () => {
-    if (!busy && !sumShown && spendStars?.(paidHints[0]?.cost ?? 1))
+    if (!done && !sumShown && spendStars?.(paidHints[0]?.cost ?? 1))
       setTask({ ...task, sumShown: true });
   };
 
   // Positive turns the beam clockwise: the right pan goes down.
-  const tilt = phase === 'held' ? 0 : SIGN[hidden.side] * tiltFor(difference);
+  const tilt = SIGN[hidden.side] * tiltFor(difference);
   const drop = Math.sin((tilt * Math.PI) / 180) * MARKS.arm;
   const beam = pieceBox('beam');
 
@@ -264,7 +262,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
               key={key}
               type="button"
               data-laid={weight}
-              disabled={busy}
+              disabled={done}
               onClick={() => change(load.filter((_, i) => i !== taken))}
               aria-label={text.takeWeight.replace('{weight}', String(weight))}
               className="world-lay absolute block"
@@ -278,8 +276,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
     );
   };
 
-  const result = difference === 0 ? text.level : difference < 0 ? text.tooLight : text.tooHeavy;
-  const verdict = phase === 'held' ? null : result;
+  const verdict = done ? text.level : heavy ? text.tooHeavy : full ? text.tooLight : null;
 
   return (
     <div
@@ -291,13 +288,13 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
         prompt={
           <>
             <p className="text-balance">{formatText(verdict ?? text.prompt)}</p>
-            {perWeight > 1 && phase === 'held' && (
+            {perWeight > 1 && !verdict && (
               <p className="world-prompt-sub mt-0.5">
                 {formatText(perWeight === 2 ? text.inPairs : text.inThrees)}
               </p>
             )}
             <p role="status" className="sr-only">
-              {phase === 'swinging' ? '' : verdict}
+              {verdict}
             </p>
           </>
         }
@@ -307,7 +304,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
             <PaidHintButtons
               hints={paidHints}
               stars={stars}
-              disabled={busy}
+              disabled={done}
               onHintClick={showSum}
               placement="inline"
             />
@@ -326,25 +323,16 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
                   type="button"
                   data-weight={weight}
                   {...markFirst(first && weight === fits)}
-                  disabled={busy || full}
+                  disabled={done || shut}
                   onClick={() => change([...load, weight])}
                   aria-label={text.layWeight.replace('{weight}', String(weight))}
-                  className={`absolute block transition-transform duration-100 active:scale-95 ${full && !busy ? 'opacity-50' : ''}`}
+                  className={`absolute block transition-transform duration-100 active:scale-95 ${!done && shut ? 'opacity-50' : ''}`}
                   style={{ left: x - width / 2, top, width, height }}
                 >
                   <Weight name={name} weight={weight} x={width / 2} />
                 </button>
               );
             })}
-            <button
-              type="button"
-              data-testid="let-go"
-              disabled={!canLetGo}
-              onClick={letGo}
-              className="absolute left-[75px] top-[562px] h-14 w-[240px] world-go rounded-full text-[22px] font-bold text-ink transition-transform duration-100 active:scale-95"
-            >
-              {formatText(text.letGo)}
-            </button>
           </>
         }
       >
@@ -360,11 +348,11 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
         {renderPan('left')}
         {renderPan('right')}
         <Sprite
-          key={POSES[phase]}
-          name={POSES[phase]}
+          key={heavy ? 'squirrel-oops' : 'squirrel-happy'}
+          name={heavy ? 'squirrel-oops' : 'squirrel-happy'}
           at={SQUIRREL}
-          act={phase === 'level' ? 'sing' : undefined}
-          className={phase === 'level' ? 'world-hop' : ''}
+          act={done ? 'sing' : undefined}
+          className={done ? 'world-hop' : ''}
         />
         {sumShown && (
           <p

@@ -1,6 +1,6 @@
 # ADR-0009: Nupukas has a look of its own, light, in the lit world
 
-- **Status:** Accepted (2026-12-23)
+- **Status:** Accepted (2026-12-23), amended 2026-12-24
 - **Supersedes:** [ADR-0004](0004-dark-theme-and-light-stage.md)
 - **Superseded by:** none
 - **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md) (point 7 amended), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0008](0008-lit-world-in-pictures.md), [estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md) point 17
@@ -17,6 +17,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 4. **A child's menu and a parent's page.** Inside a game the menu holds what a child needs: sound, how to play, the level. Learners, today's focus, statistics, language, demo stars and deleting progress are on `/parent`. Only the focus asks for the PIN, as before.
 5. **Small pictures are two sheets in the build** (one until 2026-12-24). Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, and the pictures only words use from `more.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until its sheet has loaded.
 6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it. The last one did on 2026-12-24, and the file is gone.
+7. **Signs in place of words** (2026-12-24). What a child presses carries the sign it knows from other games: play, next, again, home, pause, a lamp for hints, three stars at a round's end. The words are for a screen reader, and for the parent's page and the picker. One button on a screen has the sun's colour. A game with paid hints has their lamp alone, and its tips are in how to play. A round's end shows no score: the stars, what comes next and how to go on are enough for a child, and the scores stay in the parent's statistics.
 
 ## Alternatives considered
 

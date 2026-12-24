@@ -2,9 +2,10 @@
 import React from 'react';
 import { markFirst } from '../../components/markFirst';
 import { useDrag } from '../../components/oak/useDrag';
-import type { Amount, HerdAnimal, Piece } from '../../engine/bridge';
+import type { HerdAnimal, Piece } from '../../engine/bridge';
+import { clamp } from '../../utils/clamp';
 import { ANIMAL, CART, type Cell } from './layout';
-import { BridgePiece, Goer } from './Laid';
+import { Beam, BridgePiece, Goer } from './Laid';
 
 export type Kind = 'log' | 'stack' | 'jug' | 'animal' | 'cart';
 
@@ -27,7 +28,7 @@ interface PickProps {
 export const Pick: React.FC<PickProps> = ({
   kind,
   piece,
-  cell: { x, y, d },
+  cell,
   text,
   label,
   taken,
@@ -36,6 +37,9 @@ export const Pick: React.FC<PickProps> = ({
   shore,
   onPick,
 }) => {
+  const { x, y, d, width } = cell;
+  /** A finger finds a twig too. */
+  const wide = Math.max(width, 56);
   const { drag, handlers, wasDrag } = useDrag(!off && !taken, (_dx, dy) => {
     if (y + dy < shore) onPick();
   });
@@ -54,40 +58,43 @@ export const Pick: React.FC<PickProps> = ({
       {...markFirst(first)}
       className="absolute touch-none rounded-lg"
       style={{
-        left: x - d / 2,
+        left: x - wide / 2,
         top: y - d / 2,
-        width: d,
+        width: wide,
         height: d,
         zIndex: drag ? 80 : 60,
         transform: drag ? `translate(${drag.dx}px, ${drag.dy}px)` : undefined,
       }}
     >
       <span aria-hidden className={`absolute inset-0 ${taken ? 'opacity-30' : ''}`}>
-        <Look kind={kind} piece={piece} d={d} />
+        {kind === 'log' ? (
+          <Beam x={(wide - width) / 2} y={d * 0.04} width={width} thick={d * 0.48} />
+        ) : (
+          <Look kind={kind} piece={piece} d={d} />
+        )}
       </span>
-      {kind === 'log' ? (
-        <LogMark amount={piece.mark[0]} d={d} faint={taken} />
-      ) : (
-        <span
-          aria-hidden
-          className={`absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-white px-2 font-bold leading-snug text-ink ${taken ? 'opacity-50' : ''}`}
-          style={{ fontSize: Math.min(20, Math.max(15, d * 0.17), (d * 1.75) / text.length) }}
-        >
-          {text}
-        </span>
-      )}
+      <span
+        aria-hidden
+        className={`absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-white px-2 font-bold leading-snug text-ink ${taken ? 'opacity-50' : ''}`}
+        style={{
+          fontSize:
+            kind === 'log'
+              ? clamp(d * 0.3, 15, 26)
+              : Math.min(20, Math.max(15, d * 0.17), (d * 1.75) / text.length),
+        }}
+      >
+        {text}
+      </span>
     </button>
   );
 };
 
-const Look: React.FC<{ kind: Kind; piece: PickProps['piece']; d: number }> = ({
+const Look: React.FC<{ kind: Exclude<Kind, 'log'>; piece: PickProps['piece']; d: number }> = ({
   kind,
   piece,
   d,
 }) => {
   switch (kind) {
-    case 'log':
-      return <BridgePiece name="log-end" x={d / 2} y={d / 2} size={d / 100} />;
     case 'stack':
       return <BridgePiece name="stack" x={d * 0.47} y={d * 0.42} size={d / 118} />;
     case 'jug':
@@ -109,18 +116,3 @@ const Look: React.FC<{ kind: Kind; piece: PickProps['piece']; d: number }> = ({
     }
   }
 };
-
-/** The number and its unit on the sawn end. */
-const LogMark: React.FC<{ amount: Amount; d: number; faint: boolean }> = ({
-  amount: { count, unit },
-  d,
-  faint,
-}) => (
-  <span
-    aria-hidden
-    className={`pointer-events-none absolute inset-0 grid place-content-center text-center font-bold leading-none text-ink ${faint ? 'opacity-50' : ''}`}
-  >
-    <span style={{ fontSize: d * (count > 999 ? 0.27 : 0.33) }}>{count}</span>
-    <span style={{ fontSize: d * 0.22 }}>{unit}</span>
-  </span>
-);

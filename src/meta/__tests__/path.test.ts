@@ -7,6 +7,7 @@ import {
   nextAfterRound,
   nextSlot,
   parsePathSlot,
+  pathAfterFocus,
   pathForDay,
   pickPath,
   previousDay,
@@ -37,6 +38,7 @@ const candidates: PathCandidate[] = [
   },
   {
     gameId: 'addition_snake',
+    sums: true,
     mechanicId: 'addition_snake',
     subject: 'math',
     skillIds: ['add20'],
@@ -44,6 +46,7 @@ const candidates: PathCandidate[] = [
   },
   {
     gameId: 'balance_scale',
+    sums: true,
     mechanicId: 'balance_scale',
     subject: 'math',
     skillIds: ['equations'],
@@ -65,6 +68,7 @@ const candidates: PathCandidate[] = [
   },
   {
     gameId: 'memory_math',
+    sums: true,
     mechanicId: 'memory_math',
     subject: 'memory',
     skillIds: ['memory'],
@@ -104,6 +108,30 @@ describe('pickPath', () => {
     expect(new Set(path.map(subjectOf)).size).toBe(3);
   });
 
+  it('has at most one game of sums a day, and never first', () => {
+    const sums = (path: string[]) =>
+      path.map((id) => !!candidates.find((c) => c.gameId === id)!.sums);
+    const weak = { add20: { attempts: 10, correct: 1 }, equations: { attempts: 10, correct: 2 } };
+    for (let i = 1; i <= 28; i++) {
+      for (const stage of [STAGE.kindergarten, STAGE.grade1]) {
+        const day = `2026-12-${String(i).padStart(2, '0')}`;
+        const path = sums(pickPath(learner({ stage, skills: i % 2 ? weak : {} }), candidates, day));
+        expect(path).toHaveLength(3);
+        expect(path[0]).toBe(false);
+        expect(path.filter(Boolean).length).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('takes sums when a parent asks for them, or when there is nothing else', () => {
+    const focus = { kind: 'subject', subject: 'math' } as const;
+    const path = pickPath(learner({ focus }), candidates, '2026-11-28');
+    expect([...path.slice(0, 2)].sort()).toEqual(['addition_snake', 'balance_scale']);
+    expect(['pattern', 'robo_path', 'letter_match', 'word_builder']).toContain(path[2]);
+    const onlySums = candidates.filter((c) => c.sums);
+    expect(pickPath(learner(), onlySums, '2026-11-28')).toHaveLength(3);
+  });
+
   it('is the same all day and differs between learners and days', () => {
     const day = pickPath(learner(), candidates, '2026-11-28');
     expect(pickPath(learner(), candidates, '2026-11-28')).toEqual(day);
@@ -117,7 +145,7 @@ describe('pickPath', () => {
     expect(new Set([day.join(), ...others]).size).toBeGreaterThan(1);
   });
 
-  it('starts from the weakest skill, while the rest are games longest away', () => {
+  it('has a game for the weakest skill, while the rest are games longest away', () => {
     const skills = {
       add20: { attempts: 10, correct: 3 },
       patterns: { attempts: 10, correct: 5 },
@@ -125,10 +153,11 @@ describe('pickPath', () => {
     };
     const path = (lastDays = {}) =>
       pickPath(learner({ skills, lastDays }), candidates, '2026-11-28');
-    expect(path()[0]).toBe('addition_snake');
+    // Sums never begin a day.
+    expect(path()[1]).toBe('addition_snake');
     // It rests for some days, and the next weakest comes.
     expect(path({ addition_snake: '2026-11-27' })[0]).toBe('pattern');
-    expect(path({ addition_snake: '2026-11-25' })[0]).toBe('addition_snake');
+    expect(path({ addition_snake: '2026-11-25' })[1]).toBe('addition_snake');
   });
 
   it('brings nothing that is too hard for a child, unless a parent asks for it', () => {
@@ -267,6 +296,27 @@ describe('the path through a day', () => {
     expect(refocused.slots[0]).toEqual(done.slots[0]);
     expect(refocused.slots.slice(1).every((s) => s.stickerId === null)).toBe(true);
     expect(refocused.slots.slice(1).map((s) => s.gameId)).not.toContain(done.slots[0]!.gameId);
+  });
+});
+
+describe('pathAfterFocus', () => {
+  it('counts a finished game of sums when it picks the open rounds again', () => {
+    for (let i = 1; i <= 28; i++) {
+      const day = `2026-12-${String(i).padStart(2, '0')}`;
+      const path: TodayPath = {
+        day,
+        slots: [
+          { gameId: 'addition_snake', stickerId: 'fox' },
+          { gameId: 'balance_scale', stickerId: null },
+          { gameId: 'memory_math', stickerId: null },
+        ],
+      };
+      const after = pathAfterFocus({ ...createLearnerMeta(), path }, learner(), candidates, day)!;
+      const open = after.slots
+        .slice(1)
+        .map((slot) => candidates.find((c) => c.gameId === slot.gameId)!);
+      expect(open.some((c) => c.sums)).toBe(false);
+    }
   });
 });
 

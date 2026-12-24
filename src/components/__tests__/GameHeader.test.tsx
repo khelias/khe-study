@@ -11,13 +11,7 @@ const tasks = (size: number, progress = 2, lives = 2): RoundState => ({
   lives,
 });
 const bar = (round: RoundState, gameType = 'letter_match') => (
-  <GameHeader
-    stars={7}
-    round={round}
-    gameType={gameType}
-    onReturnToMenu={vi.fn()}
-    onMenuClick={vi.fn()}
-  />
+  <GameHeader stars={7} round={round} gameType={gameType} onMenuClick={vi.fn()} />
 );
 
 describe('GameHeader', () => {
@@ -26,9 +20,8 @@ describe('GameHeader', () => {
     vi.unstubAllGlobals();
   });
 
-  it('has the way home, a dot for each task, the hearts and the menu', () => {
+  it('has the pause, a dot for each task, and the hearts', () => {
     render(bar(tasks(5)));
-    expect(screen.getByRole('button', { name: 'Tagasi menüüsse' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Seaded' })).toBeInTheDocument();
     const goal = screen.getByTestId('round-goal');
     expect(goal).toHaveTextContent('Ring 2/5');
@@ -51,7 +44,6 @@ describe('GameHeader', () => {
         round={tasks(1, 0)}
         gameType="battlelearn"
         sessionObjective={{ label: 'Laevu', value: '1/5', percent: 20 }}
-        onReturnToMenu={vi.fn()}
         onMenuClick={vi.fn()}
       />,
     );

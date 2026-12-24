@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { takeHint } from '../../../test/takeHint';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../../types/game';
 import { TimeMatchView } from '../View';
@@ -27,14 +27,15 @@ const problem: TimeMatchProblem = {
   ],
   stops: [0, 0, 0, 0, 0],
   pace: 25,
+  showsGoal: false,
 };
 
 const onAnswer = vi.fn();
 const spendStars = vi.fn(() => true);
-const show = () => {
+const show = (task = problem) => {
   const view = (more = {}) => (
     <TimeMatchView
-      problem={problem}
+      problem={task}
       onAnswer={onAnswer}
       soundEnabled
       stars={9}
@@ -191,12 +192,28 @@ describe('TimeMatchView', () => {
     expect(said()).toMatch(/^Peata kell/);
   });
 
+  it('shows on a small clock where the hands go, at the first levels and on a first task', () => {
+    const goal = () => screen.queryByTestId('day-goal');
+    show();
+    expect(goal()).toBeNull();
+    cleanup();
+    usePlaySessionStore.setState({ firstMove: true });
+    show();
+    expect(goal()).not.toBeNull();
+    cleanup();
+    usePlaySessionStore.setState({ firstMove: false });
+    show({ ...problem, showsGoal: true });
+    expect(goal()!.style.getPropertyValue('--minute')).toBe('180deg');
+    turn(1, 1);
+    // What was asked is done.
+    expect(goal()).toBeNull();
+  });
+
   it('sets the hour for a star, and the minutes stay the child’s', () => {
     show();
-    const hint = screen.getByTestId('paid-hint-set_hour');
     takeHint('set_hour');
     expect(spendStars).toHaveBeenCalledWith(1);
-    expect(hint).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     // The hands are on their way.
     turn(1);
     wait(700);
@@ -215,14 +232,13 @@ describe('TimeMatchView', () => {
   it('gives no first try where the hint set it all, and is off where the hour is right', () => {
     show();
     turn(0, 1);
-    const hint = screen.getByTestId('paid-hint-set_hour');
     takeHint('set_hour');
     wait(700);
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: true, item: '690' }]]);
     wait(2300);
     turn(9);
     expect(said()).toContain('Praegu on kell pool üheksa.');
-    expect(hint).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     expect(spendStars).toHaveBeenCalledTimes(1);
   });
 
@@ -242,7 +258,7 @@ describe('TimeMatchView', () => {
   it('stops the film and the running clock under a sheet too', () => {
     const change = show();
     setDay();
-    const now = () => screen.getByTestId('world-stage').parentElement!.style.cssText;
+    const now = () => document.querySelector<HTMLElement>('[style*="--night"]')!.style.cssText;
     change({ paused: true });
     const film = now();
     wait(5000);

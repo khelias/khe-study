@@ -47,7 +47,7 @@ const count = (happened: FallHappening[], what: FallHappening['what']) =>
 /** A world in which one leaf is just over the basket. */
 function withLeaf(problem: WordCascadeProblem, letter: string, aside = 0): Fall {
   const world = freshFall(problem, { ...PHONE });
-  Object.assign(world, { look: 0, nextLeaf: 99, nextChestnut: 99 });
+  Object.assign(world, { look: 0, nextLeaf: 99, nextChestnut: 99, led: true });
   world.leaves = [{ id: 90, letter, lane: world.x + aside, y: PHONE.height - MOUTH - 2, tint: 0 }];
   return world;
 }
@@ -126,6 +126,19 @@ describe('what falls into the basket', () => {
     const wrong = withLeaf(problem, other);
     expect(next(wrong)).toEqual([{ what: 'wrong', letter: other }]);
     expect(wrong).toMatchObject({ caught: 0, missed: true });
+  });
+
+  it('takes nothing wrong before the child has led the squirrel', () => {
+    for (const letter of [other, '']) {
+      const world = Object.assign(withLeaf(problem, letter), { led: false });
+      expect(next(world)).toEqual([]);
+    }
+    const right = Object.assign(withLeaf(problem, needed), { led: false });
+    expect(next(right)).toEqual([{ what: 'catch', letter: needed }]);
+    const led = Object.assign(withLeaf(problem, other), { led: false });
+    expect(stepFall(led, problem, DT, { to: led.x }, createRng(1))).toEqual([
+      { what: 'wrong', letter: other },
+    ]);
   });
 
   it('lets a right leaf in from further aside than a wrong one', () => {

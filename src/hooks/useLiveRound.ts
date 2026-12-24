@@ -1,7 +1,7 @@
 /**
  * A round that moves by itself while the child leads somebody through it with a finger, the mouse or
  * the arrow keys (Numbrimadu, Sõnakosk). The game's engine moves the world, which is kept so that a
- * round left halfway goes on; here it waits for the child at the start, and again after a sheet or
+ * round left halfway goes on; here it waits for the child at the start, unless it moves `atOnce`, and again after a sheet or
  * another tab.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +29,8 @@ interface LiveRound<World extends Sized, Aim, More> {
   problem: { uid: string; seed: number };
   ready: boolean;
   paused: boolean;
+  /** A new round moves before the child leads; one left halfway waits. */
+  atOnce?: boolean;
   /** What React draws besides the world, at the start. */
   more: More;
   fresh: (field: World['field'], rng: RngFunction) => World;
@@ -48,7 +50,8 @@ export function useLiveRound<World extends Sized, Aim, More extends object>(
 ) {
   const { problem, ready, paused } = game;
   const worldRef = useRef<World | null>(null);
-  const nowRef = useRef<More & { started: boolean }>({ ...game.more, started: false });
+  const [goes] = useState(() => !!game.atOnce && !keptOf<World>('round', problem.uid));
+  const nowRef = useRef<More & { started: boolean }>({ ...game.more, started: goes });
   /** The world is copied, so that a view sees it has changed; where things are is painted past React. */
   const [shown, setShown] = useState<(More & { started: boolean; world: World }) | null>(null);
   const aimRef = useRef<Aim | null>(null);

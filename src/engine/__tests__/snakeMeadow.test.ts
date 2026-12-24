@@ -5,6 +5,7 @@ import { leadSnake } from '../../test/snakePlayer';
 import type { MathSnakeProblem } from '../../types/game';
 import { createRng } from '../rng';
 import {
+  burst,
   beadsOf,
   dangersAt,
   decoysOf,
@@ -59,6 +60,22 @@ const go = (world: Meadow, problem: MathSnakeProblem, seconds: number, aim: Aim)
 };
 
 describe("Numbrimadu's meadow", () => {
+  it('asks for three berries before the first big apple and for two before the others', () => {
+    const problem = deal(1);
+    const rng = createRng(problem.seed);
+    const world = freshMeadow(problem, { ...PHONE }, rng);
+    const asked = new Map<number, number>();
+    for (let frame = 0, aim: Aim = null; frame < 400 / DT && !world.over; frame++) {
+      if (!asked.has(world.task)) {
+        asked.set(world.task, world.hungry);
+        expect([world.big, world.apples]).toEqual([null, []]);
+      }
+      if (frame % 4 === 0) aim = leadSnake(world, problem);
+      step(world, problem, DT, aim, rng);
+    }
+    expect([...asked.values()]).toEqual([3, 2, 2, 2, 2, 2]);
+  });
+
   it('is played to its end at every level by whoever knows the answers, on a phone and a tablet', () => {
     const slow: string[] = [];
     let wrong = 0;
@@ -78,7 +95,9 @@ describe("Numbrimadu's meadow", () => {
 
   it('lays every apple apart from the others, the stones and the burrows, off the head', () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const world = freshMeadow(deal(20, seed), { ...PHONE }, createRng(seed));
+      const problem = deal(20, seed);
+      const world = freshMeadow(problem, { ...PHONE }, createRng(seed));
+      burst(world, problem.tasks[0]!, createRng(seed));
       const things = [
         ...world.apples.map((one) => ({ ...one, size: RADIUS.apple })),
         ...world.stones.map((one) => ({ ...one, size: RADIUS.stone })),
@@ -192,6 +211,7 @@ describe("Numbrimadu's meadow", () => {
     const rng = createRng(3);
     const world = freshMeadow(problem, { ...PHONE }, rng);
     Object.assign(world, { hedgehogs: [], stones: [], burrows: [] });
+    burst(world, problem.tasks[0]!, rng);
     const values = () => world.apples.map(({ value }) => value).sort((a, b) => a - b);
     const before = values();
     // Far from every apple, so that it eats none meanwhile.
@@ -229,6 +249,7 @@ describe("Numbrimadu's meadow", () => {
     const problem = deal(8, 3);
     const world = freshMeadow(problem, { ...PHONE }, createRng(1));
     const task = problem.tasks[0]!;
+    burst(world, task, createRng(1));
     const all = world.apples.length;
     const needless = decoysOf(world, task).length;
     for (let i = 0; i < needless; i++) expect(takeDecoy(world, task)).not.toBeNull();

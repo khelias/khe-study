@@ -21,7 +21,6 @@ interface GameScreenViewProps {
 
   // Header
   round: RoundState | null;
-  onReturnToMenu: () => void;
   onMenuClick: () => void;
 
   // Game area
@@ -44,7 +43,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   notifications,
   onNotificationDismiss,
   round,
-  onReturnToMenu,
   onMenuClick,
   currentLevel,
   gameType,
@@ -101,7 +99,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
         round={round}
         gameType={gameType}
         sessionObjective={sessionObjective}
-        onReturnToMenu={onReturnToMenu}
         onMenuClick={onMenuClick}
       />
 
@@ -109,18 +106,25 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
         data-stage
         className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
       >
-        <StreakLine overPicture={barOver} promptLow={!barOver || entry?.config.promptLow} />
+        <StreakLine overPicture={barOver} />
         {!problem ? (
           <Loader2 className="animate-spin mx-auto mt-20 text-muted" size={48} />
         ) : (
           <div key={problemRenderKey} className="absolute inset-0">
             {renderer}
-            <div
-              data-tip
-              className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}
-            >
-              <TipButton onTip={onTipReplay} soundEnabled={soundEnabled} disabled={!canReopenTip} />
-            </div>
+            {/* A game of the lit world with paid hints has one lamp, theirs. */}
+            {!(barOver && entry?.config.paidHints?.length) && (
+              <div
+                data-tip
+                className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}
+              >
+                <TipButton
+                  onTip={onTipReplay}
+                  soundEnabled={soundEnabled}
+                  disabled={!canReopenTip}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

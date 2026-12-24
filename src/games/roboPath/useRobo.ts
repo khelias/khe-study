@@ -78,9 +78,23 @@ const goOn = (kept: Robo, tasks: readonly RoboTask[]): Robo =>
 export type RoboKey =
   { kind: 'go'; way: RoboWay } | { kind: 'ahead' } | { kind: 'turn'; by: 1 | -1 };
 
-const isFor = (key: RoboKey, card: RoboCard | undefined): boolean =>
-  key.kind === 'go' ? card?.kind === 'go' && card.way === key.way : card?.kind === key.kind;
+export const isFor = (key: RoboKey, card: RoboKey | undefined): boolean => {
+  if (key.kind === 'go') return card?.kind === 'go' && card.way === key.way;
+  if (key.kind === 'turn') return card?.kind === 'turn' && card.by === key.by;
+  return card?.kind === 'ahead';
+};
 const cardOf = (key: RoboKey): RoboCard => (key.kind === 'turn' ? key : { ...key, steps: 1 });
+
+/** The key that brings the row nearer to the answer, `play` once it is there; null when it has gone astray. */
+export function nextKey({ answer }: RoboTask, cards: readonly RoboCard[]): RoboKey | 'play' | null {
+  for (const [i, wants] of answer.entries()) {
+    const laid = cards[i];
+    if (laid && !isFor(laid, wants)) return null;
+    const short = laid && laid.kind !== 'turn' && wants.kind !== 'turn' && laid.steps < wants.steps;
+    if (!laid || short) return wants;
+  }
+  return cards.length === answer.length ? 'play' : null;
+}
 
 /** The cards after a key: another step on the card that counts, the picked one replaced, or one more; null if nothing changes. */
 export function pressed(

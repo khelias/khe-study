@@ -6,6 +6,7 @@ export const UNIT_CONVERSION_CONFIG: GameConfig = {
   desc: 'Build a bridge that fits exactly',
   difficulty: 'medium',
   category: 'math',
+  sums: true,
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,

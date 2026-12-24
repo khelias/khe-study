@@ -14,7 +14,7 @@ import {
 import { normalizeSeen } from '../learner/seen';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 15;
+export const GAME_STORE_VERSION = 16;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -205,6 +205,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   }
   // v14 -> v15: what was seen is each learner's and per game, and starts empty.
   delete stateObj.playedContentByPack;
+  // v15 -> v16: `meta.movesShown` starts empty, so the hand shows its move once more in every game.
   if (!isLearnerProfile(stateObj.activeLearnerProfile)) {
     stateObj.activeLearnerProfile = createActiveLearnerProfile();
   }

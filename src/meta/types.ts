@@ -39,6 +39,8 @@ export interface LearnerMeta {
   nestNuts: number;
   /** Tehtesprint: whom the learner races next in each of its games, as a place among the rivals. */
   races: Record<string, number>;
+  /** The game families whose first move the hand has shown. */
+  movesShown: string[];
   /** Ids no longer in the catalog are kept and ignored. */
   ownedThemeIds: string[];
   /** Today's path, or the last day's until a new day replaces it (ADR 0005 point 6). */

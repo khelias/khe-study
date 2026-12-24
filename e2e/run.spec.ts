@@ -5,6 +5,7 @@ import {
   checkEveryScreen,
   changeProblem,
   expect,
+  goHome,
   learnerAtLevel,
   seedForPlay,
   test,
@@ -87,8 +88,7 @@ test('a fall costs no life; a wrong shape does, and the nuts of the round stay i
   expect(await inNest()).toBe(nuts);
 });
 
-const CONTROLS =
-  '[data-testid^="shape-dash-plate-"], [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid^="shape-dash-plate-"], [data-testid="hint-lamp"], [data-tip] button';
 
 test('a run left halfway goes on, and its nuts reach the nest once', async ({ page }) => {
   test.setTimeout(120_000);
@@ -103,7 +103,7 @@ test('a run left halfway goes on, and its nuts reach the nest once', async ({ pa
       return state.activeLearnerProfile.meta.nestNuts;
     }, APP_KEY);
   const leave = async () => {
-    await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+    await goHome(page);
     await expect(page).toHaveURL(/\/study\/choose/);
   };
 

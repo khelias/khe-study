@@ -92,6 +92,22 @@ describe('PatternView', () => {
     expect(said()).toBe('Harakas teeb vempe!');
   });
 
+  it('lets the child sing freely at any train to fill, which then comes back as it was', () => {
+    show(fill, fill, fill, fill, swap);
+    tap('karu', 'Tee oma laul!');
+    expect(cars().every((name) => name?.endsWith('on tühi'))).toBe(true);
+    expect(said()).toBe('Tee oma laul!');
+    tap('öökull', 'Sõida!');
+    wait(LAP);
+    expect(onAnswer).not.toHaveBeenCalled();
+    tap('Edasi');
+    expect(said()).toBe('Kes on puudu?');
+    expect(cars().slice(6)).toEqual(['7. vagun: karu', '8. vagun on tühi']);
+    tap('part', 'Sõida!');
+    wait(LAP);
+    expect(onAnswer.mock.calls).toEqual([[true, undefined]]);
+  });
+
   it('halts at the first wrong singer for a life, and leaves those who are right on the train', () => {
     show(fill);
     tap('karu', 'karu');

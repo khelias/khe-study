@@ -10,6 +10,7 @@ export function createLearnerMeta(): LearnerMeta {
     highScores: {},
     nestNuts: 0,
     races: {},
+    movesShown: [],
     ownedThemeIds: [],
     path: null,
     pathDays: {},
@@ -51,6 +52,7 @@ export function mergeLearnerMeta(a: LearnerMeta, b: LearnerMeta): LearnerMeta {
     highScores,
     nestNuts: a.nestNuts + b.nestNuts,
     races,
+    movesShown: [...new Set([...a.movesShown, ...b.movesShown])],
     ownedThemeIds: [...new Set([...a.ownedThemeIds, ...b.ownedThemeIds])],
     path: b.path ?? a.path,
     pathDays: { ...a.pathDays, ...b.pathDays },
@@ -116,6 +118,7 @@ export function normalizeLearnerMeta(value: unknown): LearnerMeta {
     highScores,
     nestNuts: Math.floor(nonNegative(raw.nestNuts)),
     races,
+    movesShown: stringIds(raw.movesShown),
     ownedThemeIds: stringIds(raw.ownedThemeIds),
     path: normalizePath(raw.path),
     pathDays: isRecord(raw.pathDays)

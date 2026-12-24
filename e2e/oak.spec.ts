@@ -129,7 +129,10 @@ test('the hints lay the next letter and take a needless one away', async ({ page
   await changeProblem(page, KARU);
   await takeHint(page, 'eliminate');
   await expect(page.locator('.oak-block')).toHaveCount(4);
-  await expect(page.getByTestId('paid-hint-eliminate')).toBeDisabled();
+  await page.getByTestId('hint-lamp').click();
+  await expect(page.getByTestId('hint-take-reveal_next')).toBeVisible();
+  await expect(page.getByTestId('hint-take-eliminate')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await loose(page, 'U').click();
   await takeHint(page, 'reveal_next');
   await expect.poll(() => laid(page)).toEqual(['K']);
@@ -156,7 +159,7 @@ test('the game menu lies over the blocks of a tall screen', async ({ page }) => 
 });
 
 const CONTROLS =
-  '.oak-block:not([data-laid]), [data-testid^="paid-hint"], [data-tip] button, [data-testid="game-bar"] button';
+  '.oak-block:not([data-laid]), [data-testid="hint-lamp"], [data-tip] button, [data-testid="game-bar"] button';
 
 test('the longest word and four syllables fit every screen', async ({ page }) => {
   await seedForPlay(page, { stars: 5 });

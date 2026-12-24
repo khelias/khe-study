@@ -1,10 +1,8 @@
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   test,
   type Page,
@@ -76,7 +74,7 @@ test('a wrong singer costs a life, and seven trains with a song between them end
   });
 });
 
-const CONTROLS = '[data-testid^="train-"]:not(div), [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid^="train-"]:not(div), [data-testid="hint-lamp"], [data-tip] button';
 
 test('every car, singer and button can be reached on every screen', async ({ page }) => {
   await seedForPlay(page, { ...learnerAtLevel('pattern', 5, 5), stars: 9 });
@@ -87,15 +85,5 @@ test('every car, singer and button can be reached on every screen', async ({ pag
     tasks: [{ kind: 'fill', right, empty: [0, 1, 2, 3, 4] }],
   });
   await expect(page.getByTestId('train-singer')).toHaveCount(4);
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the train');
 });

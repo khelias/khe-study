@@ -212,7 +212,7 @@ describe('gameStore persist migration', () => {
         version: 12,
       }),
     );
-    const { useGameStore } = await import('../gameStore');
+    const { GAME_STORE_VERSION, useGameStore } = await import('../gameStore');
     await useGameStore.persist.rehydrate();
 
     const { learners, activeLearnerProfile, addNestNuts } = useGameStore.getState();
@@ -222,8 +222,29 @@ describe('gameStore persist migration', () => {
     addNestNuts(0);
     addNestNuts(5);
     const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}');
-    expect(stored.version).toBe(15);
+    expect(stored.version).toBe(GAME_STORE_VERSION);
     expect(stored.state.learners[0].meta.nestNuts).toBe(17);
+  });
+
+  it('shows the move of every game once more to a v15 learner', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { movesShown: _, ...v15Meta } = createLearnerMeta();
+    const learner = { ...createActiveLearnerProfile(), id: 'mia', meta: v15Meta };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: { learners: [learner], activeLearnerId: 'mia', activeLearnerProfile: learner },
+        version: 15,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const shown = () => useGameStore.getState().activeLearnerProfile.meta.movesShown;
+    expect(shown()).toEqual([]);
+    // One snake shows it for all of them.
+    useGameStore.getState().noteMoveShown('addition_snake');
+    useGameStore.getState().noteMoveShown('subtraction_snake');
+    expect(shown()).toEqual(['math_snake']);
   });
 
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {

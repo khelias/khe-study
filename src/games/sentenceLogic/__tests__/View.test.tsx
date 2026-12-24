@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { takeHint } from '../../../test/takeHint';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import type { Clue, Hiding } from '../../../engine/hideAndSeek';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { SentenceLogicProblem } from '../../../types/game';
@@ -25,6 +25,7 @@ const problem = (clues: Clue[] = [0, 1, 2, 3, 4].map((heap) => ({ heap }))) =>
     type: 'sentence_logic',
     uid: 'meadow',
     animals: ['hedgehog', 'owl', 'frog', 'duck', 'bear', 'snail'],
+    tells: 'words' as SentenceLogicProblem['tells'],
     seek: { heaps: HEAPS, clues },
     hide: {
       heaps: HEAPS.slice(0, 5),
@@ -98,6 +99,32 @@ describe('SentenceLogicView', () => {
     expect(heap('Maja ees')).toBeInTheDocument();
     fireEvent.click(heap('Kivi taga'));
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'behind rock' });
+  });
+
+  it('shows a new player the place as a picture, and the fox and where it looks', () => {
+    show({ ...problem(), tells: 'picture' });
+    const prompt = () => screen.getByTestId('hide-prompt');
+    const drawn = () => prompt().querySelectorAll('[data-place]').length;
+    expect(prompt().textContent).toBe('');
+    expect(drawn()).toBe(1);
+    // A screen reader still has the sentence.
+    expect(said()).toBe('Siil on kivi taga.');
+    findAll();
+    expect(prompt().textContent).toBe('Nüüd peida sina orav!');
+    wait(1500);
+    expect(prompt().textContent).toBe('');
+    expect(drawn()).toBe(2);
+  });
+
+  it('puts the sentence by the picture, and then leaves only whom to find', () => {
+    show({ ...problem(), tells: 'both' });
+    const prompt = () => screen.getByTestId('hide-prompt');
+    expect(prompt().textContent).toBe('Siil on kivi taga.');
+    expect(prompt().querySelectorAll('[data-place]')).toHaveLength(1);
+    cleanup();
+    show();
+    expect(prompt().textContent).toBe('Siil on kivi taga.');
+    expect(prompt().querySelectorAll('[data-place]')).toHaveLength(0);
   });
 
   it('says what the place is not', () => {
@@ -177,15 +204,14 @@ describe('SentenceLogicView', () => {
 
   it('blows half of the wrong heaps away for a star, once a task', () => {
     show();
-    const hint = screen.getByTestId('paid-hint-blow_leaves');
     takeHint('blow_leaves');
     expect(spendStars).toHaveBeenCalledWith(1);
     expect(screen.getAllByTestId('hide-heap')).toHaveLength(3);
     expect(heap('Kivi taga')).toBeInTheDocument();
-    expect(hint).toBeDisabled();
+    expect(hintsOffered()).toEqual([]);
     find('Kivi taga');
     expect(screen.getAllByTestId('hide-heap')).toHaveLength(5);
-    expect(hint).toBeEnabled();
+    expect(hintsOffered()).toEqual(['blow_leaves']);
   });
 
   it('gives the focus to a heap again after one opened by a key', () => {

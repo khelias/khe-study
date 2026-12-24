@@ -1,37 +1,27 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { Z_INDEX } from '../../utils/zIndex';
 import { FocusTrap } from '../AccessibilityHelpers';
+import { HintIcon } from '../HintIcon';
 import { Thing } from '../pictures/Thing';
 
 const EDGE = 10;
 
 interface HintOfferProps {
-  /** What the hint does. */
-  title: string;
-  cost: number;
+  /** What each hint does and costs. */
+  hints: readonly { id: string; title: string; cost: number }[];
   stars: number;
   /** The hint's button, which the offer stands beside. */
   beside: HTMLElement;
-  onTake: () => void;
+  onTake: (id: string) => void;
   onClose: () => void;
 }
 
 /** What a paid hint does and costs, before a star goes for it. The game waits meanwhile. */
-export const HintOffer: React.FC<HintOfferProps> = ({
-  title,
-  cost,
-  stars,
-  beside,
-  onTake,
-  onClose,
-}) => {
+export const HintOffer: React.FC<HintOfferProps> = ({ hints, stars, beside, onTake, onClose }) => {
   const t = useTranslation();
-  const { formatText } = useProfileText();
-  const text = t.gameScreen.hintOffer;
   const boxRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const setHintOpen = usePlaySessionStore((state) => state.setHintOpen);
@@ -75,40 +65,33 @@ export const HintOffer: React.FC<HintOfferProps> = ({
           aria-modal
           aria-labelledby="hint-offer-title"
           data-testid="hint-offer"
-          className="ui-card absolute w-[min(17rem,calc(100vw-20px))] p-4 text-lg leading-snug"
+          className="ui-card absolute w-[min(20rem,calc(100vw-20px))] p-3 text-lg leading-snug"
           style={place ?? { visibility: 'hidden' }}
           onClick={(event) => event.stopPropagation()}
         >
-          <p id="hint-offer-title" className="font-bold">
-            {title}
-          </p>
-          {stars >= cost ? (
-            <>
-              <p className="mb-3 mt-1 flex items-center gap-1">
-                {formatText(text.youHave).replace('{count}', String(stars))}
-                <Thing name="star-gold" size={22} />
-              </p>
-              <button
-                type="button"
-                data-testid="hint-take"
-                onClick={onTake}
-                className="ui-btn ui-btn-primary w-full gap-2"
-              >
-                {formatText(text.take)}
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-surface py-0.5 pl-2.5 pr-1.5 text-base tabular-nums">
-                  {cost}
-                  <Thing name="star-gold" size={18} />
-                </span>
-              </button>
-            </>
-          ) : (
-            <p className="mt-1">
-              {formatText(cost === 1 ? text.tooFew_one : text.tooFew_other).replace(
-                '{count}',
-                String(cost),
-              )}
-            </p>
-          )}
+          <h2 id="hint-offer-title" className="sr-only">
+            {t.gameScreen.tipButton.show}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {hints.map(({ id, title, cost }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-testid={`hint-take-${id}`}
+                  disabled={stars < cost}
+                  onClick={() => onTake(id)}
+                  className="ui-btn w-full justify-start gap-3 px-4 text-left disabled:opacity-60"
+                >
+                  <HintIcon id={id} size={24} strokeWidth={2.5} aria-hidden />
+                  <span className="flex-1 leading-tight">{title}</span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-surface py-0.5 pl-2.5 pr-1.5 text-base tabular-nums">
+                    {cost}
+                    <Thing name="star-gold" size={20} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </FocusTrap>
     </div>,

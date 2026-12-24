@@ -5,7 +5,7 @@ import {
   getBattleLearnCellDistribution,
   type BattleLearnCurriculumItem,
 } from '../../curriculum/packs/math/battlelearn';
-import { placeShips } from '../../engine/battlelearn';
+import { CONES_PER_ANSWER, placeShips } from '../../engine/battlelearn';
 import { nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import type {
@@ -85,7 +85,7 @@ export function generateBattleLearn(
     cellGrid,
     ships,
     revealed: [],
-    cones: 0,
+    cones: CONES_PER_ANSWER,
     question,
     gameWon: false,
   };

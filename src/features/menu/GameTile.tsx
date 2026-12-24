@@ -4,6 +4,7 @@ import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
+import { breakable } from './gameTitle';
 import type { MenuItem } from './menuItems';
 
 /** One game, or a mechanic with its harjutused, in the picker. */
@@ -34,7 +35,7 @@ export const GameTile: React.FC<{ item: MenuItem; onClick: () => void }> = ({ it
     >
       <Thing name={menuObject(config.id)} size={96} />
       <span className="flex min-h-9 w-full items-center justify-center text-center text-[15px] font-bold leading-[1.15] [overflow-wrap:anywhere]">
-        {title.replace(new RegExp(`(\\p{L})(${t.tileBreaks})`, 'gu'), '$1\u00AD$2')}
+        {breakable(t, title)}
       </span>
     </button>
   );

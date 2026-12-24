@@ -30,7 +30,16 @@ import type { GameViewProps } from '../registry';
 import type { ShapeDashProblem, ShapeDashStretch } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import { moveBits, throwBits, type Bits } from './bits';
-import { cameraFor, fitRun, follow, placePlate, stripAt, type Camera, type RunFit } from './layout';
+import {
+  cameraFor,
+  fitRun,
+  follow,
+  placePlate,
+  runsAt,
+  stripAt,
+  type Camera,
+  type RunFit,
+} from './layout';
 import { paintRun } from './paint';
 import { NUT_URL, PICTURE_PIXELS, RUN, STRIP, stripBox, stripUrl } from './pictures';
 import { ShapeSign } from './ShapeSign';
@@ -422,8 +431,8 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
                   >
                     <span
                       {...markFirst(first)}
-                      className="absolute left-1/2"
-                      style={{ top: `min(${fit.ground + 60 * fit.scale}px, calc(100% - 70px))` }}
+                      className="absolute"
+                      style={{ left: runsAt(fit) * fit.scale, top: fit.ground - 30 * fit.scale }}
                     />
                   </button>
                 )}

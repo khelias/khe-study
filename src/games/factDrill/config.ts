@@ -7,6 +7,7 @@ import type { GameConfig } from '../../types/game';
  * auto-generating the next problem: the race deals its own facts.
  */
 const RACE_STAGE = {
+  sums: true,
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,

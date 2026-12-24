@@ -15,7 +15,7 @@ import { localDay, previousDay } from '../../meta/path';
 import { PATH_STICKER_IDS } from '../../meta/stickers';
 import { AppModal, AppModalHeader, Page } from '../../components/shared';
 import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
-import { gameTitle, stickerName } from '../menu/gameTitle';
+import { breakable, gameTitle, stickerName } from '../menu/gameTitle';
 
 const TILTS = [-4, 3, -2, 4, -3, 2];
 const gridClass = 'grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-5';
@@ -64,7 +64,7 @@ export const AlbumScreen: React.FC = () => {
             <li
               key={`${sticker.earnedAt}-${index}`}
               data-testid="album-sticker"
-              className="flex flex-col items-center gap-1.5 text-center"
+              className="flex min-w-0 flex-col items-center gap-1.5 text-center"
             >
               <Sticker id={sticker.stickerId} size={92} tilt={TILTS[index % TILTS.length]} />
               <span className="font-bold leading-tight">
@@ -94,6 +94,7 @@ export const AlbumScreen: React.FC = () => {
           {achievements.map(({ id, icon }) => (
             <li
               key={id}
+              className="min-w-0"
               data-testid={earned.has(id) ? 'album-achievement' : 'album-achievement-ahead'}
             >
               <button
@@ -102,8 +103,8 @@ export const AlbumScreen: React.FC = () => {
                 className="flex w-full flex-col items-center gap-1.5 text-center"
               >
                 <AchievementSticker icon={icon} size={92} earned={earned.has(id)} />
-                <span className="font-bold leading-tight">
-                  {formatText(getAchievementCopy(t, id).title)}
+                <span className="w-full font-bold leading-tight [overflow-wrap:anywhere]">
+                  {breakable(t, formatText(getAchievementCopy(t, id).title))}
                 </span>
               </button>
             </li>

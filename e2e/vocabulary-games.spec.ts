@@ -190,7 +190,7 @@ test.describe('smart games — vocabulary UI smoke', () => {
         seed: 13,
       });
       await expect(page.getByTestId('heap-0')).toBeVisible();
-      await expect(page.getByTestId('paid-hint-reveal_pair')).toBeEnabled({ timeout: 3_000 });
+      await expect(page.getByTestId('hint-lamp')).toBeEnabled({ timeout: 15_000 });
       await takeHint(page, 'reveal_pair');
 
       await expect

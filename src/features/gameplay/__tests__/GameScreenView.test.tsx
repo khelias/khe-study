@@ -9,7 +9,6 @@ const view = (gameType: string) => {
       notifications={[]}
       onNotificationDismiss={noop}
       round={null}
-      onReturnToMenu={noop}
       onMenuClick={noop}
       currentLevel={1}
       gameType={gameType}

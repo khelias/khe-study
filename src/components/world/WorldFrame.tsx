@@ -4,6 +4,8 @@
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { markAsked } from '../markFirst';
+import { isLarge } from './fit';
 import { useHeld } from './held';
 
 export interface Room {
@@ -16,20 +18,21 @@ export interface Room {
 interface WorldFrameProps {
   taskKey: string;
   ready: boolean;
-  /** What to do, between the hint and tip buttons. */
+  /** What to do. */
   prompt: React.ReactNode;
   /** What just happened, for a screen reader. */
   status?: string;
-  /** The paid hints' buttons, left of the prompt, and how many there are. */
+  /** The lamp with the paid hints, right of the prompt. */
   hint?: React.ReactNode;
-  hints?: number;
   /**
    * On a low screen, where the room is on the right: how far from the left the prompt starts. The
-   * hints then stand one under the other.
+   * lamp is then on the left.
    */
   promptFrom?: (safe: Room) => number | undefined;
   /** On a low screen with its controls on the right: how far from the right edge the prompt ends. */
   promptTo?: (safe: Room) => number | undefined;
+  /** How far under the bar the task goes, where more of it than the prompt is up there. */
+  taskFoot?: (safe: Room) => number | undefined;
   className?: string;
   children: (screen: { width: number; height: number }, safe: Room) => React.ReactNode;
 }
@@ -42,21 +45,25 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
   prompt,
   status,
   hint,
-  hints = 1,
   promptFrom,
   promptTo,
+  taskFoot,
   className = '',
   children,
 }) => {
   const safeRef = useRef<HTMLDivElement>(null);
   const [screen, setScreen] = useState(UNMEASURED);
+  const promptRef = useRef<HTMLDivElement>(null);
+  const [promptFoot, setPromptFoot] = useState(0);
   const [safe, setSafe] = useState<Room>({ left: 0, top: 0, ...UNMEASURED });
 
   useLayoutEffect(() => {
     const element = safeRef.current;
     const world = element?.parentElement;
-    if (!element || !world) return;
+    const column = promptRef.current;
+    if (!element || !world || !column) return;
     const measure = () => {
+      setPromptFoot(column.offsetTop + column.offsetHeight);
       if (!element.clientWidth || !element.clientHeight) return;
       setScreen({ width: world.clientWidth, height: world.clientHeight });
       setSafe({
@@ -70,10 +77,20 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    observer.observe(column);
     return () => observer.disconnect();
   }, []);
 
+  // For the line of right answers in a row, which outlives this view (`StreakLine`).
+  const foot = taskFoot?.(safe) ?? promptFoot;
+  useLayoutEffect(() => {
+    const stage = safeRef.current?.closest<HTMLElement>('[data-stage]');
+    stage?.style.setProperty('--task-foot', `${foot}px`);
+  }, [foot]);
+
   const from = promptFrom?.(safe);
+  /** The lamp's width and the gaps round it, on both sides so that the prompt stays in the middle. */
+  const beside = isLarge(safe) ? 88 : 68;
   return (
     <div
       data-testid="world-stage"
@@ -92,12 +109,14 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
         className="pointer-events-none absolute bottom-[env(safe-area-inset-bottom)] left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] top-[var(--bar,0px)]"
       >
         <div
+          ref={promptRef}
           className={`absolute text-center ${from ? 'top-1' : 'top-2 flex min-h-11 flex-col justify-center'}`}
-          style={{ left: from ?? 12 + 56 * Math.max(1, hints), right: promptTo?.(safe) ?? 68 }}
+          style={{ left: from ?? beside, right: promptTo?.(safe) ?? beside }}
         >
           {prompt && (
             <div
               data-testid="world-prompt"
+              {...markAsked}
               className="world-say world-prompt mx-auto w-fit rounded-xl px-4 py-1.5 font-bold leading-tight text-ink max-[359px]:px-2 max-[359px]:py-0.5 md:px-6 md:py-2 low:px-3 low:py-1"
             >
               {prompt}
@@ -110,7 +129,9 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
           )}
         </div>
         {hint && (
-          <div className={`pointer-events-auto absolute left-3 top-2 ${from ? 'w-14' : ''}`}>
+          <div
+            className={`pointer-events-auto absolute top-2 z-40 ${from ? 'left-3 w-14' : 'right-3'}`}
+          >
             {hint}
           </div>
         )}

@@ -19,8 +19,6 @@ export const et = {
     previous: 'Eelmine',
     refresh: 'Värskenda',
     loading: 'Laadimine...',
-    forStars_one: '{count} tähe eest',
-    forStars_other: '{count} tähe eest',
   },
 
   // Accessibility
@@ -137,7 +135,6 @@ export const et = {
   // Game
   game: {
     stars: 'Tähed',
-    score: 'Skoor',
     level: 'Tase',
     hint: 'Vihje',
     skip: 'Jäta vahele',
@@ -146,7 +143,6 @@ export const et = {
     wrong: 'Vale',
     raceOver: 'Jooks läbi!',
     highScore: 'Parim tulemus',
-    newRecord: 'Uus rekord!',
     snakeSummary: {
       title: 'Selle ringi kokkuvõte',
       maxLength: 'Pikim madu',
@@ -344,6 +340,10 @@ export const et = {
       title: 'Laevade uputamine',
       desc: 'Uputa laevad vastustega',
     },
+    magpie_memory: {
+      title: 'Haraka mälumäng',
+      desc: 'Leia paarid enne harakat',
+    },
   },
 
   // Tutorial
@@ -351,7 +351,7 @@ export const et = {
     path: {
       title: 'Tänane rada',
       content:
-        'Avalehel ootab iga päev kolm mängu: need, mis vajavad kõige rohkem harjutamist, või see, mille valid siin lehel ise.',
+        'Avalehel ootab iga päev kolm mängu: need, mis vajavad kõige rohkem harjutamist, või see, mille valid siin lehel ise. Kui sa ise ei vali, on arvutamist kõige rohkem ühes mängus.',
     },
     rounds: {
       title: 'Kolm elu',
@@ -397,7 +397,7 @@ export const et = {
     },
     wordCascade: {
       byFinger: 'Näita sõrmega, kuhu orav jookseb.',
-      byMouse: 'Klõpsa, siis jookseb orav hiire järele.',
+      byMouse: 'Klõpsa seal, kuhu orav jookseb.',
       look: 'Jäta sõna meelde.',
       inOrder: 'Püüa sõna tähed järjekorras.',
       byPicture: 'Mis pildil on? Püüa tähed järjekorras.',
@@ -411,6 +411,8 @@ export const et = {
     mathSnake: {
       byFinger: 'Näita sõrmega, kuhu madu läheb.',
       byMouse: 'Klõpsa, siis tuleb madu hiire järele.',
+      berries: 'Söö marju!',
+      big: 'Hammusta suurt õuna!',
       answer: 'Söö õige arv.',
       two: 'Söö kaks õuna.',
       three: 'Söö kolm õuna.',
@@ -435,6 +437,8 @@ export const et = {
       magpieNoPair: 'Harakas eksis!',
       magpieFound: 'Harakas leidis paari!',
       watch: 'Jälgi!',
+      shows: 'Harakas näitab üht paari.',
+      pair: 'Need on paar. Jäta meelde!',
       swaps: 'Harakas vahetab kaks hunnikut.',
       won: 'Sina võitsid!',
       draw: 'Viik!',
@@ -443,14 +447,13 @@ export const et = {
       heap: 'Hunnik {n}',
     },
     factDrill: {
-      start: 'Sinuga jookseb võidu {rival}. Kirjuta vastus ja jooks algab!',
+      start: 'Sinuga jookseb võidu {rival}. Hüppa õigele kivile!',
       ahead: 'Oled ees!',
       behind: 'Ees on {rival}.',
       nearly: 'Lõpp paistab!',
       stumble: 'Komistasid! Vaata õiget vastust.',
       won: 'Sina võitsid!',
       lost: 'Seekord oli kiirem {rival}.',
-      clearLabel: 'Kustuta',
       bestStreakLabel: 'Parim seeria',
       finalAccuracyLabel: 'Täpsus',
       rivals: {
@@ -472,9 +475,6 @@ export const et = {
     },
     hintOffer: {
       youHave: 'Sul on {count}',
-      take: 'Võta vihje',
-      tooFew_one: 'See maksab {count} tähe. Tähti saad, kui ring on tehtud.',
-      tooFew_other: 'See maksab {count} tähte. Tähti saad, kui ring on tehtud.',
     },
     tipButton: {
       show: 'Ava näpunäide',
@@ -750,6 +750,8 @@ export const et = {
     focus: 'Mida rada harjutab',
     howItWorks: 'Kuidas Nupukas töötab',
     entry: 'Lapsevanemale',
+    who: 'Kes mängib',
+    practice: 'Harjutamine',
     title: 'Mida {name} harjutab?',
     intro: 'Kaks ringi tänasest rajast tulevad valitud teemast.',
     auto: 'Rada valib ise',
@@ -1055,6 +1057,7 @@ export const et = {
     starsEarned_one: 'Said {count} tähe',
     starsEarned_other: 'Said {count} tähte',
     nextRound: 'Järgmine ring',
+    again: 'Mängi uuesti',
   },
 
   // Game names and descriptions
@@ -1090,7 +1093,7 @@ export const et = {
       title: 'Laulurong',
       desc: 'Pane laulurong õigesti laulma',
       gameDescription:
-        'Rongi vagunites istuvad loomad, kes laulavad kordamööda, ja laul kordub. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja vajuta „Sõida!”. Hiljem vahetab harakas ühe looma ära ja sina leiad, kes on vales vagunis.',
+        'Rongi vagunites istuvad loomad, kes laulavad kordamööda, ja laul kordub. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja pane rong sõitma. Noodi alt saad teha oma laulu. Hiljem vahetab harakas ühe looma ära ja sina leiad, kes on vales vagunis.',
       hintPlace: 'Näita õiget kohta',
       listen: 'Kuula laulu!',
       repeats: 'Pane tähele, kuidas see kordub.',
@@ -1113,7 +1116,7 @@ export const et = {
       title: 'Peitus',
       desc: 'Leia peitujad ja peida orav rebase eest',
       gameDescription:
-        'Loe lauset, näiteks „Siil on kivi taga”, ja vaata õigesse lehehunnikusse. Kui viis looma on leitud, peidad sina orava. Loe, kuhu rebane vaatab, ja vali mõni muu hunnik.',
+        'Vaata pildilt või loe lausest, kus loom peidus on, ja puuduta seda lehehunnikut. Kui viis looma on leitud, peidad sina orava. Vaata, kust rebane otsib, ja vali mõni muu hunnik.',
       is: '{who} on {where}.',
       isNot: '{who} on {some}, aga mitte {where}.',
       beforeAndNow: 'enne oli {who} {was}. nüüd on ta {where}.',
@@ -1140,14 +1143,14 @@ export const et = {
       title: 'Haraka summad',
       desc: 'Leia tehe ja vastus enne harakat',
       gameDescription:
-        'Lehehunnikute all on tehted ja vastused. Vaata kahe hunniku alla. Kui tehe ja vastus sobivad kokku, on paar sinu ja sa käid veel. Kui ei sobi, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
+        'Lehehunnikute all on tehted ja vastused. Alguses näitab harakas üht paari. Siis vaata ise kahe hunniku alla. Kui tehe ja vastus sobivad kokku, on paar sinu ja sa käid veel. Kui ei sobi, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
       hintRevealPairCost: 'Näita üht paari',
     },
     picture_pairs: {
       title: 'Haraka mälumäng',
       desc: 'Leia paarid enne harakat',
       gameDescription:
-        'Lehehunnikute all on pildid ja sõnad. Vaata kahe hunniku alla. Kui pilt ja sõna sobivad kokku, on paar sinu ja sa käid veel. Kui ei sobi, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
+        'Lehehunnikute all on paarid: pilt ja sõna või kaks ühesugust pilti. Alguses näitab harakas üht paari. Siis vaata ise kahe hunniku alla. Kui leiad paari, on see sinu ja sa käid veel. Kui ei leia, on haraka kord. Võidad, kui leiad vähemalt sama palju paare kui harakas.',
       hintRevealPairCost: 'Näita üht paari',
     },
     robo_path: {
@@ -1222,12 +1225,11 @@ export const et = {
       title: 'Kaalud',
       desc: 'Tasakaalusta kaalud',
       gameDescription:
-        'Orav hoiab kaalu kinni. Arvuta, kui palju on ühel kausil puudu, ja lao sinna raskusi, kuni mõlemal pool on sama palju. Siis vajuta "Lase lahti!". Kui kaal vajub viltu, võta midagi maha või pane juurde.',
+        'Ühel kausil on raskused juba peal. Lao teisele kausile raskusi, kuni mõlemal pool on sama palju ja kaal on otse. Kui paned liiga palju, vajub kauss alla. Siis võta midagi maha.',
       hintSum: 'Näita täis kausi summat',
       prompt: 'Tee mõlemad pooled võrdseks',
       inPairs: 'Iga raskust läheb kausile kaks',
       inThrees: 'Iga raskust läheb kausile kolm',
-      letGo: 'Lase lahti!',
       tooLight: 'Liiga kerge',
       tooHeavy: 'Liiga raske',
       level: 'Tasakaalus!',
@@ -1298,91 +1300,91 @@ export const et = {
       title: 'Liitmismadu',
       desc: 'Liitmine kuni 20',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     addition_big_snake: {
       title: 'Suur liitmismadu',
       desc: 'Liitmine kuni 100',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_snake: {
       title: 'Lahutusmadu',
       desc: 'Lahutamine kuni 20',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_big_snake: {
       title: 'Suur lahutusmadu',
       desc: 'Lahutamine kuni 100',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_snake: {
       title: 'Korrutusmadu',
       desc: 'Korrutustabel 1–5',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 5. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 5. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_big_snake: {
       title: 'Suur korrutusmadu',
       desc: 'Korrutustabel 1–10',
       gameDescription:
-        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 10. Vale õun võtab elu, marjad teevad mao pikemaks.',
+        'Madu roomab sinu sõrme järel. Söö marju, kuni valmib suur õun, ja hammusta seda. Siis söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 10. Elu võtab ainult vale õun.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_fact_drill_1_5: {
       title: 'Korrutussprint 1–5',
       desc: 'Korrutustabel 1–5 kiires tempos',
       gameDescription:
-        'Võidujooks korrutustabeliga 2-5. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks korrutustabeliga 2-5. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     multiplication_fact_drill_1_10: {
       title: 'Korrutussprint 1–10',
       desc: 'Korrutustabel 1–10 kiires tempos',
       gameDescription:
-        'Võidujooks terve korrutustabeliga. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks terve korrutustabeliga. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     addition_fact_drill_within_20: {
       title: 'Liitmissprint 20',
       desc: 'Liitmine kuni 20 kiires tempos',
       gameDescription:
-        'Võidujooks liitmisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks liitmisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     addition_fact_drill_within_100: {
       title: 'Liitmissprint 100',
       desc: 'Liitmine kuni 100 kiires tempos',
       gameDescription:
-        'Võidujooks liitmisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks liitmisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     subtraction_fact_drill_within_20: {
       title: 'Lahutussprint 20',
       desc: 'Lahutamine kuni 20 kiires tempos',
       gameDescription:
-        'Võidujooks lahutamisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks lahutamisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     subtraction_fact_drill_within_100: {
       title: 'Lahutussprint 100',
       desc: 'Lahutamine kuni 100 kiires tempos',
       gameDescription:
-        'Võidujooks lahutamisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks lahutamisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     division_fact_drill_1_5: {
       title: 'Jagamissprint 1–5',
       desc: 'Jagamine 1–5 kiires tempos',
       gameDescription:
-        'Võidujooks jagamisega, korrutustabel 2-5. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks jagamisega, korrutustabel 2-5. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     division_fact_drill_1_10: {
       title: 'Jagamissprint 1–10',
       desc: 'Jagamine 1–10 kiires tempos',
       gameDescription:
-        'Võidujooks jagamisega, terve korrutustabel. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
+        'Võidujooks jagamisega, terve korrutustabel. Iga õige vastus viib orava hüppe võrra edasi, valelt kivilt kukub ta ühe hüppe tagasi. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     compare_sizes: {
       title: 'Kiirem kui harakas',
@@ -1479,7 +1481,7 @@ export const et = {
       title: 'Laevade uputamine',
       desc: 'Uputa laevad ja õpi matemaatikat',
       gameDescription:
-        'Laevad on järvel udu sees. Vasta küsimusele ja saad kolm käbi. Puuduta ruutu ja käbi lendab sinna. Kui tabad laeva, saad käbi tagasi. Uputa kõik laevad.',
+        'Laevad on järvel udu sees. Puuduta ruutu ja käbi lendab sinna. Kui tabad laeva, saad käbi tagasi. Kui käbid on otsas, vasta küsimusele ja saad kolm juurde. Uputa kõik laevad.',
       hintRevealEmptyCost: 'Näita üht tühja ruutu',
       hintRevealCost: 'Näita üht laeva asukohta',
       hintEliminateCost: 'Eemalda üks vale vastus',

@@ -19,8 +19,6 @@ export const en = {
     previous: 'Previous',
     refresh: 'Refresh',
     loading: 'Loading...',
-    forStars_one: 'for {count} star',
-    forStars_other: 'for {count} stars',
   },
 
   // Accessibility
@@ -139,7 +137,6 @@ export const en = {
   // Game
   game: {
     stars: 'Stars',
-    score: 'Score',
     level: 'Level',
     hint: 'Hint',
     skip: 'Skip',
@@ -148,7 +145,6 @@ export const en = {
     wrong: 'Wrong',
     raceOver: 'The race is over!',
     highScore: 'High score',
-    newRecord: 'New Record!',
     snakeSummary: {
       title: 'Round summary',
       maxLength: 'Longest snake',
@@ -346,6 +342,10 @@ export const en = {
       title: 'BattleLearn',
       desc: 'Sink ships with answers',
     },
+    magpie_memory: {
+      title: 'Magpie Pairs',
+      desc: 'Find the pairs before the magpie',
+    },
   },
 
   // Tutorial
@@ -353,7 +353,7 @@ export const en = {
     path: {
       title: "Today's path",
       content:
-        'Three games wait on the home page each day: the ones that need the most practice, or what you choose on this page.',
+        'Three games wait on the home page each day: the ones that need the most practice, or what you choose on this page. If you choose nothing, at most one of them is sums.',
     },
     rounds: {
       title: 'Three lives',
@@ -399,7 +399,7 @@ export const en = {
     },
     wordCascade: {
       byFinger: 'Show with your finger where the squirrel runs.',
-      byMouse: 'Click, and the squirrel follows the mouse.',
+      byMouse: 'Click where the squirrel should run.',
       look: 'Remember the word.',
       inOrder: 'Catch the letters of the word in order.',
       byPicture: 'What is in the picture? Catch its letters in order.',
@@ -413,6 +413,8 @@ export const en = {
     mathSnake: {
       byFinger: 'Show the snake where to go with a finger.',
       byMouse: 'Click, and the snake follows the mouse.',
+      berries: 'Eat the berries!',
+      big: 'Bite the big apple!',
       answer: 'Eat the right number.',
       two: 'Eat two apples.',
       three: 'Eat three apples.',
@@ -437,6 +439,8 @@ export const en = {
       magpieNoPair: 'The magpie missed!',
       magpieFound: 'The magpie found a pair!',
       watch: 'Watch!',
+      shows: 'The magpie shows you a pair.',
+      pair: 'These are a pair. Remember them!',
       swaps: 'The magpie swaps two heaps.',
       won: 'You won!',
       draw: 'A draw!',
@@ -445,14 +449,13 @@ export const en = {
       heap: 'Heap {n}',
     },
     factDrill: {
-      start: 'You race the {rival}. Type the answer and off you go!',
+      start: 'You race the {rival}. Leap to the right stone!',
       ahead: 'You are ahead!',
       behind: 'The {rival} is ahead.',
       nearly: 'The finish is near!',
       stumble: 'You stumbled! Look at the right answer.',
       won: 'You won the race!',
       lost: 'This time the {rival} was faster.',
-      clearLabel: 'Clear',
       bestStreakLabel: 'Best streak',
       finalAccuracyLabel: 'Accuracy',
       rivals: {
@@ -474,9 +477,6 @@ export const en = {
     },
     hintOffer: {
       youHave: 'You have {count}',
-      take: 'Take the hint',
-      tooFew_one: 'It costs {count} star. Finish a round to get stars.',
-      tooFew_other: 'It costs {count} stars. Finish a round to get stars.',
     },
     tipButton: {
       show: 'Open tip',
@@ -752,6 +752,8 @@ export const en = {
     focus: 'What the path practises',
     howItWorks: 'How Nupukas works',
     entry: 'For parents',
+    who: 'Who plays',
+    practice: 'Practice',
     title: 'What does {name} practise?',
     intro: "Two rounds of today's path come from the chosen topic.",
     auto: 'The path chooses',
@@ -1052,6 +1054,7 @@ export const en = {
     starsEarned_one: 'You earned {count} star',
     starsEarned_other: 'You earned {count} stars',
     nextRound: 'Next round',
+    again: 'Play again',
   },
 
   // Game names and descriptions
@@ -1087,7 +1090,7 @@ export const en = {
       title: 'Song Train',
       desc: 'Get the train to sing in order',
       gameDescription:
-        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and press "Go!". Later a magpie swaps one animal, and you find who is in the wrong car.',
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. The note lets you make a song of your own. Later a magpie swaps one animal, and you find who is in the wrong car.',
       hintPlace: 'Show a right place',
       listen: 'Listen to the song!',
       repeats: 'Notice how it repeats.',
@@ -1110,7 +1113,7 @@ export const en = {
       title: 'Hide and seek',
       desc: 'Find who hides, then hide the squirrel',
       gameDescription:
-        'Read the sentence, for example “The hedgehog is behind the rock”, and look in the right heap of leaves. When five animals are found, you hide the squirrel. Read where the fox looks, and choose another heap.',
+        'See in the picture or read in the sentence where the animal hides, and tap that heap of leaves. When five animals are found, you hide the squirrel. See where the fox looks, and choose another heap.',
       is: 'the {who} is {where}.',
       isNot: 'the {who} is {some}, but not {where}.',
       beforeAndNow: 'before, the {who} was {was}. now it is {where}.',
@@ -1138,14 +1141,14 @@ export const en = {
       title: 'Magpie Sums',
       desc: 'Find the sum and its answer before the magpie',
       gameDescription:
-        "Sums and answers lie under the heaps of leaves. Look under two heaps. When the sum and the answer go together, the pair is yours and you go again. When they don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
+        "Sums and answers lie under the heaps of leaves. The magpie begins by showing one pair. Then you look under two heaps. When the sum and the answer go together, the pair is yours and you go again. When they don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
       hintRevealPairCost: 'Show one pair',
     },
     picture_pairs: {
       title: 'Magpie Pairs',
       desc: 'Find the pairs before the magpie',
       gameDescription:
-        "Pictures and words lie under the heaps of leaves. Look under two heaps. When the picture and the word go together, the pair is yours and you go again. When they don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
+        "Pairs lie under the heaps of leaves: a picture and its word, or two of the same picture. The magpie begins by showing one pair. Then you look under two heaps. When you find a pair, it is yours and you go again. When you don't, it is the magpie's turn. You win when you find at least as many pairs as the magpie.",
       hintRevealPairCost: 'Show one pair',
     },
     robo_path: {
@@ -1220,12 +1223,11 @@ export const en = {
       title: 'Scales',
       desc: 'Balance the scales',
       gameDescription:
-        'The squirrel holds the scale still. Work out how much one pan is missing and load it until both sides are the same. Then press "Let go!". If the scale tips, take something off or add more.',
+        'One pan is loaded already. Put weights on the other until both sides are the same and the scale is level. If you put on too much, the pan sinks. Then take something off.',
       hintSum: 'Show the full pan’s sum',
       prompt: 'Make both sides equal',
       inPairs: 'Each weight goes on twice',
       inThrees: 'Each weight goes on three times',
-      letGo: 'Let go!',
       tooLight: 'Too light',
       tooHeavy: 'Too heavy',
       level: 'Balanced!',
@@ -1301,91 +1303,91 @@ export const en = {
       title: 'Addition snake',
       desc: 'Addition within 20',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. Numbers go up to 20. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. Numbers go up to 20. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     addition_big_snake: {
       title: 'Big addition snake',
       desc: 'Addition within 100',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. Numbers go up to 100. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. Numbers go up to 100. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     subtraction_snake: {
       title: 'Subtraction snake',
       desc: 'Subtraction within 20',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. Numbers go up to 20. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. Numbers go up to 20. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     subtraction_big_snake: {
       title: 'Big subtraction snake',
       desc: 'Subtraction within 100',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. Numbers go up to 100. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. Numbers go up to 100. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_snake: {
       title: 'Multiplication snake',
       desc: 'Times table 1–5',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. You multiply 2 to 5. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. You multiply 2 to 5. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_big_snake: {
       title: 'Big multiplication snake',
       desc: 'Times table 1–10',
       gameDescription:
-        'The snake follows your finger. Eat the apples that make the sum true or that go in the right order. You multiply 2 to 10. A wrong apple costs a life, berries make the snake longer.',
+        'The snake follows your finger. Eat berries until a big apple is ripe, and bite it. Then eat the apples that make the sum true or that go in the right order. You multiply 2 to 10. Only a wrong apple costs a life.',
       hintEliminateCost: 'Remove one wrong',
     },
     multiplication_fact_drill_1_5: {
       title: 'Times sprint 1–5',
       desc: 'Times table 1–5 at speed',
       gameDescription:
-        'A race with the times tables 2-5. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with the times tables 2-5. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     multiplication_fact_drill_1_10: {
       title: 'Times sprint 1–10',
       desc: 'Times table 1–10 at speed',
       gameDescription:
-        'A race with the whole times table. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with the whole times table. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     addition_fact_drill_within_20: {
       title: 'Plus sprint 20',
       desc: 'Addition within 20 at speed',
       gameDescription:
-        'A race with adding up to 20. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with adding up to 20. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     addition_fact_drill_within_100: {
       title: 'Plus sprint 100',
       desc: 'Addition within 100 at speed',
       gameDescription:
-        'A race with adding up to 100. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with adding up to 100. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     subtraction_fact_drill_within_20: {
       title: 'Minus sprint 20',
       desc: 'Subtraction within 20 at speed',
       gameDescription:
-        'A race with taking away within 20. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with taking away within 20. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     subtraction_fact_drill_within_100: {
       title: 'Minus sprint 100',
       desc: 'Subtraction within 100 at speed',
       gameDescription:
-        'A race with taking away within 100. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with taking away within 100. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     division_fact_drill_1_5: {
       title: 'Divide sprint 1–5',
       desc: 'Division 1–5 at speed',
       gameDescription:
-        'A race with dividing, times tables 2-5. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with dividing, times tables 2-5. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     division_fact_drill_1_10: {
       title: 'Divide sprint 1–10',
       desc: 'Division 1–10 at speed',
       gameDescription:
-        'A race with dividing, the whole times table. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
+        'A race with dividing, the whole times table. Every right answer is a leap for the squirrel, a wrong one sends it a leap back. Reach the finish before your rival, and a faster animal comes next.',
     },
     compare_sizes: {
       title: 'Faster than the magpie',
@@ -1482,7 +1484,7 @@ export const en = {
       title: 'BattleLearn',
       desc: 'Answer and sink ships',
       gameDescription:
-        'The ships are in the mist on the lake. Answer the question and you get three cones. Tap a square and a cone flies there. A hit gives the cone back. Sink every ship.',
+        'The ships are in the mist on the lake. Tap a square and a cone flies there. A hit gives the cone back. When you run out of cones, answer the question to get three more. Sink every ship.',
       hintRevealEmptyCost: 'Reveal one empty cell',
       hintRevealCost: 'Reveal one ship position',
       hintEliminateCost: 'Eliminate one wrong answer',

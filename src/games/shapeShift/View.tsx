@@ -19,7 +19,8 @@ import { useTranslation } from '../../i18n/useTranslation';
 import type { BlockTask, ShapeShiftProblem } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import { layMeadow } from '../mathSnake/layout';
-import { MEADOW, SNAKE_PICTURES, TREES } from '../mathSnake/pictures';
+import { MeadowBackdrop } from '../mathSnake/MeadowBackdrop';
+import { SNAKE_PICTURES } from '../mathSnake/pictures';
 import type { GameViewProps } from '../registry';
 import { BlockPicture, BlockShade } from './BlockPicture';
 import { FINGER, layBlocks, promptEnd, type BlocksLayout } from './layout';
@@ -167,19 +168,7 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
           });
           return (
             <div className="absolute inset-0 isolate select-none overflow-clip">
-              {[
-                { url: MEADOW.url, at: grass },
-                { url: TREES.url, at: trees },
-              ].map(({ url, at }) => (
-                <img
-                  key={url}
-                  src={url}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute max-w-none"
-                  style={{ ...at, height: 'auto' }}
-                />
-              ))}
+              <MeadowBackdrop grass={grass} trees={trees} />
               {model && (
                 <div
                   data-testid="blocks-model"
@@ -277,7 +266,7 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
                         data-shape={`${block.shape} ${block.turn}`}
                         data-at={block.at ? `${block.at.x} ${block.at.y}` : undefined}
                         aria-label={`${text.shapes[block.shape]}, ${block.at ? text.onBoard : text.inTray}`}
-                        {...markFirst(block === first)}
+                        {...markFirst(block === first, 'from', !firstPlace)}
                         className={`blocks-block ${held ? 'blocks-held' : ''}`}
                         style={{
                           width: wide + 2 * padX,

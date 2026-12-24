@@ -4,6 +4,7 @@ import {
   expectLevel,
   learnerWithRounds,
   LETTER_MATCH_ROUND,
+  pressMain,
   seedForPlay,
   taskKey,
   test,
@@ -26,7 +27,7 @@ test.describe('game feel', () => {
 
     const end = page.getByTestId('round-end');
     await expect(end.getByText('Uus tase: 2!')).toBeVisible({ timeout: 5_000 });
-    await end.getByRole('button', { name: 'Järgmine ring' }).click();
+    await pressMain(page, 'Järgmine ring');
     await expectLevel(page, 2);
   });
 
@@ -79,7 +80,7 @@ test.describe('game feel', () => {
     await expect(end.getByRole('heading', { name: 'Elud said otsa' })).toBeVisible({
       timeout: 5_000,
     });
-    await end.getByRole('button', { name: 'Järgmine ring' }).click();
+    await pressMain(page, 'Mängi uuesti');
     await expect(page.getByTestId('round-lives')).toHaveAccessibleName('Elusid alles: 3');
     await expect(page.getByTestId('round-goal')).toContainText('0/8');
   });
@@ -119,4 +120,27 @@ test.describe('game feel', () => {
     });
     await expect(end.getByTestId('round-end-achievement').first()).toContainText('Uus saavutus');
   });
+});
+
+test('under reduced motion nothing beats, floats or waves by itself', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedForPlay(page);
+  const moving = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter(({ playState, effect }) => {
+          const { duration, iterations } = effect!.getComputedTiming();
+          return playState === 'running' && iterations === Infinity && Number(duration) > 20;
+        })
+        .map(({ effect }) => String((effect as KeyframeEffect).target?.className)),
+    );
+  await page.goto('/study/');
+  await expect(page.locator('.ui-sign-main')).toBeVisible();
+  await expect.poll(moving).toEqual([]);
+  for (const slug of ['battlelearn', 'addition-snake', 'multiplication-fact-drill-1-5']) {
+    await page.goto(`/study/games/${slug}?seed=3`);
+    await expect(page.getByTestId('first-move')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(moving, slug).toEqual([]);
+  }
 });

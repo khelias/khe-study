@@ -1,7 +1,6 @@
 import type { GameConfig } from '../../types/game';
 
 export const SENTENCE_LOGIC_CONFIG: GameConfig = {
-  needsReading: true,
   id: 'sentence_logic',
   title: 'HIDE AND SEEK',
   desc: 'Find who is where, then hide from the fox',

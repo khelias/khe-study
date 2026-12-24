@@ -15,6 +15,8 @@ import { WorldFrame } from '../../components/world/WorldFrame';
 import { answerOf, SIDES, type Grab, type NutPair, type Side } from '../../engine/magpieRace';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
+import { Equal } from 'lucide-react';
+import { Sign } from '../../components/shared';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { CompareSizesProblem } from '../../types/game';
 import { GAME_CONFIG } from '../data';
@@ -385,9 +387,10 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                   y={hoards.floor}
                   className="world-go"
                   autoFocus
+                  label={text.goOn}
                   onClick={wake}
                 >
-                  {text.goOn}
+                  <Sign name="play" size={28} />
                 </FootButton>
               ) : (
                 problem.canBeEqual &&
@@ -396,12 +399,13 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     x={squirrel.x}
                     y={hoards.floor}
                     testId="race-equal"
+                    label={text.equal}
                     correct={answer === 'equal'}
                     className="bg-surface"
                     disabled={!flying}
                     onClick={() => grab('equal')}
                   >
-                    {text.equal}
+                    <Equal size={34} strokeWidth={3.5} aria-hidden />
                   </FootButton>
                 )
               )}
@@ -418,15 +422,17 @@ const FootButton: React.FC<{
   y: number;
   className: string;
   testId?: string;
+  label: string;
   correct?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   onClick: () => void;
   children: React.ReactNode;
-}> = ({ x, y, className, testId, correct, onClick, children, ...more }) => (
+}> = ({ x, y, className, testId, label, correct, onClick, children, ...more }) => (
   <button
     type="button"
     data-testid={testId}
+    aria-label={label}
     data-qa-correct={import.meta.env.DEV ? correct : undefined}
     {...more}
     onClick={onClick}

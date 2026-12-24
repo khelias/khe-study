@@ -74,8 +74,12 @@ export interface GameConfig {
    * (data.ts). Singleton bindings (no shared mechanic) leave this unset.
    */
   mechanic?: string;
+  /** The card (`MECHANICS`) a game of its own mechanic shares in the picker; levels and records stay apart. */
+  card?: string;
   /** The game asks the child to read words or sentences, so today's path leaves it out under 7. */
   needsReading?: boolean;
+  /** It is played by working out sums, of which today's path has at most one in three. */
+  sums?: boolean;
   /** How many of its items a learner's memory holds (`src/learner/seen.ts`), for a game with a large pool. */
   remembers?: number;
   /**
@@ -99,11 +103,6 @@ export interface GameConfig {
   showsFirstMove?: boolean;
   /** The play area goes to the screen's top edge and the game bar floats over it (ADR-0007). */
   barOver?: boolean;
-  /**
-   * The prompt lies low in the picture, so its top is free under the bar: always (Päev kellaga), or
-   * on a phone on its side only (Laulurong). `two-rows` has a row of the task under the prompt (Sõnakosk).
-   */
-  promptLow?: boolean | 'sideways' | 'two-rows';
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -128,6 +127,8 @@ export interface MechanicConfig {
   /** Default English desc; runtime resolves t.mechanics.<id>.desc first. */
   desc: string;
   category: string;
+  /** The game whose drawn thing the card shows, if none is drawn for the card itself. */
+  thing?: string;
 }
 
 // Word object for word-based games
@@ -189,6 +190,8 @@ export interface SentenceLogicProblem extends BaseProblem, HideAndSeek {
   type: 'sentence_logic';
   /** Who hides in each of the heaps the child looks in. */
   animals: MeadowAnimal[];
+  /** How a place is told: a new player sees it, and a reader comes to read it. */
+  tells: 'picture' | 'both' | 'words';
 }
 
 // Pairs under heaps of leaves, against a magpie
@@ -302,6 +305,8 @@ export interface MathSnakeProblem extends BaseProblem {
 // Time match problem
 export interface TimeMatchProblem extends BaseProblem, DayClock {
   type: 'time_match';
+  /** A small clock shows where the hands go. */
+  showsGoal: boolean;
 }
 
 // Syllable builder problem
@@ -608,7 +613,8 @@ export interface GeneratorContext {
    */
   variant?: string;
   /**
-   * Where the learner goes to school, for when `variant` is unset. Only `picture_pairs` reads it.
+   * Where the learner goes to school, for when `variant` is unset. Read by
+   * `picture_pairs` and `sentence_logic`.
    */
   stage?: SchoolStage;
   /**

@@ -12,7 +12,6 @@ import {
 } from './fixtures';
 
 const stage = (page: Page) => page.getByTestId('world-stage');
-const letGo = (page: Page) => page.getByTestId('let-go');
 const laid = (page: Page) => page.locator('[data-laid]');
 
 async function openKaalud(page: Page, seed = 5): Promise<void> {
@@ -20,22 +19,27 @@ async function openKaalud(page: Page, seed = 5): Promise<void> {
   await expect(stage(page)).toHaveAttribute('data-ready', 'true', { timeout: 10_000 });
 }
 
+/** Lays one weight over and over until the scale is past level without having stood level. */
+async function overload(page: Page): Promise<void> {
+  const answer = await kaaludAnswer(page);
+  const weight = [2, 5].find((one) => answer % one !== 0)!;
+  for (let sum = 0; sum < answer; sum += weight)
+    await page.locator(`[data-weight="${weight}"]`).click();
+}
+
 test.describe('Kaalud in the lit world', () => {
   test('a wrong load tips the scale, costs a life and stays to be mended', async ({ page }) => {
     await seedForPlay(page);
     await openKaalud(page);
     const lives = page.getByTestId('round-lives');
-    await loadKaalud(page, (await kaaludAnswer(page)) + 1);
+    await overload(page);
     const count = await laid(page).count();
-    await letGo(page).click();
     await expect(lives).toHaveAccessibleName('Elusid alles: 2', { timeout: 5_000 });
     await expect(stage(page).getByRole('status')).toHaveText('Liiga raske');
     await expect(laid(page)).toHaveCount(count);
-    await expect(letGo(page)).toBeDisabled();
 
     for (let left = count; left > 0; left--) await laid(page).first().click();
     await loadKaalud(page, await kaaludAnswer(page));
-    await letGo(page).click();
     await expect(page.getByTestId('round-goal')).toContainText('1/8', {
       timeout: 5_000,
     });
@@ -57,7 +61,6 @@ test.describe('Kaalud in the lit world', () => {
       await expect.poll(() => stage(page).getAttribute('data-task')).not.toBe(shown);
       shown = await stage(page).getAttribute('data-task');
       await loadKaalud(page, await kaaludAnswer(page));
-      await letGo(page).click();
       await expect(page.getByTestId('round-goal')).toContainText(`${task}/8`, {
         timeout: 5_000,
       });
@@ -123,19 +126,7 @@ test('nothing swings or glides under reduced motion', async ({ page }) => {
   }
 });
 
-test('a tip leaves the weights and the button free', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 664 });
-  await seedForPlay(page);
-  await openKaalud(page);
-  await page.locator('[data-tip] button').click();
-  await expect(page.getByRole('button', { name: 'Sulge näpunäide' })).toBeVisible();
-  await page.locator('[data-weight="1"]').click();
-  await letGo(page).click({ timeout: 2_000 });
-  await expect(stage(page).getByRole('status')).not.toBeEmpty({ timeout: 5_000 });
-});
-
-const CONTROLS =
-  '[data-weight], [data-laid], [data-testid="let-go"], [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-weight], [data-laid], [data-testid="hint-lamp"], [data-tip] button';
 
 // Level 8 has the most pieces: three known weights on one pan, one and the child's six on the other.
 // Level 15 has as many with two pieces per tap, which its prompt says.
@@ -159,8 +150,5 @@ for (const { level, taps } of [
     for (let i = 0; i < taps; i++) await page.locator('[data-weight="1"]').click();
     await expect(laid(page)).toHaveCount(6);
     await checkScreens('full pan');
-    await letGo(page).click();
-    await expect(stage(page).getByRole('status')).toHaveText(/^Liiga /, { timeout: 5_000 });
-    await checkScreens('tipped');
   });
 }

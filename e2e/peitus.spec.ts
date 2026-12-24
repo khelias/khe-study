@@ -26,6 +26,9 @@ test('a wrong heap costs a life, five are found, and the fox passes by three tim
   test.setTimeout(120_000);
   await seedForPlay(page);
   await openMeadow(page);
+  // At the first levels the place is a picture, and the words are for a screen reader.
+  await expect(page.locator('[data-place]')).toBeVisible();
+  await expect(page.getByTestId('hide-prompt')).toHaveText('');
   const lives = page.getByTestId('round-lives');
   const status = page.getByTestId('world-stage').getByRole('status');
 
@@ -47,7 +50,7 @@ test('a wrong heap costs a life, five are found, and the fox passes by three tim
   });
 });
 
-const CONTROLS = '[data-testid="hide-heap"], [data-testid^="paid-hint"], [data-tip] button';
+const CONTROLS = '[data-testid="hide-heap"], [data-testid="hint-lamp"], [data-tip] button';
 
 test('every heap, the hint and the tip can be reached on every screen', async ({ page }) => {
   await seedForPlay(page, { ...learnerAtLevel('sentence_logic', 9, 9), stars: 9 });
@@ -84,5 +87,8 @@ test('every heap, the hint and the tip can be reached on every screen', async ({
     },
   });
   await expect(page.getByTestId('hide-prompt')).toContainText('Leia');
+  await checkEveryScreen(page, CONTROLS, 'the tale and its picture');
+  await changeProblem(page, { tells: 'words' });
+  await expect(page.locator('[data-place]')).toHaveCount(0);
   await checkEveryScreen(page, CONTROLS, 'the tale');
 });

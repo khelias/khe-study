@@ -3,7 +3,7 @@ import type { WordCascadeProblem } from '../src/types/game';
 import {
   expect,
   learnerAtLevel,
-  promptBox,
+  promptFits,
   SCREENS,
   seedForPlay,
   takeHint,
@@ -68,14 +68,13 @@ test('a wrong letter costs a life, and five words end the round', async ({ page 
   });
 });
 
-test('it waits for the child, goes by the keys, and waits again after the menu', async ({
+test('it falls at once, goes by the keys, and waits for the child after the menu', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await seedForPlay(page);
   await openFall(page);
-  await page.waitForTimeout(1500);
-  await expect(page.getByTestId('fall-leaf')).toHaveCount(0);
+  await expect(page.getByTestId('fall-leaf').first()).toBeAttached();
   const squirrel = page.getByTestId('fall-squirrel');
   const x = async () => (await squirrel.boundingBox())!.x;
   const before = await x();
@@ -83,11 +82,14 @@ test('it waits for the child, goes by the keys, and waits again after the menu',
   await page.keyboard.down('ArrowRight');
   await expect.poll(x).toBeGreaterThan(before + 40);
   await page.keyboard.up('ArrowRight');
-  await expect(page.getByTestId('fall-leaf').first()).toBeAttached();
 
   await page.getByRole('button', { name: 'Seaded' }).click();
   const leaf = page.getByTestId('fall-leaf').first();
   const held = (await leaf.boundingBox())!;
+  await page.waitForTimeout(300);
+  expect((await leaf.boundingBox())!).toEqual(held);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForTimeout(300);
   expect((await leaf.boundingBox())!).toEqual(held);
 });
@@ -121,11 +123,7 @@ test('the word and the prompt fit every screen', async ({ page }) => {
   await openFall(page, 'word-cascade-long', 5);
   for (const viewport of [...SCREENS, { width: 568, height: 320 }, { width: 667, height: 375 }]) {
     await page.setViewportSize(viewport);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
+    await promptFits(page, `${viewport.width}`);
     const outside = async () => {
       const word = await page.getByTestId('fall-word').boundingBox();
       return !word || word.x < 0 || word.x + word.width > viewport.width;

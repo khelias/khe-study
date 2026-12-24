@@ -35,6 +35,8 @@ export interface Song {
   turn: number;
   /** Between the halves the child makes a song of its own, which nobody judges. */
   own: boolean;
+  /** The train left for it, when the child began it before its turn. */
+  left: Seats | null;
   seats: Seats;
   /** The car whose singer sings now. */
   sings: number | null;
@@ -70,6 +72,7 @@ const fresh = (tasks: readonly SongTask[], turn: number): Song => ({
   phase: 'listen',
   turn,
   own: false,
+  left: null,
   seats: seatsOf(tasks[turn]!),
   sings: null,
   leaving: [],
@@ -90,10 +93,12 @@ export const mineOf = ({ own, seats }: Song, task: SongTask): number[] => {
 export const isFull = ({ own, seats }: Song): boolean =>
   own ? seats.some(Boolean) : seats.every(Boolean);
 
+const nobody = (): Seats => Array<null>(CARS).fill(null);
+
 /** After the last train to fill the child makes a song of its own, and then the magpie comes. */
 const following = (song: Song, tasks: readonly SongTask[]): Song =>
   song.turn === FILLS - 1 && !song.own
-    ? { ...song, phase: 'seat', own: true, seats: Array<null>(CARS).fill(null) }
+    ? { ...song, phase: 'seat', own: true, seats: nobody() }
     : fresh(tasks, song.turn + 1);
 
 /** A round left before its end: a train that was right is over, and one that halted is mended. */
@@ -344,9 +349,23 @@ export function useSong(
     hear: () => {
       if (waits('seat', 'find')) notesRef.current = { next: 0, wait: 0 };
     },
-    /** Ends the child's own song. */
+    /** Leaves a train to fill for a song of the child's own. */
+    singFree: () => {
+      const { own, seats } = songRef.current;
+      if (own || !waits('listen', 'seat') || taskNow().kind !== 'fill') return;
+      notesRef.current = null;
+      change({ phase: 'seat', own: true, left: seats, seats: nobody(), sings: null });
+      playSound('hop', soundEnabled);
+    },
+    /** Ends the child's own song; a train left for it comes back as it was. */
     goOn: () => {
-      if (waits('seat') && songRef.current.own) next();
+      const { own, left } = songRef.current;
+      if (!waits('seat') || !own) return;
+      if (!left) return next();
+      notesRef.current = null;
+      change({ own: false, left: null, seats: left, sings: null });
+      playSound('hop', soundEnabled);
+      usePlaySessionStore.getState().restartProblemTimer();
     },
     /** Seats one who belongs, or tells some who are in the right place, if `pay` goes through. */
     help: (pay: () => boolean) => {

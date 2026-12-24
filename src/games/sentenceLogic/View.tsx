@@ -35,6 +35,7 @@ import {
   type Step,
 } from './layout';
 import { MEADOW, THING_PICTURES } from './pictures';
+import { PlacePicture, Portrait } from './PlacePicture';
 import { list, sayClue, sentences, whereIs } from './sayClue';
 import { useHideAndSeek } from './useHideAndSeek';
 
@@ -43,6 +44,8 @@ const THINGS = Object.keys(THING_PICTURES) as MeadowThing[];
 const STIR = { next: 1.3, again: 10.4 };
 /** What the animals did takes more letters than where one is. */
 const LONG_SAYING = 60;
+/** The pictures of the prompt: one place, one of several, and who to find by the sentence. */
+const PICTURE = { one: 92, many: 58, who: 44 };
 /** Over everything that stands on the meadow. */
 const OVER = 2000;
 
@@ -123,6 +126,29 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
     ];
   };
   const [say = '', more = ''] = saying().map((line) => line && formatText(sentences(line)));
+  const told = problem.tells;
+  const animal = clue && problem.animals[clue.heap];
+  const pictures = () => {
+    if (!hiding && clue && animal) {
+      return told === 'words' ? (
+        <Portrait name={animal} height={PICTURE.who} />
+      ) : (
+        <PlacePicture place={problem.seek.heaps[clue.heap]!} who={animal} height={PICTURE.one} />
+      );
+    }
+    if (phase === 'turn' || phase === 'safe' || phase === 'caught' || told === 'words') return null;
+    return (
+      <>
+        <Portrait name="fox-right" height={PICTURE.many} />
+        <span className="flex flex-wrap gap-2">
+          {looks.map((i) => (
+            <PlacePicture key={i} place={heaps[i]!} who="heap" height={PICTURE.many} />
+          ))}
+        </span>
+      </>
+    );
+  };
+  const drawn = pictures();
   const bubble =
     tapped === null
       ? ''
@@ -159,11 +185,28 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
         ready={ready}
         status={[say, more, bubble, blown.length > 0 && text.blown].filter(Boolean).join(' ')}
         prompt={
-          <div data-testid="hide-prompt">
-            <p className={`text-balance ${say.length > LONG_SAYING ? 'world-prompt-long' : ''}`}>
-              {say}
-            </p>
-            {more && <p className="world-prompt-sub text-balance">{more}</p>}
+          <div
+            data-testid="hide-prompt"
+            className={`flex items-center justify-center gap-2 ${told === 'words' ? '' : 'flex-col low:flex-row'}`}
+          >
+            {drawn && (
+              <div
+                aria-hidden
+                className={`hide-clue flex items-center justify-center gap-2 ${told === 'words' && say.length > LONG_SAYING ? 'max-[359px]:hidden' : ''}`}
+              >
+                {drawn}
+              </div>
+            )}
+            {!(drawn && told === 'picture') && (
+              <div>
+                <p
+                  className={`text-balance ${say.length > LONG_SAYING ? 'world-prompt-long' : ''}`}
+                >
+                  {say}
+                </p>
+                {more && <p className="world-prompt-sub text-balance">{more}</p>}
+              </div>
+            )}
           </div>
         }
         hint={

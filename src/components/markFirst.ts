@@ -6,6 +6,20 @@ export type End = 'from' | 'to';
 /** Whether the hand is to be shown, for a view that marks where. */
 export const useFirstMove = (): boolean => usePlaySessionStore((state) => state.firstMove);
 
-/** Marks what the hand takes or taps (`from`), or where it takes it (`to`). */
-export const markFirst = (is: boolean, end: End = 'from'): { [FIRST_MOVE_MARK]?: End } =>
-  is ? { [FIRST_MOVE_MARK]: end } : {};
+/** Stays bright by the hand: what is asked. */
+export const FIRST_MOVE_ASKS = 'data-first-move-asks';
+export const markAsked = { [FIRST_MOVE_ASKS]: true } as const;
+
+/** On a move of several taps: the hand stays for the next one when this is touched. */
+export const FIRST_MOVE_GOES_ON = 'data-first-move-goes-on';
+
+/**
+ * Marks what the hand takes or taps (`from`), or where it takes it (`to`). The hand goes at the first
+ * touch, unless the marked move `goesOn` with another tap.
+ */
+export const markFirst = (
+  is: boolean,
+  end: End = 'from',
+  goesOn = false,
+): { [FIRST_MOVE_MARK]?: End; [FIRST_MOVE_GOES_ON]?: true } =>
+  is ? { [FIRST_MOVE_MARK]: end, ...(goesOn && { [FIRST_MOVE_GOES_ON]: true as const }) } : {};

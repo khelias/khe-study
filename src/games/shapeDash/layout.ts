@@ -55,6 +55,9 @@ export function fitRun(screen: { width: number }, safe: Room): RunFit {
   return { scale, ground, width: screen.width / scale, above: (room - prompt) / scale };
 }
 
+/** How far from the screen's left edge the squirrel runs, in units. */
+export const runsAt = ({ width }: RunFit): number => clamp(width * 0.26, TAIL, 260);
+
 /** Where the camera wants to be, and how fast it goes there. */
 function wanted(fit: RunFit, state: RunState, problem: ShapeDashProblem) {
   const { width } = fit;
@@ -71,7 +74,7 @@ function wanted(fit: RunFit, state: RunState, problem: ShapeDashProblem) {
     return { x: state.x - width * 0.33, pace: state.mode === 'swing' ? 4 : 9 };
   }
   const slow = state.gate > 0 && state.time - state.opened < AFTER_GATE_S;
-  return { x: state.x - clamp(width * 0.26, TAIL, 260), pace: slow ? 4 : 9 };
+  return { x: state.x - runsAt(fit), pace: slow ? 4 : 9 };
 }
 
 /** Moves the camera after the squirrel; with `still` it rises no more than it has to. */

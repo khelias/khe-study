@@ -28,7 +28,7 @@ for (const [width, height] of SCREENS) {
     await page.setViewportSize({ width, height });
     await seedStore(page);
     await page.goto('/study/');
-    const play = '.ui-btn-primary';
+    const play = '.ui-sign-main';
     await expect(page.locator(play)).toBeVisible();
     for (const slot of [0, 1, 2]) {
       const thing = `[data-testid="path-slot-${slot}"] [data-thing]`;
