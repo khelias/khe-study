@@ -29,7 +29,7 @@ describe('ChooseScreen', () => {
     const thing = (name: RegExp) =>
       screen.getByRole('button', { name }).querySelector('img')?.dataset.thing;
     expect(thing(/^Kaalud - .* - Tase 1$/)).toBe('balance-scale');
-    expect(thing(/^Liitmisuss - /)).toBe('math-snake');
+    expect(thing(/^Liitmismadu - /)).toBe('math-snake');
     expect(thing(/^Numbrimadu - .* - 6 harjutust$/)).toBe('math-snake');
   });
 

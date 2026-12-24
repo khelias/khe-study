@@ -261,7 +261,7 @@ const leaveRound = (state: PlaySessionStore): LeftRound | null => {
   const task = taskDone ? next() : problem;
   return {
     playedMs: playedBeforeMs + (gameStartTime ? Date.now() - gameStartTime : 0),
-    held: { ...heldByRound(state), problem: task && (entry?.waitingProblem?.(task) ?? task) },
+    held: { ...heldByRound(state), problem: task },
   };
 };
 

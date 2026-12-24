@@ -173,7 +173,7 @@ describe('gameStore', () => {
       const { getLevelForGame } = useGameStore.getState();
 
       // All snake bindings share mechanic `math_snake`, so levelling up
-      // Liitmisuss bumps the TASE on Lahutususs and Korrutususs too.
+      // Liitmismadu raises the level of Lahutusmadu and Korrutusmadu too.
       reachRounds('addition_snake', 1, 3);
 
       expect(

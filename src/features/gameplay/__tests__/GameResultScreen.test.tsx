@@ -176,7 +176,7 @@ describe('GameResultScreen', () => {
     renderResultScreen();
 
     expect(screen.getByText('Selle ringi kokkuvõte')).toBeInTheDocument();
-    expect(screen.getByText('Pikim uss')).toBeInTheDocument();
+    expect(screen.getByText('Pikim madu')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('8 - 3')).toBeInTheDocument();
     expect(screen.queryByText('2 + 2')).not.toBeInTheDocument();

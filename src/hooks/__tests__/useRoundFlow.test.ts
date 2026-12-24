@@ -8,11 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAnswerHandler } from '../useAnswerHandler';
 import { playMoment } from '../../engine/audio';
 import { useGameEngine } from '../useGameEngine';
-import { advanceSnake, useMathSnakeMovement } from '../useMathSnakeMovement';
 import { RAFT_DOCK_DELAY_MS, ROUND_END_DELAY_MS, useRoundFlow } from '../useRoundFlow';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
-import { createMathSnakeProblem } from '../../engine/mathSnake';
 import { calculateStarReward } from '../../engine/progression';
 import { GATE_POINTS } from '../../engine/shapeDash';
 import { createLearnerProfileFromLegacyProgress } from '../../learner';
@@ -31,7 +29,6 @@ function renderRound() {
     engine: useGameEngine(),
     answer: useAnswerHandler(),
     flow: useRoundFlow(),
-    move: useMathSnakeMovement({ paused: false, onAnswer: () => undefined }),
   }));
 }
 
@@ -154,49 +151,6 @@ describe('rounds through the answer handler', () => {
       roundsReached: 0,
     });
     expect(learnerMeta().stars).toBe(0);
-  });
-
-  it('snake: a crash costs a life and the snake starts again short', () => {
-    usePlaySessionStore.getState().resetSessionState();
-    usePlaySessionStore.getState().startGame('addition_snake');
-    const base = createMathSnakeProblem([], 1);
-    const [headX, headY] = [base.cols - 1, 1];
-    const atWall = {
-      ...base,
-      apples: [],
-      walls: [[0, headY]] as Array<[number, number]>,
-      waiting: false,
-      snake: [
-        [headX, headY],
-        [headX - 1, headY],
-        [headX - 2, headY],
-        [headX - 3, headY],
-      ] as Array<[number, number]>,
-      direction: 'RIGHT' as const,
-    };
-    act(() => usePlaySessionStore.getState().setProblem(atWall));
-    act(() => {
-      usePlaySessionStore.getState().recordRoundAnswer(true);
-      usePlaySessionStore.getState().recordRoundAnswer(true);
-    });
-    const { result } = renderRound();
-    const clock = { elapsed: atWall.stepMs };
-
-    act(() => {
-      advanceSnake(16, clock, {
-        paused: false,
-        hidden: false,
-        onAnswer: result.current.answer.handleAnswer,
-        failTask: result.current.flow.failTask,
-        rng: result.current.engine.getRng(),
-      });
-    });
-
-    const after = usePlaySessionStore.getState().problem;
-    // The sums answered before the crash stay counted.
-    expect(round()).toMatchObject({ lives: 2, progress: 2, status: 'playing' });
-    expect(after?.type === 'math_snake' && after.snake.length).toBe(3);
-    expect(after?.type === 'math_snake' && after.waiting).toBe(true);
   });
 
   it('Word Cascade: three wrong taps cost a life and the same word starts again', () => {

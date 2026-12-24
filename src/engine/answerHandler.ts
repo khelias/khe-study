@@ -7,13 +7,10 @@
  */
 
 import { GATE_POINTS } from './shapeDash';
-import { isSnakeGameType, resolveMathSnakeAnswer } from './mathSnake';
-import type { FactStats } from '../learner/types';
 import type { Problem, RngFunction } from '../types/game';
 
 export interface AnswerResult {
   shouldIncrementScore: boolean;
-  updatedProblem: Problem | null;
   points: number;
 }
 
@@ -23,29 +20,6 @@ export interface AnswerHandlerContext {
   gameType: string;
   currentStreak: number;
   rng: RngFunction;
-  /** The level the next snake sum is drawn at. */
-  level?: number;
-  /** Per-fact history of a closed-set skill, for the snake's weak-fact pick. */
-  factsKnown?: Readonly<Record<string, FactStats>>;
-}
-
-/**
- * Processes an answer for math snake game type: the eat's effect on the board.
- * A right eat grows the snake and lays the next sum; a wrong one takes the
- * eaten apple away and marks the right one. Neither scores.
- */
-export function processMathSnakeAnswer(context: AnswerHandlerContext): AnswerResult {
-  const { isCorrect, problem, gameType, rng, level = 1, factsKnown } = context;
-
-  if (!isSnakeGameType(gameType) || problem.type !== 'math_snake') {
-    throw new Error('processMathSnakeAnswer called for non-snake game');
-  }
-
-  return {
-    shouldIncrementScore: false,
-    updatedProblem: resolveMathSnakeAnswer(problem, isCorrect, level, rng, factsKnown),
-    points: 0,
-  };
 }
 
 /**
@@ -59,13 +33,11 @@ export function processStandardAnswer(context: AnswerHandlerContext): AnswerResu
   if (isCorrect) {
     return {
       shouldIncrementScore: true,
-      updatedProblem: null, // Standard games generate new problem after correct answer
       points,
     };
   } else {
     return {
       shouldIncrementScore: false,
-      updatedProblem: null,
       points: 0,
     };
   }
@@ -87,7 +59,6 @@ export function processFactDrillAnswer(context: AnswerHandlerContext): AnswerRes
 
   return {
     shouldIncrementScore: isCorrect,
-    updatedProblem: null,
     points: isCorrect ? 1 : 0,
   };
 }
@@ -109,14 +80,12 @@ export function processWordCascadeAnswer(context: AnswerHandlerContext): AnswerR
   if (isCorrect) {
     return {
       shouldIncrementScore: true,
-      updatedProblem: null,
       points,
     };
   }
 
   return {
     shouldIncrementScore: false,
-    updatedProblem: null,
     points: 0,
   };
 }
@@ -131,11 +100,7 @@ export function processShapeDashAnswer(context: AnswerHandlerContext): AnswerRes
  * Determines game type and routes to appropriate handler
  */
 export function processAnswer(context: AnswerHandlerContext): AnswerResult {
-  const { gameType, problem } = context;
-
-  if (isSnakeGameType(gameType) && problem.type === 'math_snake') {
-    return processMathSnakeAnswer(context);
-  }
+  const { problem } = context;
 
   if (problem.type === 'word_cascade') {
     return processWordCascadeAnswer(context);

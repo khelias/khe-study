@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useGameStore } from '../gameStore';
 import { keptOf, usePlaySessionStore } from '../playSessionStore';
-import { createMathSnakeProblem } from '../../engine/mathSnake';
 import { createRng } from '../../engine/rng';
 import { generateBattleLearn } from '../../games/battlelearn/generator';
 import '../../games/registrations';
@@ -266,15 +265,6 @@ describe('playSessionStore', () => {
       expect(session().startGame('word_builder')).toBe(false);
     });
 
-    it('brings the snake back waiting for the child', () => {
-      session().startGame('addition_snake');
-      const snake = createMathSnakeProblem([], 1);
-      session().setProblem({ ...snake, waiting: false });
-      session().loseRoundLife();
-      expect(comeBack('addition_snake')).toBe(true);
-      expect(session().problem).toMatchObject({ uid: snake.uid, waiting: true });
-    });
-
     it('asks a new question on a board whose question was answered', () => {
       session().startGame('battlelearn');
       const board = generateBattleLearn(1, createRng(3));
@@ -417,7 +407,7 @@ describe('playSessionStore', () => {
 
     beforeEach(() => {
       vi.useFakeTimers({ now: START });
-      usePlaySessionStore.getState().startGame('addition_snake');
+      usePlaySessionStore.getState().startGame('battlelearn');
     });
 
     afterEach(() => {
@@ -426,24 +416,25 @@ describe('playSessionStore', () => {
 
     it('keeps the start time while the same problem is updated', () => {
       const { setProblem } = usePlaySessionStore.getState();
-      const snake = createMathSnakeProblem([], 1);
+      const board = generateBattleLearn(1, createRng(3));
 
-      setProblem(snake);
+      setProblem(board);
       vi.setSystemTime(START + 1000);
-      setProblem({ ...snake, direction: 'UP' });
+      setProblem({ ...board, cones: 2 });
 
       expect(usePlaySessionStore.getState().problemStartedAt).toBe(START);
     });
 
-    it('restarts the timer for each sum, also when two sums are the same', () => {
+    it('restarts the timer for each question on the same board', () => {
       const { setProblem } = usePlaySessionStore.getState();
-      const snake = createMathSnakeProblem([], 1);
+      const board = generateBattleLearn(1, createRng(3));
+      const next = { ...board, question: { ...board.question, id: 'next', prompt: 'next' } };
 
-      setProblem(snake);
+      setProblem(board);
       vi.setSystemTime(START + 20_000);
-      setProblem({ ...snake, taskId: 'next-sum' });
+      setProblem(next);
       vi.setSystemTime(START + 21_000);
-      setProblem({ ...snake, taskId: 'next-sum', direction: 'LEFT' });
+      setProblem({ ...next, cones: 2 });
 
       expect(usePlaySessionStore.getState().problemStartedAt).toBe(START + 20_000);
     });

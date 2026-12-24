@@ -157,7 +157,6 @@ describe('no dispatch on game type outside src/games/', () => {
     'engine/answerHandler.ts',
     'features/gameplay/GameMenu.tsx',
     'hooks/useAnswerHandler.ts',
-    'hooks/useMathSnakeMovement.ts',
   ];
 
   const sourceFiles = (dir: string): string[] =>

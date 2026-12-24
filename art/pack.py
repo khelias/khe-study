@@ -271,6 +271,35 @@ def railway():
     write_places(to, places)
 
 
-COLUMNS = 8  # as in the train's paintTrain.ts
-SETS = (animals, bridge, objects, oak, pieces, railway, run, scenes, ships)
+def snake():
+    """Each round the point it stands on; the head's ways and faces in rows of COLUMNS."""
+    to, places = folder("mathSnake/art", source / "games"), {}
+    for name, pictures in drawings():
+        if name in ("meadow", "trees"):
+            picture = pictures[0] if name == "trees" else pictures[0].convert("RGB")
+            picture.save(to / f"{name}.webp", quality=70, method=6)
+            continue
+        side = pictures[0].width
+        scale, lift = side / 150, 0.08 if name == "head" else 0.05  # as `target` in snake.py
+        for picture in pictures:
+            alpha = solid(picture.getchannel("A"), 10)
+            if name == "shade":  # one flat tone, and the game says how dark
+                most = alpha.getextrema()[1]
+                alpha = alpha.point(lambda a, most=most: min(255, round(a * 400 / most)))
+            else:  # the shadows lighter, as in the soft light of the other games
+                alpha = alpha.point(lambda a: a if a > 235 else round(a * 0.6))
+            picture.putalpha(alpha)
+        left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
+        wide, high = right - left, bottom - top
+        grid = Image.new("RGBA", (wide * min(COLUMNS, len(pictures)), high * -(-len(pictures) // COLUMNS)))
+        for i, picture in enumerate(pictures):
+            grid.paste(picture.crop((left, top, right, bottom)), (i % COLUMNS * wide, i // COLUMNS * high))
+        grid.save(to / f"{name}.webp", quality=74, method=6)
+        foot = side / 2 + lift * 230 * math.cos(math.radians(50)) * scale
+        places[name] = [round(n / scale, 1) for n in (left - side / 2, top - foot, wide, high)]
+    write_places(to, places)
+
+
+COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
+SETS = (animals, bridge, objects, oak, pieces, railway, run, scenes, ships, snake)
 {make.__name__: make for make in SETS}[WHAT]()

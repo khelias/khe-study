@@ -14,7 +14,11 @@ export const ADDITION_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.addition_snake.hintEliminateCost' }],
 };
 
@@ -26,7 +30,11 @@ export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [
     {
       id: 'eliminate',
@@ -44,7 +52,11 @@ export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [
     {
       id: 'eliminate',
@@ -62,7 +74,11 @@ export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [
     {
       id: 'eliminate',
@@ -80,7 +96,11 @@ export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [
     {
       id: 'eliminate',
@@ -98,7 +118,11 @@ export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'math_snake',
   stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
+  // The last number goes down first.
+  arrivalMs: 1800,
   paidHints: [
     {
       id: 'eliminate',

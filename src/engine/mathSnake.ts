@@ -1,93 +1,36 @@
+/**
+ * What Numbrimadu asks: a round is one list of tasks, each a set of numbers on apples and the order
+ * or the company in which they may be eaten. How the snake moves is `snakeMeadow.ts`.
+ */
 import { randomInt, shuffle, uid } from './rng';
 import type { FactStats } from '../learner/types';
 import { factPairKey, pickWeakestFact } from './factDrill';
 import type {
   ArithmeticSpec,
-  Direction,
   EquationOp,
   MathSnakeProblem,
-  MathSnakeTask,
   RngFunction,
-  SnakeApple,
-  SnakeCell,
+  SnakeTask,
 } from '../types/game';
 
-/**
- * Snake game-type predicate. All snake-family registrations (addition_snake,
- * multiplication_snake, …) share this engine + MathSnakeView. Any routing
- * logic keyed on game type must match ALL of them; `math_snake` is the
- * problem type, not a binding id.
- */
-export const isSnakeGameType = (gameType: string): boolean => {
-  return gameType.endsWith('_snake');
-};
-
-export const directionVectors: Record<Direction, [number, number]> = {
-  UP: [0, -1],
-  DOWN: [0, 1],
-  LEFT: [-1, 0],
-  RIGHT: [1, 0],
-};
-
-const oppositeDirection: Record<Direction, Direction> = {
-  UP: 'DOWN',
-  DOWN: 'UP',
-  LEFT: 'RIGHT',
-  RIGHT: 'LEFT',
-};
-
-// ---------------------------------------------------------------------------
-// Growth by level
-// ---------------------------------------------------------------------------
-
-/** The board is this many cells across its short axis, and 7 to 10 along the long one. */
-export const SNAKE_SHORT_SIDE = 7;
-export const SNAKE_MAX_LONG_SIDE = 10;
-export const SNAKE_START_LENGTH = 3;
-/** The smallest cell a board is laid out with before it trades rows for size. */
-const SNAKE_COMFORT_CELL_PX = 44;
-
-/** Step time at level 1, the cut per level and the floor. */
-const STEP_MS_START = 1400;
-const STEP_MS_PER_LEVEL = 25;
-const STEP_MS_FLOOR = 900;
-
-/** The child's own pick of how fast the snake crawls, as a share of the level's step time. */
-export type SnakeSpeed = 'slow' | 'normal' | 'fast';
-export const SNAKE_SPEEDS: readonly SnakeSpeed[] = ['slow', 'normal', 'fast'];
-const SNAKE_SPEED_FACTOR: Record<SnakeSpeed, number> = { slow: 1.5, normal: 1, fast: 0.55 };
-
-export const scaleSnakeStepMs = (stepMs: number, speed: SnakeSpeed): number =>
-  Math.round(stepMs * SNAKE_SPEED_FACTOR[speed]);
+/** Tasks in a round. */
+export const SNAKE_TASKS = 7;
 
 /** Levels below this keep sums to the bottom third of a pack and skip missing numbers. */
 const FULL_RANGE_LEVEL = 3;
-const FIRST_WALL_LEVEL = 5;
-const SECOND_WALL_LEVEL = 10;
+/** From these levels on: numbers to put together, rows to eat in order, three numbers, a sum equal to a sum, two steps. */
+const PICK_LEVEL = 2;
+const ROW_LEVEL = 4;
+const THREE_LEVEL = 8;
+const SAME_LEVEL = 13;
+const CHAIN_LEVEL = 15;
 
-export interface SnakeGrowth {
-  /** Apples, so answers, on the board. */
-  apples: number;
-  walls: number;
-  stepMs: number;
-  /** Sums come from the bottom third of the pack's range. */
-  bottomThird: boolean;
-  missingNumbers: boolean;
-}
+/** Apples on the meadow for a sum. */
+export const applesAt = (level: number): number =>
+  level < 3 ? 3 : level < 6 ? 4 : level < 12 ? 5 : 6;
+const rowLengthAt = (level: number): number => (level < 10 ? 4 : level < 17 ? 5 : 6);
 
-export const getSnakeStepMs = (level: number): number =>
-  Math.max(STEP_MS_FLOOR, STEP_MS_START - STEP_MS_PER_LEVEL * (Math.max(1, level) - 1));
-
-export const getSnakeGrowth = (level: number): SnakeGrowth => {
-  const early = level < FULL_RANGE_LEVEL;
-  return {
-    apples: early ? 3 : 4,
-    walls: level >= SECOND_WALL_LEVEL ? 2 : level >= FIRST_WALL_LEVEL ? 1 : 0,
-    stepMs: getSnakeStepMs(level),
-    bottomThird: early,
-    missingNumbers: !early,
-  };
-};
+const isEarly = (level: number): boolean => level < FULL_RANGE_LEVEL;
 
 const MISSING_OPS: ReadonlySet<EquationOp> = new Set<EquationOp>([
   'add_missing',
@@ -116,13 +59,13 @@ const defaultFactorRange = (level: number): [number, number] => {
 /** The range a spec's sums come from at this level. */
 export const snakeValueRange = (spec: ArithmeticSpec, level: number): [number, number] => {
   const range = spec.valueRange ?? defaultValueRange(level);
-  return getSnakeGrowth(level).bottomThird ? bottomThirdOf(range) : range;
+  return isEarly(level) ? bottomThirdOf(range) : range;
 };
 
 /** The range a spec's factors come from at this level. */
 export const snakeFactorRange = (spec: ArithmeticSpec, level: number): [number, number] => {
   const range = spec.factorRange ?? defaultFactorRange(level);
-  return getSnakeGrowth(level).bottomThird ? bottomThirdOf(range) : range;
+  return isEarly(level) ? bottomThirdOf(range) : range;
 };
 
 /** The specs a level may draw a sum from: unlocked, and no missing numbers while the child is new. */
@@ -130,9 +73,8 @@ export const snakeSpecPool = (
   specs: readonly ArithmeticSpec[],
   level: number,
 ): readonly ArithmeticSpec[] => {
-  const { missingNumbers } = getSnakeGrowth(level);
   const unlocked = specs.filter((s) => (s.unlockLevel ?? 1) <= level);
-  const filtered = unlocked.filter((s) => missingNumbers || !MISSING_OPS.has(s.op));
+  const filtered = unlocked.filter((s) => !isEarly(level) || !MISSING_OPS.has(s.op));
   return filtered.length > 0 ? filtered : unlocked;
 };
 
@@ -323,433 +265,339 @@ const buildOptions = (answer: number, count: number, rng: RngFunction, maxValue:
   return shuffle(Array.from(optionsSet), rng);
 };
 
-const createTask = (
+// ---------------------------------------------------------------------------
+// Tasks
+// ---------------------------------------------------------------------------
+
+type Sign = '+' | '−' | '×';
+type AnswerTask = Extract<SnakeTask, { kind: 'answer' }>;
+type PickTask = Extract<SnakeTask, { kind: 'pick' }>;
+type RowTask = Extract<SnakeTask, { kind: 'row' }>;
+
+const signOf = (specs: readonly ArithmeticSpec[]): Sign => {
+  const op = specs[0]?.op ?? 'add_result';
+  return op.startsWith('add') ? '+' : op.startsWith('sub') ? '−' : '×';
+};
+
+const isTarget = ({ op, count, target }: PickTask, values: readonly number[]): boolean => {
+  if (values.length !== count) return false;
+  const [first = 0, ...rest] = values;
+  const total = rest.reduce(
+    (sum, n) => (op === '+' ? sum + n : op === '−' ? sum - n : sum * n),
+    first,
+  );
+  return total === target;
+};
+
+/** Whether what is eaten can still become the target with some of what is left. */
+const canReach = (task: PickTask, eaten: readonly number[], left: readonly number[]): boolean =>
+  eaten.length >= task.count
+    ? isTarget(task, eaten)
+    : left.some((n, i) =>
+        canReach(
+          task,
+          [...eaten, n],
+          left.filter((_, k) => k !== i),
+        ),
+      );
+
+/** Whether `value` may be eaten next, after `eaten`, with `left` still on the meadow besides it. */
+export function fitsNext(
+  task: SnakeTask,
+  eaten: readonly number[],
+  value: number,
+  left: readonly number[],
+): boolean {
+  if (task.kind === 'answer') return value === task.answer;
+  if (task.kind === 'row') return value === task.order[eaten.length];
+  return canReach(task, [...eaten, value], left);
+}
+
+/** How many apples the task takes. */
+export const bitesOf = (task: SnakeTask): number =>
+  task.kind === 'answer' ? 1 : task.kind === 'row' ? task.order.length : task.count;
+
+/** Whether the task could still need `value`, so that a wrong bite of it is laid back. */
+export function mayNeed(
+  task: SnakeTask,
+  eaten: readonly number[],
+  value: number,
+  left: readonly number[],
+): boolean {
+  if (task.kind === 'row') return task.order.slice(eaten.length).includes(value);
+  if (task.kind === 'answer') return false;
+  return left.some((n, i) => {
+    const rest = left.filter((_, k) => k !== i);
+    if (!canReach(task, [...eaten, n], [...rest, value])) return false;
+    return fitsNext(task, [...eaten, n], value, rest) || mayNeed(task, [...eaten, n], value, rest);
+  });
+}
+
+/** The task as it is written, with what is eaten so far in its place. */
+export function askOf(task: SnakeTask, eaten: readonly number[]): string {
+  if (task.kind === 'answer') {
+    const [value] = eaten;
+    const asks = task.equation.includes('?') ? task.equation : `${task.equation} = ?`;
+    return value === undefined ? asks : asks.replace('?', String(value));
+  }
+  const at = (i: number) => String(eaten[i] ?? '?');
+  if (task.kind === 'pick') {
+    return `${Array.from({ length: task.count }, (_, i) => at(i)).join(` ${task.op} `)} = ${task.target}`;
+  }
+  const next = eaten.length < task.order.length ? ['?'] : [];
+  return [...eaten, ...next].join(', ');
+}
+
+/** What a task is counted under in the round's summary. */
+export const labelOf = (task: SnakeTask): string =>
+  task.kind === 'answer'
+    ? askOf(task, [])
+    : task.kind === 'pick'
+      ? askOf(task, [])
+      : task.order.join(', ');
+
+const answerTask = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction,
-  factsKnown: Readonly<Record<string, FactStats>> | undefined,
-  optionCount: number,
-): MathSnakeTask => {
+  factsKnown?: Readonly<Record<string, FactStats>>,
+): AnswerTask => {
   const { equation, answer, maxValue, fact } = generateEquation(specs, level, rng, factsKnown);
-  const options = optionCount <= 1 ? [answer] : buildOptions(answer, optionCount, rng, maxValue);
-  return { equation, answer, options, fact };
-};
-
-// ---------------------------------------------------------------------------
-// The board
-// ---------------------------------------------------------------------------
-
-const cellKey = ([x, y]: SnakeCell): string => `${x},${y}`;
-export const sameCell = (a: SnakeCell, b: SnakeCell): boolean => a[0] === b[0] && a[1] === b[1];
-
-const isPortrait = (cols: number, rows: number): boolean => rows >= cols;
-
-/**
- * The start (and respawn) lane: the snake's tail at the middle of the far short
- * side, heading along the long axis (the bottom, facing up, in portrait).
- */
-const startLane = (cols: number, rows: number): { snake: SnakeCell[]; direction: Direction } => {
-  if (isPortrait(cols, rows)) {
-    const x = Math.floor(cols / 2);
-    return {
-      snake: [
-        [x, rows - SNAKE_START_LENGTH],
-        [x, rows - SNAKE_START_LENGTH + 1],
-        [x, rows - 1],
-      ],
-      direction: 'UP',
-    };
-  }
-  const y = Math.floor(rows / 2);
   return {
-    snake: [
-      [SNAKE_START_LENGTH - 1, y],
-      [SNAKE_START_LENGTH - 2, y],
-      [0, y],
-    ],
-    direction: 'RIGHT',
+    kind: 'answer',
+    equation: equation.replace('-', '−'),
+    answer,
+    fact,
+    values: buildOptions(answer, applesAt(level), rng, maxValue),
   };
 };
 
-/** The cells straight ahead of the head, nearest first. */
-const cellsAhead = (head: SnakeCell, direction: Direction, count: number): SnakeCell[] => {
-  const [dx, dy] = directionVectors[direction];
-  return Array.from({ length: count }, (_, i): SnakeCell => [
-    head[0] + dx * (i + 1),
-    head[1] + dy * (i + 1),
-  ]);
+/** The largest number the sums of these specs reach at a level, and the smallest and largest factor. */
+const rangeOf = (specs: readonly ArithmeticSpec[], level: number) => {
+  const spec = specs[0] ?? { op: 'add_result' };
+  return { sums: snakeValueRange(spec, level), factors: snakeFactorRange(spec, level) };
 };
 
-/** How many cells lie straight ahead of `head` before the edge. */
-const roomAhead = (head: SnakeCell, direction: Direction, cols: number, rows: number): number => {
-  switch (direction) {
-    case 'UP':
-      return head[1];
-    case 'DOWN':
-      return rows - 1 - head[1];
-    case 'LEFT':
-      return head[0];
-    case 'RIGHT':
-      return cols - 1 - head[0];
-  }
-};
-
-/** The board's edges are open: a cell past one is the cell on the other side. */
-export const wrapCell = ([x, y]: SnakeCell, cols: number, rows: number): SnakeCell => [
-  ((x % cols) + cols) % cols,
-  ((y % rows) + rows) % rows,
-];
-
-export const chebyshev = (a: SnakeCell, b: SnakeCell): number =>
-  Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-
-const manhattan = (a: SnakeCell, b: SnakeCell): number =>
-  Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
-
-const allCells = (cols: number, rows: number): SnakeCell[] => {
-  const cells: SnakeCell[] = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push([x, y]);
-  return cells;
-};
-
-/** Walls stand inside the board, off the start lane and the four cells in front of it, apart from each other. */
-const placeWalls = (
-  count: number,
-  cols: number,
-  rows: number,
-  snake: SnakeCell[],
-  direction: Direction,
+/** 7 + 5 = ? + 4: both sides of the sign are the same much. */
+const sameTask = (
+  specs: readonly ArithmeticSpec[],
+  level: number,
   rng: RngFunction,
-): SnakeCell[] => {
-  if (count <= 0) return [];
-  const head = snake[0] ?? [0, 0];
-  const keepFree = new Set([...snake, ...cellsAhead(head, direction, 4)].map(cellKey));
-  const candidates = shuffle(
-    allCells(cols, rows).filter(
-      ([x, y]) =>
-        x >= 1 && x <= cols - 2 && y >= 1 && y <= rows - 2 && !keepFree.has(cellKey([x, y])),
-    ),
-    rng,
-  );
-  const walls: SnakeCell[] = [];
-  for (const cell of candidates) {
-    if (walls.length >= count) break;
-    if (walls.every((w) => chebyshev(w, cell) >= 2)) walls.push(cell);
+): AnswerTask => {
+  const sign = signOf(specs);
+  const {
+    sums: [low, high],
+    factors: [least, most],
+  } = rangeOf(specs, level);
+  let equation: string;
+  let answer: number;
+  let fact: string;
+  if (sign === '×') {
+    const ways: [number, number, number, number][] = [];
+    for (let a = least; a <= most; a++) {
+      for (let b = least; b <= most; b++) {
+        for (let c = 2; c <= 10; c++) {
+          const other = (a * b) / c;
+          if (c !== a && c !== b && Number.isInteger(other) && other >= 2 && other <= 10) {
+            ways.push([a, b, c, other]);
+          }
+        }
+      }
+    }
+    const [a, b, c, other] = ways[randomInt(0, ways.length - 1, rng)] ?? [3, 4, 2, 6];
+    [equation, answer, fact] = [`${a} × ${b} = ? × ${c}`, other, factPairKey(a, b)];
+  } else {
+    const most = Math.max(high, 10);
+    if (sign === '+') {
+      const sum = randomInt(Math.max(low, 8), most, rng);
+      const a = randomInt(2, sum - 2, rng);
+      let c = randomInt(2, sum - 2, rng);
+      if (c === a || c === sum - a) c = c > 2 ? c - 1 : c + 1;
+      [equation, answer, fact] = [`${a} + ${sum - a} = ? + ${c}`, sum - c, addFact(a, sum - a)];
+    } else {
+      // The same difference twice, from numbers no larger than the others of its level.
+      const left = randomInt(Math.floor(most / 4), most - 4, rng);
+      const a = randomInt(2, most - left, rng);
+      const c = a < most - left ? randomInt(a + 1, most - left, rng) : a - 1;
+      [equation, answer, fact] = [`${left + a} − ${a} = ? − ${c}`, left + c, subFact(left + a, a)];
+    }
   }
-  return walls;
+  return {
+    kind: 'answer',
+    equation,
+    answer,
+    fact,
+    values: buildOptions(answer, applesAt(level), rng, 1000),
+  };
 };
 
-interface AppleSeed {
-  value: number;
-  marked?: boolean;
-}
-
-/**
- * Where a task's apples lie. Never on the snake or a wall, not within two cells
- * ahead of the head, away from the head and at least one cell apart; a crowded
- * board relaxes the last two before it gives up a cell. The first task is the
- * exception: one apple, the right one, straight ahead of the head with two free
- * cells beyond it, so a child who only goes the way shown eats right.
- */
-const layoutApples = (
-  seeds: readonly AppleSeed[],
-  cols: number,
-  rows: number,
-  snake: SnakeCell[],
-  direction: Direction,
-  walls: SnakeCell[],
+/** 3 × 4 + 5, 9 + 4 + 6, 15 − 3 − 4: two steps in one. */
+const chainTask = (
+  specs: readonly ArithmeticSpec[],
+  level: number,
   rng: RngFunction,
-  firstTask: boolean,
-): SnakeApple[] => {
-  const head = snake[0] ?? [0, 0];
-  if (firstTask) {
-    const wallSet = new Set(walls.map(cellKey));
-    const room = roomAhead(head, direction, cols, rows);
-    const maxDistance = Math.max(2, Math.min(4, room - 2));
-    let distance = maxDistance;
-    while (
-      distance > 2 &&
-      cellsAhead(head, direction, distance + 2).some((c) => wallSet.has(cellKey(c)))
-    ) {
-      distance--;
-    }
-    const cell = cellsAhead(head, direction, distance)[distance - 1] ?? head;
-    const first = seeds[0] ?? { value: 0 };
-    return [{ cell, ...first }];
+): AnswerTask => {
+  const sign = signOf(specs);
+  const { sums, factors } = rangeOf(specs, level);
+  let equation: string;
+  let answer: number;
+  let fact: string;
+  if (sign === '×') {
+    const [a, b] = [randomInt(...factors, rng), randomInt(...factors, rng)];
+    const c = randomInt(2, 9, rng);
+    const adds = a * b <= c + 1 || rng() < 0.5;
+    equation = `${a} × ${b} ${adds ? '+' : '−'} ${c}`;
+    answer = a * b + (adds ? c : -c);
+    fact = factPairKey(a, b);
+  } else {
+    const whole = randomInt(Math.max(sums[0], 9), Math.max(sums[1], 12), rng);
+    const a = randomInt(2, whole - 4, rng);
+    const b = randomInt(2, whole - a - 2, rng);
+    const c = whole - a - b;
+    [equation, answer] =
+      sign === '+' ? [`${a} + ${b} + ${c}`, whole] : [`${whole} − ${a} − ${b}`, c];
+    fact = sign === '+' ? addFact(a, b) : subFact(whole, a);
   }
-
-  const blocked = new Set([...snake, ...walls, ...cellsAhead(head, direction, 2)].map(cellKey));
-  const free = allCells(cols, rows).filter((c) => !blocked.has(cellKey(c)));
-  const attempts: Array<{ fromHead: number; apart: number }> = [
-    { fromHead: 3, apart: 2 },
-    { fromHead: 2, apart: 2 },
-    { fromHead: 0, apart: 1 },
-    { fromHead: 0, apart: 0 },
-  ];
-  for (const { fromHead, apart } of attempts) {
-    const picked: SnakeCell[] = [];
-    for (const cell of shuffle(free, rng)) {
-      if (picked.length >= seeds.length) break;
-      if (manhattan(cell, head) < fromHead) continue;
-      if (picked.every((p) => chebyshev(p, cell) >= apart)) picked.push(cell);
-    }
-    if (picked.length === seeds.length) {
-      return seeds.map((seed, i) => ({ cell: picked[i] ?? head, ...seed }));
-    }
-  }
-  return seeds.map((seed, i) => ({ cell: free[i] ?? head, ...seed }));
+  return {
+    kind: 'answer',
+    equation,
+    answer,
+    fact,
+    values: buildOptions(answer, applesAt(level), rng, 1000),
+  };
 };
 
-const seedsOf = (task: MathSnakeTask, firstTask: boolean): AppleSeed[] =>
-  firstTask ? [{ value: task.answer }] : task.options.map((value) => ({ value }));
-
-/** The board size that fits a stage `width` by `height` px: 7 cells across the short axis, 7 to 10 along the long one. */
-export const fitBoardSize = (
-  width: number,
-  height: number,
-): { cols: number; rows: number; cell: number } => {
-  const portrait = height >= width;
-  const short = portrait ? width : height;
-  const long = portrait ? height : width;
-  let cell = Math.floor(Math.min(short / SNAKE_SHORT_SIDE, long / SNAKE_MAX_LONG_SIDE));
-  let along = SNAKE_MAX_LONG_SIDE;
-  if (cell < SNAKE_COMFORT_CELL_PX) {
-    cell = Math.floor(Math.min(short / SNAKE_SHORT_SIDE, long / SNAKE_SHORT_SIDE));
-    along = Math.min(
-      SNAKE_MAX_LONG_SIDE,
-      Math.max(SNAKE_SHORT_SIDE, cell > 0 ? Math.floor(long / cell) : SNAKE_SHORT_SIDE),
-    );
+/** Numbers near the ones given, none of them there yet, until there are `count`. */
+const withDecoys = (values: readonly number[], count: number, rng: RngFunction): number[] => {
+  const all = [...values];
+  for (let far = 1; all.length < count; far++) {
+    for (const n of shuffle([...values], rng)) {
+      const near = n + (rng() < 0.5 ? -far : far);
+      if (all.length < count && near > 0 && !all.includes(near)) all.push(near);
+    }
   }
-  return portrait
-    ? { cols: SNAKE_SHORT_SIDE, rows: along, cell }
-    : { cols: along, rows: SNAKE_SHORT_SIDE, cell };
+  return shuffle(all, rng);
 };
 
-// ---------------------------------------------------------------------------
-// Creating, fitting and respawning
-// ---------------------------------------------------------------------------
+const pickTask = (
+  specs: readonly ArithmeticSpec[],
+  level: number,
+  three: boolean,
+  rng: RngFunction,
+): PickTask => {
+  const {
+    sums: [low, high],
+    factors: [least, most],
+  } = rangeOf(specs, level);
+  // Taking away three in a row has no one order, so a third number is always added.
+  const op = three && signOf(specs) === '−' ? '+' : signOf(specs);
+  let parts: number[];
+  if (op === '×') {
+    const top = three ? Math.min(most, 5) : most;
+    parts = Array.from({ length: three ? 3 : 2 }, () => randomInt(least, top, rng));
+  } else {
+    const whole = randomInt(Math.max(low, three ? 9 : 5), Math.max(high, 6), rng);
+    // Two whole tens or a small number while the sums are long and the child new to it.
+    const a =
+      whole > 20 && level < THREE_LEVEL ? randomInt(2, 9, rng) : randomInt(1, whole - 1, rng);
+    if (three) {
+      const b = randomInt(1, whole - 2, rng);
+      const c = randomInt(1, Math.max(1, whole - b - 1), rng);
+      parts = [b, c, Math.max(1, whole - b - c)];
+    } else parts = op === '+' ? [a, whole - a] : [whole, a];
+  }
+  const target = parts.reduce((sum, n) => (op === '+' ? sum + n : op === '−' ? sum - n : sum * n));
+  return {
+    kind: 'pick',
+    op,
+    count: parts.length,
+    target,
+    values: withDecoys(parts, Math.max(applesAt(level), parts.length + 1), rng),
+  };
+};
+
+const rowTask = (specs: readonly ArithmeticSpec[], level: number, rng: RngFunction): RowTask => {
+  const sign = signOf(specs);
+  const {
+    sums: [low, high],
+    factors,
+  } = rangeOf(specs, level);
+  const count = rowLengthAt(level);
+  if (sign !== '×' && rng() < 0.5) {
+    // Any numbers by size; with two digits, some that are each other turned round.
+    const values = new Set<number>();
+    if (high > 30) {
+      const [tens, ones] = [randomInt(1, 9, rng), randomInt(1, 8, rng)];
+      const other = ones >= tens ? ones + 1 : ones;
+      values.add(10 * tens + other).add(10 * other + tens);
+    }
+    while (values.size < count) values.add(randomInt(1, high, rng));
+    const order = [...values].sort((a, b) => (sign === '+' ? a - b : b - a));
+    return { kind: 'row', order, step: null, values: shuffle(order, rng) };
+  }
+  let step: number;
+  let first: number;
+  if (sign === '×') {
+    step = randomInt(...factors, rng);
+    first = level < 10 ? step : step * randomInt(1, 10 - count + 1, rng);
+  } else {
+    const steps = [2, 3, 4, 5, 10, 6, 7, 8, 9].filter((by) => by * count <= high);
+    step = steps[randomInt(0, Math.min(steps.length, level < 8 ? 5 : 9) - 1, rng)] ?? 2;
+    first = randomInt(Math.min(low, step), Math.max(step, high - step * (count - 1)), rng);
+  }
+  const up = Array.from({ length: count }, (_, i) => first + i * step);
+  const order = sign === '−' ? up.reverse() : up;
+  return {
+    kind: 'row',
+    order,
+    step: sign === '−' ? -step : step,
+    values: withDecoys(order, count + 1, rng),
+  };
+};
+
+/** What the round's tasks are at a level, in their order. */
+export const kindsAt = (level: number): SnakeTask['kind'][] => {
+  if (level < PICK_LEVEL) return Array.from({ length: SNAKE_TASKS }, () => 'answer');
+  if (level < ROW_LEVEL) {
+    return ['answer', 'answer', 'pick', 'answer', 'answer', 'pick', 'answer'];
+  }
+  return ['answer', 'pick', 'answer', 'row', 'answer', 'pick', 'row'];
+};
 
 export interface MathSnakeOptions {
-  /** The learner's very first task: one apple, straight ahead. */
-  firstTask?: boolean;
   factsKnown?: Readonly<Record<string, FactStats>>;
-  cols?: number;
-  rows?: number;
 }
 
 export const createMathSnakeProblem = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction = Math.random,
-  options: MathSnakeOptions = {},
+  { factsKnown }: MathSnakeOptions = {},
 ): MathSnakeProblem => {
-  const cols = options.cols ?? SNAKE_SHORT_SIDE;
-  const rows = options.rows ?? SNAKE_MAX_LONG_SIDE;
-  const firstTask = options.firstTask ?? false;
-  const growth = getSnakeGrowth(level);
-  const { snake, direction } = startLane(cols, rows);
-  const walls = placeWalls(growth.walls, cols, rows, snake, direction, rng);
-  const math = createTask(specs, level, rng, options.factsKnown, firstTask ? 1 : growth.apples);
+  const tasks: SnakeTask[] = [];
+  const seen = new Set<string>();
+  let answers = 0;
+  let picks = 0;
+  for (const kind of kindsAt(level)) {
+    const make = (): SnakeTask => {
+      if (kind === 'row') return rowTask(specs, level, rng);
+      if (kind === 'pick') return pickTask(specs, level, level >= THREE_LEVEL && picks > 0, rng);
+      if (level >= CHAIN_LEVEL && answers === 2) return chainTask(specs, level, rng);
+      if (level >= SAME_LEVEL && answers === 1) return sameTask(specs, level, rng);
+      return answerTask(specs, level, rng, factsKnown);
+    };
+    let task = make();
+    for (let tries = 0; tries < 12 && seen.has(labelOf(task)); tries++) task = make();
+    seen.add(labelOf(task));
+    tasks.push(task);
+    if (kind === 'answer') answers++;
+    if (kind === 'pick') picks++;
+  }
   return {
     type: 'math_snake',
-    cols,
-    rows,
-    snake,
-    direction,
-    queuedDirection: null,
-    apples: layoutApples(
-      seedsOf(math, firstTask),
-      cols,
-      rows,
-      snake,
-      direction,
-      walls,
-      rng,
-      firstTask,
-    ),
-    walls,
-    waiting: true,
-    started: false,
-    taskId: uid(rng),
-    firstTask,
-    stepMs: growth.stepMs,
-    math,
-    specs,
     uid: uid(rng),
-  };
-};
-
-/**
- * Lay the board out again for a stage of another shape. Allowed only while the
- * snake waits before the round's first step; after that the board is fixed for
- * the round, and a rotation only rescales it.
- */
-export const fitBoard = (
-  problem: MathSnakeProblem,
-  cols: number,
-  rows: number,
-  rng: RngFunction = Math.random,
-): MathSnakeProblem => {
-  if (!problem.waiting || problem.started) return problem;
-  if (problem.cols === cols && problem.rows === rows) return problem;
-  const { snake, direction } = startLane(cols, rows);
-  const walls = placeWalls(problem.walls.length, cols, rows, snake, direction, rng);
-  return {
-    ...problem,
-    cols,
-    rows,
-    snake,
-    direction,
-    queuedDirection: null,
-    walls,
-    apples: layoutApples(
-      problem.apples.map(({ value, marked }) => ({ value, marked })),
-      cols,
-      rows,
-      snake,
-      direction,
-      walls,
-      rng,
-      problem.firstTask,
-    ),
-  };
-};
-
-/**
- * After a crash that costs a round life: the snake starts again short on the
- * start lane of the same board and waits; the sum stays, its apples lie anew.
- */
-export const respawnMathSnake = (
-  problem: MathSnakeProblem,
-  rng: RngFunction = Math.random,
-): MathSnakeProblem => {
-  const { snake, direction } = startLane(problem.cols, problem.rows);
-  return {
-    ...problem,
-    snake,
-    direction,
-    queuedDirection: null,
-    waiting: true,
-    apples: layoutApples(
-      problem.apples.map(({ value, marked }) => ({ value, marked })),
-      problem.cols,
-      problem.rows,
-      snake,
-      direction,
-      problem.walls,
-      rng,
-      problem.firstTask,
-    ),
-  };
-};
-
-// ---------------------------------------------------------------------------
-// One step
-// ---------------------------------------------------------------------------
-
-/** Queue one turn for the next step; a second one before it, and a reverse or no turn at all, are ignored. */
-export const turn = (problem: MathSnakeProblem, direction: Direction): MathSnakeProblem => {
-  if (problem.queuedDirection) return problem;
-  if (direction === problem.direction || direction === oppositeDirection[problem.direction]) {
-    return problem;
-  }
-  return { ...problem, queuedDirection: direction };
-};
-
-export type SnakeEvent = 'moved' | 'ateRight' | 'ateWrong' | 'ateRevealed' | 'crashed';
-
-/**
- * One step: the queued turn, then the head forward and the tail after it. The
- * edge leads to the other side; walls and the snake itself crash it. On an
- * apple the head only lands there and the event says which kind; growing and
- * the next sum are the answer path's.
- */
-export const stepSnake = (
-  problem: MathSnakeProblem,
-): { problem: MathSnakeProblem; event: SnakeEvent } => {
-  const direction =
-    problem.queuedDirection && problem.queuedDirection !== oppositeDirection[problem.direction]
-      ? problem.queuedDirection
-      : problem.direction;
-  const [dx, dy] = directionVectors[direction];
-  const head = problem.snake[0] ?? [0, 0];
-  const nextHead = wrapCell([head[0] + dx, head[1] + dy], problem.cols, problem.rows);
-
-  // The tail moves away on the same step, so its cell is free to enter.
-  const body = new Set(problem.snake.slice(0, -1).map(cellKey));
-  const crashed = problem.walls.some((w) => sameCell(w, nextHead)) || body.has(cellKey(nextHead));
-  if (crashed) {
-    return { problem: { ...problem, direction, queuedDirection: null }, event: 'crashed' };
-  }
-
-  const stepped: MathSnakeProblem = {
-    ...problem,
-    snake: [nextHead, ...problem.snake.slice(0, -1)],
-    direction,
-    queuedDirection: null,
-    started: true,
-  };
-  const apple = problem.apples.find((a) => sameCell(a.cell, nextHead));
-  if (!apple) return { problem: stepped, event: 'moved' };
-  if (apple.value !== problem.math.answer) return { problem: stepped, event: 'ateWrong' };
-  return { problem: stepped, event: apple.marked ? 'ateRevealed' : 'ateRight' };
-};
-
-/** The paid hint: one wrong apple off the board, or null when none is left. */
-export const eliminateWrongApple = (
-  problem: MathSnakeProblem,
-  rng: RngFunction = Math.random,
-): MathSnakeProblem | null => {
-  const wrong = problem.apples.filter((a) => a.value !== problem.math.answer);
-  const pick = wrong[Math.floor(rng() * wrong.length)];
-  return pick ? { ...problem, apples: problem.apples.filter((a) => a !== pick) } : null;
-};
-
-// ---------------------------------------------------------------------------
-// The answer
-// ---------------------------------------------------------------------------
-
-/**
- * What an eat does to the board. Right: the snake grows by two and the next sum
- * lies on the board. Wrong: the eaten apple goes, the sum stays and the right
- * apple is marked.
- */
-export const resolveMathSnakeAnswer = (
-  problem: MathSnakeProblem,
-  isCorrect: boolean,
-  level: number,
-  rng: RngFunction = Math.random,
-  factsKnown?: Readonly<Record<string, FactStats>>,
-): MathSnakeProblem => {
-  const head = problem.snake[0] ?? [0, 0];
-
-  if (!isCorrect) {
-    return {
-      ...problem,
-      apples: problem.apples
-        .filter((a) => !sameCell(a.cell, head))
-        .map((a) => (a.value === problem.math.answer ? { ...a, marked: true } : a)),
-    };
-  }
-
-  const tail = problem.snake[problem.snake.length - 1] ?? head;
-  const snake = [...problem.snake, tail, tail];
-  const math = createTask(problem.specs, level, rng, factsKnown, getSnakeGrowth(level).apples);
-  return {
-    ...problem,
-    snake,
-    math,
-    taskId: uid(rng),
-    firstTask: false,
-    apples: layoutApples(
-      seedsOf(math, false),
-      problem.cols,
-      problem.rows,
-      snake,
-      problem.direction,
-      problem.walls,
-      rng,
-      false,
-    ),
+    level,
+    seed: Math.floor(rng() * 2 ** 31),
+    tasks,
   };
 };

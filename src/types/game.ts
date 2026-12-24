@@ -254,49 +254,27 @@ export interface ArithmeticSpec {
   valueRange?: [number, number];
 }
 
-// Math snake problem
-export type SnakeCell = [number, number];
-
-/** One answer lying on the board; `marked` is the right one after a wrong eat. */
-export interface SnakeApple {
-  cell: SnakeCell;
-  value: number;
-  marked?: boolean;
-}
-
-/** The sum on the board now, and the answers its apples carry. */
-export interface MathSnakeTask {
-  equation: string;
-  answer: number;
-  options: number[];
-  /** The fact this task practices, in the key the weak-fact pick reads. */
-  fact: string;
-}
+/** One thing Numbrimadu asks; `values` are the numbers on the apples, in no order. */
+export type SnakeTask = { values: number[] } & (
+  | {
+      kind: 'answer';
+      /** With a `?` where the answer goes, unless it goes at the end. */
+      equation: string;
+      answer: number;
+      /** The fact this task practices, in the key the weak-fact pick reads. */
+      fact: string;
+    }
+  /** Some of the numbers that make the target together, eaten as they are written: the larger first for a difference. */
+  | { kind: 'pick'; op: '+' | '−' | '×'; count: number; target: number }
+  /** Numbers to eat in this order: by `step`, or just by size. */
+  | { kind: 'row'; order: number[]; step: number | null }
+);
 
 export interface MathSnakeProblem extends BaseProblem {
   type: 'math_snake';
-  cols: number;
-  rows: number;
-  /** Head first. */
-  snake: SnakeCell[];
-  direction: Direction;
-  /** One turn waits here until the next step. */
-  queuedDirection: Direction | null;
-  apples: SnakeApple[];
-  walls: SnakeCell[];
-  /** The snake holds still until the child's next input. */
-  waiting: boolean;
-  /** The round's first step has been made, so the board is no longer re-fitted. */
-  started: boolean;
-  /** Changes with every sum; the answer timer restarts on it. */
-  taskId: string;
-  /** The learner's very first task: one apple, the right one, straight ahead. */
-  firstTask: boolean;
-  /** Time of one step, from the level the board was made at. */
-  stepMs: number;
-  math: MathSnakeTask;
-  /** Spec pool that drives the sums. Supplied at problem creation. */
-  specs: readonly ArithmeticSpec[];
+  level: number;
+  seed: number;
+  tasks: SnakeTask[];
 }
 
 // Time match problem
@@ -629,8 +607,6 @@ export interface GeneratorContext {
   skillChallenge?: {
     factsKnown?: Readonly<Record<string, FactStats>>;
   };
-  /** The learner has made no attempt at this binding's skill yet. */
-  firstRound?: boolean;
 }
 
 export type GeneratorFunction = (

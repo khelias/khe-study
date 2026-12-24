@@ -5,7 +5,6 @@ import { useGameEngine } from '../../hooks/useGameEngine';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useAnswerHandler } from '../../hooks/useAnswerHandler';
 import { useGameTips } from '../../hooks/useGameTips';
-import { useMathSnakeMovement } from '../../hooks/useMathSnakeMovement';
 import { useRoundFlow } from '../../hooks/useRoundFlow';
 import { useGameScreenEffects } from '../../hooks/useGameScreenEffects';
 import { useLeaveGame } from '../routing/useLeaveGame';
@@ -37,7 +36,6 @@ export const GameScreen: React.FC = () => {
   );
   const hintOpen = usePlaySessionStore((state) => state.hintOpen);
   const paused = dialog !== null || hintOpen;
-  const handleMathSnakeMove = useMathSnakeMovement({ paused, onAnswer: handleAnswer });
 
   const { handleTipReplay, canReopenTip } = useGameTips(gameType, notifications, addNotification);
 
@@ -84,7 +82,6 @@ export const GameScreen: React.FC = () => {
         spendStars={spendStars}
         onTimeUp={timeUp}
         onAnswer={handleAnswer}
-        onMove={handleMathSnakeMove}
         paused={paused}
         onTipReplay={handleTipReplay}
         canReopenTip={canReopenTip}

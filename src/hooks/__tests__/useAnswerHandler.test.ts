@@ -133,8 +133,11 @@ describe('useAnswerHandler shown answer', () => {
     act(() => usePlaySessionStore.getState().setProblem(problem));
     rerender();
 
-    act(() => result.current.answer.handleAnswer(false));
-    const fact = problem.math.fact;
+    const fact = '3x4';
+    act(() => result.current.answer.handleAnswer(false, { asked: { label: '3 × 4 = ?', fact } }));
+    expect(usePlaySessionStore.getState().snakeSessionStats.factHistory).toHaveProperty([
+      '3 × 4 = ?',
+    ]);
     expect(mastery()?.factsKnown?.[fact]).toBeDefined();
     const attempts = mastery()?.rollingStats.attempts ?? 0;
 

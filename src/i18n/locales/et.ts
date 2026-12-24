@@ -4,12 +4,6 @@
  */
 export const et = {
   // Common
-  snakeSpeed: {
-    label: 'Ussi kiirus',
-    slow: 'aeglane',
-    normal: 'keskmine',
-    fast: 'kiire',
-  },
   controlPad: {
     up: 'Üles',
     down: 'Alla',
@@ -128,7 +122,7 @@ export const et = {
     pairsWithWords: 'Pildid ja sõnad',
   },
   // Where a narrow tile may break a game's name
-  tileBreaks: 'detektiiv|mälu|sprint|uss|meister',
+  tileBreaks: 'detektiiv|mälu|sprint|madu|meister',
 
   // Menu
   menu: {
@@ -155,7 +149,7 @@ export const et = {
     newRecord: 'Uus rekord!',
     snakeSummary: {
       title: 'Selle ringi kokkuvõte',
-      maxLength: 'Pikim uss',
+      maxLength: 'Pikim madu',
       accuracy: 'Täpsus',
       bestStreak: 'Parim seeria',
       factsAttempted: 'Tehteid',
@@ -242,15 +236,15 @@ export const et = {
       },
       snake_growth_20: {
         title: 'Pikk madu',
-        desc: 'Kasvata madu vähemalt 11 lüli pikkuseks',
+        desc: 'Kasvata madu vähemalt 25 lüli pikkuseks',
       },
       snake_growth_30: {
         title: 'Väga pikk madu',
-        desc: 'Kasvata madu vähemalt 13 lüli pikkuseks',
+        desc: 'Kasvata madu vähemalt 40 lüli pikkuseks',
       },
       snake_growth_max: {
         title: 'Maksimaalne madu',
-        desc: 'Kasvata madu vähemalt 15 lüli pikkuseks',
+        desc: 'Kasvata madu vähemalt 55 lüli pikkuseks',
       },
       syllable_master: {
         title: 'Silbimeister',
@@ -336,7 +330,7 @@ export const et = {
   mechanics: {
     math_snake: {
       title: 'Numbrimadu',
-      desc: 'Söö õun, mille peal on õige vastus',
+      desc: 'Juhi madu õigete arvudeni',
     },
     word_cascade: {
       title: 'Sõnakosk',
@@ -404,6 +398,21 @@ export const et = {
       outOfTries: 'Katsed otsas',
       letterLabel: 'Täht {letter}',
       tapThisLetter: 'Täht {letter}, puuduta seda',
+    },
+    mathSnake: {
+      byFinger: 'Näita sõrmega, kuhu madu läheb.',
+      byMouse: 'Klõpsa, siis tuleb madu hiire järele.',
+      answer: 'Söö õige arv.',
+      two: 'Söö kaks õuna.',
+      three: 'Söö kolm õuna.',
+      difference: 'Söö enne suurem arv.',
+      up: 'Söö väiksemast suuremaks.',
+      down: 'Söö suuremast väiksemaks.',
+      count: 'Loe {step} kaupa, alusta {first}-st.',
+      countBack: 'Loe tagasi {step} kaupa, alusta {first}-st.',
+      right: 'Õige!',
+      wrong: '{n} ei sobi.',
+      prick: 'Ai, siil torkis!',
     },
     magpieMemory: {
       start: 'Leia paarid!',
@@ -499,34 +508,34 @@ export const et = {
         'Proovi sammhaaval!',
       ],
       addition_snake: [
-        'Mõtle enne, kuhu keerad: kivi või oma saba vastu põrgates kaotad elu. Serv viib teisele poole.',
+        'Madu võib üle oma saba roomata. Elu võtab ainult vale õun.',
         '6 + 7: tee enne kümme täis. 6 + 4 = 10, siis veel 3, kokku 13.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       addition_big_snake: [
         'Liida enne kümned, siis ühed: 37 + 25 on 30 + 20 = 50 ja 7 + 5 = 12, kokku 62.',
-        'Mida pikem uss, seda rohkem tuleb ette mõelda, kuhu keerata.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Marjad teevad mao pikemaks. Siil võtab saba lühemaks.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       subtraction_snake: [
         'Kontrolli liitmisega: 12 − 5 = 7, sest 5 + 7 = 12.',
         'Küsimärk tähendab puuduvat arvu. Mõtle, mis arv sinna sobib.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       subtraction_big_snake: [
         'Lahuta enne kümned, siis ühed: 63 − 20 = 43, siis 43 − 8 = 35.',
         'Kontrolli liitmisega: 35 + 28 = 63.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       multiplication_snake: [
         '3 × 4 on kolm rida, igas reas neli tähte.',
         'Kui ei mäleta, liida: 4 × 3 = 3 + 3 + 3 + 3 = 12.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       multiplication_big_snake: [
         '7 × 8 ununeb kergesti: 7 × 10 = 70, võta ära 7 × 2 = 14, saad 56.',
         'Kahekordista: 6 × 8 on kaks korda 3 × 8, see on 24 + 24 = 48.',
-        'Telefonis pühi sõrmega või puuduta nooli, arvutis kasuta nooleklahve.',
+        'Madu tuleb sõrme või hiire järele. Arvutis võid juhtida ka nooltega.',
       ],
       multiplication_fact_drill_1_5: [
         'Proovi vastata peast, ilma sõrmedel lugemata.',
@@ -767,6 +776,21 @@ export const et = {
   },
   // What a level brings that the one before had not, by mechanic; the round's end shows the next.
   news: {
+    math_snake: {
+      2: 'kaks õuna, mis annavad kokku vastuse',
+      3: 'puuduvad arvud',
+      4: 'õunad kindlas järjekorras',
+      5: 'siil heinamaal',
+      6: 'kivid',
+      7: 'urud, kust saab läbi roomata',
+      8: 'kolm õuna ühes tehtes',
+      9: 'harakas, kes õunu tõstab',
+      11: 'kaks siili',
+      13: 'mõlemal pool võrdusmärki on tehe',
+      15: 'kaks tehet järjest',
+      17: 'kuus õuna järjekorras',
+      19: 'harakas käib palju tihemini',
+    },
     balance_scale: {
       3: 'suuremad arvud',
       5: 'kümnene raskus',
@@ -1048,45 +1072,45 @@ export const et = {
       hintSetHourCost: 'Lühike osuti läheb ise paika',
     },
     addition_snake: {
-      title: 'Liitmisuss',
+      title: 'Liitmismadu',
       desc: 'Liitmine kuni 20',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Vastused on kuni 20: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     addition_big_snake: {
-      title: 'Suur liitmisuss',
+      title: 'Suur liitmismadu',
       desc: 'Liitmine kuni 100',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Vastused on kuni 100: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_snake: {
-      title: 'Lahutususs',
+      title: 'Lahutusmadu',
       desc: 'Lahutamine kuni 20',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Vastused on kuni 20: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 20. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     subtraction_big_snake: {
-      title: 'Suur lahutususs',
+      title: 'Suur lahutusmadu',
       desc: 'Lahutamine kuni 100',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Vastused on kuni 100: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Arvud on kuni 100. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_snake: {
-      title: 'Korrutususs',
+      title: 'Korrutusmadu',
       desc: 'Korrutustabel 1–5',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Tehtes on arvud 2 kuni 5: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 5. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_big_snake: {
-      title: 'Suur korrutususs',
+      title: 'Suur korrutusmadu',
       desc: 'Korrutustabel 1–10',
       gameDescription:
-        'Uss roomab ise, sina juhid teda. Tehtes on arvud 2 kuni 10: söö õun, mille peal on õige vastus.',
+        'Madu roomab sinu sõrme järel. Söö õunad, mis teevad tehte õigeks või lähevad õigesse järjekorda. Korrutad arve 2 kuni 10. Vale õun võtab elu, marjad teevad mao pikemaks.',
       hintEliminateCost: 'Eemalda üks vale',
     },
     multiplication_fact_drill_1_5: {

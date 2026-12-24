@@ -7,7 +7,7 @@ import { StreakLine } from '../../components/StreakLine';
 import { GameRenderer } from './GameRenderer';
 import { gameRegistry } from '../../games/registry';
 import '../../games/registrations';
-import type { Direction, Problem } from '../../types/game';
+import type { Problem } from '../../types/game';
 import type { AnswerOptions } from '../../hooks/useAnswerHandler';
 import type { Notification } from '../../types/notification';
 import type { RoundState } from '../../engine/round';
@@ -33,7 +33,6 @@ interface GameScreenViewProps {
   spendStars: (amount: number) => boolean;
   onTimeUp: () => void;
   onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
-  onMove: ((direction: Direction) => void) | undefined;
   paused: boolean;
 
   // Tip
@@ -55,7 +54,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   spendStars,
   onTimeUp,
   onAnswer,
-  onMove,
   paused,
   onTipReplay,
   canReopenTip,
@@ -81,7 +79,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       gameType={gameType}
       problem={problem}
       onAnswer={onAnswer}
-      onMove={onMove}
       soundEnabled={soundEnabled}
       level={currentLevel}
       stars={stars}

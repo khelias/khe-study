@@ -12,7 +12,6 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { playMoment } from '../../engine/audio';
-import { isSnakeGameType } from '../../engine/mathSnake';
 import { roundLevelLine } from '../../engine/progression';
 import { isTimedRound, roundAccuracy } from '../../engine/round';
 import { getMechanicIdForGame } from '../../games/data';
@@ -239,7 +238,9 @@ export const GameResultScreen: React.FC = () => {
                 </span>
               </p>
             ))}
-            {isSnakeGameType(gameType) && <SnakeSessionSummary stats={snakeSessionStats} />}
+            {snakeSessionStats.maxSnakeLength > 0 && (
+              <SnakeSessionSummary stats={snakeSessionStats} />
+            )}
             <dl className="ui-card grid grid-cols-2 gap-x-3 px-4 py-2">
               <Figure label={formatText(t.game.score)} value={score} />
               <Figure

@@ -15,7 +15,6 @@ import type {
   GameHeaderObjective,
   Problem,
   GeneratorFunction,
-  Direction,
 } from '../types/game';
 import type { ContentPackId, SkillId } from '../curriculum/types';
 import type { RoundSpec } from '../engine/round';
@@ -30,7 +29,6 @@ export interface GameViewProps {
   onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
   soundEnabled: boolean;
   level?: number;
-  onMove?: (direction: Direction) => void;
   gameType?: string;
   /** True while a sheet covers the game (the description); a timed game holds its clock. */
   paused?: boolean;
@@ -95,9 +93,6 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
    * view that does not reset itself (Word Cascade). Default: the task stays.
    */
   restartTask?(problem: P): P;
-
-  /** The task as it waits for a child who left the round, for a game that moves by itself. */
-  waitingProblem?(problem: P): P;
 
   /** Curriculum skills this binding practices, when its content lives in `src/curriculum/`. */
   skillIds?: SkillId[];

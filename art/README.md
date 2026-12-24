@@ -98,6 +98,20 @@ the camera's 40 degrees are also in the game's `layout.ts`.
     uv run --with pillow python art/pack.py railway /tmp/railway
     npx prettier --write src/games/pattern/art/places.json
 
+## The snake's meadow
+
+Numbrimadu's grass, its row of trees, the balls of the snake's body, its head
+turned sixteen ways with four faces each, the apple, the berry, the stones and the
+burrow, in the animals' units; `pack.py` writes to `src/games/mathSnake/art/`.
+The body and the head are drawn without a shadow, since the game lays one
+(`shade`) under each ball.
+
+    draw art/snake.py -- /tmp/snake 64 1.5 meadow
+    draw art/snake.py -- /tmp/snake 64 2 trees
+    draw art/snake.py -- /tmp/snake 64 2.5
+    uv run --with pillow python art/pack.py snake /tmp/snake
+    npx prettier --write src/games/mathSnake/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

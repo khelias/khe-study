@@ -1,317 +1,164 @@
-import { directionVectors, getSnakeStepMs } from '../src/engine/mathSnake';
-import { expect, seedForPlay, test, type Page } from './fixtures';
+import type { Meadow } from '../src/engine/snakeMeadow';
+import type { MathSnakeProblem } from '../src/types/game';
+import {
+  expect,
+  learnerAtLevel,
+  promptBox,
+  SCREENS,
+  seedForPlay,
+  takeHint,
+  test,
+  type Page,
+} from './fixtures';
 
-/**
- * Liitmisuss on a phone. The page clock is installed before the page loads, so
- * the snake crawls only as far as the test lets time run, and the board is read
- * from the view's development-only `data-qa-*` markers.
- */
-test.use({ viewport: { width: 390, height: 844 } });
-
-type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
-type Cell = [number, number];
-
-const KEYS: Record<Direction, string> = {
-  UP: 'ArrowUp',
-  DOWN: 'ArrowDown',
-  LEFT: 'ArrowLeft',
-  RIGHT: 'ArrowRight',
-};
-const STEP_MS = getSnakeStepMs(1);
-const FRAME_MS = 16;
-const START = new Date('2026-01-01T10:00:00Z');
-const URL = '/study/games/addition-snake?seed=3';
-
-interface Board {
-  cols: number;
-  rows: number;
-  /** Head first. */
-  snake: Cell[];
-  apples: Array<{ cell: Cell; value: number; marked: boolean }>;
-  waiting: boolean;
-  sum: string;
-}
-
-const parseCell = (text: string): Cell => {
-  const [x, y] = text.split(',').map(Number);
-  return [x ?? 0, y ?? 0];
-};
-
-async function readBoard(page: Page): Promise<Board> {
-  const raw = await page.evaluate(() => {
-    const attr = (el: Element, name: string) => el.getAttribute(name) ?? '';
-    return {
-      board: attr(document.querySelector('[data-qa-board]') ?? document.body, 'data-qa-board'),
-      waiting: attr(
-        document.querySelector('[data-qa-waiting]') ?? document.body,
-        'data-qa-waiting',
-      ),
-      sum: document.querySelector('[data-testid="snake-sum"]')?.textContent ?? '',
-      segs: [...document.querySelectorAll('[data-qa-seg]')].map((el) => attr(el, 'data-qa-seg')),
-      apples: [...document.querySelectorAll('[data-qa-apple]')].map((el) => ({
-        cell: attr(el, 'data-qa-apple'),
-        value: attr(el, 'data-qa-value'),
-        marked: el.hasAttribute('data-qa-marked'),
-      })),
-    };
-  });
-  const [cols, rows] = raw.board.split('x').map(Number);
-  const snake = raw.segs
-    .map((seg) => {
-      const [index, cell] = seg.split(':');
-      return { index: Number(index), cell: parseCell(cell ?? '0,0') };
-    })
-    .sort((a, b) => a.index - b.index)
-    .map((seg) => seg.cell);
-  return {
-    cols: cols ?? 7,
-    rows: rows ?? 10,
-    snake,
-    apples: raw.apples.map((a) => ({
-      cell: parseCell(a.cell),
-      value: Number(a.value),
-      marked: a.marked,
-    })),
-    waiting: raw.waiting === 'true',
-    sum: raw.sum,
-  };
-}
-
-/** The value of one side of a shown equation: a number, or two joined by + − × ÷. */
-function evaluateSide(side: string): number {
-  const match = /^\s*(\d+)\s*(?:([+−×÷-])\s*(\d+))?\s*$/.exec(side);
-  if (!match) throw new Error(`Cannot read "${side}"`);
-  const a = Number(match[1]);
-  const b = Number(match[3]);
-  switch (match[2]) {
-    case '+':
-      return a + b;
-    case '−':
-    case '-':
-      return a - b;
-    case '×':
-      return a * b;
-    case '÷':
-      return a / b;
-    default:
-      return a;
-  }
-}
-
-/** Which of the offered numbers makes the shown sum true. */
-function rightValue(board: Board): number {
-  const answer = board.apples.find(({ value }) => {
-    const [left, right] = board.sum.replace('?', String(value)).split('=');
-    return left !== undefined && right !== undefined && evaluateSide(left) === evaluateSide(right);
-  });
-  if (!answer) throw new Error(`No apple solves ${board.sum}`);
-  return answer.value;
-}
-
-const same = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
-const at = (cell: Cell, direction: Direction): Cell => [
-  cell[0] + directionVectors[direction][0],
-  cell[1] + directionVectors[direction][1],
-];
-const signature = (board: Board) =>
-  JSON.stringify([board.snake, board.apples.map((a) => [a.cell, a.value, a.marked]), board.sum]);
-
-/** The first move of a shortest path to a target cell that avoids the body and the other apples. */
-function firstMove(board: Board, target: Cell): Direction | null {
-  const [head] = board.snake;
-  if (!head) return null;
-  const blocked = new Set(board.snake.slice(0, -1).map(([x, y]) => `${x},${y}`));
-  for (const apple of board.apples) {
-    if (!same(apple.cell, target)) blocked.add(`${apple.cell[0]},${apple.cell[1]}`);
-  }
-  const inside = ([x, y]: Cell) => x >= 0 && y >= 0 && x < board.cols && y < board.rows;
-  const queue: Array<{ cell: Cell; first: Direction }> = [];
-  const seen = new Set([`${head[0]},${head[1]}`]);
-  const directions = Object.keys(directionVectors) as Direction[];
-  for (const direction of directions) {
-    const cell = at(head, direction);
-    const key = `${cell[0]},${cell[1]}`;
-    if (inside(cell) && !blocked.has(key)) {
-      queue.push({ cell, first: direction });
-      seen.add(key);
-    }
-  }
-  while (queue.length > 0) {
-    const { cell, first } = queue.shift()!;
-    if (same(cell, target)) return first;
-    for (const direction of directions) {
-      const next = at(cell, direction);
-      const key = `${next[0]},${next[1]}`;
-      if (inside(next) && !blocked.has(key) && !seen.has(key)) {
-        seen.add(key);
-        queue.push({ cell: next, first });
-      }
-    }
-  }
-  return null;
-}
-
-async function openGame(page: Page): Promise<void> {
-  await seedForPlay(page);
-  await page.clock.install({ time: START });
-  await page.goto(URL);
-  await expect(page.getByTestId('snake-sum')).toBeVisible({ timeout: 10_000 });
-  // Installed, the clock still runs by itself; from here only the test moves it.
-  await page.clock.pauseAt(new Date(START.getTime() + 60_000));
-  await page.clock.runFor(FRAME_MS * 4);
-}
-
-/** Lets the snake make one step (or the board change some other way), a frame at a time near the end. */
-async function runOneStep(page: Page): Promise<Board> {
-  const before = signature(await readBoard(page));
-  await page.clock.runFor(STEP_MS - FRAME_MS * 3);
-  let board = await readBoard(page);
-  for (let frame = 0; frame < 8 && signature(board) === before; frame++) {
-    await page.clock.runFor(FRAME_MS);
-    board = await readBoard(page);
-  }
-  return board;
-}
-
-/** Steers toward the first apple `pick` accepts and runs until the snake has landed on its cell. */
-async function eat(page: Page, pick: (board: Board) => Cell | undefined): Promise<void> {
-  for (let move = 0; move < 60; move++) {
-    const board = await readBoard(page);
-    const target = pick(board);
-    if (!target) throw new Error(`Nothing to eat on ${JSON.stringify(board)}`);
-    const direction = firstMove(board, target);
-    if (direction) await page.keyboard.press(KEYS[direction]);
-    const after = await runOneStep(page);
-    const [head] = after.snake;
-    const gone = !after.apples.some(({ cell }) => same(cell, target));
-    if (gone || (head && same(head, target)) || after.sum !== board.sum) return;
-  }
-  throw new Error('The snake never reached the apple');
-}
-
-const rightApple = (board: Board): Cell | undefined => {
-  const value = rightValue(board);
-  return board.apples.find((a) => a.value === value)?.cell;
-};
-const wrongApple = (board: Board): Cell | undefined => {
-  const value = rightValue(board);
-  return board.apples.find((a) => a.value !== value)?.cell;
-};
-
+const apple = (page: Page, correct: boolean) =>
+  page.locator(`[data-testid="snake-apple"][data-qa-correct="${correct}"]`);
 const lives = (page: Page, count: number) =>
   expect(page.getByTestId('round-lives')).toHaveAccessibleName(`Elusid alles: ${count}`);
 
-test.describe('Liitmisuss', () => {
-  test('the moss is one background and one path, so no pale seams between cells', async ({
-    page,
-  }) => {
-    await openGame(page);
-    const moss = await page.evaluate(() => {
-      const board = document.querySelector('.snake-board');
-      const probe = document.createElement('i');
-      probe.style.backgroundColor = 'var(--snake-moss-b)';
-      document.querySelector('.snake-stage')?.append(probe);
-      const darker = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return {
-        background: board ? getComputedStyle(board).backgroundColor : '',
-        darker,
-        paths: document.querySelectorAll('.snake-board svg path.snake-moss-a').length,
-        squares: document.querySelectorAll('.snake-board svg rect.snake-moss-a').length,
+async function openSnake(page: Page, id = 'addition-snake', seed = 3): Promise<void> {
+  await page.goto(`/study/games/${id}?seed=${seed}`);
+  await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
+    timeout: 10_000,
+  });
+  await expect(apple(page, true).first()).toBeAttached();
+}
+
+/** Leads the snake with a finger as a child who knows the answers does; in task `errs` to a wrong apple first. */
+const playForMe = (page: Page, errs = -1) =>
+  page.evaluate(async (errs) => {
+    const load = <T>(path: string) => import(/* @vite-ignore */ `/study/src/${path}`) as Promise<T>;
+    const { usePlaySessionStore, keptOf } = await load<
+      typeof import('../src/stores/playSessionStore')
+    >('stores/playSessionStore.ts');
+    const { leadSnake } =
+      await load<typeof import('../src/test/snakePlayer')>('test/snakePlayer.ts');
+    const look = () => {
+      requestAnimationFrame(look);
+      const { problem, round } = usePlaySessionStore.getState();
+      const meadow = document.querySelector('[data-testid="snake-meadow"]');
+      const head = document.querySelector('[data-testid="snake-head"]')?.getBoundingClientRect();
+      const world = problem && keptOf<Meadow>('round', problem.uid);
+      if (!meadow || !head || !world || round?.status !== 'playing') return;
+      const wrong = world.task === errs && !world.missed;
+      const aim = leadSnake(world, problem as MathSnakeProblem, wrong);
+      if (!aim || !('way' in aim)) return;
+      const finger = {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: head.x + Math.cos(aim.way) * 90,
+        clientY: head.y + Math.sin(aim.way) * 90,
       };
+      meadow.dispatchEvent(new PointerEvent('pointerdown', finger));
+    };
+    look();
+  }, errs);
+
+test('a wrong apple costs a life, and seven tasks end the round', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 390, height: 664 });
+  await seedForPlay(page);
+  await openSnake(page);
+  const status = page.getByTestId('world-stage').getByRole('status');
+  await lives(page, 3);
+  await playForMe(page, 1);
+  await expect(page.getByTestId('round-goal').locator('.bg-study')).toHaveCount(1, {
+    timeout: 60_000,
+  });
+  await expect(status).toContainText('ei sobi', { timeout: 60_000 });
+  await lives(page, 2);
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+    timeout: 180_000,
+  });
+  await expect(page.getByTestId('round-end')).toContainText('Pikim madu');
+});
+
+test('it waits for the child, goes by the keys, and waits again after the menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await seedForPlay(page);
+  await openSnake(page);
+  const head = page.getByTestId('snake-head');
+  const before = (await head.boundingBox())!;
+  await page.waitForTimeout(300);
+  expect((await head.boundingBox())!).toEqual(before);
+
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await head.boundingBox())!.x).toBeGreaterThan(before.x + 40);
+  await page.keyboard.up('ArrowRight');
+
+  await page.getByRole('button', { name: 'Seaded' }).click();
+  const held = (await head.boundingBox())!;
+  await page.waitForTimeout(300);
+  expect((await head.boundingBox())!).toEqual(held);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect((await head.boundingBox())!).toEqual(held);
+});
+
+test('a round left halfway goes on with the same snake', async ({ page }) => {
+  test.setTimeout(120_000);
+  await seedForPlay(page, {}, { once: true });
+  await page.goto('/study/choose');
+  await page.getByRole('button', { name: /^Numbrimadu - / }).click();
+  await page
+    .getByRole('button', { name: /Liitmismadu/ })
+    .first()
+    .click();
+  await expect(apple(page, true).first()).toBeAttached({ timeout: 10_000 });
+  await playForMe(page);
+  const goal = page.getByTestId('round-goal').locator('.bg-study');
+  await expect(goal).toHaveCount(2, { timeout: 90_000 });
+  await page.getByRole('button', { name: 'Tagasi menüüsse' }).click();
+  await page.getByRole('button', { name: /^Numbrimadu - / }).click();
+  await page
+    .getByRole('button', { name: /Liitmismadu/ })
+    .first()
+    .click();
+  await expect(page.locator('[data-bead="number"]').first()).toBeAttached({ timeout: 10_000 });
+  await expect(goal).not.toHaveCount(0);
+});
+
+test('no apple lies under a button or past the edge on any screen', async ({ page }) => {
+  await seedForPlay(page, { ...learnerAtLevel('math_snake', 12), stars: 9 });
+  await openSnake(page, 'multiplication-big-snake', 5);
+  for (const viewport of SCREENS) {
+    await page.setViewportSize(viewport);
+    const hidden = () =>
+      page.evaluate(() => {
+        const covers = [...document.querySelectorAll('button, [data-testid="world-prompt"]')].map(
+          (one) => one.getBoundingClientRect(),
+        );
+        return [...document.querySelectorAll('[data-testid="snake-apple"]')]
+          .filter((one) => {
+            const { left, right, top, bottom } = one
+              .querySelector('.snake-number')!
+              .getBoundingClientRect();
+            const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+            const over = covers.some(
+              (c) => x > c.left - 8 && x < c.right + 8 && y > c.top - 8 && y < c.bottom + 8,
+            );
+            return over || x < 16 || y < 16 || x > innerWidth - 16 || y > innerHeight - 16;
+          })
+          .map((one) => one.getAttribute('aria-label'));
+      });
+    await expect.poll(hidden, { message: `${viewport.width}` }).toEqual([]);
+    const { covered, cut } = await promptBox(page);
+    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
+      covered: false,
+      cut: false,
     });
-    expect(moss.background).toBe(moss.darker);
-    expect(moss.darker).not.toBe('rgba(0, 0, 0, 0)');
-    expect(moss.paths).toBe(1);
-    expect(moss.squares).toBe(0);
-  });
+  }
+});
 
-  test('a round eaten right six times ends on its end screen', async ({ page }) => {
-    await openGame(page);
-    const first = await readBoard(page);
-    expect(first.waiting).toBe(true);
-    expect(first.apples).toHaveLength(1);
-
-    for (let sum = 1; sum <= 6; sum++) {
-      await eat(page, rightApple);
-      await expect(page.getByTestId('round-goal')).toContainText(`${sum}/6`);
-    }
-    await page.clock.runFor(3000);
-
-    await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
-  });
-
-  test('a wrong apple costs a life and marks the right one, which then goes on', async ({
-    page,
-  }) => {
-    await openGame(page);
-    await eat(page, rightApple);
-    await expect(page.getByTestId('round-goal')).toContainText('1/6');
-
-    const sum = (await readBoard(page)).sum;
-    await eat(page, wrongApple);
-    await lives(page, 2);
-
-    const marked = (await readBoard(page)).apples.filter((a) => a.marked);
-    expect(marked).toHaveLength(1);
-    expect((await readBoard(page)).sum).toBe(sum);
-
-    await eat(page, (board) => board.apples.find((a) => a.marked)?.cell);
-    // The marked apple solves the sum without costing another life.
-    await lives(page, 2);
-    await expect(page.getByTestId('round-goal')).toContainText('2/6');
-  });
-
-  test('the edge leads to the other side and costs nothing', async ({ page }) => {
-    await openGame(page);
-    const [head] = (await readBoard(page)).snake;
-    if (!head) throw new Error('No snake');
-    await page.keyboard.press(KEYS.LEFT);
-
-    // From the middle lane, left reaches the edge in `head[0]` steps and goes on through it.
-    for (let step = 0; step < head[0] + 1; step++) await runOneStep(page);
-
-    const after = await readBoard(page);
-    expect(after.snake[0]).toEqual([after.cols - 1, head[1]]);
-    expect(after.waiting).toBe(false);
-    await lives(page, 3);
-  });
-
-  test("the game's menu holds the snake still", async ({ page }) => {
-    await openGame(page);
-    await page.keyboard.press(KEYS.UP);
-    await runOneStep(page);
-
-    await page.getByRole('button', { name: 'Seaded' }).click();
-    await page.clock.runFor(FRAME_MS * 3);
-    const paused = await readBoard(page);
-    expect(paused.waiting).toBe(true);
-    await page.clock.runFor(STEP_MS * 3);
-    expect((await readBoard(page)).snake).toEqual(paused.snake);
-    await page.keyboard.press('Escape');
-    await page.clock.runFor(FRAME_MS * 3);
-    await expect(page.getByRole('dialog')).toBeHidden();
-    // Still waiting for the child after the dialog closes.
-    await page.clock.runFor(STEP_MS * 2);
-    expect((await readBoard(page)).snake).toEqual(paused.snake);
-  });
-
-  test('a swipe turns the snake', async ({ page }) => {
-    await openGame(page);
-    const [head] = (await readBoard(page)).snake;
-    const board = page.locator('[data-qa-board]');
-    const box = await board.boundingBox();
-    if (!box || !head) throw new Error('No board');
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 60, y, { steps: 4 });
-    await page.mouse.up();
-    await runOneStep(page);
-
-    const [after] = (await readBoard(page)).snake;
-    expect(after).toEqual([head[0] - 1, head[1]]);
-  });
+test('the hint takes an apple that is not needed', async ({ page }) => {
+  await seedForPlay(page, { stars: 9 });
+  await openSnake(page);
+  const all = await apple(page, false).count();
+  await takeHint(page, 'eliminate');
+  await expect(apple(page, false)).toHaveCount(all - 1);
+  await expect(apple(page, true)).toHaveCount(1);
 });

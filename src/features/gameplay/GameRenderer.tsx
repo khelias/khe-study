@@ -1,7 +1,7 @@
 import React from 'react';
 import { HeldContext } from '../../components/world/held';
 import { gameRegistry } from '../../games/registry';
-import type { Problem, Direction } from '../../types/game';
+import type { Problem } from '../../types/game';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { AnswerOptions } from '../../hooks/useAnswerHandler';
 
@@ -12,7 +12,6 @@ interface GameRendererProps {
   gameType: string;
   problem: Problem;
   onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
-  onMove?: (direction: Direction) => void;
   soundEnabled: boolean;
   level?: number;
   /** Passed to Shape Shift for star-based hints (outline / place one piece) */
@@ -27,7 +26,6 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
   gameType,
   problem,
   onAnswer,
-  onMove,
   soundEnabled,
   level,
   stars,
@@ -55,7 +53,6 @@ export const GameRenderer: React.FC<GameRendererProps> = ({
       <Component
         problem={problem}
         onAnswer={onAnswer}
-        onMove={onMove}
         soundEnabled={soundEnabled}
         level={level}
         gameType={gameType}

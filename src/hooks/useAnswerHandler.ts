@@ -10,14 +10,10 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { useGameEngine } from './useGameEngine';
 import { processAnswer } from '../engine/answerHandler';
-import { isSnakeGameType } from '../engine/mathSnake';
-import { LEGACY_GAME_SKILL_IDS } from '../learner';
-import { isClosedSetSkill } from '../learner/skillClassification';
 import { GAME_CONFIG } from '../games/data';
 import { gameRegistry } from '../games/registry';
 import { useRoundFlow } from './useRoundFlow';
 import { playMoment } from '../engine/audio';
-import type { FactStats } from '../learner/types';
 import type { Problem } from '../types/game';
 
 /** A run of right answers from this length on shows its line at the stage's top edge. */
@@ -41,17 +37,6 @@ export function resolveFactKey(
   return undefined;
 }
 
-/**
- * The per-fact history of a closed-set skill, which the snake's sums are drawn
- * from through `pickWeakestFact`; open-set skills have none.
- */
-const snakeFactsKnown = (gameType: string): Readonly<Record<string, FactStats>> | undefined => {
-  if (!isSnakeGameType(gameType)) return undefined;
-  const skillId = LEGACY_GAME_SKILL_IDS[gameType]?.[0];
-  if (!skillId || !isClosedSetSkill(skillId)) return undefined;
-  return useGameStore.getState().activeLearnerProfile.skillMastery[skillId]?.factsKnown;
-};
-
 export interface AnswerOptions {
   /**
    * The call confirms a won game (BattleLearn's sunk fleet) instead of
@@ -65,11 +50,8 @@ export interface AnswerOptions {
    * as known and no streak grows.
    */
   revealed?: boolean;
-  /**
-   * The problem the answer is about, when it is not the one the session holds
-   * yet: the snake's tick eats on a board it has not stored.
-   */
-  problem?: Problem;
+  /** Which of the round's tasks was answered, for a game that holds them all in one problem and sums them up at its end. */
+  asked?: { label: string; fact?: string };
 }
 
 export interface UseAnswerHandlerResult {
@@ -83,7 +65,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
   // Global state
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
   const recordAnswer = useGameStore((state) => state.recordAnswer);
-  const updateStats = useGameStore((state) => state.updateStats);
   const recordSkillAttempt = useGameStore((state) => state.recordSkillAttempt);
   const updateHighScore = useGameStore((state) => state.updateHighScore);
 
@@ -98,14 +79,13 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
   const addScore = usePlaySessionStore((state) => state.addScore);
   const submitAnswer = usePlaySessionStore((state) => state.submitAnswer);
   const recordSnakeFact = usePlaySessionStore((state) => state.recordSnakeFact);
-  const trackSnakeLength = usePlaySessionStore((state) => state.trackSnakeLength);
   const trackSnakeStreak = usePlaySessionStore((state) => state.trackSnakeStreak);
   const recordRoundAnswer = usePlaySessionStore((state) => state.recordRoundAnswer);
   const noteRoundAchievements = usePlaySessionStore((state) => state.noteRoundAchievements);
 
   const handleAnswer = useCallback(
     (isCorrect: boolean, options?: AnswerOptions) => {
-      const problem = options?.problem ?? sessionProblem;
+      const problem = sessionProblem;
       if (!gameType || !problem) return;
       // A round that has ended takes no more answers while its end screen comes up.
       if (usePlaySessionStore.getState().round?.status !== 'playing') return;
@@ -122,17 +102,15 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       const responseMs = problemStartedAt ? answerStartTime - problemStartedAt : 0;
       if (isAttempt) {
         // Per-skill rolling stats + per-fact mastery for closed-set skills.
-        const factKey = resolveFactKey(problem, gameType);
+        const factKey = options?.asked ? options.asked.fact : resolveFactKey(problem, gameType);
         recordSkillAttempt(gameType, isCorrect, responseMs, factKey);
 
         submitAnswer(isCorrect);
       }
       const newStreak = !isAttempt ? currentStreak : isCorrect ? currentStreak + 1 : 0;
 
-      // Snake-family session tracking: per-fact history + session streak. The
-      // sum is read before processAnswer lays the next one.
-      if (isAttempt && isSnakeGameType(gameType) && problem.type === 'math_snake') {
-        recordSnakeFact(problem.math.equation, isCorrect);
+      if (isAttempt && options?.asked) {
+        recordSnakeFact(options.asked.label, isCorrect);
         trackSnakeStreak(newStreak);
       }
 
@@ -148,8 +126,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
         gameType,
         currentStreak: newStreak,
         rng,
-        level: getLevelForGame(gameType),
-        factsKnown: snakeFactsKnown(gameType),
       });
 
       // A wrong answer costs a life (none in a timed round) through failTask,
@@ -171,17 +147,9 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
           updateHighScore(gameType, usePlaySessionStore.getState().score);
         }
 
-        // The snake's eat already changed its board (growth, the next sum).
-        if (result.updatedProblem) setProblem(result.updatedProblem);
-
         // Continuous-session games keep their own current problem and pick the
         // next one in-view, so the handler must not push a fresh one in.
-        if (
-          !roundOver &&
-          !result.updatedProblem &&
-          !isSnakeGameType(gameType) &&
-          sessionMode !== 'continuous'
-        ) {
+        if (!roundOver && sessionMode !== 'continuous') {
           setTimeout(() => {
             // The child left meanwhile, and may already be at another task.
             if (usePlaySessionStore.getState().problem?.uid !== problem.uid) return;
@@ -201,25 +169,7 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
             if (newProblem) setProblem(newProblem);
           }, 600);
         }
-
-        // Track max snake length for any snake-family game. Both the global
-        // stats (all-time record) and the session stats (shown in the round's
-        // summary) are updated from the same source of truth.
-        if (
-          isSnakeGameType(gameType) &&
-          result.updatedProblem &&
-          result.updatedProblem.type === 'math_snake'
-        ) {
-          const currentSnakeLength = result.updatedProblem.snake.length;
-          trackSnakeLength(currentSnakeLength);
-          updateStats((stats) => ({
-            ...stats,
-            maxSnakeLength: Math.max(stats.maxSnakeLength || 0, currentSnakeLength),
-          }));
-        }
       } else {
-        // A wrong eat takes the apple off the board and marks the right one.
-        if (result.updatedProblem) setProblem(result.updatedProblem);
         failTask();
       }
 
@@ -233,7 +183,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       currentStreak,
       recordAnswer,
       recordSkillAttempt,
-      updateStats,
       setProblem,
       addScore,
       submitAnswer,
@@ -246,7 +195,6 @@ export function useAnswerHandler(): UseAnswerHandlerResult {
       generateUniqueProblemForGame,
       updateHighScore,
       recordSnakeFact,
-      trackSnakeLength,
       trackSnakeStreak,
     ],
   );

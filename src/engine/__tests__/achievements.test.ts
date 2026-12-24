@@ -279,7 +279,7 @@ describe('achievement progress', () => {
       maxStreak: 20,
       totalScore: 1000,
       collectedStars: 300,
-      maxSnakeLength: 49,
+      maxSnakeLength: 60,
       maxLevels: everyGame(10),
       gamesByType: everyGame(10),
     }),
@@ -318,15 +318,15 @@ describe('achievement progress', () => {
       );
     });
 
-    it('unlocks the three length badges at 11, 13 and 15 segments, the last a full round of six', () => {
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 10 }))).not.toContain('snake_growth_20');
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 11 }))).toContain('snake_growth_20');
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 12 }))).not.toContain('snake_growth_30');
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 13 }))).toContain('snake_growth_30');
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 14 }))).not.toContain(
+    it('unlocks the three length badges at 25, 40 and 55 segments', () => {
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 24 }))).not.toContain('snake_growth_20');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 25 }))).toContain('snake_growth_20');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 39 }))).not.toContain('snake_growth_30');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 40 }))).toContain('snake_growth_30');
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 54 }))).not.toContain(
         'snake_growth_max',
       );
-      expect(unlockedIds(createTestStats({ maxSnakeLength: 15 }))).toEqual(
+      expect(unlockedIds(createTestStats({ maxSnakeLength: 55 }))).toEqual(
         expect.arrayContaining(['snake_growth_20', 'snake_growth_30', 'snake_growth_max']),
       );
     });

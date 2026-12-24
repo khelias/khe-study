@@ -87,10 +87,10 @@ export const ACHIEVEMENTS: Record<string, Achievement> = {
   star_collector_100: achievement('star_collector_100', '🌟', stat('collectedStars', 100)),
   star_collector_250: achievement('star_collector_250', '✨', stat('collectedStars', 250)),
   snake_master: achievement('snake_master', '🐍', maxLevel('math_snake', 5)),
-  snake_growth_20: achievement('snake_growth_20', '📏', stat('maxSnakeLength', 11)),
-  snake_growth_30: achievement('snake_growth_30', '📐', stat('maxSnakeLength', 13)),
+  snake_growth_20: achievement('snake_growth_20', '📏', stat('maxSnakeLength', 25)),
+  snake_growth_30: achievement('snake_growth_30', '📐', stat('maxSnakeLength', 40)),
   // A round of six right eats from the start length of three ends on fifteen.
-  snake_growth_max: achievement('snake_growth_max', '👑', stat('maxSnakeLength', 15)),
+  snake_growth_max: achievement('snake_growth_max', '👑', stat('maxSnakeLength', 55)),
   syllable_master: achievement('syllable_master', '📚', maxLevel('syllable_builder', 5)),
   sentence_detective: achievement('sentence_detective', '🔍', maxLevel('sentence_logic', 5)),
   robo_master: achievement('robo_master', '🤖', maxLevel('robo_path', 5)),

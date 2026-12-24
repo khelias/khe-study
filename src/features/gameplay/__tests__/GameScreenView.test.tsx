@@ -19,7 +19,6 @@ const view = (gameType: string) => {
       spendStars={() => false}
       onTimeUp={noop}
       onAnswer={noop}
-      onMove={undefined}
       paused={false}
       onTipReplay={noop}
       canReopenTip={false}
