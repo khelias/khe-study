@@ -27,9 +27,18 @@ export const sayWhen = (minutes: number, style: TimeStyle, t: Translations): str
     .replace('{part}', parts[partOfDay(minutes)]);
 };
 
-/** "2 h 35 min pärast": how much later than `from`. */
-export const sayLater = (from: number, to: number, t: Translations): string => {
-  const { hours, minutes } = timeBetween(from, to);
+/** "Kell oli 14:00. Rong sõidab üle silla 2 h 35 min pärast.": `event` by the time from `before`. */
+export function sayApart(
+  event: string,
+  before: number,
+  at: number,
+  way: 'later' | 'earlier',
+  t: Translations,
+): string {
+  const { hours, minutes } = way === 'later' ? timeBetween(before, at) : timeBetween(at, before);
   const time = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
-  return t.games.time_match.later.replace('{time}', time);
-};
+  return t.games.time_match[way]
+    .replace('{before}', sayTime(before, 'day', t))
+    .replace('{event}', event)
+    .replace('{time}', time);
+}

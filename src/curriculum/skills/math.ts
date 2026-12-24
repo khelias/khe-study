@@ -51,9 +51,8 @@ export const MATH_SUBTRACTION_WITHIN_100_SKILL: Skill = {
 };
 
 /**
- * Multiplication facts 1–5: 2. klass foundation. Factors 2 through 5,
- * 16 unique products — the canonical set Estonian põhikool ainekava expects
- * mastered by the end of grade 2.
+ * The tables of 2 to 5, each times 2 to 10: what the national curriculum asks
+ * by the end of grade 2.
  */
 export const MATH_MULTIPLICATION_1_TO_5_SKILL: Skill = {
   id: 'math.multiplication_1_to_5',
@@ -202,7 +201,7 @@ export const MATH_BALANCE_EQUATIONS_SKILL: Skill = {
 
 export const MATH_ADDITION_MEMORY_SKILL: Skill = {
   id: 'math.addition_memory',
-  name: { et: 'Liitmistehete meeldejätmine', en: 'Addition memory' },
+  name: { et: 'Tehete meeldejätmine', en: 'Number fact memory' },
   taxonomy: {
     subject: 'matemaatika',
     grade: 1,

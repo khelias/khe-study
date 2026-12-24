@@ -1,5 +1,5 @@
 import React from 'react';
-import { pictureStyle, splitPictures, usePicturesReady } from './sheet';
+import { pictureStyle, splitPictures, usePictureReady } from './sheet';
 
 interface PictureProps {
   /** The emoji the picture stands for. */
@@ -11,7 +11,7 @@ interface PictureProps {
 
 /** One picture in place of its emoji, which stays as the text for a screen reader and a missing sheet. */
 export const Picture: React.FC<PictureProps> = ({ of, size, className = '' }) => {
-  const ready = usePicturesReady();
+  const ready = usePictureReady(of);
   const style = ready ? pictureStyle(of) : null;
   if (!style) {
     return (

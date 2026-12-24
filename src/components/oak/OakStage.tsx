@@ -64,8 +64,8 @@ export const OakStage: React.FC<OakStageProps> = ({
   const shows = useFirstMove();
   const { formatText } = useProfileText();
   const text = t.gameScreen.oak;
-  /** One letter's pair is looked for: a tried one is out, and a colour would name the vowel's pair. */
-  const pair = 'letter' in asked;
+  /** One block is looked for, so a tried one is out. */
+  const single = task.parts.length - (task.given?.length ?? 0) === 1;
   const ready = OAK.useReady();
   const round = usePlaySessionStore((state) => state.round);
   const climb = round?.spec.size ?? CLIMB;
@@ -76,7 +76,7 @@ export const OakStage: React.FC<OakStageProps> = ({
   const { eliminated, eliminate } = useEliminateWrongOption(extra, [task.uid], spendStars);
 
   const wrong = stage === 'wrong' ? wrongBlocks(laying) : [];
-  const closed = pair ? tried : [];
+  const closed = single ? tried : [];
   const markOf = (id: string) => {
     if (wrong.includes(id) || closed.includes(id)) return 'wrong';
     return (stage === 'right' || stage === 'wrong') && isLaid(laying, id) ? 'right' : null;
@@ -117,7 +117,8 @@ export const OakStage: React.FC<OakStageProps> = ({
         key={`${task.uid} ${block.id}`}
         text={block.text}
         kind={kind}
-        coloured={!pair}
+        // A colour would name the pair of a vowel on the stump.
+        coloured={'picture' in asked}
         rest={rest}
         place={place === -1 ? null : place}
         places={layout.places}

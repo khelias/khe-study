@@ -37,8 +37,8 @@ interface PackTimes {
   minutes: readonly number[];
   /** How finely the hands are set. */
   step: number;
-  /** A thing is said by how much later it comes than the one before. */
-  later?: boolean;
+  /** A thing is said by how much later or earlier it is than the one before. */
+  from?: 'later' | 'earlier';
 }
 
 export interface DayClock extends PackTimes {
@@ -96,14 +96,15 @@ function dealEvents(
   return events;
 }
 
-/** The things in the order of the day, and hands before the first of them. */
-function dealLater(pack: PackTimes, rng: RngFunction): Pick<DayClock, 'start' | 'events'> {
+/** The things in the order of the day or from its end, and hands before the first or after the last. */
+function dealApart(pack: PackTimes, rng: RngFunction): Pick<DayClock, 'start' | 'events'> {
+  const way = pack.from === 'later' ? 1 : -1;
   for (;;) {
     const dealt = dealEvents(0, pack, rng);
     if (!dealt) continue;
-    const events = inDayOrder(dealt);
-    // No whole hours before it, which would say its minutes.
-    const start = restAt(events[0]!.at - randomInt(65, 175, rng), 15);
+    const events = way > 0 ? inDayOrder(dealt) : inDayOrder(dealt).reverse();
+    // No whole hours from it, which would say its minutes.
+    const start = restAt(events[0]!.at - way * randomInt(65, 175, rng), 15);
     if (timeBetween(start, events[0]!.at).minutes === 0) continue;
     const dials = [start, ...events.map(({ at }) => at)].map(dialTime);
     if (dials.every((dial, i) => dial !== dials[i + 1])) return { start, events };
@@ -116,7 +117,7 @@ const rest = (level: number, rng: RngFunction): Pick<DayClock, 'stops' | 'pace'>
 });
 
 export function dealDayClock(level: number, pack: PackTimes, rng: RngFunction): DayClock {
-  if (pack.later) return { ...rest(level, rng), ...pack, ...dealLater(pack, rng) };
+  if (pack.from) return { ...rest(level, rng), ...pack, ...dealApart(pack, rng) };
   const start = randomInt(8, 15, rng) * 60;
   let events = dealEvents(start, pack, rng);
   while (!events) events = dealEvents(start, pack, rng);

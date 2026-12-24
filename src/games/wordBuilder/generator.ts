@@ -1,7 +1,9 @@
 import { getPackItemsForLocale } from '../../curriculum';
+import { stageAt } from '../../curriculum/levelLadder';
+import type { LocaleCode } from '../../curriculum/types';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import type { VocabularyWord } from '../../curriculum/packs/language/types';
-import { ALPHABET, getVocabularyWordsForLevel } from '../../curriculum/packs/language/vocabulary';
+import { LETTERS } from '../../curriculum/packs/language/alphabet';
 import { nothingMet, restedFirst } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
@@ -12,6 +14,7 @@ import type {
   WordBuilderProblem,
 } from '../../types/game';
 import { applyLetterCase } from '../letterCase';
+import { dealSpelling, SPELLING_FROM } from './spelling';
 
 /**
  * Add distractor letters (visually / phonetically similar where possible) to a
@@ -20,7 +23,7 @@ import { applyLetterCase } from '../letterCase';
 function addDistractorLetters(
   correctLetters: LetterObject[],
   count: number,
-  language: string,
+  language: LocaleCode,
   rng: RngFunction,
 ): LetterObject[] {
   if (count === 0) return correctLetters;
@@ -102,7 +105,7 @@ function addDistractorLetters(
         };
 
   const correctChars = correctCharsRaw.map((c) => c.toUpperCase());
-  const availableLetters = language === 'en' ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('') : ALPHABET;
+  const availableLetters = LETTERS[language];
 
   for (let i = 0; i < count; i++) {
     let distractor: string = availableLetters[0] ?? 'A';
@@ -167,13 +170,43 @@ function addDistractorLetters(
   return [...correctLetters, ...distractors];
 }
 
+/** How many letters the words have from a level on. */
+const LENGTHS: Readonly<
+  Record<LocaleCode, readonly { fromLevel: number; letters: readonly number[] }[]>
+> = {
+  et: [
+    { fromLevel: 1, letters: [3, 4] },
+    { fromLevel: 5, letters: [5] },
+    { fromLevel: 7, letters: [6] },
+  ],
+  en: [
+    { fromLevel: 1, letters: [3] },
+    { fromLevel: 3, letters: [4] },
+    { fromLevel: 5, letters: [5] },
+    { fromLevel: 8, letters: [6] },
+    { fromLevel: 10, letters: [7] },
+  ],
+};
+/** Up to here Estonian words have no letters with dots. */
+const PLAIN_TO = 2;
+
+function wordsAt(words: readonly VocabularyWord[], level: number, language: LocaleCode) {
+  const { letters } = stageAt(LENGTHS[language], level)!;
+  return words.filter(
+    ({ w }) => letters.includes(w.length) && (level > PLAIN_TO || !/[ŠŽÕÄÖÜ]/.test(w)),
+  );
+}
+
+const extraAt = (level: number) =>
+  level <= 2 ? 0 : level <= 4 ? 1 : level <= 6 ? 2 : level <= 12 ? 3 : 4;
+
 /** From here on a long word starts with nothing on the log. */
 const ALL_ALONE_FROM = 10;
 
 /**
  * word_builder generator. Mechanic: order scrambled letters into the target
- * word, with similar-letter distractors and pre-filled anchors at higher
- * levels. Content: LANGUAGE_VOCABULARY_SKILL locale word packs.
+ * word, with similar-letter distractors and pre-filled anchors for long words;
+ * in Estonian, spelling from level 9. Content: LANGUAGE_VOCABULARY_SKILL locale word packs.
  */
 export function generateWordBuilder(
   level: number,
@@ -181,12 +214,9 @@ export function generateWordBuilder(
   { rested = nothingMet() }: GeneratorContext = {},
 ): WordBuilderProblem {
   const locale = getLocale();
+  if (locale === 'et' && level >= SPELLING_FROM) return dealSpelling(level, rng, rested);
   const words = getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, locale);
-  const availableWords = getVocabularyWordsForLevel(words, level, {
-    preferWithoutDiacritics: locale !== 'en' && level <= 2,
-  });
-
-  const [wordObj] = restedFirst(availableWords, ({ w }) => w, rested, rng);
+  const [wordObj] = restedFirst(wordsAt(words, level, locale), ({ w }) => w, rested, rng);
   if (!wordObj) {
     throw new Error('No word found for word_builder game');
   }
@@ -200,8 +230,7 @@ export function generateWordBuilder(
     id: `char-${i}-${uid(rng)}`,
   }));
 
-  // Add distractor letters based on level
-  const distractorCount = level <= 2 ? 0 : level <= 4 ? 1 : level <= 7 ? 2 : level <= 12 ? 3 : 4;
+  const distractorCount = extraAt(level);
   if (distractorCount > 0) {
     letters = addDistractorLetters(letters, distractorCount, locale, rng);
   }
@@ -209,20 +238,8 @@ export function generateWordBuilder(
   // Shuffle all letters
   const shuffled = [...letters].sort(() => rng() - 0.5);
 
-  // Pre-filled positions for longer words
-  let preFilledPositions: number[] | undefined;
-  if (displayWord.length >= 6 && level < ALL_ALONE_FROM) {
-    const preFillCount = displayWord.length >= 7 ? 2 : 1;
-    preFilledPositions = [];
-    // Fill first position
-    if (preFillCount >= 1) {
-      preFilledPositions.push(0);
-    }
-    // Fill last position for 7+ letter words
-    if (preFillCount >= 2) {
-      preFilledPositions.push(displayWord.length - 1);
-    }
-  }
+  // A long word starts with its first letter, until the child can do without it.
+  const preFilledPositions = displayWord.length >= 6 && level < ALL_ALONE_FROM ? [0] : undefined;
 
   return {
     type: 'word_builder',

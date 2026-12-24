@@ -101,11 +101,11 @@ test('the clock, the hint and the tip can be reached on every screen', async ({ 
   }
 });
 
-test('level 5 writes the time where level 4 says it in words', async ({ page }) => {
-  await seedForPlay(page, learnerAtLevel('time_match', 4, 5));
+test('level 7 writes the time where level 6 says it in words', async ({ page }) => {
+  await seedForPlay(page, learnerAtLevel('time_match', 6, 7));
   await openDay(page);
   await expect(status(page)).not.toContainText(/\d:\d\d/);
-  await stepToLevel(page, 5);
+  await stepToLevel(page, 7);
   await expect(status(page)).toContainText(/kell \d{1,2}:\d\d/);
 });
 

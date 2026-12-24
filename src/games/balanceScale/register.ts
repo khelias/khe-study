@@ -29,6 +29,7 @@ gameRegistry.register<BalanceScaleProblem>({
   cloneProblem: (p) => ({
     ...p,
     display: {
+      ...p.display,
       left: [...p.display.left],
       right: [...p.display.right],
       hidden: { ...p.display.hidden },

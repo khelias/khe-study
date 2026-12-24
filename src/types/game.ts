@@ -3,6 +3,7 @@
  */
 
 import type { PaintedBlock } from '../curriculum/packs/geometry/figures';
+import type { FLAT, HALVES, SOLID } from '../curriculum/packs/math/geometry_shapes';
 import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
 import type { SongTask } from '../engine/songTrain';
@@ -12,6 +13,7 @@ import type { HiddenBoard, MagpieSkill } from '../engine/magpieMemory';
 import type { NutPair } from '../engine/magpieRace';
 import type { Rested } from '../engine/rested';
 import type { FactStats } from '../learner/types';
+import type { SchoolStage } from '../learner/schoolStage';
 
 // Category definition
 export interface Category {
@@ -74,6 +76,8 @@ export interface GameConfig {
   mechanic?: string;
   /** The game asks the child to read words or sentences, so today's path leaves it out under 7. */
   needsReading?: boolean;
+  /** How many of its items a learner's memory holds (`src/learner/seen.ts`), for a game with a large pool. */
+  remembers?: number;
   /**
    * Session model for `useAnswerHandler`. Defaults to `'single'`. See
    * `SessionMode` doc for the contract.
@@ -153,6 +157,8 @@ export interface BalanceScaleProblem extends BaseProblem {
     right: number[];
     /** The pan holding the unknown weights, and how many there are, each `answer`. */
     hidden: { side: 'left' | 'right'; count: 1 | 2 | 3 };
+    /** What the first weight of the full pan is marked with in place of its number, as 3 × 4. */
+    mark?: string;
   };
   /** What one unknown weighs. */
   answer: number;
@@ -165,8 +171,11 @@ export interface WordBuilderProblem extends BaseProblem {
   type: 'word_builder';
   target: string;
   emoji: string;
+  /** What stands on the log, a block each; without it, a letter each. */
+  parts?: string[];
   shuffled: LetterObject[];
-  preFilledPositions?: number[]; // Indices of pre-filled positions for longer words
+  /** The places filled from the start. */
+  preFilledPositions?: number[];
 }
 
 // Laulurong: a round of trains whose singers follow a pattern
@@ -261,10 +270,10 @@ export interface ArithmeticSpec {
   op: EquationOp;
   /** Minimum engine level at which this spec becomes available. Defaults to 1. */
   unlockLevel?: number;
-  /** Override multiplication factor range (caps engine's level scaling). */
-  factorRange?: [number, number];
-  /** Override add/sub value range (caps engine's level scaling). */
-  valueRange?: [number, number];
+  /** The largest table of a × or ÷ spec; 5 when left out. */
+  upTo?: 5 | 10;
+  /** The largest number of a + or − spec; 20 when left out. */
+  within?: 20 | 100;
 }
 
 /** One thing Numbrimadu asks; `values` are the numbers on the apples, in no order. */
@@ -300,8 +309,6 @@ export interface SyllableBuilderProblem extends BaseProblem {
   type: 'syllable_builder';
   target: string;
   emoji: string;
-  hint?: string;
-  parts?: number;
   syllables: string[];
   shuffled: Array<{ text: string; id: string }>;
 }
@@ -309,11 +316,13 @@ export interface SyllableBuilderProblem extends BaseProblem {
 // Letter match problem
 export interface LetterMatchProblem extends BaseProblem {
   type: 'letter_match';
-  /** The capital letter shown. */
-  display: string;
-  /** Lowercase letters to choose from. */
+  /** The capital whose small letter is looked for. Without one the log holds a stretch of the alphabet. */
+  display?: string;
+  /** What the log should read, and its places that are filled from the start. */
+  parts: string[];
+  given: number[];
+  /** The loose letters: every missing one and wrong ones. */
   options: string[];
-  answer: string;
 }
 
 // Sild: the round's gaps, herds and troughs
@@ -453,6 +462,8 @@ export interface BattleLearnQuestion {
   correctIndex: number; // Index of correct answer
   /** Ships to draw over the prompt, for a question that asks how many there are. */
   shipsToCount?: number;
+  /** The word problem it is, whatever its numbers. */
+  story?: string;
 }
 
 export interface BattleLearnProblem extends BaseProblem {
@@ -517,10 +528,15 @@ export interface ShapeDashNut {
   y: number;
 }
 
-export type ShapeDashShape = 'triangle' | 'square' | 'pentagon' | 'hexagon' | 'circle';
+export type ShapeDashShape =
+  | (typeof FLAT)[number]
+  | (typeof SOLID)[number]
+  /** The right half of a figure; a gate's row shows the left one. */
+  | (typeof HALVES)[number];
 
 export interface ShapeDashNamedShape {
-  type: ShapeDashShape;
+  /** `number` is a bare plate with its label written on it. */
+  type: ShapeDashShape | 'number';
   label: string;
 }
 
@@ -529,7 +545,7 @@ export interface ShapeDashGate {
   x: number;
   contentItemId: string;
   prompt: string;
-  /** The row a "what comes next" question shows. */
+  /** The row a "what comes next" question shows, or the half that waits for its other one. */
   row?: ShapeDashNamedShape[];
   shapes: (ShapeDashNamedShape & { isCorrect: boolean })[];
 }
@@ -599,15 +615,14 @@ export interface GeneratorContext {
   /**
    * Per-learner mechanic variant ("emoji_only", "emoji_word", …).
    * Resolved by `useGameEngine` from `mechanicPreference[mechanicId].variant`
-   * with an `ageHint`-driven fallback for first-time learners. Generators
+   * with a fallback by `stage` for first-time learners. Generators
    * decide what to do with it (currently only `picture_pairs` consumes it).
    */
   variant?: string;
   /**
-   * Learner age hint (years). Used by generators as a tie-breaker
-   * when `variant` is unset. Currently only `picture_pairs` reads it.
+   * Where the learner goes to school, for when `variant` is unset. Only `picture_pairs` reads it.
    */
-  ageHint?: number;
+  stage?: SchoolStage;
   /**
    * Per-skill state for closed-set generators. The `factsKnown`
    * map enables spaced-repetition selection (weakest fact 70% of the time,

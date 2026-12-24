@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  LANGUAGE_LONG_VOCABULARY_ET_PACK,
+  LANGUAGE_VOCABULARY_ET_PACK,
+} from '../../curriculum/packs/language/vocabulary';
 import { getGameCurriculumSummary } from '../curriculumSummary';
 
 describe('game curriculum summaries', () => {
@@ -22,7 +26,7 @@ describe('game curriculum summaries', () => {
     expect(etSummary).toMatchObject({
       packId: 'language.vocabulary.et',
       packTitle: 'Eesti sõnavara',
-      itemCount: 200,
+      itemCount: LANGUAGE_VOCABULARY_ET_PACK.items.length,
       difficultyLabels: ['lihtne', 'keskmine', 'raske'],
     });
     expect(etSummary?.label).toContain('3 fookust');
@@ -44,7 +48,7 @@ describe('game curriculum summaries', () => {
     expect(summary).toMatchObject({
       packId: 'language.vocabulary.long_words.et',
       packTitle: 'Pikad sõnad',
-      itemCount: 20,
+      itemCount: LANGUAGE_LONG_VOCABULARY_ET_PACK.items.length,
       difficultyLabels: ['raske'],
       focusLabels: ['Pikemate 8-11-täheliste sõnade lugemine Sõnakoses'],
     });

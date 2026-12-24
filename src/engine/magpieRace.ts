@@ -2,7 +2,9 @@
  * Kiirem kui harakas: two heaps of nuts, and a magpie that flies for the bigger one. What the child
  * leaves is the magpie's. Pure; the pack's stages say how big the heaps are.
  */
+import type { NutTask } from '../curriculum/packs/math/compare_numbers';
 import type { RngFunction } from '../types/game';
+import { productsOf } from './numberLadder';
 import { leastMet, nothingMet, type Rested } from './rested';
 import { getRandom, randomInt } from './rng';
 
@@ -22,84 +24,144 @@ export interface PairStage {
   minDifference: number;
   equalChance: number;
   showNumbers: boolean;
+  tasks?: readonly NutTask[];
 }
 
 export const PAIRS = 8;
 /** A wrong or late pair is replaced from these, and past them the round's pairs come again. */
 const SPARE_PAIRS = 6;
 
-const SUMS_FROM = 10;
-/** Then differences too, both within a hundred, and products. */
-const LESS_FROM = 14;
-const HUNDRED_FROM = 16;
-const TIMES_FROM = 18;
-const sumsWithin = (level: number): number => (level < HUNDRED_FROM ? 20 : 100);
 /** From here on two values lie near each other more often than not. */
 const CLOSE_FROM = 6;
 const CLOSE_GAP = 5;
 
-const LONGER = { number: 4 / 3, sum: 5 / 3, large: 8 / 3 };
+const LONGER = { number: 4 / 3, long: 5 / 3, sum: 5 / 3, large: 8 / 3 };
 const FLIGHT = { first: 5, least: 2.6, most: 9, quicker: 0.91, slower: 1.2 };
 
-function dealValues(
-  level: number,
-  stage: PairStage,
-  [min, max]: readonly [number, number],
-  rng: RngFunction,
-): [number, number] {
-  const left = randomInt(min, max, rng);
-  if (rng() < stage.equalChance) return [left, left];
-  const gap = level >= CLOSE_FROM && rng() < 0.7 ? CLOSE_GAP : max;
-  const others = Array.from({ length: max - min + 1 }, (_, i) => min + i).filter((n) => {
-    const apart = Math.abs(n - left);
-    return apart >= stage.minDifference && apart <= gap;
+/** From here on every second pair has something to work out, before it every third. */
+const TASKS_OFTEN_FROM = 17;
+/** And from here on both of its heaps do. */
+const BOTH_FROM = 19;
+
+/** Numbers easily taken for `n`: one digit apart, or with two digits turned round. */
+function lookAlikes(n: number): number[] {
+  const digits = [...String(n)];
+  const turned = digits.slice(1).map((digit, i) => {
+    const other = [...digits];
+    [other[i], other[i + 1]] = [digit, digits[i]!];
+    return Number(other.join(''));
   });
-  return [left, getRandom(others, rng) ?? left];
+  const steps = digits.map((_, i) => 10 ** i);
+  return [...turned, ...steps.flatMap((step) => [n - step, n + step])];
 }
 
-/** The ways to write a number as a product of two to ten. */
-const productsOf = (n: number): string[] =>
-  Array.from({ length: 9 }, (_, i) => i + 2)
-    .filter((a) => n % a === 0 && n / a >= 2 && n / a <= 10)
-    .map((a) => `${a} × ${n / a}`);
-
-/** A number as something to work out. */
-function taskOf(n: number, level: number, rng: RngFunction): string {
-  const products = level >= TIMES_FROM ? productsOf(n) : [];
-  if (products.length > 0) return getRandom(products, rng)!;
-  const within = sumsWithin(level);
-  if (level >= LESS_FROM && n < within && rng() < 0.5) {
-    const from = randomInt(n + 1, Math.min(within, n + (within > 20 ? 40 : 10)), rng);
-    return `${from} − ${from - n}`;
+function dealValues(level: number, stage: PairStage, rng: RngFunction): [number, number] {
+  const { maxValue: most, minDifference } = stage;
+  // A stage of large numbers has as many digits in each.
+  const large = most > 20;
+  const least = large ? Math.max(11, most / 10) : 1;
+  const top = most >= 1000 ? most - 1 : most;
+  const left = randomInt(least, top, rng);
+  if (rng() < stage.equalChance) return [left, left];
+  if (large && rng() < 0.7) {
+    const alike = lookAlikes(left).filter((n) => n >= least && n <= top && n !== left);
+    return [left, getRandom(alike, rng) ?? least];
   }
-  const a =
-    within > 20
-      ? randomInt(1, n - 1, rng)
-      : randomInt(Math.max(1, n - 10), Math.min(10, n - 1), rng);
-  return `${a} + ${n - a}`;
+  return [
+    left,
+    nearTo(left, [least, top], large ? most : gapAt(level, most, rng), minDifference, rng),
+  ];
 }
 
-function dealPair(level: number, stage: PairStage, sums: boolean, rng: RngFunction): NutPair {
-  // A heap of one nut is no sum.
-  const range = sums ? ([2, sumsWithin(level)] as const) : ([1, stage.maxValue] as const);
-  let [left, right] = dealValues(level, stage, range, rng);
-  // Numbers in no times table would leave the products out.
-  while (sums && level >= TIMES_FROM && productsOf(left).length === 0)
-    [left, right] = dealValues(level, stage, range, rng);
-  const face = (n: number, sum: boolean) =>
-    sum ? taskOf(n, level, rng) : stage.showNumbers ? String(n) : null;
+const gapAt = (level: number, most: number, rng: RngFunction): number =>
+  level >= CLOSE_FROM && rng() < 0.7 ? CLOSE_GAP : most;
+
+function nearTo(
+  n: number,
+  [least, most]: readonly [number, number],
+  gap: number,
+  apart: number,
+  rng: RngFunction,
+): number {
+  for (;;) {
+    const other = randomInt(Math.max(least, n - gap), Math.min(most, n + gap), rng);
+    if (Math.abs(other - n) >= apart) return other;
+  }
+}
+
+const PARTS = ['½', '⅓', '¼', '⅕'];
+/** The largest a part may be a part of. */
+const WHOLE = 60;
+const partsOf = (n: number): string[] =>
+  PARTS.map((part, i) => [part, n * (i + 2)] as const)
+    .filter(([, whole]) => whole <= WHOLE)
+    .map(([part, whole]) => `${part} ${whole}`);
+
+/** What a heap of a task may hold. */
+const TASK_RANGE: Record<NutTask, readonly [number, number]> = {
+  sum20: [6, 20],
+  sum100: [21, 100],
+  less100: [6, 79],
+  times: [4, 100],
+  part: [2, 20],
+};
+
+/** A number as something to work out, or null when it cannot be made that way. */
+function taskOf(n: number, task: NutTask, rng: RngFunction): string | null {
+  switch (task) {
+    case 'times':
+      return getRandom(productsOf(n), rng)?.join(' × ') ?? null;
+    case 'part':
+      return getRandom(partsOf(n), rng);
+    case 'less100': {
+      const from = randomInt(Math.max(21, n + 2), 100, rng);
+      return `${from} − ${from - n}`;
+    }
+    default: {
+      const a =
+        task === 'sum20'
+          ? randomInt(Math.max(1, n - 10), Math.min(10, n - 1), rng)
+          : randomInt(11, n - 2, rng);
+      return `${a} + ${n - a}`;
+    }
+  }
+}
+
+/** One heap to work out beside a number or, now and then, another to work out. */
+function dealTaskPair(
+  level: number,
+  tasks: readonly NutTask[],
+  equalChance: number,
+  rng: RngFunction,
+): NutPair {
+  for (;;) {
+    const task = getRandom(tasks, rng)!;
+    const [least, most] = TASK_RANGE[task];
+    const left = randomInt(least, most, rng);
+    const right =
+      rng() < equalChance ? left : nearTo(left, [least, most], gapAt(level, most, rng), 1, rng);
+    const face = taskOf(left, task, rng);
+    const both = level >= BOTH_FROM || rng() < 0.5;
+    const other = both ? taskOf(right, task, rng) : String(right);
+    // Numbers in no times table, and two heaps that say the same.
+    if (face === null || other === null || face === other) continue;
+    const pair = { left, right, faces: [face, other] as NutPair['faces'] };
+    // The one to work out lies on either side.
+    if (rng() < 0.5) [pair.left, pair.right, pair.faces] = [right, left, [other, face]];
+    return { ...pair, long: task === 'sum20' ? LONGER.sum : LONGER.large };
+  }
+}
+
+function dealPair(level: number, stage: PairStage, worked: boolean, rng: RngFunction): NutPair {
+  if (worked && stage.tasks) return dealTaskPair(level, stage.tasks, stage.equalChance, rng);
+  const [left, right] = dealValues(level, stage, rng);
+  const face = (n: number) => (stage.showNumbers ? String(n) : null);
+  const most = Math.max(left, right);
   return {
     left,
     right,
-    // One heap at least is a sum, the other every second time.
-    faces: [face(left, sums), face(right, sums && rng() < 0.5)],
-    long: sums
-      ? level >= HUNDRED_FROM
-        ? LONGER.large
-        : LONGER.sum
-      : Math.max(left, right) >= 10
-        ? LONGER.number
-        : 1,
+    faces: [face(left), face(right)],
+    long: most >= 1000 ? LONGER.long : most >= 10 ? LONGER.number : 1,
   };
 }
 
@@ -113,12 +175,13 @@ export function dealPairs(
   rng: RngFunction,
   rested: Rested = nothingMet(),
 ): NutPair[] {
-  // By its heaps too, so that a sum does not bring the same two at once.
+  // By its heaps too, so that a task does not bring the same two at once.
   const namesOf = (pair: NutPair) => [pairName(pair), `${pair.left}, ${pair.right}`];
   const pairs: NutPair[] = [];
   while (pairs.length < PAIRS + SPARE_PAIRS) {
-    const sums = level >= SUMS_FROM && pairs.length % 3 === 2;
-    const deal = () => dealPair(level, stage, sums, rng);
+    const every = level >= TASKS_OFTEN_FROM ? 2 : 3;
+    const worked = pairs.length % every === every - 1;
+    const deal = () => dealPair(level, stage, worked, rng);
     // Equal heaps are few, so by the memory alone they would soon stay away: how often they come is dealt first.
     const equal = answerOf(deal()) === 'equal';
     const alike = () => {

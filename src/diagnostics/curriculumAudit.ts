@@ -181,20 +181,6 @@ function getExpectedArithmeticOps(skillId: SkillId): readonly string[] | null {
   return match?.[1] ?? null;
 }
 
-function hasNumericRange(
-  item: Record<string, unknown>,
-  key: 'valueRange' | 'factorRange',
-): boolean {
-  const range = item[key];
-  return (
-    Array.isArray(range) &&
-    range.length === 2 &&
-    typeof range[0] === 'number' &&
-    typeof range[1] === 'number' &&
-    range[0] <= range[1]
-  );
-}
-
 function inspectArithmeticSpecCoverage(
   skillId: SkillId,
   items: readonly unknown[],
@@ -216,8 +202,8 @@ function inspectArithmeticSpecCoverage(
   const needsValueRange =
     skillId.startsWith('math.addition_') || skillId.startsWith('math.subtraction_');
   const hasRequiredRanges = needsFactorRange
-    ? records.every((item) => hasNumericRange(item, 'factorRange'))
-    : !needsValueRange || records.every((item) => hasNumericRange(item, 'valueRange'));
+    ? records.every((item) => typeof item.upTo === 'number')
+    : !needsValueRange || records.every((item) => typeof item.within === 'number');
   const unlockLevels = uniqueSorted(
     records
       .map((item) => item.unlockLevel)

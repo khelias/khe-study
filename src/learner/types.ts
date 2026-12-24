@@ -1,4 +1,5 @@
 import type { LocaleCode, SkillId } from '../curriculum/types';
+import type { SchoolStage } from './schoolStage';
 import type { Seen } from './seen';
 import type { LearnerMeta } from '../meta/types';
 
@@ -43,7 +44,9 @@ export interface MechanicPreference {
   difficulty: number;
   /** Highest level reached; `difficulty` may be set lower in the level selector. */
   highestLevel?: number;
-  /** Where the learner's age began the game when the level was last written. */
+  /** The highest level earned before a later start lifted the game past it. */
+  earned?: number;
+  /** Where the learner's school stage began the game when the level was last written. */
   startedAt?: number;
   /** Rounds that reached their goal at `highestLevel`, toward the next level. */
   roundsReached?: number;
@@ -55,6 +58,9 @@ export interface LearnerProfile {
   id: string;
   displayName: string;
   persona: Persona;
+  /** Where the learner goes to school (`stageOf` reads it). */
+  schoolStage?: SchoolStage;
+  /** The age in years, asked before the stage was. */
   ageHint?: number;
   preferences: {
     locale: LocaleCode;

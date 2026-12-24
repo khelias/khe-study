@@ -100,11 +100,15 @@ export const GameResultScreen: React.FC = () => {
 
   // What the level just reached brings, else what the next one with something new will.
   const allNews: Record<string, Record<number, string> | undefined> = t.news;
-  const news: Record<number, string | undefined> =
+  const newPlay =
     allNews[`${gameType}:${variant}`] ??
     allNews[gameType] ??
     allNews[getMechanicIdForGame(gameType)] ??
     {};
+  const allNumbers: Record<string, Record<number, string> | undefined> = t.numberNews;
+  const news: Record<number, string | undefined> = { ...newPlay };
+  for (const [level, numbers] of Object.entries(allNumbers[gameType] ?? {}))
+    news[+level] = [newPlay[+level], numbers].filter(Boolean).join(', ');
   const brought = line.kind === 'leveledUp' ? news[line.level] : undefined;
   const ahead = Object.keys(news)
     .map(Number)
@@ -142,7 +146,7 @@ export const GameResultScreen: React.FC = () => {
     }
   };
 
-  // A round lost where the child's age or a quick climb took it: the way down is right here.
+  // A round lost where the child's school stage or a quick climb took it: the way down is right here.
   const easier = !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
   const handleEasier = (level: number) => {
     playClick();

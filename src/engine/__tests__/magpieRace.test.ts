@@ -28,10 +28,14 @@ const pair = (left: number, right: number): NutPair => ({
   faces: [null, null],
   long: 1,
 });
+const PARTS: Record<string, number> = { '½': 2, '⅓': 3, '¼': 4, '⅕': 5 };
 const worth = (face: string): number => {
-  const [a = 0, b = 0] = face.split(/ [+−×] /).map(Number);
-  return face.includes('+') ? a + b : face.includes('−') ? a - b : face.includes('×') ? a * b : a;
+  const [first = '', sign, last] = face.split(' ');
+  if (PARTS[first]) return Number(sign) / PARTS[first];
+  const [a, b] = [Number(first), Number(last)];
+  return sign === '+' ? a + b : sign === '−' ? a - b : sign === '×' ? a * b : a;
 };
+const isTask = (face: string | null): boolean => /\D/.test(face ?? '');
 
 describe('faster than the magpie', () => {
   it('deals pairs within the stage, as far apart as it says', () => {
@@ -76,32 +80,57 @@ describe('faster than the magpie', () => {
     });
   });
 
-  it('shows what the heap holds: nuts to count, a number, and a sum in every third from level 10', () => {
+  it('shows what the heap holds: nuts to count, a number, or something to work out', () => {
+    const signs = new Map<number, Set<string>>();
     deals((pairs, level) => {
+      const here = signs.get(level) ?? new Set<string>();
+      signs.set(level, here);
       pairs.forEach(({ left, right, faces }, i) => {
         faces.forEach((face, side) => {
-          if (face === null) return expect(level).toBeLessThan(4);
-          return expect(worth(face)).toBe(side ? right : left);
+          if (face === null) return expect(level).toBeLessThan(3);
+          for (const sign of face.match(/[+−×½⅓¼⅕]/g) ?? []) here.add(sign);
+          return expect(worth(face), face).toBe(side ? right : left);
         });
-        const sums = faces.filter((face) => /[+−×]/.test(face ?? '')).length;
-        if (level < 10 || i % 3 !== 2) expect(sums).toBe(0);
-        else {
-          expect(sums).toBeGreaterThanOrEqual(1);
-          expect(Math.max(left, right)).toBeLessThanOrEqual(level < 16 ? 20 : 100);
-        }
-        // Differences from 14 and products from 18, not before.
-        if (level < 14) expect(faces.join()).not.toContain('−');
-        if (level < 18) expect(faces.join()).not.toContain('×');
-        else if (sums > 0) expect(faces[0]).toContain('×');
+        const worked = faces.filter(isTask).length;
+        const every = level < 17 ? 3 : 2;
+        if (level < 7 || i % every !== every - 1) expect(worked).toBe(0);
+        else expect(worked).toBeGreaterThanOrEqual(level < 19 ? 1 : 2);
       });
     });
+    const at = (level: number) => [...signs.get(level)!].sort().join('');
+    expect([6, 8, 10, 12, 14, 16].map(at)).toEqual(['', '+', '+', '+−', '+−', '×']);
+    expect(at(18)).toBe('¼½⅓⅕');
   });
 
-  it('gives a third more time from two-digit numbers on', () => {
-    deals((pairs) => {
+  it('goes to a hundred, a thousand and ten thousand, with numbers easily taken for each other', () => {
+    const numbers = (level: number) =>
+      Array.from({ length: 60 }, (_, i) => dealPairs(level, stageAt(level), createRng(i * 7919)))
+        .flat()
+        .filter(({ faces }) => !faces.some(isTask));
+    for (const [level, least, most] of [
+      [5, 10, 100],
+      [9, 100, 999],
+      [13, 1000, 9999],
+    ] as const) {
+      const pairs = numbers(level);
+      for (const { left, right } of pairs) {
+        expect(Math.min(left, right)).toBeGreaterThanOrEqual(least);
+        expect(Math.max(left, right)).toBeLessThanOrEqual(most);
+      }
+      const digits = (n: number) => [...String(n)].sort().join('');
+      const turned = pairs.filter(
+        ({ left, right }) => left !== right && digits(left) === digits(right),
+      );
+      expect(turned.length / pairs.length, `level ${level}`).toBeGreaterThan(0.05);
+    }
+  });
+
+  it('gives more time the more there is to read or work out', () => {
+    deals((pairs, level) => {
       for (const { left, right, faces, long } of pairs) {
-        if (faces.some((face) => /[+−×]/.test(face ?? ''))) expect(long).toBeGreaterThan(4 / 3);
-        else expect(long).toBe(Math.max(left, right) >= 10 ? 4 / 3 : 1);
+        const most = Math.max(left, right);
+        if (faces.some(isTask)) expect(long).toBe(level < 9 ? 5 / 3 : 8 / 3);
+        else expect(long).toBe(most >= 1000 ? 5 / 3 : most >= 10 ? 4 / 3 : 1);
       }
     });
   });

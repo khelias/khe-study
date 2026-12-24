@@ -6,6 +6,7 @@
  */
 
 import { createRng, shuffle } from '../engine/rng';
+import { STAGE, type SchoolStage } from '../learner/schoolStage';
 import type { AlbumSticker, LearnerMeta, ParentFocus, TodayPath } from './types';
 import { PATH_STICKER_IDS } from './stickers';
 
@@ -16,8 +17,6 @@ const WEAK = { below: 0.9, answers: 5 };
 const WEAK_RESTS_DAYS = 3;
 /** With a focus, this many of the three rounds come from it. */
 export const FOCUS_SLOTS = 2;
-/** A learner younger than this gets no game that needs reading on the path. */
-export const READING_AGE = 7;
 
 /** A game the path may pick. */
 export interface PathCandidate {
@@ -28,15 +27,15 @@ export interface PathCandidate {
   subject: string;
   skillIds: readonly string[];
   needsReading: boolean;
-  /** The age from which it suits a child, and the one from which it has nothing new. */
-  suitsFrom?: number;
-  outgrownAt?: number;
+  /** The school stage from which it suits a child, and the one from which it has nothing new. */
+  suitsFrom?: SchoolStage;
+  outgrownAt?: SchoolStage;
 }
 
 /** What the picker knows about the learner. */
 export interface PathLearner {
   id: string;
-  ageHint?: number;
+  stage?: SchoolStage;
   /** Per skill: answers given and how many were right. */
   skills: Readonly<Record<string, { attempts: number; correct: number }>>;
   focus: ParentFocus | null;
@@ -71,24 +70,25 @@ export const sameFocus = (a: ParentFocus | null, b: ParentFocus | null): boolean
       ? b.kind === 'subject' && a.subject === b.subject
       : b.kind === 'skill' && a.skillId === b.skillId;
 
-/** The candidates a learner of `ageHint` can play: none that needs reading under seven. */
+/** The candidates a learner of a stage can play: none that needs reading for one who does not read. */
 export const readableFor = (
   candidates: readonly PathCandidate[],
-  ageHint: number | undefined,
+  stage: SchoolStage | undefined,
 ): readonly PathCandidate[] =>
-  candidates.filter((c) => !(c.needsReading && ageHint !== undefined && ageHint < READING_AGE));
+  candidates.filter((c) => !(c.needsReading && stage === STAGE.kindergarten));
 
-/** Whether a game asks what a child of an age learns; an age that is not known holds nothing back. */
-export const suitsAge = (
-  { suitsFrom = 0, outgrownAt = Infinity }: PathCandidate,
-  age: number | undefined,
-): boolean => age === undefined || (age >= suitsFrom && age < outgrownAt);
+/** Whether a game asks what a child of a stage learns; a stage that is not known holds nothing back. */
+export const suitsStage = (
+  { suitsFrom, outgrownAt }: PathCandidate,
+  stage: SchoolStage | undefined,
+): boolean =>
+  stage === undefined || !(stage < (suitsFrom ?? 0) || stage >= (outgrownAt ?? Infinity));
 
 const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
   focus.kind === 'subject' ? c.subject === focus.subject : c.skillIds.includes(focus.skillId);
 
 /**
- * Today's three games. A parent's focus brings two of them, whatever the child's age or what was
+ * Today's three games. A parent's focus brings two of them, whatever the child's stage or what was
  * played yesterday. Then comes a game for the weakest skill, if one has rested, and then the games
  * whose family was longest away, from different subjects and none for the same skill. The same learner
  * on the same day gets the same path.
@@ -108,10 +108,10 @@ export function pickPath(
   const familyDay = ({ mechanicId }: PathCandidate): string => familyDays.get(mechanicId)!;
   // Days compare as text, and a game never on a path has an empty one.
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  const rested = shuffle([...readableFor(candidates, learner.ageHint)], rng).sort(
+  const rested = shuffle([...readableFor(candidates, learner.stage)], rng).sort(
     (a, b) => byText(familyDay(a), familyDay(b)) || byText(lastDay(a), lastDay(b)),
   );
-  const pool = rested.filter((c) => suitsAge(c, learner.ageHint));
+  const pool = rested.filter((c) => suitsStage(c, learner.stage));
 
   const picked: PathCandidate[] = [];
   const isFresh = (c: PathCandidate): boolean =>

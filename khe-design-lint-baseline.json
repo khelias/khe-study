@@ -1,12 +1,6 @@
 {
   "version": "0.14.1",
   "files": {
-    "src/games/letterMatch/generator.ts": {
-      "caps": 1
-    },
-    "src/games/letterMatch/register.ts": {
-      "caps": 1
-    },
     "src/hooks/useProfileText.ts": {
       "caps": 1
     }

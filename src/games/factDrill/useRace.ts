@@ -17,7 +17,7 @@ import {
 } from '../../engine/race';
 import { createRng } from '../../engine/rng';
 import { useGameLoop } from '../../hooks/useGameLoop';
-import { LEGACY_GAME_SKILL_IDS } from '../../learner';
+import { LEGACY_GAME_SKILL_IDS, stageOf } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { FactDrillProblem } from '../../types/game';
@@ -52,8 +52,8 @@ export function useRace(
 ) {
   const skillId = LEGACY_GAME_SKILL_IDS[gameType]?.[0];
   const [rung] = useState(() => {
-    const { meta, ageHint } = useGameStore.getState().activeLearnerProfile;
-    return meta.races[gameType] ?? firstRung(ageHint);
+    const learner = useGameStore.getState().activeLearnerProfile;
+    return learner.meta.races[gameType] ?? firstRung(stageOf(learner));
   });
   const [rng] = useState(() => createRng(Date.now()));
   const [shown, setShown] = useState<Shown>(() => ({

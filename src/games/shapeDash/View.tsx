@@ -108,6 +108,9 @@ interface ShapeDashViewProps {
   paused?: boolean;
 }
 
+/** A question of more letters is written smaller, or it would lie over the gate on a small phone. */
+const LONG_PROMPT = 48;
+
 export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
   problem,
   onAnswer,
@@ -364,7 +367,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
             <div className="low:flex low:items-center low:gap-3">
               <p
                 data-testid="shape-dash-prompt"
-                className="text-balance text-xl font-bold leading-tight text-ink"
+                className={`text-balance font-bold leading-tight text-ink ${prompt.length > LONG_PROMPT ? 'text-base' : 'text-xl'}`}
               >
                 {formatText(prompt)}
               </p>

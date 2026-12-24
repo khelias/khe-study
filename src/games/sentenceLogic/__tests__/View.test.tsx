@@ -111,6 +111,34 @@ describe('SentenceLogicView', () => {
     expect(said()).toBe('Siil on millegi taga, aga mitte seene taga ega maja taga.');
   });
 
+  it.each<[Clue, string]>([
+    [{ heap: 1, not: ['stump'] }, 'Öökull on millegi peal, aga mitte kännu peal.'],
+    [
+      { heap: 0, tale: { kind: 'moved', from: 2, nowFirst: false } },
+      'Enne oli siil puu all. Nüüd on ta kivi taga.',
+    ],
+    [
+      { heap: 0, tale: { kind: 'moved', from: 2, nowFirst: true } },
+      'Nüüd on siil kivi taga. Enne oli ta puu all.',
+    ],
+    [
+      { heap: 0, tale: { kind: 'chain', from: 2, then: 3 } },
+      'Siil oli puu all. Siis läks ta maja ette. Sealt läks ta kivi taha.',
+    ],
+    [
+      { heap: 0, tale: { kind: 'follow', other: 3 } },
+      'Part oli kivi taga. Siis läks ta maja ette. Siil läks sinna, kus part oli enne. Leia siil!',
+    ],
+    [
+      { heap: 0, tale: { kind: 'swap', other: 3 } },
+      'Part oli kivi taga. Siil oli maja ees. Siis vahetasid nad kohad. Leia siil!',
+    ],
+  ])('tells of %j', (clue, words) => {
+    const others = [0, 1, 2, 3, 4].filter((i) => i !== clue.heap).map((i) => ({ heap: i }));
+    show(problem([clue, ...others]));
+    expect(said()).toBe(words);
+  });
+
   it('lets the child hide, and the fox look only where it said', () => {
     show();
     findAll();

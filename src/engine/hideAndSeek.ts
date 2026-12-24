@@ -18,11 +18,21 @@ export type Hiding =
   | { thing: MeadowThing; way: PlainWay }
   | { thing: MeadowThing; way: 'between'; other: MeadowThing };
 
-/** "Behind the rock", or "behind something, but not the rock", which one heap alone fits. */
+/**
+ * What happened before the animal came to its heap, in the numbers of other heaps. In `follow` it
+ * went where another one was, which is in `other` now, and in `swap` the two changed places.
+ */
+export type Tale =
+  | { kind: 'moved'; from: number; nowFirst: boolean }
+  | { kind: 'chain'; from: number; then: number }
+  | { kind: 'follow' | 'swap'; other: number };
+
+/** "Behind the rock", or "behind something, but not the rock", or a tale that ends behind the rock. */
 export interface Clue {
   heap: number;
-  /** One thing, or two of them. */
+  /** One thing, or two of them, with a heap that lies the same way. */
   not?: readonly MeadowThing[];
+  tale?: Tale;
 }
 
 export interface HideAndSeek {
@@ -38,11 +48,18 @@ export const HIDES = 3;
 const SPARE_HIDES = ROUND_LIVES - 1;
 
 /** The level from which something also lies between two things. */
-export const BETWEEN_FROM = 6;
-const NOT_FROM = 8;
-/** From here on the fox looks in one heap more, and then "not" may be said of two things. */
-const MORE_LOOKS_FROM = 10;
-const NOT_TWICE_FROM = 12;
+export const BETWEEN_FROM = 5;
+/** From here on the fox looks in one heap more. */
+const MORE_LOOKS_FROM = 7;
+const NOT_FROM = 9;
+const NOT_TWICE_FROM = 11;
+/** Where someone was and is now, then three sentences, then two animals that change places. */
+const MOVED_FROM = 13;
+const NOW_FIRST_FROM = 15;
+const THREE_FROM = 17;
+const SWAP_FROM = 19;
+/** How often a clue says what the place is not once it could tell a tale. */
+const NOT_AMONG_TALES = 0.25;
 
 /** How wide a heap is, and how near another one may lie. */
 export const HEAP = 66;
@@ -188,7 +205,7 @@ function layHeaps(
   return shuffle(heaps, rng);
 }
 
-const heapsAt = (level: number): number => (level < 3 ? 7 : level < 6 ? 8 : 9);
+const heapsAt = (level: number): number => (level < 3 ? 7 : level < 5 ? 8 : 9);
 const middle = (level: number): Hiding[] => (level < BETWEEN_FROM ? [] : [BETWEEN]);
 
 function dealSeek(level: number, rng: RngFunction): HideAndSeek['seek'] {
@@ -198,7 +215,7 @@ function dealSeek(level: number, rng: RngFunction): HideAndSeek['seek'] {
   const count = heapsAt(level);
   if (level < NOT_FROM) {
     const heaps = layHeaps(count, between, HIDINGS, rng);
-    return { heaps, clues: ask(heaps, between, [], rng) };
+    return { heaps, clues: ask(heaps, between, rng).map((heap) => ({ heap })) };
   }
   // Two heaps behind things, or three, and no more, so that "not behind the X" leaves one.
   const most = twice ? 3 : 2;
@@ -209,31 +226,51 @@ function dealSeek(level: number, rng: RngFunction): HideAndSeek['seek'] {
       if (back.length < most && fits(heap, [...between, ...back])) back.push(heap);
   }
   const heaps = layHeaps(count, [...between, ...back], NOT_BEHIND, rng);
-  const [right, ...wrong] = back as [Hiding, ...Hiding[]];
   // The heaps leave as they are found, so this is asked first, while the other one is still there.
-  return {
-    heaps,
-    clues: ask(
-      heaps,
-      between,
-      [{ heap: heaps.indexOf(right), not: wrong.map(({ thing }) => thing) }],
-      rng,
-    ),
-  };
+  const first = heaps.indexOf(back[0]!);
+  const rest = ask(heaps, [...between, back[0]!], rng).filter((heap) => heap !== first);
+  return { heaps, clues: tell(level, heaps, [first, ...rest], rng) };
 }
 
-/** Five clues: `first`, then in any order the heaps that `must` be asked for and others. */
-function ask(
+/** Five heaps in any order, those that `must` be asked for among them. */
+function ask(heaps: readonly Hiding[], must: readonly Hiding[], rng: RngFunction): number[] {
+  const chosen = must.map((heap) => heaps.indexOf(heap));
+  const others = shuffle([...heaps.keys()], rng).filter((i) => !chosen.includes(i));
+  return shuffle([...chosen, ...others.slice(0, FINDS - chosen.length)], rng);
+}
+
+/** Each of the heaps `asked` for as a clue that only reading to its end gives away. */
+function tell(
+  level: number,
   heaps: readonly Hiding[],
-  must: readonly Hiding[],
-  first: readonly Clue[],
+  asked: readonly number[],
   rng: RngFunction,
 ): Clue[] {
-  const chosen = must.map((heap) => heaps.indexOf(heap));
-  const used = [...chosen, ...first.map((clue) => clue.heap)];
-  const others = shuffle([...heaps.keys()], rng).filter((i) => !used.includes(i));
-  const rest = shuffle([...chosen, ...others.slice(0, FINDS - used.length)], rng);
-  return [...first, ...rest.map((heap) => ({ heap }))];
+  return asked.map((heap, turn) => {
+    // The ones asked for before are gone from the meadow.
+    const others = shuffle([...heaps.keys()], rng).filter(
+      (i) => i !== heap && !asked.slice(0, turn).includes(i),
+    );
+    const alike = others.map((i) => heaps[i]!).filter(({ way }) => way === heaps[heap]!.way);
+    const most = level < NOT_TWICE_FROM ? 1 : 2;
+    const mayDeny = alike.length > 0 && alike.length <= most;
+    if (mayDeny && (level < MOVED_FROM || rng() < NOT_AMONG_TALES))
+      return { heap, not: alike.map(({ thing }) => thing) };
+    if (level < MOVED_FROM) return { heap };
+    const [one = 0, two = 0] = others;
+    if (level < THREE_FROM)
+      return {
+        heap,
+        tale: { kind: 'moved', from: one, nowFirst: level >= NOW_FIRST_FROM && rng() < 0.5 },
+      };
+    const kinds =
+      level < SWAP_FROM ? (['chain', 'follow'] as const) : (['swap', 'follow'] as const);
+    const kind = getRandom(kinds, rng) ?? 'follow';
+    return {
+      heap,
+      tale: kind === 'chain' ? { kind, from: one, then: two } : { kind, other: one },
+    };
+  });
 }
 
 function dealHide(level: number, rng: RngFunction): HideAndSeek['hide'] {
@@ -248,11 +285,10 @@ function dealHide(level: number, rng: RngFunction): HideAndSeek['hide'] {
 }
 
 /** What the learner's memory calls a clue. */
-export const clueName = ({ heaps }: HideAndSeek['seek'], { heap, not }: Clue): string => {
+export const clueName = ({ heaps }: HideAndSeek['seek'], { heap, not, tale }: Clue): string => {
   const { thing, way, ...between } = heaps[heap]!;
-  return not
-    ? `${way} not ${[...not].sort().join(' ')}`
-    : [way, thing, ...Object.values(between)].join(' ');
+  if (not) return `${way} not ${[...not].sort().join(' ')}`;
+  return [...(tale ? [tale.kind] : []), way, thing, ...Object.values(between)].join(' ');
 };
 export const cluesIn = (seek: HideAndSeek['seek']): string[] =>
   seek.clues.map((clue) => clueName(seek, clue));

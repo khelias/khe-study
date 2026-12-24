@@ -120,8 +120,8 @@ describe('HomeScreen', () => {
   it('switches the learner, whose own stars it then shows', () => {
     const store = useGameStore.getState();
     const first = store.activeLearnerId;
-    store.setLearnerAge(7);
-    store.setActiveLearner(store.addLearner({ displayName: 'Mari', ageHint: 7 }));
+    store.setSchoolStage(2);
+    store.setActiveLearner(store.addLearner({ displayName: 'Mari', schoolStage: 2 }));
     store.setActiveLearner(first);
     renderHome();
     fireEvent.click(screen.getByTestId('learner-chip'));
@@ -131,14 +131,14 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('button', { name: 'Tähed 0, ava pood' })).toBeInTheDocument();
   });
 
-  it('asks a learner without an age how old they are, once a visit', () => {
+  it('asks a learner where they go to school, once a visit', () => {
     const store = useGameStore.getState();
     store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
     renderHome();
-    expect(screen.getByTestId('age-dialog')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '8' }));
-    expect(screen.queryByTestId('age-dialog')).toBeNull();
-    expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(7);
+    expect(screen.getByTestId('stage-dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2. klass' }));
+    expect(screen.queryByTestId('stage-dialog')).toBeNull();
+    expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(9);
   });
 
   it('asks no more in this visit once the question is closed', () => {
@@ -148,6 +148,6 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
     unmount();
     renderHome();
-    expect(screen.queryByTestId('age-dialog')).toBeNull();
+    expect(screen.queryByTestId('stage-dialog')).toBeNull();
   });
 });

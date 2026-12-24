@@ -57,11 +57,11 @@ describe('balance_scale growth', () => {
       const s = stageAt(level);
       return [
         s.minSum,
-        s.maxSum,
         s.minVisibleWeight,
         s.hiddenSide === 'either' ? 1 : 0,
-        s.fullPanWeights,
-        s.hiddenWeights + (s.knownBeside ? 2 : 0),
+        // A product to work out is more than a third weight and more unknowns.
+        s.fullPanWeights + (s.product ? 5 : 0),
+        s.hiddenWeights + (s.knownBeside ? 2 : 0) + (s.product ? 5 : 0),
       ];
     });
     expectEveryStageReached(MATH_BALANCE_EQUATIONS_PACK.items, stageAt);
@@ -84,6 +84,9 @@ describe('balance_scale growth', () => {
         expect(full).toHaveLength(stage.fullPanWeights);
         expect(full.every((weight) => weight >= stage.minVisibleWeight)).toBe(true);
         expect(hidden.count).toBe(stage.hiddenWeights);
+        const [a, b] = (problem.display.mark ?? '').split(' × ').map(Number);
+        if (stage.product) expect(a! * b!).toBe(full[0]);
+        else expect(problem.display.mark).toBeUndefined();
         expect(problem.weights).toEqual(stage.weights);
         expect(problem.answer).toBeGreaterThan(0);
       }
@@ -142,8 +145,8 @@ describe('unit_conversion growth', () => {
     expectEveryStageReached(stages, stageAt);
   });
 
-  it('keeps litres to decilitres from level 6 on', () => {
-    for (const level of LEVELS.filter((l) => l >= 6)) {
+  it('keeps litres to decilitres from level 7 on', () => {
+    for (const level of LEVELS.filter((l) => l >= 7)) {
       expect(stageAt(level).conversionIds).toContain('volume_l_dl');
     }
   });
@@ -168,7 +171,11 @@ describe('time_match growth', () => {
   it('is never easier a level up, and every stage is reached', () => {
     expectNeverEasier((level) => {
       const s = stageAt(level);
-      return [-s.stepMinutes, ['words', 'dial', 'day'].indexOf(s.style)];
+      return [
+        -s.stepMinutes,
+        ['words', 'dial', 'day'].indexOf(s.style),
+        [undefined, 'later', 'earlier'].indexOf(s.from),
+      ];
     });
     expectEveryStageReached(MATH_TIME_READING_PACK.items, stageAt);
   });

@@ -19,11 +19,11 @@ export function generateTimeMatch(
     getPackItems<TimeReadingStageItem>(MATH_TIME_READING_PACK.id),
     level,
   );
-  const { style, stepMinutes: step, later } = stage;
+  const { style, stepMinutes: step, from } = stage;
   return {
     type: 'time_match',
     ...leastMet(
-      () => dealDayClock(level, { style, step, later, minutes: stageMinutes(stage) }, rng),
+      () => dealDayClock(level, { style, step, from, minutes: stageMinutes(stage) }, rng),
       timesIn,
       rested,
     ),

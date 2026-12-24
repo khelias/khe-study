@@ -102,7 +102,7 @@ Each item below is a specific failure mode the unit tests cannot catch.
    What you're actually checking is that no game crashes when its mechanic
    pref is empty.
 3. **Picture Pairs variant.** `effectiveVariant = preference?.variant ??
-(ageHint < 5 ? 'emoji_only' : 'emoji_word')`. Default after Phase 5d is
+(stage === kindergarten ? 'emoji_only' : 'emoji_word')`. Default after Phase 5d is
    `emoji_word` (card shows emoji + word) — this is a behaviour change from
    the historical "emoji only" status quo. Toggle in Settings (visible only
    inside the `picture_pairs` game) must persist and flip the card content

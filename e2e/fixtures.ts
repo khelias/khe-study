@@ -67,7 +67,7 @@ export function seedForPlay(
 export function learnerProfile(displayName = 'Learner', id?: string) {
   // Old enough that no one asks, young enough that every game begins at level 1.
   return {
-    ageHint: 6,
+    schoolStage: 0,
     ...createLearnerProfileFromLegacyProgress({
       id,
       displayName,
@@ -220,6 +220,21 @@ export const promptBox = (page: Page) =>
     const cut = pill.scrollWidth > pill.clientWidth + 1 || box.left < 0 || box.right > innerWidth;
     return { bottom: box.bottom, covered, cut };
   });
+
+/** On every screen: each control within reach, and the whole prompt in sight. */
+export async function checkEveryScreen(page: Page, controls: string, what: string): Promise<void> {
+  for (const viewport of SCREENS) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(() => outOfReach(page, controls, 44), { message: `${what} at ${viewport.width}` })
+      .toEqual([]);
+    const { covered, cut } = await promptBox(page);
+    expect({ covered, cut }, `${what} at ${viewport.width}`).toEqual({
+      covered: false,
+      cut: false,
+    });
+  }
+}
 
 /** Takes a paid hint: its button says what it does, and the star goes in the offer. */
 export async function takeHint(page: Page, id: string): Promise<void> {

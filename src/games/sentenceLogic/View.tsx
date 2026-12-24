@@ -11,8 +11,8 @@ import { Piece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { WorldFrame } from '../../components/world/WorldFrame';
-import { animalName, placeWords } from '../../curriculum/packs/language/spatialSentences';
-import { foxWalk, HEAP, isRight, type Hiding, type MeadowThing } from '../../engine/hideAndSeek';
+import { animalName } from '../../curriculum/packs/language/spatialSentences';
+import { foxWalk, HEAP, isRight, type MeadowThing } from '../../engine/hideAndSeek';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { getLocale } from '../../i18n';
@@ -35,16 +35,18 @@ import {
   type Step,
 } from './layout';
 import { MEADOW, THING_PICTURES } from './pictures';
+import { list, sayClue, sentences, whereIs } from './sayClue';
 import { useHideAndSeek } from './useHideAndSeek';
 
 const THINGS = Object.keys(THING_PICTURES) as MeadowThing[];
 /** Between one heap stirring and the next, and how long until the first stirs again. */
 const STIR = { next: 1.3, again: 10.4 };
+/** What the animals did takes more letters than where one is. */
+const LONG_SAYING = 60;
 /** Over everything that stands on the meadow. */
 const OVER = 2000;
 
 const step = ({ x, y, scale }: Step) => `translate(${x}px, ${y}px) scale(${scale})`;
-const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 interface SentenceLogicViewProps extends Omit<GameViewProps, 'problem'> {
   problem: SentenceLogicProblem;
@@ -96,10 +98,6 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
   const asks = phase === 'ask' || phase === 'choose';
   const clue = problem.seek.clues[turn];
 
-  const where = (heap: Hiding | undefined, form: 'at' | 'into') =>
-    heap ? placeWords(heap, form, locale) : '';
-  const list = (parts: string[], and: string = text.and) =>
-    [parts.slice(0, -1).join(', '), parts[parts.length - 1]].filter(Boolean).join(and);
   const whoIs = (heap: number) => {
     const animal = problem.animals[heap];
     return animal ? animalName(animal, locale) : '';
@@ -108,30 +106,23 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
   /** What to do or what happened, and a smaller line under it. */
   const saying = (): [string, string?] => {
     if (!hiding && clue) {
-      const place = clue.not
-        ? list(
-            clue.not.map((thing) => where({ thing, way: 'behind' }, 'at')),
-            text.nor,
-          )
-        : where(heaps[clue.heap], 'at');
-      return [
-        (clue.not ? text.isNot : text.is)
-          .replace('{who}', whoIs(clue.heap))
-          .replace('{where}', place),
-      ];
+      return sayClue(clue, problem.seek.heaps, whoIs, text);
     }
     if (phase === 'turn') return [turn === 0 ? text.yourTurn : text.again];
     if (phase === 'safe') return [text.safe];
     if (phase === 'caught') {
-      return [text.caught, text.foxLooked.replace('{where}', where(heaps[tapped ?? -1], 'into'))];
+      return [text.caught, text.foxLooked.replace('{where}', whereIs(heaps[tapped ?? -1], 'into'))];
     }
-    const named = list(looks.map((i) => where(heaps[i], 'into')));
+    const named = list(
+      looks.map((i) => whereIs(heaps[i], 'into')),
+      text.and,
+    );
     return [
       text.foxLooks.replace('{where}', named),
       phase === 'choose' ? text.hideElsewhere : undefined,
     ];
   };
-  const [say = '', more = ''] = saying().map((line) => line && formatText(sentence(line)));
+  const [say = '', more = ''] = saying().map((line) => line && formatText(sentences(line)));
   const bubble =
     tapped === null
       ? ''
@@ -169,7 +160,11 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
         status={[say, more, bubble, blown.length > 0 && text.blown].filter(Boolean).join(' ')}
         prompt={
           <div data-testid="hide-prompt" className="font-bold leading-tight text-ink">
-            <p className="text-balance text-[21px] max-[359px]:text-lg">{say}</p>
+            <p
+              className={`text-balance ${say.length > LONG_SAYING ? 'text-base max-[359px]:text-sm' : 'text-[21px] max-[359px]:text-lg'}`}
+            >
+              {say}
+            </p>
             {more && <p className="text-balance text-base">{more}</p>}
           </div>
         }
@@ -229,7 +224,7 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                     data-qa-correct={
                       import.meta.env.DEV ? isRight(problem, hiding, turn, i) : undefined
                     }
-                    aria-label={sentence(where(heap, 'at'))}
+                    aria-label={sentences(whereIs(heap, 'at'))}
                     aria-disabled={!asks}
                     onClick={(event) => {
                       byKeyRef.current = event.detail === 0;

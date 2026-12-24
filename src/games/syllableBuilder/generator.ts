@@ -1,13 +1,33 @@
 import { getPackItemsForLocale } from '../../curriculum';
 import { LANGUAGE_SYLLABIFICATION_SKILL } from '../../curriculum/skills/language';
 import { getSyllableWordsForLevel, type SyllableWord } from '../../curriculum/packs/language/types';
-import { getTrackLevel } from '../../curriculum/levelLadder';
 import { nothingMet, restedFirst } from '../../engine/rested';
-import { uid } from '../../engine/rng';
+import { shuffle, uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
 import type { GeneratorContext, RngFunction, SyllableBuilderProblem } from '../../types/game';
+import { CAPITALS_TO } from '../letterCase';
 
 const wordOf = ({ syllables }: SyllableWord): string => syllables.join('');
+
+/** Syllables that no word needs, so that the last block does not find its place by itself. */
+const extraAt = (level: number) => (level < 9 ? 0 : level < 17 ? 1 : 2);
+
+/** Syllables of other words that share a letter with this one's. */
+function extraSyllables(
+  { syllables }: SyllableWord,
+  words: readonly SyllableWord[],
+  count: number,
+  rng: RngFunction,
+): string[] {
+  if (count === 0) return [];
+  const letters = new Set(syllables.join(''));
+  const others = new Set(words.flatMap((word) => word.syllables));
+  for (const own of syllables) others.delete(own);
+  const like = [...others].filter(
+    (one) => one.length > 1 && Array.from(one).some((letter) => letters.has(letter)),
+  );
+  return shuffle(like, rng).slice(0, count);
+}
 
 /**
  * syllable_builder generator. Mechanic: order scrambled syllables into the
@@ -19,28 +39,20 @@ export function generateSyllableBuilder(
   rng: RngFunction = Math.random,
   { rested = nothingMet() }: GeneratorContext = {},
 ): SyllableBuilderProblem {
-  const locale = getLocale();
-  const words = getPackItemsForLocale<SyllableWord>(LANGUAGE_SYLLABIFICATION_SKILL.id, locale);
-  const { track, stageLevel } = getTrackLevel(level);
-  const filtered = getSyllableWordsForLevel(words, track, stageLevel);
-  const [wordObj] = restedFirst(filtered, wordOf, rested, rng);
-  if (!wordObj) {
+  const words = getPackItemsForLocale<SyllableWord>(LANGUAGE_SYLLABIFICATION_SKILL.id, getLocale());
+  const [word] = restedFirst(getSyllableWordsForLevel(words, level), wordOf, rested, rng);
+  if (!word) {
     throw new Error('No word found for syllable_builder game');
   }
-  const syllables = wordObj.syllables;
-  const shuffled = syllables
-    .map((text, i) => ({
-      text,
-      id: `syl-${i}-${uid(rng)}`,
-    }))
-    .sort(() => rng() - 0.5);
+  const written = (text: string) => (level <= CAPITALS_TO ? text : text.toLowerCase());
+  const loose = [...word.syllables, ...extraSyllables(word, words, extraAt(level), rng)];
 
   return {
     type: 'syllable_builder',
-    target: wordOf(wordObj),
-    emoji: wordObj.emoji,
-    syllables,
-    shuffled,
+    target: written(wordOf(word)),
+    emoji: word.emoji,
+    syllables: word.syllables.map(written),
+    shuffled: shuffle(loose, rng).map((text, i) => ({ text: written(text), id: `syl-${i}` })),
     uid: uid(rng),
   };
 }

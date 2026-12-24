@@ -2,16 +2,18 @@
  * Shared item types for the `language.*` skill family.
  */
 
+import { stageAt } from '../../levelLadder';
 import type { LocaleCode } from '../../types';
 import type { Difficulty } from '../../../types/game';
 
 export type SyllableWordFocus =
   'two_syllable_words' | 'three_syllable_words' | 'four_syllable_words';
-export type SyllableWordProgressionProfile = 'starter' | 'advanced';
 
 export interface SyllableWordBase {
   syllables: string[];
   emoji: string;
+  /** Made of two words. */
+  compound?: boolean;
 }
 
 export interface SyllableWordMetadata {
@@ -25,7 +27,6 @@ export interface SyllableWordMetadata {
 export type SyllableWord = SyllableWordBase & SyllableWordMetadata;
 
 export type VocabularyWordFocus = 'short_words' | 'core_words' | 'longer_words';
-export type VocabularyWordProgressionProfile = 'starter' | 'advanced';
 
 export interface VocabularyWordBase {
   w: string;
@@ -42,12 +43,6 @@ export interface VocabularyWordMetadata {
 
 export type VocabularyWord = VocabularyWordBase & VocabularyWordMetadata;
 
-interface SyllableWordBounds {
-  targetSyllables: number;
-  minSyllables: number;
-  maxSyllables: number;
-}
-
 const SYLLABLE_METADATA_BY_COUNT: Record<number, SyllableWordMetadata> = {
   2: {
     difficulty: 'easy',
@@ -60,7 +55,7 @@ const SYLLABLE_METADATA_BY_COUNT: Record<number, SyllableWordMetadata> = {
   },
   3: {
     difficulty: 'medium',
-    minLevel: 3,
+    minLevel: 5,
     focus: 'three_syllable_words',
     learningOutcome: {
       et: 'Kolme silbiga sõnade järjestamine',
@@ -69,7 +64,7 @@ const SYLLABLE_METADATA_BY_COUNT: Record<number, SyllableWordMetadata> = {
   },
   4: {
     difficulty: 'hard',
-    minLevel: 6,
+    minLevel: 9,
     focus: 'four_syllable_words',
     learningOutcome: {
       et: 'Pikemate neljasilbiliste sõnade kokkupanek',
@@ -95,52 +90,36 @@ export function withSyllableWordMetadata(
   }));
 }
 
-function getSyllableWordBounds(
-  profile: SyllableWordProgressionProfile,
-  level = 1,
-): SyllableWordBounds {
-  if (profile === 'advanced') {
-    // It follows the starter track's three-syllable words, so it is never shorter.
-    return { targetSyllables: 4, minSyllables: 3, maxSyllables: 4 };
-  }
+const lettersOf = ({ syllables }: SyllableWord) => syllables.join('').length;
 
-  if (level <= 2) {
-    return { targetSyllables: 2, minSyllables: 2, maxSyllables: 2 };
-  }
-  if (level <= 5) {
-    return { targetSyllables: 3, minSyllables: 3, maxSyllables: 3 };
-  }
-  if (level <= 7) {
-    return { targetSyllables: 3, minSyllables: 3, maxSyllables: 4 };
-  }
-  return { targetSyllables: 4, minSyllables: 3, maxSyllables: 4 };
-}
+/** The words of a level, from the last stage it has reached. */
+const SYLLABLE_STAGES: readonly {
+  fromLevel: number;
+  syllables: readonly number[];
+  fits: (word: SyllableWord) => boolean;
+}[] = [
+  { fromLevel: 1, syllables: [2], fits: (word) => !word.compound && lettersOf(word) <= 4 },
+  { fromLevel: 3, syllables: [2], fits: (word) => lettersOf(word) > 4 },
+  { fromLevel: 5, syllables: [3], fits: (word) => !word.compound && lettersOf(word) <= 7 },
+  { fromLevel: 7, syllables: [3], fits: (word) => !word.compound && lettersOf(word) >= 7 },
+  { fromLevel: 9, syllables: [3, 4], fits: (word) => !word.compound && lettersOf(word) >= 8 },
+  { fromLevel: 13, syllables: [3], fits: (word) => word.compound === true },
+  { fromLevel: 17, syllables: [4], fits: (word) => word.compound === true },
+];
+/** A pack with fewer words of a stage than a round asks gives the stage's words by syllables alone. */
+const ROUND = 6;
 
 export function getSyllableWordsForLevel(
   words: readonly SyllableWord[],
-  profile: SyllableWordProgressionProfile,
-  level = 1,
+  level: number,
 ): SyllableWord[] {
-  const bounds = getSyllableWordBounds(profile, level);
-  const effectiveLevel = profile === 'advanced' ? level + 5 : level;
-  const matchingWords = words.filter((word) => {
-    const syllableCount = word.syllables.length;
-    return (
-      effectiveLevel >= word.minLevel &&
-      (word.maxLevel === undefined || effectiveLevel <= word.maxLevel) &&
-      syllableCount >= bounds.minSyllables &&
-      syllableCount <= bounds.maxSyllables
-    );
-  });
-
-  if (matchingWords.length > 0) {
-    return matchingWords;
-  }
-
-  const smallestDistance = Math.min(
-    ...words.map((word) => Math.abs(word.syllables.length - bounds.targetSyllables)),
-  );
-  return words.filter(
-    (word) => Math.abs(word.syllables.length - bounds.targetSyllables) === smallestDistance,
-  );
+  const stage = stageAt(SYLLABLE_STAGES, level) ?? SYLLABLE_STAGES[0]!;
+  const by = (counts: readonly number[]) =>
+    words.filter(({ syllables }) => counts.includes(syllables.length));
+  const pools = [
+    by(stage.syllables).filter(stage.fits),
+    by(stage.syllables),
+    by([stage.syllables[0]! - 1, ...stage.syllables]),
+  ];
+  return pools.find((pool) => pool.length >= ROUND) ?? [...words];
 }

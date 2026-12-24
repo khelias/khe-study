@@ -30,7 +30,7 @@ describe('the rivals', () => {
   });
 
   it('begin further on for an older child', () => {
-    expect([undefined, 6, 7, 8, 9, 12].map(firstRung)).toEqual([0, 0, 1, 2, 3, 3]);
+    expect(([undefined, 0, 1, 2, 3, 4] as const).map(firstRung)).toEqual([0, 0, 0, 1, 2, 3]);
   });
 
   it('change with how the race went', () => {

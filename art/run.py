@@ -257,31 +257,145 @@ def gate():
     cyl(wood, 0.036, GATE_W + 0.16, (0, 0.10, TOP + GATE_H - 0.03), None, (0, P / 2, 0), n=28, bevel=0.01)
 
 
-COLOURS = {"circle": "f0a818", "triangle": "2d62b8", "square": "c8323f", "pentagon": "2f8a57", "hexagon": "73389a"}
+COLOURS = {
+    "circle": "f0a818",
+    "triangle": "2d62b8",
+    "square": "c8323f",
+    "pentagon": "2f8a57",
+    "hexagon": "73389a",
+    "rectangle": "1f8f9a",
+    "oval": "d9641e",
+    "cube": "c8323f",
+    "cuboid": "1f8f9a",
+    "ball": "f0a818",
+    "pyramid": "2d62b8",
+    "cylinder": "2f8a57",
+    "cone": "d9641e",
+}
+SHAPE_Y = 0.03
+
+
+def disc(z):
+    """the pale plate on its ropes; the game writes a number on it as it is"""
+    for s in (-1, 1):
+        tube([(s * 0.10, 0.10, TOP + GATE_H - 0.05), (s * 0.10, 0.07, z + 0.11)], 0.005, rope, None, smooth=False)
+    cyl(pale, 0.150, 0.04, (0, 0.06, z), None, (P / 2, 0, 0), n=64, bevel=0.01)
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.150, minor_radius=0.013, major_segments=64, location=(0, 0.055, z), rotation=(P / 2, 0, 0)
+    )
+    rim = bpy.context.object
+    rim.data.materials.append(bark)
+    for f in rim.data.polygons:
+        f.use_smooth = True
+
+
+def flat(name, m, z):
+    if name == "circle":
+        cyl(m, 0.088, 0.04, (0, SHAPE_Y, z), None, (P / 2, 0, 0), n=64, bevel=0.009)
+        return
+    n = {"triangle": 3, "square": 4, "pentagon": 5, "hexagon": 6}.get(name)
+    if n:
+        r = {3: 0.104, 4: 0.106, 5: 0.092, 6: 0.09}[n]
+        first = P / 2 + (P / 4 if n == 4 else 0)
+        points = [(r * math.cos(first + i * 2 * P / n), r * math.sin(first + i * 2 * P / n)) for i in range(n)]
+    elif name == "rectangle":
+        points = [(0.106, 0.058), (-0.106, 0.058), (-0.106, -0.058), (0.106, -0.058)]
+    else:
+        points = [(0.106 * math.cos(i * P / 32), 0.066 * math.sin(i * P / 32)) for i in range(64)]
+    cut(points, SHAPE_Y, m, None, th=0.012, bevel=0.011, loc=(0, z - (0.02 if n == 3 else 0)))
+
+
+def solid(name, m, z):
+    """a thing with a top and sides, turned and tipped so that both are seen"""
+    at, turned, tipped = (0, -0.08, z + 0.024), 0.62, 0.42
+    if name == "ball":
+        ball(m, 0.088, at, None, n=48)
+        return
+    if name in ("cube", "cuboid"):
+        size = (0.115, 0.115, 0.115) if name == "cube" else (0.165, 0.085, 0.08)
+        o = box(m, size, at, None, bevel=0.005)
+    elif name == "pyramid":
+        o = cyl(m, 0.1, 0.135, at, None, r2=0.0005, n=4, bevel=0)
+        turned += P / 4
+        for f in o.data.polygons:
+            f.use_smooth = False
+    elif name == "cone":
+        o = cyl(m, 0.076, 0.155, at, None, r2=0.0005, n=64, bevel=0)
+        tipped = 0.3
+    else:
+        o = cyl(m, 0.068, 0.135, at, None, n=64, bevel=0.004)
+    # Turned first and tipped toward the child after it.
+    o.rotation_mode = "ZYX"
+    o.rotation_euler = (tipped, 0, turned)
 
 
 def plate(name):
     def draw():
         z = TOP + PLATE
-        for s in (-1, 1):
-            tube([(s * 0.10, 0.10, TOP + GATE_H - 0.05), (s * 0.10, 0.07, z + 0.11)], 0.005, rope, None, smooth=False)
-        cyl(pale, 0.150, 0.04, (0, 0.06, z), None, (P / 2, 0, 0), n=64, bevel=0.01)
-        bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.150, minor_radius=0.013, major_segments=64, location=(0, 0.055, z), rotation=(P / 2, 0, 0)
-        )
-        rim = bpy.context.object
-        rim.data.materials.append(bark)
-        for f in rim.data.polygons:
-            f.use_smooth = True
+        disc(z)
         m = mat(COLOURS[name], 0.38, coat=0.5)
-        n = {"triangle": 3, "square": 4, "pentagon": 5, "hexagon": 6}.get(name)
-        if n is None:
-            cyl(m, 0.088, 0.04, (0, 0.03, z), None, (P / 2, 0, 0), n=64, bevel=0.009)
-            return
-        r = {3: 0.104, 4: 0.106, 5: 0.092, 6: 0.09}[n]
-        first = P / 2 + (P / 4 if n == 4 else 0)
-        points = [(r * math.cos(first + i * 2 * P / n), r * math.sin(first + i * 2 * P / n)) for i in range(n)]
-        cut(points, 0.03, m, None, th=0.012, bevel=0.011, loc=(0, z - (0.02 if n == 3 else 0)))
+        (solid if name in ("cube", "cuboid", "ball", "pyramid", "cylinder", "cone") else flat)(name, m, z)
+
+    return draw
+
+
+def curve(*points):
+    """the right half of a figure, smooth through its points from the top of the middle to its foot"""
+    out = []
+    for i in range(len(points) - 1):
+        a, b, c, d = points[max(0, i - 1)], points[i], points[i + 1], points[min(len(points) - 1, i + 2)]
+        for t in (k / 10 for k in range(10)):
+            out.append(
+                tuple(
+                    0.5
+                    * (
+                        2 * b[k]
+                        + (c[k] - a[k]) * t
+                        + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
+                        + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t**3
+                    )
+                    for k in (0, 1)
+                )
+            )
+    return [*out, points[-1]]
+
+
+STAR = [
+    ((0.115 if i % 2 == 0 else 0.05) * math.sin(i * P / 5), (0.115 if i % 2 == 0 else 0.05) * math.cos(i * P / 5))
+    for i in range(6)
+]
+# The right half of what is the same on both sides, from the middle's top down to its foot.
+# All of one colour, or the colour alone would find the other half.
+HALVES = {
+    "heart": curve((0, 0.05), (0.035, 0.088), (0.085, 0.08), (0.105, 0.03), (0.07, -0.04), (0, -0.105)),
+    "house": [(0, 0.11), (0.105, 0.02), (0.078, 0.02), (0.078, -0.095), (0, -0.095)],
+    "spruce": (
+        [(0, 0.115), (0.05, 0.05), (0.027, 0.05), (0.075, -0.012), (0.045, -0.012), (0.1, -0.075), (0.02, -0.075)]
+        + [(0.02, -0.112), (0, -0.112)]
+    ),
+    "butterfly": (
+        curve((0, 0.03), (0.04, 0.085), (0.105, 0.095), (0.112, 0.035), (0.05, -0.005), (0.092, -0.045))
+        + curve((0.085, -0.088), (0.04, -0.09), (0, -0.045))
+    ),
+    "mushroom": (
+        curve((0, 0.1), (0.06, 0.088), (0.108, 0.03), (0.112, -0.005))
+        + [(0.035, -0.012), (0.036, -0.06), (0.05, -0.098), (0, -0.104)]
+    ),
+    "star": STAR,
+    "leaf": curve((0, 0.115), (0.05, 0.05), (0.066, -0.01), (0.04, -0.068), (0.008, -0.09)) + [(0.008, -0.115), (0, -0.115)],
+    "apple": curve((0, 0.052), (0.04, 0.075), (0.092, 0.05), (0.1, -0.02), (0.06, -0.09), (0.02, -0.098), (0, -0.088)),
+}
+
+
+def half(name):
+    """the right half of a figure against the fold down the middle; the game turns it round for the left one"""
+
+    def draw():
+        z = TOP + PLATE
+        disc(z)
+        cut(HALVES[name], SHAPE_Y, mat("2d62b8", 0.38, coat=0.5), None, th=0.012, bevel=0.004, loc=(0, z))
+        for i in range(7):
+            box(dark_wood, (0.005, 0.006, 0.018), (-0.004, 0.036, z - 0.12 + i * 0.04), None)
 
     return draw
 
@@ -651,7 +765,9 @@ ALL = {
     "mushroom": mushroom,
     "nut": nut,
     "gate": gate,
+    "plate-number": lambda: disc(TOP + PLATE),
     **{f"plate-{name}": plate(name) for name in COLOURS},
+    **{f"plate-half-{name}": half(name) for name in HALVES},
     "boom": boom,
     "boom-post": boom_post,
     **{f"run-{i + 1}": draw for i, draw in enumerate(RUN)},

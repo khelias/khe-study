@@ -3,6 +3,7 @@ import type { GameConfig } from '../../types/game';
 export const WORD_CASCADE_CONFIG: GameConfig = {
   needsReading: true,
   id: 'word_cascade',
+  remembers: 600,
   title: 'WORD CASCADE: CORE',
   desc: 'Short and familiar words',
   difficulty: 'medium',

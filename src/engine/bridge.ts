@@ -70,7 +70,7 @@ export interface LoadTask {
 export type BridgeTask = FillTask | LoadTask;
 
 /** From here on there are four right pieces, and a bridge may hold half a kilo. */
-const HARDEST = 15;
+const HARDEST = 17;
 
 /** How each animal may weigh, in grams: near enough to life, and easy to add. */
 const WEIGHTS = {
@@ -129,9 +129,13 @@ const fillRule = (place: FillPlace, level: number, units: readonly Unit[]): Fill
       ? { grid: 100, goal: [12, 38], units: some('l', 'dl', 'ml'), pieces: 3 }
       : { grid: 500, goal: [4, 10], units: some('l', 'ml'), pieces: 2 };
   }
+  // Whole metres, then halves, tenths and at last five centimetres.
   if (level <= 1) return { grid: 1000, goal: [4, 7], units: some('m', 'cm'), pieces: 2 };
-  if (level <= 3) return { grid: 500, goal: [4, 9], units: some('m', 'cm'), pieces: 2 };
-  if (level <= 7) return { grid: 100, goal: [14, 38], units: some('m', 'cm'), pieces: 3 };
+  if (level <= 2) return { grid: 1000, goal: [5, 12], units: some('m', 'cm'), pieces: 2 };
+  if (level <= 4) return { grid: 1000, goal: [7, 15], units: some('m', 'cm'), pieces: 3 };
+  if (level <= 6) return { grid: 500, goal: [5, 12], units: some('m', 'cm'), pieces: 2 };
+  if (level <= 8) return { grid: 500, goal: [9, 18], units: some('m', 'cm'), pieces: 3 };
+  if (level <= 10) return { grid: 100, goal: [14, 38], units: some('m', 'cm'), pieces: 3 };
   return { grid: 50, goal: [40, 110], units: some('m', 'cm', 'mm'), pieces: most };
 };
 
@@ -211,7 +215,7 @@ export function waysOver({ pieces, goal }: Pick<LoadTask, 'pieces' | 'goal'>) {
 }
 
 function dealLoad(level: number, carts: boolean, rng: RngFunction): LoadTask {
-  const count = level <= 1 ? 4 : 5;
+  const count = level <= 2 ? 4 : 5;
   const step = carts ? SIZE_OF.t / 2 : level < HARDEST ? SIZE_OF.kg : SIZE_OF.kg / 2;
   for (;;) {
     const pieces = shuffle([...HERD], rng)

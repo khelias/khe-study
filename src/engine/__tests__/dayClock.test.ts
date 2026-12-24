@@ -33,7 +33,7 @@ const minutesAt = (level: number) => {
     style: stage.style,
     minutes: stageMinutes(stage),
     step: stage.stepMinutes,
-    later: stage.later,
+    from: stage.from,
   };
 };
 const deals = dealt((level, rng) => dealDayClock(level, minutesAt(level), rng));
@@ -76,7 +76,7 @@ describe('a day by the clock', () => {
 
   it('says the time in words, then as a dial, then as a day of 24 hours', () => {
     deals(({ style }, level) => {
-      expect(style).toBe(level < 5 ? 'words' : level < 10 ? 'dial' : 'day');
+      expect(style).toBe(level < 7 ? 'words' : level < 11 ? 'dial' : 'day');
     });
   });
 
@@ -148,19 +148,29 @@ describe('a day by the clock', () => {
   });
 });
 
-describe('a day where each thing comes so much later', () => {
-  it('goes on from morning to night, from a time before the first', () => {
-    for (let seed = 1; seed <= 200; seed++) {
-      const problem = dealDayClock(13, minutesAt(13), createRng(seed));
-      const times = [problem.start, ...problem.events.map(({ at }) => at)];
-      times.slice(1).forEach((at, i) => {
-        const { hours, minutes } = timeBetween(times[i]!, at);
-        expect(hours * 60 + minutes).toBeGreaterThan(0);
-        expect(hours).toBeLessThan(20);
-        expect(dayTime(times[i]! + hours * 60 + minutes)).toBe(at);
-      });
-      expect(timeBetween(times[0]!, times[1]!).minutes).not.toBe(0);
-      expect(problem.later).toBe(true);
-    }
-  });
+describe('a day told by the time between its things', () => {
+  it.each([
+    [13, 'later'],
+    [17, 'earlier'],
+  ] as const)(
+    'goes through the day at level %i, each thing %s than the one before',
+    (level, from) => {
+      for (let seed = 1; seed <= 200; seed++) {
+        const problem = dealDayClock(level, minutesAt(level), createRng(seed));
+        expect(problem.from).toBe(from);
+        const times = [problem.start, ...problem.events.map(({ at }) => at)];
+        if (from === 'earlier') times.reverse();
+        times.slice(1).forEach((at, i) => {
+          const { hours, minutes } = timeBetween(times[i]!, at);
+          expect(hours * 60 + minutes).toBeGreaterThan(0);
+          expect(hours).toBeLessThan(20);
+          expect(dayTime(times[i]! + hours * 60 + minutes)).toBe(at);
+        });
+        const [start, first] = [problem.start, problem.events[0]!.at];
+        const gap = from === 'later' ? timeBetween(start, first) : timeBetween(first, start);
+        expect(gap.minutes).not.toBe(0);
+        expect(gap.hours).toBeLessThan(4);
+      }
+    },
+  );
 });

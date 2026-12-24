@@ -114,7 +114,7 @@ Five bounded contexts. Each should own its types, tests, and (eventually) server
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Learner Context                          │
-│  LearnerProfile   —  id, displayName, ageHint?, persona,        │
+│  LearnerProfile   —  id, displayName, schoolStage?, persona,    │
 │                      skillMastery[], preferences                │
 │  SkillMastery     —  skillId, level, lastPlayed, rollingStats   │
 └─────────────────────────────────────────────────────────────────┘
@@ -703,3 +703,4 @@ Named so they don't creep in quietly:
 - **2026-12-23** - Kujundite jooks gets five stretches with a move of their own: stumps, lily leaves, ropes, a slide and a glide, with a gate after each. A fall goes a few steps back, never to the gate. The nuts of every round stay in the learner's nest, where they bring new squirrels (ADR 0005 amended, store v13).
 - **2026-12-23** - The animals of the lit world come alive ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): they blink, look round, breathe, sing and walk, and face the way they go; the fox, the bear, the hedgehog, the duck and the train had gone backwards. Sounds are also heard with an iPhone's silent switch on.
 - **2026-12-24** - The last old games are new: Numbrimadu, Sõnakosk, Tehtesprint, Roborada and Kujundaja play in the lit world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)). A game begins where the learner's age does, a round without a lost life raises the level at once, and the end screen says what a coming level brings (ADR 0005 amended). The games made earlier bring something new further up too: three equal unknowns on the scale, differences and products for the magpie, longer patterns, a time so much later, a word and its translation.
+- **2026-12-24** - The school games' levels follow the national curriculum: 1 to 4 for the kindergarten, 5 to 8 for grade 1, 9 to 12 for grade 2 and 13 on for grade 3 and past it, and a game begins at the child's school stage in place of the age (ADR 0005 amended). New to ask: some 500 Estonian words with a picture and their syllables, spelling gaps, the order of the alphabet, solids, mirror halves and perimeters, word problems, times earlier and later, half metres and tonnes, and tales in Peitus of who was where before.

@@ -8,8 +8,8 @@ import type { ArithmeticSpec } from './types';
 import { MATH_ADDITION_WITHIN_100_SKILL } from '../../skills/math';
 
 const SPECS: readonly ArithmeticSpec[] = [
-  { op: 'add_result', valueRange: [10, 100] },
-  { op: 'add_missing', valueRange: [10, 100] },
+  { op: 'add_result', within: 100 },
+  { op: 'add_missing', within: 100 },
 ];
 
 export const MATH_ADDITION_WITHIN_100_PACK: ContentPack<ArithmeticSpec> = {

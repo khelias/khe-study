@@ -2,12 +2,10 @@ import type { ShapeDashProblem } from '../src/types/game';
 import type { RunState } from '../src/engine/shapeDash';
 import { APP_KEY } from '../src/games/data';
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   test,
   type Page,
@@ -135,22 +133,19 @@ test('the plates, the longest row, the hint and the tip can be reached at a gate
     isCorrect: !i,
   }));
   const row = ['circle', 'circle', 'square', 'circle', 'circle'].map(sign);
+  const longest = 'Võrdsete külgedega kolmnurga ümbermõõt on 30 cm. Kui pikk on külg?';
   await changeProblem(page, {
     stretches: [],
     gates: [{ x: 700, contentItemId: 'row', prompt: 'Mis tuleb järgmisena?', row, shapes }],
   });
   await expect(plate(page, true)).toBeVisible({ timeout: 30_000 });
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the row at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the row');
+  const numbers = ['10', '12', '11'].map((label, i) => ({ type: 'number', label, isCorrect: !i }));
+  await changeProblem(page, {
+    gates: [{ x: 700, contentItemId: 'long', prompt: longest, shapes: numbers }],
+  });
+  await expect(page.getByTestId('shape-dash-prompt')).toHaveText(longest);
+  await checkEveryScreen(page, CONTROLS, 'the longest question');
 });
 
 test('Space jumps, and at a gate presses the plate', async ({ page }) => {

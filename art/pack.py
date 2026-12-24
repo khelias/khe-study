@@ -197,6 +197,8 @@ def run():
     feet = {**dict.fromkeys(slope, 110), "wave": 390}
     places = flat(to, 3.5, strips, shares=shares, tiles=(*slope, "foot", "rope-beam"), feet=feet)
     for name in strips:
+        if not (drawn / f"{name}.png").exists():
+            continue
         strip = Image.open(drawn / f"{name}.png")
         if name == "far":  # the tops of its trees fade into the sky, their feet into the mist the middle strip begins in
             rows = [y / strip.height for y in range(strip.height)]

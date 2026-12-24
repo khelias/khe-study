@@ -49,6 +49,7 @@ interface LearnerProfile {
   displayName: string;
   persona: Persona; // drives UX register, not difficulty
   ageHint?: number; // optional, for default content curation only
+  schoolStage?: SchoolStage; // since 2026-12-24, see point 3
   preferences: {
     locale: 'et' | 'en';
     theme?: string; // meta-progression context populates this
@@ -70,10 +71,10 @@ Four properties of this shape are load-bearing:
 
 1. **`persona` drives UX register, nothing else.** It is not age. It is not relationship. It is not mode. It is the bundle of visual register, motion scale, copy voice, and session cadence targets. `'kid'` and `'adult'` is the minimum set the product currently supports; `'teen'` is a cheap future addition; anything orthogonal (e.g. "family mode", "classroom mode") goes elsewhere, not in `persona`.
 2. **Difficulty is per-skill, via `SkillMastery`.** There is no `difficultyOffset` on the profile. The adaptive engine reads from `skillMastery[skillId].level` and writes back to the same record.
-3. **`ageHint` is optional and advisory.** It exists so that when a new adult profile is created, the default content pack suggestions skew accordingly. Since 2026-12-24 it also says at which level a game begins (ADR-0005 point 3) and from which age today's path brings it (point 6); what the child does from there on sets the difficulty, and an age that is not known holds nothing back.
+3. **`ageHint` is optional and advisory.** It exists so that when a new adult profile is created, the default content pack suggestions skew accordingly. Since 2026-12-24 the profile also has an optional `schoolStage`, which says at which level a game begins (ADR-0005 point 3) and when today's path brings it (point 6); an `ageHint` given before stands for the stage of that age. What the child does from there on sets the difficulty, and a stage that is not known holds nothing back.
 4. **`id` is a uuid.** Not an incrementing integer, not a slug. Sync requires stability under rename; the same learner on two devices must share an id without collision.
 
-**What a learner has met is theirs (2026-12-24).** `seen` keeps, for each game, when each word, sum, figure or question was last asked and when it was missed, at most 200 a game. A game with a fixed pool deals what was missed on an earlier day first, then what was never met, then what was met longest ago; one that makes its tasks up deals several and takes the best by the same order. Before, a list per device held the last items of three games and the rest was forgotten when the app closed, so siblings took each other's new tasks and yesterday's came back today. A library that schedules reviews (`ts-fsrs`) was set aside: it plans cards that somebody grades, while most tasks here are made up at a level when they are dealt.
+**What a learner has met is theirs (2026-12-24).** `seen` keeps, for each game, when each word, sum, figure or question was last asked and when it was missed, at most 200 a game, and 600 in the word games, whose pools are that large. A game with a fixed pool deals what was missed on an earlier day first, then what was never met, then what was met longest ago; one that makes its tasks up deals several and takes the best by the same order. Before, a list per device held the last items of three games and the rest was forgotten when the app closed, so siblings took each other's new tasks and yesterday's came back today. A library that schedules reviews (`ts-fsrs`) was set aside: it plans cards that somebody grades, while most tasks here are made up at a level when they are dealt.
 
 ## Alternatives considered
 

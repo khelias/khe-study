@@ -11,8 +11,10 @@ const VOWELS = /[aeiouõäöü]/i;
 /** Over every block at rest. */
 const DRAGGED = 99;
 
-const textSize = (text: string, kind: BlockKind) =>
-  kind === 'letter' ? 41 : text.length <= 3 ? 36 : text.length === 4 ? 32 : 23;
+const textSize = (text: string, kind: BlockKind) => {
+  if (kind === 'letter') return text.length === 1 ? 41 : /[mw]/i.test(text) ? 26 : 31;
+  return text.length <= 3 ? 36 : text.length === 4 ? 32 : 23;
+};
 
 /** What stands on a block's front, a letter at a time where vowels and consonants differ. */
 export const BlockText: React.FC<{ text: string; kind: BlockKind; coloured: boolean }> = ({

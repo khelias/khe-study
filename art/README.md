@@ -47,7 +47,7 @@ scale is pixels per unit of the game: 66 units to a square of the board, 190 to
 a Blender unit in the run. `pack.py` writes them beside each game's view
 (`src/games/battlelearn/art/`, `src/games/shapeDash/art/`) at the scales named
 here, with `places.json` for where a piece lies round the point it stands on.
-With no names a script draws everything; the run's three strips are drawn on
+With no names a script draws everything, and `pack.py` packs what it finds; the run's three strips are drawn on
 their own, at a lower scale, and `pack.py` makes its water and slope smaller.
 
     draw art/ships.py -- /tmp/ships 64 3
@@ -167,11 +167,14 @@ The acorn is the app's mark, not a thing on a page, so it is drawn on its own:
 
 ## The small pictures
 
-`words.json` names the Fluent Emoji file for each emoji in the packs, badges and
-stickers. `sheet.py` downloads the missing ones from the pinned commit into the
-folder given, adds our squirrel and writes `src/components/pictures/sheet.webp`.
+`words.json` names the Fluent Emoji file for each emoji of the badges, the
+stickers and the first words, `more-words.json` for those only later words use.
+`sheet.py` downloads the missing ones from the pinned commit into the folder
+given and writes `sheet.webp`, with our squirrel, or `more.webp` to
+`src/components/pictures/`.
 
-    uv run --with pillow python art/sheet.py /tmp/fluent /tmp/world/squirrel-happy@0.png
+    uv run --with pillow python art/sheet.py /tmp/fluent sheet /tmp/world/squirrel-happy@0.png
+    uv run --with pillow python art/sheet.py /tmp/fluent more
 
 ## The sounds
 

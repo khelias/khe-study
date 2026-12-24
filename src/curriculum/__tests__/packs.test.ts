@@ -22,6 +22,7 @@ import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../packs/language/syllables_et
 import { LANGUAGE_SYLLABIFICATION_EN_PACK } from '../packs/language/syllables_en';
 import { getSyllableWordsForLevel } from '../packs/language/types';
 import type { SyllableWord, VocabularyWord } from '../packs/language/types';
+import { estonianWords } from '../packs/language/words_et';
 import {
   LANGUAGE_SPATIAL_SENTENCES_PACK,
   itemsOf,
@@ -29,9 +30,6 @@ import {
 } from '../packs/language/spatialSentences';
 import {
   getVocabularyWordsAvailableForLevel,
-  getVocabularyWordsForLength,
-  getVocabularyWordsForLevel,
-  groupWordsByLength,
   LANGUAGE_LONG_VOCABULARY_EN_PACK,
   LANGUAGE_LONG_VOCABULARY_ET_PACK,
   LANGUAGE_VOCABULARY_EN_PACK,
@@ -60,11 +58,7 @@ import { MATH_SUBTRACTION_WITHIN_20_PACK } from '../packs/math/subtraction_withi
 import { MATH_SUBTRACTION_WITHIN_100_PACK } from '../packs/math/subtraction_within_100';
 import { MATH_MULTIPLICATION_1_5_PACK } from '../packs/math/multiplication_1_5';
 import { MATH_MULTIPLICATION_1_10_PACK } from '../packs/math/multiplication_1_10';
-import {
-  MATH_GEOMETRY_SHAPES_PACK,
-  SHAPE_DASH_SHAPES,
-  getShapeDashShapeLabel,
-} from '../packs/math/geometry_shapes';
+import { MATH_GEOMETRY_SHAPES_PACK, obeys } from '../packs/math/geometry_shapes';
 import { MATH_PATTERN_SEQUENCES_PACK, cyclesFor } from '../packs/math/pattern_sequences';
 import {
   MATH_UNIT_CONVERSIONS_PACK,
@@ -83,17 +77,17 @@ import {
   MATH_BALANCE_EQUATIONS_PACK,
   getBalanceEquationProgression,
 } from '../packs/math/balance_equations';
-import { MATH_ADDITION_MEMORY_PACK, getMemoryMathProgression } from '../packs/math/addition_memory';
+import { MATH_ADDITION_MEMORY_PACK } from '../packs/math/addition_memory';
 import { MATH_GRID_NAVIGATION_PACK, roboRoundAt } from '../packs/math/grid_navigation';
 import {
   MATH_BATTLELEARN_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
   getBattleLearnCellDistribution,
-  getBattleLearnMultiplicationFactStage,
-  getBattleLearnProfileStage,
+  findTables,
+  getBattleLearnBoardStage,
   getBattleLearnQuestionStage,
-  getBattleLearnSequencePatterns,
+  getShipStories,
 } from '../packs/math/battlelearn';
 import { GEOMETRY_FIGURES_PACK } from '../packs/geometry/figures';
 import { drawingOf, fits } from '../../engine/blocks';
@@ -270,10 +264,19 @@ describe('curriculum', () => {
     });
 
     it('divides Estonian words before the last consonant between two vowels', () => {
-      const wrong = LANGUAGE_SYLLABIFICATION_ET_PACK.items
-        .map((word) => word.syllables)
-        .filter(([, ...later]) => later.some((part) => /^[^aeiouõäöü]{2}/i.test(part)));
-      expect(wrong).toEqual([]);
+      const wrong = estonianWords.filter(({ parts, syllables }) => {
+        const starts = parts.map((_, i) => parts.slice(0, i).join('').length);
+        return syllables.some((syllable, i) => {
+          const at = syllables.slice(0, i).join('').length;
+          return !starts.includes(at) && !/^([^AEIOUÕÄÖÜ][AEIOUÕÄÖÜ]|[AEIOUÕÄÖÜ])/.test(syllable);
+        });
+      });
+      expect(wrong.map(({ word }) => word)).toEqual([]);
+      const seams = estonianWords.filter(({ parts, syllables }) => {
+        const ends = syllables.map((_, i) => syllables.slice(0, i + 1).join(''));
+        return parts.some((_, i) => !ends.includes(parts.slice(0, i + 1).join('')));
+      });
+      expect(seams).toEqual([]);
     });
 
     it('covers 2-, 3-, and 4-syllable words in each locale', () => {
@@ -285,27 +288,30 @@ describe('curriculum', () => {
       }
     });
 
-    it('selects syllable words by locale, profile, and level metadata', () => {
-      const starterLevel1 = getSyllableWordsForLevel(
-        LANGUAGE_SYLLABIFICATION_ET_PACK.items,
-        'starter',
-        1,
-      );
-      const starterLevel3 = getSyllableWordsForLevel(
-        LANGUAGE_SYLLABIFICATION_ET_PACK.items,
-        'starter',
-        3,
-      );
-      const advancedLevel2 = getSyllableWordsForLevel(
-        LANGUAGE_SYLLABIFICATION_EN_PACK.items,
-        'advanced',
-        2,
-      );
+    it('gives longer words as the level rises, then compounds', () => {
+      const et = LANGUAGE_SYLLABIFICATION_ET_PACK.items;
+      const counts = (level: number) => [
+        ...new Set(getSyllableWordsForLevel(et, level).map((word) => word.syllables.length)),
+      ];
+      expect(counts(1)).toEqual([2]);
+      expect(counts(5)).toEqual([3]);
+      expect(counts(9).sort()).toEqual([3, 4]);
+      expect(counts(13)).toEqual([3]);
+      expect(counts(17)).toEqual([4]);
+      for (let level = 1; level <= 20; level++) {
+        const words = getSyllableWordsForLevel(et, level);
+        expect(words.length, `level ${level}`).toBeGreaterThanOrEqual(25);
+        if (level >= 13) expect(words.every((word) => word.compound)).toBe(true);
+        expect(
+          getSyllableWordsForLevel(LANGUAGE_SYLLABIFICATION_EN_PACK.items, level).length,
+        ).toBeGreaterThanOrEqual(6);
+      }
+    });
 
-      expect(starterLevel1.every((word) => word.syllables.length === 2)).toBe(true);
-      expect(starterLevel1.every((word) => word.difficulty === 'easy')).toBe(true);
-      expect(starterLevel3.every((word) => word.syllables.length === 3)).toBe(true);
-      expect(new Set(advancedLevel2.map((word) => word.syllables.length))).toEqual(new Set([3, 4]));
+    it('has no word whose syllables make another one', () => {
+      const key = (syllables: readonly string[]) => [...syllables].sort().join('-');
+      const keys = LANGUAGE_SYLLABIFICATION_ET_PACK.items.map((word) => key(word.syllables));
+      expect(keys.filter((one, i) => keys.indexOf(one) !== i)).toEqual([]);
     });
   });
 
@@ -321,15 +327,12 @@ describe('curriculum', () => {
       expect(LANGUAGE_VOCABULARY_EN_PACK.locale).toBe('en');
     });
 
-    it('groups words by length for generator progression', () => {
-      const et = groupWordsByLength(LANGUAGE_VOCABULARY_ET_PACK.items);
-      const en = groupWordsByLength(LANGUAGE_VOCABULARY_EN_PACK.items);
-      for (const db of [et, en]) {
-        expect(db[3]?.length).toBeGreaterThan(0);
-        expect(db[4]?.length).toBeGreaterThan(0);
-        expect(db[5]?.length).toBeGreaterThan(0);
-        expect(db[6]?.length).toBeGreaterThan(0);
-        expect(db[7]?.length).toBeGreaterThan(0);
+    it('has words of every length that a level asks', () => {
+      const count = (pack: typeof LANGUAGE_VOCABULARY_ET_PACK, letters: number) =>
+        pack.items.filter((word) => word.w.length === letters).length;
+      for (const letters of [3, 4, 5, 6, 7]) {
+        expect(count(LANGUAGE_VOCABULARY_ET_PACK, letters)).toBeGreaterThan(18);
+        expect(count(LANGUAGE_VOCABULARY_EN_PACK, letters)).toBeGreaterThan(5);
       }
     });
 
@@ -367,7 +370,6 @@ describe('curriculum', () => {
         'KORK',
         'KROKODILL',
         'LOODUS',
-        'MOTORRATAS',
         'NUGA',
         'PIPAR',
         'PLOOM',
@@ -418,17 +420,11 @@ describe('curriculum', () => {
       expect(duplicateEmojiAnchors).toEqual([]);
     });
 
-    it('selects vocabulary words by level metadata', () => {
-      const level1 = getVocabularyWordsForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, 1);
-      const level3 = getVocabularyWordsForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, 3);
-      const level10Available = getVocabularyWordsAvailableForLevel(
-        LANGUAGE_VOCABULARY_ET_PACK.items,
-        10,
-      );
-
-      expect(level1.every((word) => word.w.length === 3)).toBe(true);
-      expect(level3.every((word) => word.w.length === 4)).toBe(true);
-      expect(level10Available.some((word) => word.difficulty === 'hard')).toBe(true);
+    it('opens longer words as the level rises', () => {
+      const at = (level: number) =>
+        getVocabularyWordsAvailableForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, level);
+      expect(at(1).every((word) => word.w.length <= 4)).toBe(true);
+      expect(at(10).some((word) => word.difficulty === 'hard')).toBe(true);
     });
 
     it('returns locale-specific vocabulary through registry lookup', () => {
@@ -447,12 +443,6 @@ describe('curriculum', () => {
         expect(pack.items.every((word) => word.w.length >= 8 && word.w.length <= 11)).toBe(true);
         expect(pack.items.every((word) => word.focus === 'longer_words')).toBe(true);
         expect(pack.items.every((word) => word.minLevel === 1)).toBe(true);
-
-        const levelOneLongWords = getVocabularyWordsForLength(pack.items, 9, 1, {
-          fallbackLengths: [10, 8],
-        });
-        expect(levelOneLongWords.length).toBeGreaterThan(0);
-        expect(levelOneLongWords.every((word) => word.w.length >= 8)).toBe(true);
       }
     });
   });
@@ -543,25 +533,25 @@ describe('curriculum', () => {
 
     it('addition_within_20 caps values at 20', () => {
       for (const spec of MATH_ADDITION_WITHIN_20_PACK.items) {
-        expect(spec.valueRange?.[1]).toBe(20);
+        expect(spec.within).toBe(20);
       }
     });
 
     it('addition_within_100 caps values at 100', () => {
       for (const spec of MATH_ADDITION_WITHIN_100_PACK.items) {
-        expect(spec.valueRange?.[1]).toBe(100);
+        expect(spec.within).toBe(100);
       }
     });
 
-    it('multiplication_1_5 caps factors at [2,5]', () => {
+    it('multiplication_1_5 holds the tables to 5', () => {
       for (const spec of MATH_MULTIPLICATION_1_5_PACK.items) {
-        expect(spec.factorRange).toEqual([2, 5]);
+        expect(spec.upTo).toBe(5);
       }
     });
 
-    it('multiplication_1_10 caps factors at [2,10]', () => {
+    it('multiplication_1_10 holds the tables to 10', () => {
       for (const spec of MATH_MULTIPLICATION_1_10_PACK.items) {
-        expect(spec.factorRange).toEqual([2, 10]);
+        expect(spec.upTo).toBe(10);
       }
     });
 
@@ -595,29 +585,34 @@ describe('curriculum', () => {
     it('compare number pack defines staged comparison difficulty', () => {
       const level1 = getCompareNumberStage(MATH_COMPARE_NUMBERS_PACK.items, 1);
       const level4 = getCompareNumberStage(MATH_COMPARE_NUMBERS_PACK.items, 4);
-      const level12 = getCompareNumberStage(MATH_COMPARE_NUMBERS_PACK.items, 12);
 
       expect(level1.symbolOptions).toEqual(['left', 'right']);
       expect(level1.equalChance).toBe(0);
       expect(level4.symbolOptions).toEqual(['left', 'right', 'equal']);
       expect(level4.showNumbers).toBe(true);
-      expect(level12.maxValue).toBe(100);
+      const most = [4, 5, 9, 13].map(
+        (level) => getCompareNumberStage(MATH_COMPARE_NUMBERS_PACK.items, level).maxValue,
+      );
+      expect(most).toEqual([10, 100, 1000, 10_000]);
     });
 
     it('time reading pack defines learning outcomes, minute precision and how a time is said', () => {
       const at = (level: number) => getTimeReadingStage(MATH_TIME_READING_PACK.items, level);
 
       expect(MATH_TIME_READING_PACK.items).toHaveLength(8);
-      expect(at(1)).toMatchObject({ focus: 'full_hour', stepMinutes: 60, style: 'words' });
-      expect(at(2)).toMatchObject({ focus: 'half_hour', stepMinutes: 30, style: 'words' });
-      expect(at(3)).toMatchObject({ focus: 'quarter_hour', stepMinutes: 15, style: 'words' });
-      expect(at(5)).toMatchObject({ focus: 'ten_minutes', stepMinutes: 10, style: 'dial' });
-      expect(at(6)).toMatchObject({ focus: 'five_minutes', stepMinutes: 5, style: 'dial' });
-      expect(at(8)).toMatchObject({ focus: 'near_hour', stepMinutes: 5, style: 'dial' });
-      expect(at(10)).toMatchObject({ focus: 'digital', stepMinutes: 5, style: 'day' });
-      expect(at(13)).toMatchObject({ focus: 'later', stepMinutes: 5, style: 'day', later: true });
-      expect(stageMinutes(at(3))).toEqual([0, 15, 30, 45]);
-      expect(stageMinutes(at(5))).toEqual([0, 10, 20, 30, 40, 50]);
+      const focuses = [1, 3, 5, 7, 9, 11, 13, 17].map((level) => at(level).focus);
+      expect(focuses).toEqual([
+        'full_hour',
+        'half_hour',
+        'quarter_hour',
+        'ten_minutes',
+        'five_minutes',
+        'digital',
+        'later',
+        'earlier',
+      ]);
+      expect(stageMinutes(at(5))).toEqual([0, 15, 30, 45]);
+      expect(stageMinutes(at(7))).toEqual([0, 10, 20, 30, 40, 50]);
       expect(MATH_TIME_READING_PACK.items.every((item) => 60 % item.stepMinutes === 0)).toBe(true);
       expect(MATH_TIME_READING_PACK.items.every((item) => item.learningOutcome.et.length > 0)).toBe(
         true,
@@ -628,23 +623,16 @@ describe('curriculum', () => {
       const progression = (level: number) =>
         getBalanceEquationProgression(MATH_BALANCE_EQUATIONS_PACK.items, level);
 
-      expect(MATH_BALANCE_EQUATIONS_PACK.items).toHaveLength(11);
-      expect(progression(1)).toMatchObject({
-        minLevel: 1,
-        maxLevel: 2,
-        minSum: 4,
-        maxSum: 7,
-        minVisibleWeight: 2,
-        weights: [1, 2, 5],
-        hiddenSide: 'right',
-      });
-      expect(progression(5)).toMatchObject({ weights: [1, 2, 5, 10], hiddenSide: 'right' });
+      expect(progression(1)).toMatchObject({ maxSum: 7, weights: [1, 2, 5], hiddenSide: 'right' });
+      expect(progression(4)).toMatchObject({ maxSum: 10 });
+      expect(progression(5)).toMatchObject({ minSum: 11, weights: [1, 2, 5, 10] });
       expect(progression(6)).toMatchObject({ hiddenSide: 'either', fullPanWeights: 2 });
-      expect(progression(8)).toMatchObject({ fullPanWeights: 3, hiddenWeights: 1 });
-      expect(progression(12)).toMatchObject({ hiddenWeights: 2 });
-      expect(progression(15)).toMatchObject({ minLevel: 15, hiddenWeights: 2 });
-      expect(progression(17)).toMatchObject({ hiddenWeights: 3 });
-      expect(progression(19)).toMatchObject({ hiddenWeights: 2, knownBeside: true });
+      expect(progression(8)).toMatchObject({ maxSum: 20, fullPanWeights: 3, hiddenWeights: 1 });
+      expect(progression(9)).toMatchObject({ hiddenWeights: 2 });
+      expect(progression(13)).toMatchObject({ hiddenWeights: 3 });
+      expect(progression(15)).toMatchObject({ hiddenWeights: 2, knownBeside: true });
+      expect(progression(17)).toMatchObject({ hiddenWeights: 1, product: true });
+      expect(progression(20)).toMatchObject({ hiddenWeights: 2, product: true });
 
       for (const stage of MATH_BALANCE_EQUATIONS_PACK.items) {
         expect(stage.maxSum).toBeGreaterThanOrEqual(stage.minSum);
@@ -652,33 +640,6 @@ describe('curriculum', () => {
         // With a 1 on the pier every whole answer can be built.
         expect(stage.weights).toContain(1);
       }
-    });
-
-    it('addition memory pack defines starter and advanced level stages', () => {
-      const starter1 = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'starter', 1);
-      const starter8 = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'starter', 8);
-      const advanced1 = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'advanced', 1);
-      const advanced10 = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, 'advanced', 10);
-
-      expect(MATH_ADDITION_MEMORY_PACK.items).toHaveLength(8);
-      expect(starter1).toMatchObject({
-        focus: 'first_pairs',
-        minAnswerSum: 3,
-        maxAnswerSum: 8,
-      });
-      expect(starter8).toMatchObject({ focus: 'sums_within_20', maxAnswerSum: 20 });
-      expect(advanced1).toMatchObject({ focus: 'advanced_warmup', maxAnswerSum: 15 });
-      expect(advanced10).toMatchObject({ focus: 'sums_within_35', maxAnswerSum: 35 });
-      expect(MATH_ADDITION_MEMORY_PACK.items.every((item) => item.kind === 'stage')).toBe(true);
-      // The least answer has a sum of two addends.
-      expect(
-        MATH_ADDITION_MEMORY_PACK.items.every((item) => item.minAnswerSum >= 2 * item.minAddend),
-      ).toBe(true);
-      expect(
-        MATH_ADDITION_MEMORY_PACK.items.every(
-          (item) => item.maxAnswerSum >= item.minAnswerSum && item.learningOutcome.et.length > 0,
-        ),
-      ).toBe(true);
     });
 
     it('should give robo_path five boards a round, larger ones later', () => {
@@ -690,64 +651,53 @@ describe('curriculum', () => {
     });
 
     it('battlelearn pack defines board and question progression', () => {
-      const starterStage = getBattleLearnProfileStage(MATH_BATTLELEARN_PACK.items, 'starter', 1);
-      const advancedStage = getBattleLearnProfileStage(MATH_BATTLELEARN_PACK.items, 'advanced', 11);
-      const initialStage = getBattleLearnQuestionStage(
-        MATH_BATTLELEARN_PACK.items,
-        'initial',
-        'starter',
-        1,
-      );
-      const followupStage = getBattleLearnQuestionStage(
-        MATH_BATTLELEARN_PACK.items,
-        'followup',
-        'advanced',
-        6,
-      );
-      const cellDistribution = getBattleLearnCellDistribution(MATH_BATTLELEARN_PACK.items);
-      const advancedPatterns = getBattleLearnSequencePatterns(
-        MATH_BATTLELEARN_PACK.items,
-        'advanced_pattern',
-      );
-
-      expect(starterStage).toMatchObject({ gridSize: 4, shipLengths: [2] });
-      expect(advancedStage).toMatchObject({ gridSize: 7, shipLengths: [4, 3, 3, 2] });
-      expect(initialStage.questionKinds).toEqual(['count_ships', 'simple_addition', 'count_ships']);
-      expect(followupStage.questionKinds).toContain('time_problem');
-      expect(cellDistribution.weights.map((entry) => entry.cell)).toEqual([
+      const { items } = MATH_BATTLELEARN_PACK;
+      expect(getBattleLearnBoardStage(items, 1)).toMatchObject({
+        gridSize: 4,
+        shipLengths: [2],
+      });
+      expect(getBattleLearnBoardStage(items, 16)).toMatchObject({
+        gridSize: 7,
+        shipLengths: [4, 3, 3, 2],
+      });
+      expect(getBattleLearnCellDistribution(items).weights.map(({ cell }) => cell)).toEqual([
         'empty',
         'star',
         'heart',
       ]);
-      expect(advancedPatterns.some((pattern) => pattern.answer === 81)).toBe(true);
+      const kindsAt = (level: number) => getBattleLearnQuestionStage(items, level).questionKinds;
+      expect(kindsAt(1)).toContain('count_ships');
+      expect(kindsAt(4)).toContain('one_step');
+      expect(kindsAt(12)).toContain('two_steps');
+      expect(kindsAt(20)).toEqual(['two_steps_times']);
+      expect(findTables(items)).toBeUndefined();
     });
 
-    it('battlelearn multiplication pack narrows questions to multiplication facts', () => {
-      const pack = MATH_BATTLELEARN_MULTIPLICATION_PACK;
-      const starterStage = getBattleLearnProfileStage(pack.items, 'starter', 1);
-      const questionStage = getBattleLearnQuestionStage(pack.items, 'initial', 'starter', 1);
-      const factStageEarly = getBattleLearnMultiplicationFactStage(pack.items, 1);
-      const factStageFull = getBattleLearnMultiplicationFactStage(pack.items, 6);
-
-      expect(pack.skillId).toBe(MATH_MULTIPLICATION_1_TO_10_SKILL.id);
-      expect(contentPackRegistry.has(pack.id)).toBe(true);
-      expect(starterStage).toMatchObject({ gridSize: 4, shipLengths: [2] });
-      expect(questionStage.questionKinds).toEqual(['multiplication_fact']);
-      expect(factStageEarly).toMatchObject({ minFactor: 2, maxFactor: 5 });
-      expect(factStageFull).toMatchObject({ minFactor: 2, maxFactor: 10 });
+    it('battlelearn multiplication packs keep to their tables', () => {
+      for (const [pack, upTo, skill] of [
+        [MATH_BATTLELEARN_MULTIPLICATION_PACK, 10, MATH_MULTIPLICATION_1_TO_10_SKILL],
+        [MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK, 5, MATH_MULTIPLICATION_1_TO_5_SKILL],
+      ] as const) {
+        expect(pack.skillId).toBe(skill.id);
+        expect(contentPackRegistry.has(pack.id)).toBe(true);
+        expect(findTables(pack.items)).toMatchObject({ upTo });
+        expect(getShipStories(pack.items).every(({ op }) => op === 'a*b' || op === 'a/b')).toBe(
+          true,
+        );
+      }
     });
 
-    it('battlelearn multiplication 1-5 pack caps factors at 5 across all levels', () => {
-      const pack = MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK;
-      const factStageEarly = getBattleLearnMultiplicationFactStage(pack.items, 1);
-      const factStageMid = getBattleLearnMultiplicationFactStage(pack.items, 3);
-      const factStageFull = getBattleLearnMultiplicationFactStage(pack.items, 6);
-
-      expect(pack.skillId).toBe(MATH_MULTIPLICATION_1_TO_5_SKILL.id);
-      expect(contentPackRegistry.has(pack.id)).toBe(true);
-      expect(factStageEarly).toMatchObject({ minFactor: 2, maxFactor: 3 });
-      expect(factStageMid).toMatchObject({ minFactor: 2, maxFactor: 4 });
-      expect(factStageFull).toMatchObject({ minFactor: 2, maxFactor: 5 });
+    it('a word problem names the same numbers in both languages and fits a small phone', () => {
+      const stories = getShipStories(MATH_BATTLELEARN_PACK.items);
+      expect(new Set(stories.map(({ id }) => id)).size).toBe(stories.length);
+      for (const { id, op, text } of stories) {
+        const named = (words: string) => [...new Set(words.match(/\{[abcd]\}/g))].sort();
+        const used = op.match(/[abcd]/g)!.map((name) => `{${name}}`);
+        expect(named(text.et), id).toEqual([...new Set(used)].sort());
+        expect(named(text.en), id).toEqual(named(text.et));
+        for (const words of [text.et, text.en])
+          expect(words.replace(/\{.\}/g, '99').length, words).toBeLessThanOrEqual(80);
+      }
     });
   });
 
@@ -760,27 +710,32 @@ describe('curriculum', () => {
       expect(contentPackRegistry.has(MATH_GEOMETRY_SHAPES_PACK.id)).toBe(true);
     });
 
-    it('names every shape, and has enough for a round from the first level', () => {
-      expect(new Set(questions.map((item) => item.id)).size).toBe(questions.length);
-      expect(questions.filter((item) => item.from === 1).length).toBeGreaterThanOrEqual(5);
-      for (const shape of SHAPE_DASH_SHAPES) {
-        expect(getShapeDashShapeLabel(shape, 'et')).not.toBe('');
-        expect(getShapeDashShapeLabel(shape, 'en')).not.toBe('');
-        expect(questions.map((item) => item.id)).toContain(`gate_pick_${shape}`);
+    it('asks each question once, and for each a rule holds for some shapes and not for others', () => {
+      const ids = questions.flatMap((item) => ('id' in item ? [item.id] : []));
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const item of questions) {
+        if (item.kind === 'number') {
+          expect(new Set([item.answer, ...item.wrong]).size, item.id).toBe(3);
+        }
+        if (item.kind !== 'shape') continue;
+        const right = item.among.filter((shape) => obeys(shape, item.rule));
+        // A plate that is right too, but not the one meant, never stands at the gate.
+        if (item.answer) expect(right, item.id).toContain(item.answer);
+        expect(right.length, item.id).toBeGreaterThan(0);
+        expect(item.among.length - right.length, item.id).toBeGreaterThan(1);
       }
     });
 
-    it('goes on with every row the way it repeats', () => {
-      const corners = { circle: 0, triangle: 3, square: 4, pentagon: 5, hexagon: 6 };
-      for (const { row, correctShape } of questions) {
-        if (!row) continue;
-        const whole = [...row, correctShape];
-        const repeats = [2, 3, 4].some(
-          (step) => step < row.length && whole.every((shape, i) => shape === whole[i % step]),
-        );
-        const steps = whole.slice(1).map((shape, i) => corners[shape] - corners[whole[i]!]);
-        expect(repeats || (steps.every((s) => s === steps[0]) && steps[0] !== 0)).toBe(true);
-      }
+    it('takes a square for a rectangle, but not a rectangle for a square', () => {
+      const rule = (id: string) => {
+        const item = questions.find((one) => 'id' in one && one.id === id);
+        return item?.kind === 'shape' ? item.rule : {};
+      };
+      expect(obeys('square', rule('pick_rectangle'))).toBe(true);
+      expect(obeys('rectangle', rule('pick_square'))).toBe(false);
+      expect(obeys('cube', rule('pick_cuboid'))).toBe(true);
+      expect(obeys('hexagon', rule('more_corners'))).toBe(true);
+      expect(obeys('circle', rule('fewer_corners'))).toBe(true);
     });
   });
 

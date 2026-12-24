@@ -124,9 +124,7 @@ describe('curriculum audit report', () => {
     const additionMemory = report.packs.find((row) => row.packId === 'math.addition_memory.core');
 
     expect(additionMemory).toBeDefined();
-    expect(additionMemory?.itemCount).toBe(8);
-    expect(additionMemory?.itemKinds).toEqual({ stage: 8 });
-    expect(additionMemory?.difficultySignals).toContain('levels=1-open-ended');
+    expect(additionMemory?.itemCount).toBe(6);
     expect(additionMemory?.warnings).not.toContain('shallow_item_count<6');
     expect(additionMemory?.consumers).toEqual([
       { gameId: 'memory_math', mechanic: 'memory_math', mode: 'direct-pack' },

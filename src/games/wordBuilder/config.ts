@@ -3,6 +3,7 @@ import type { GameConfig } from '../../types/game';
 export const WORD_BUILDER_CONFIG: GameConfig = {
   needsReading: true,
   id: 'word_builder',
+  remembers: 600,
   title: 'WORD MASTER',
   desc: 'Build a word from letters',
   difficulty: 'easy',

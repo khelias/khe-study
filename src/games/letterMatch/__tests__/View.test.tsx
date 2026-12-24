@@ -21,7 +21,8 @@ describe('LetterMatchView', () => {
         problem={{
           type: 'letter_match',
           display: 'G',
-          answer: 'g',
+          parts: ['g'],
+          given: [],
           options: ['d', 'g', 'b'],
           uid: 'g',
         }}

@@ -7,7 +7,7 @@ import { useUnlockedAchievementCopies } from '../../hooks/useUnlockedAchievement
 import { getLocale, setLocale, type SupportedLocale } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
-import { AgeDialog } from '../menu/AgeDialog';
+import { StageDialog } from '../menu/StageDialog';
 import { focusTopic } from '../menu/focusTopic';
 import { ParentModal } from '../modals/ParentModal';
 import { StatsModal } from '../modals/StatsModal';
@@ -22,7 +22,7 @@ const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
 const rowClass = 'ui-row flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-[17px]';
 
 type Dialog =
-  | { kind: 'age' | 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' }
+  | { kind: 'stage' | 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' }
   | { kind: 'remove'; id: string; name: string };
 
 export const ParentScreen: React.FC = () => {
@@ -32,7 +32,7 @@ export const ParentScreen: React.FC = () => {
   const learners = useGameStore((state) => state.learners);
   const activeId = useGameStore((state) => state.activeLearnerId);
   const activeName = useGameStore((state) => state.activeLearnerProfile.displayName);
-  const age = useGameStore((state) => state.activeLearnerProfile.ageHint);
+  const stage = useGameStore((state) => state.activeLearnerProfile.schoolStage);
   const { focus, stats } = useGameStore((state) => state.activeLearnerProfile.meta);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const demoStarsEnabled = useGameStore((state) => state.demoStarsEnabled);
@@ -41,7 +41,11 @@ export const ParentScreen: React.FC = () => {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
 
-  const opener = (label: string, kind: 'age' | 'focus' | 'stats' | 'tutorial', value?: string) => (
+  const opener = (
+    label: string,
+    kind: 'stage' | 'focus' | 'stats' | 'tutorial',
+    value?: string,
+  ) => (
     <button type="button" onClick={() => setDialog({ kind })} className={rowClass}>
       <span className="min-w-0 flex-1">
         <span className="font-bold">{formatText(label)}</span>
@@ -111,7 +115,7 @@ export const ParentScreen: React.FC = () => {
           {formatText(learnerName(t, activeName))}
         </h2>
         <div className="ui-card overflow-hidden">
-          {opener(t.home.age, 'age', age === undefined ? undefined : String(age))}
+          {opener(t.home.school, 'stage', stage === undefined ? undefined : t.home.stages[stage])}
           {opener(t.parent.focus, 'focus', focus ? focusTopic(t, focus) : t.parent.auto)}
           {opener(t.menu.stats, 'stats')}
         </div>
@@ -160,7 +164,7 @@ export const ParentScreen: React.FC = () => {
         </div>
       </section>
 
-      {dialog?.kind === 'age' && <AgeDialog onClose={close} />}
+      {dialog?.kind === 'stage' && <StageDialog onClose={close} />}
       {dialog?.kind === 'focus' && <ParentModal onClose={close} />}
       {dialog?.kind === 'stats' && (
         <StatsModal stats={stats} unlockedAchievements={enriched} onClose={close} />

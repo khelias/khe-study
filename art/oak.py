@@ -304,7 +304,7 @@ ALL = {
     "stump": stump(False),
     "stump-disc": stump(True),
     **{f"block-{kind}": block(kind) for kind in WIDTH},
-    **{f"log-letter-{n}": log("letter", n) for n in (1, 3, 4, 5, 6, 7)},
+    **{f"log-letter-{n}": log("letter", n) for n in range(1, 8)},
     **{f"log-syllable-{n}": log("syllable", n) for n in (2, 3, 4)},
     **{f"squirrel-{pose}": climber(pose) for pose in ("happy", "oops")},
 }

@@ -4,6 +4,7 @@ import type { MechanicLevelProgress } from '../engine/progression';
 import { getMechanicIdForGame } from '../games/data';
 import { startLevel } from '../games/startLevels';
 import { DEFAULT_LOCALE, getTranslations } from '../i18n';
+import { stageOf, type SchoolStage } from '../learner/schoolStage';
 import {
   createLearnerProfileFromLegacyProgress,
   type LearnerProfile,
@@ -70,8 +71,14 @@ export function pathLearnerOf(learner: LearnerProfile, day: string): PathLearner
   for (const [id, mastery] of Object.entries(learner.skillMastery)) {
     skills[id] = { attempts: mastery.rollingStats.attempts, correct: mastery.rollingStats.correct };
   }
-  const { id, ageHint, meta } = learner;
-  return { id, ageHint, skills, focus: meta.focus, lastDays: pathDaysBefore(meta, day) };
+  const { id, meta } = learner;
+  return {
+    id,
+    stage: stageOf(learner),
+    skills,
+    focus: meta.focus,
+    lastDays: pathDaysBefore(meta, day),
+  };
 }
 
 export function withAppliedTheme(
@@ -96,7 +103,7 @@ export function readMechanicLevelProgress(
 }
 
 /**
- * The learner's level in a game and its progress. A game begins where the learner's age does; one
+ * The learner's level in a game and its progress. A game begins where the learner's school stage does; one
  * played before goes up when that start is higher than the one it last had, and never down.
  */
 export function levelProgressOf(
@@ -104,13 +111,16 @@ export function levelProgressOf(
   gameType: string,
 ): { level: number } & MechanicLevelProgress {
   const pref = learner.mechanicPreference?.[getMechanicIdForGame(gameType)];
-  const start = startLevel(gameType, learner.ageHint);
+  const start = startLevel(gameType, stageOf(learner));
   const progress = readMechanicLevelProgress(pref);
   if (progress.highestLevel < start && (pref?.startedAt ?? 0) < start) {
     return { level: start, highestLevel: start, roundsReached: 0 };
   }
   return { level: pref && pref.difficulty > 0 ? pref.difficulty : 1, ...progress };
 }
+
+const hasRisen = (pref: MechanicPreference): boolean =>
+  readMechanicLevelProgress(pref).highestLevel > (pref.startedAt ?? 0);
 
 /** The one writer of a mechanic's level: the level played, the highest reached and rounds toward the next. */
 export function writeMechanicLevel(
@@ -120,6 +130,10 @@ export function writeMechanicLevel(
   level: { difficulty: number } & MechanicLevelProgress,
 ): LearnerProfile {
   const existing = learner.mechanicPreference?.[mechanicId];
+  const start = startLevel(mechanicId, stageOf(learner));
+  const reached = readMechanicLevelProgress(existing).highestLevel;
+  // A start above what was earned takes its place, so that is kept beside it.
+  const lifted = existing && hasRisen(existing) && reached < start;
   return {
     ...learner,
     mechanicPreference: {
@@ -128,12 +142,36 @@ export function writeMechanicLevel(
         ...(existing ?? { mechanicId }),
         mechanicId,
         ...level,
-        startedAt: startLevel(mechanicId, learner.ageHint),
+        startedAt: start,
+        ...(lifted && { earned: reached }),
         lastUpdatedAt: now,
       },
     },
     updatedAt: now,
   };
+}
+
+/**
+ * The learner at a school stage. A game nobody has risen in past where it was begun goes to where the
+ * stage begins it, up or down; a level that was earned stays.
+ */
+export function withSchoolStage(
+  learner: LearnerProfile,
+  schoolStage: SchoolStage,
+  now: number,
+): LearnerProfile {
+  let next: LearnerProfile = { ...learner, schoolStage, updatedAt: now };
+  for (const [mechanicId, pref] of Object.entries(learner.mechanicPreference ?? {})) {
+    const start = startLevel(mechanicId, schoolStage);
+    if (pref.startedAt === undefined || pref.startedAt === start || hasRisen(pref)) continue;
+    const difficulty = Math.max(start, pref.earned ?? 0);
+    next = writeMechanicLevel(next, mechanicId, now, {
+      difficulty,
+      highestLevel: difficulty,
+      roundsReached: 0,
+    });
+  }
+  return next;
 }
 
 /**

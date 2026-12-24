@@ -38,8 +38,11 @@ async function openOak(page: Page, slug: string, seed = 3): Promise<void> {
 /** Lays the task's answer on the log. */
 async function layAnswer(page: Page): Promise<void> {
   const parts = ((await log(page).getAttribute('data-qa-answer')) ?? '').split('|');
-  const given = (await laid(page)).length;
-  for (const part of parts.slice(given)) await loose(page, part).click();
+  const filled = await page
+    .locator('.oak-block[data-laid]')
+    .evaluateAll((blocks) => blocks.map((block) => Number(block.getAttribute('data-laid'))));
+  for (const [place, part] of parts.entries())
+    if (!filled.includes(place)) await loose(page, part).click();
 }
 
 for (const [slug, size] of [

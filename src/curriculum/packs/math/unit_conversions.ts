@@ -6,11 +6,10 @@ export type UnitConversionCategory = 'length' | 'mass' | 'volume';
 export type UnitConversionFocus =
   | 'first_length_mass'
   | 'add_volume'
-  | 'starter_mixed_review'
-  | 'advanced_core_units'
-  | 'advanced_large_units'
-  | 'advanced_wide_range'
-  | 'advanced_fluent_review';
+  | 'add_decilitres'
+  | 'add_kilometres'
+  | 'add_tonnes_millimetres'
+  | 'four_parts';
 
 export interface UnitConversionDefinitionItem {
   kind: 'conversion';
@@ -87,101 +86,70 @@ const STAGES: readonly UnitConversionStageItem[] = [
   {
     kind: 'stage',
     minLevel: 1,
-    maxLevel: 3,
+    maxLevel: 4,
     focus: 'first_length_mass',
     learningOutcome: {
-      et: 'Esimesed pikkuse ja massi teisendused',
-      en: 'First length and mass conversions',
+      et: 'Meeter ja sentimeeter, kilogramm ja gramm',
+      en: 'Metres and centimetres, kilograms and grams',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g'],
   },
   {
     kind: 'stage',
-    minLevel: 4,
-    maxLevel: 5,
+    minLevel: 5,
+    maxLevel: 6,
     focus: 'add_volume',
     learningOutcome: {
-      et: 'Lisanduvad liitri ja milliliitri teisendused',
-      en: 'Add litre and millilitre conversions',
+      et: 'Lisanduvad pool meetrit, liiter ja milliliiter',
+      en: 'Half metres, litres and millilitres',
     },
     conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml'],
   },
   {
     kind: 'stage',
-    minLevel: 6,
-    maxLevel: 7,
-    focus: 'starter_mixed_review',
-    learningOutcome: {
-      et: 'Segatud kordus tuttavate ühikutega',
-      en: 'Mixed review with familiar units',
-    },
+    minLevel: 7,
+    maxLevel: 8,
+    focus: 'add_decilitres',
+    learningOutcome: { et: 'Lisandub detsiliiter', en: 'Decilitres too' },
     conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml', 'volume_l_dl'],
   },
   {
     kind: 'stage',
-    minLevel: 8,
-    maxLevel: 10,
-    focus: 'advanced_core_units',
-    learningOutcome: {
-      et: 'Tuttavad ühikud täpsemate mõõtudega',
-      en: 'Familiar units in finer measures',
-    },
-    conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml', 'volume_l_dl'],
+    minLevel: 9,
+    maxLevel: 12,
+    focus: 'add_kilometres',
+    learningOutcome: { et: 'Täpsemad mõõdud ja kilomeeter', en: 'Finer measures and kilometres' },
+    conversionIds: ['length_m_cm', 'mass_kg_g', 'volume_l_ml', 'volume_l_dl', 'length_km_m'],
   },
   {
     kind: 'stage',
-    minLevel: 11,
-    maxLevel: 14,
-    focus: 'advanced_large_units',
-    learningOutcome: {
-      et: 'Kilomeetri ja tonni kaasamine',
-      en: 'Include kilometre and tonne conversions',
-    },
+    minLevel: 13,
+    maxLevel: 16,
+    focus: 'add_tonnes_millimetres',
+    learningOutcome: { et: 'Tonn ja millimeeter', en: 'Tonnes and millimetres' },
     conversionIds: [
       'length_m_cm',
-      'length_km_m',
-      'length_cm_mm',
       'mass_kg_g',
-      'mass_t_kg',
       'volume_l_ml',
       'volume_l_dl',
+      'length_km_m',
+      'length_cm_mm',
+      'mass_t_kg',
     ],
   },
   {
     kind: 'stage',
-    minLevel: 15,
-    maxLevel: 17,
-    focus: 'advanced_wide_range',
-    learningOutcome: {
-      et: 'Kõik ühikud, rohkem osi korraga',
-      en: 'All units, more parts at once',
-    },
+    minLevel: 17,
+    focus: 'four_parts',
+    learningOutcome: { et: 'Kõik ühikud, neli osa korraga', en: 'All units, four parts at once' },
     conversionIds: [
       'length_m_cm',
-      'length_km_m',
-      'length_cm_mm',
       'mass_kg_g',
-      'mass_t_kg',
       'volume_l_ml',
       'volume_l_dl',
-    ],
-  },
-  {
-    kind: 'stage',
-    minLevel: 18,
-    focus: 'advanced_fluent_review',
-    learningOutcome: {
-      et: 'Sorav segakordus kõigi teisendustega',
-      en: 'Fluent mixed review with all conversions',
-    },
-    conversionIds: [
-      'length_m_cm',
       'length_km_m',
       'length_cm_mm',
-      'mass_kg_g',
       'mass_t_kg',
-      'volume_l_ml',
-      'volume_l_dl',
     ],
   },
 ];
@@ -241,7 +209,7 @@ export const MATH_UNIT_CONVERSIONS_PACK: ContentPack<UnitConversionItem> = {
   id: 'math.unit_conversions.core',
   skillId: MATH_UNIT_CONVERSIONS_SKILL.id,
   locale: 'et',
-  version: '2.0.0',
+  version: '3.0.0',
   title: {
     et: 'Ühikute teisendused',
     en: 'Unit conversions',

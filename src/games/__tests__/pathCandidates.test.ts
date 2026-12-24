@@ -21,11 +21,11 @@ describe('pathCandidates', () => {
     expect(subjects.find((s) => s.subject === 'math')!.skillIds.length).toBeGreaterThan(3);
   });
 
-  it('offers a learner under seven only focuses with games that need no reading', () => {
-    const young = focusSubjectsFor(5).flatMap((s) => s.skillIds);
+  it('offers a learner who does not read only focuses with games that need no reading', () => {
+    const young = focusSubjectsFor(0).flatMap((s) => s.skillIds);
     const all = FOCUS_SUBJECTS.flatMap((s) => s.skillIds);
     expect(young.length).toBeLessThan(all.length);
     expect(young).not.toContain('language.syllabification');
-    expect(focusSubjectsFor(9).flatMap((s) => s.skillIds)).toEqual(all);
+    expect(focusSubjectsFor(4).flatMap((s) => s.skillIds)).toEqual(all);
   });
 });

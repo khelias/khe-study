@@ -24,11 +24,12 @@ export interface BalanceEquationProgressionItem {
   knownBeside?: boolean;
   /** What an unknown may weigh, where the pan has room for fewer weights. */
   answers?: readonly number[];
+  /** One weight of the full pan is marked with a product: 3 × 4. */
+  product?: boolean;
 }
 
-// A new rule every few levels (growth table): the 10 weight from 5, the unknown on either pan from 6,
-// three weights on the full pan from 8, two equal unknowns from 12, three from 17, and a known weight
-// beside two unknowns from 19.
+// Within ten, within twenty with three weights from 7, two equal unknowns from 9, three from 13 and a
+// known weight beside two from 15, and weights marked with a product from 17.
 const ITEMS: readonly BalanceEquationProgressionItem[] = [
   {
     minLevel: 1,
@@ -55,8 +56,8 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
   {
     minLevel: 5,
     maxLevel: 5,
-    minSum: 9,
-    maxSum: 14,
+    minSum: 11,
+    maxSum: 16,
     minVisibleWeight: 2,
     weights: [1, 2, 5, 10],
     hiddenSide: 'right',
@@ -66,8 +67,8 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
   {
     minLevel: 6,
     maxLevel: 6,
-    minSum: 9,
-    maxSum: 14,
+    minSum: 11,
+    maxSum: 18,
     minVisibleWeight: 2,
     weights: [1, 2, 5, 10],
     hiddenSide: 'either',
@@ -76,62 +77,42 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
   },
   {
     minLevel: 7,
-    maxLevel: 7,
+    maxLevel: 8,
     minSum: 12,
-    maxSum: 18,
-    minVisibleWeight: 3,
-    weights: [1, 2, 5, 10],
-    hiddenSide: 'either',
-    fullPanWeights: 2,
-    hiddenWeights: 1,
-  },
-  {
-    minLevel: 8,
-    maxLevel: 9,
-    minSum: 12,
-    maxSum: 18,
-    minVisibleWeight: 3,
+    maxSum: 20,
+    minVisibleWeight: 2,
     weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 1,
   },
   {
-    minLevel: 10,
-    maxLevel: 11,
-    minSum: 16,
-    maxSum: 24,
+    minLevel: 9,
+    maxLevel: 10,
+    minSum: 12,
+    maxSum: 20,
+    minVisibleWeight: 2,
+    weights: [1, 2, 5, 10],
+    hiddenSide: 'either',
+    fullPanWeights: 3,
+    hiddenWeights: 2,
+  },
+  {
+    minLevel: 11,
+    maxLevel: 12,
+    minSum: 20,
+    maxSum: 40,
     minVisibleWeight: 3,
     weights: [1, 2, 5, 10],
     hiddenSide: 'either',
     fullPanWeights: 3,
-    hiddenWeights: 1,
+    hiddenWeights: 2,
+    // Three weights at most make each of these.
+    answers: [10, 11, 12, 13, 14, 15, 16, 17, 20],
   },
   {
-    minLevel: 12,
+    minLevel: 13,
     maxLevel: 14,
-    minSum: 16,
-    maxSum: 24,
-    minVisibleWeight: 3,
-    weights: [1, 2, 5, 10],
-    hiddenSide: 'either',
-    fullPanWeights: 3,
-    hiddenWeights: 2,
-  },
-  {
-    minLevel: 15,
-    maxLevel: 16,
-    minSum: 21,
-    maxSum: 32,
-    minVisibleWeight: 4,
-    weights: [1, 2, 5, 10],
-    hiddenSide: 'either',
-    fullPanWeights: 3,
-    hiddenWeights: 2,
-  },
-  {
-    minLevel: 17,
-    maxLevel: 18,
     minSum: 21,
     maxSum: 45,
     minVisibleWeight: 4,
@@ -143,7 +124,8 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     answers: [7, 10, 11, 12, 15],
   },
   {
-    minLevel: 19,
+    minLevel: 15,
+    maxLevel: 16,
     minSum: 24,
     maxSum: 49,
     minVisibleWeight: 4,
@@ -153,6 +135,31 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     hiddenWeights: 2,
     knownBeside: true,
     answers: [10, 11, 12, 15, 20],
+  },
+  {
+    minLevel: 17,
+    maxLevel: 18,
+    minSum: 24,
+    maxSum: 60,
+    minVisibleWeight: 4,
+    weights: [1, 2, 5, 10],
+    hiddenSide: 'either',
+    fullPanWeights: 2,
+    hiddenWeights: 1,
+    product: true,
+  },
+  {
+    minLevel: 19,
+    minSum: 24,
+    maxSum: 60,
+    minVisibleWeight: 4,
+    weights: [1, 2, 5, 10],
+    hiddenSide: 'either',
+    fullPanWeights: 2,
+    hiddenWeights: 2,
+    knownBeside: true,
+    product: true,
+    answers: [10, 11, 12, 15, 20, 25],
   },
 ];
 
@@ -173,7 +180,7 @@ export const MATH_BALANCE_EQUATIONS_PACK: ContentPack<BalanceEquationProgression
   id: 'math.balance_equations.core',
   skillId: MATH_BALANCE_EQUATIONS_SKILL.id,
   locale: 'et',
-  version: '1.3.0',
+  version: '2.0.0',
   title: {
     et: 'Tasakaaluvõrrandite astmestik',
     en: 'Balance equation progression',

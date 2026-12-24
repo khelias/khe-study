@@ -14,4 +14,5 @@ export {
   getLearnerLevelForLegacyGame,
   migrateLegacyGameLevelsToSkillMastery,
 } from './legacyProgress';
+export { STAGE, stageOf, type SchoolStage } from './schoolStage';
 export { isClosedSetSkill } from './skillClassification';

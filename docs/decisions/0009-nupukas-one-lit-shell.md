@@ -15,7 +15,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 2. **Light only.** The world is lit by one sun, and a play area lies on the same values as the shell, so `light-stage`, `theme-shell`, the dark blocks, the toggle and the shop themes' dark ground are gone.
 3. **One home scene with three standing places.** Today's path is a path in the picture: the games stand on it as drawn things (`src/components/scenes/`, `src/components/pictures/objects/`) with their numbers, and a tap on the next one plays it, as the button below does. The places come from Blender with the scene, so any game can stand on any of them and the path rules (ADR-0005 point 6) need not know the picture. Every round ends in one arrival scene, with the game's thing in it.
 4. **A child's menu and a parent's page.** Inside a game the menu holds what a child needs: sound, how to play, the level. Learners, today's focus, statistics, language, demo stars and deleting progress are on `/parent`. Only the focus asks for the PIN, as before.
-5. **Small pictures are one sheet in the build.** Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until the sheet has loaded.
+5. **Small pictures are two sheets in the build** (one until 2026-12-24). Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, and the pictures only words use from `more.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until its sheet has loaded.
 6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it. The last one did on 2026-12-24, and the file is gone.
 
 ## Alternatives considered
@@ -32,7 +32,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 
 - The app looks like one place from the home page to the end of a round; the play areas outside the lit world are recoloured but keep their old layout until each moves in.
 - A person who follows a dark system sees a light app.
-- A new game needs its thing drawn in `art/objects.py`; `menuObject.test.ts` fails without it. A new emoji in a pack needs a line in `art/words.json` and a rebuilt sheet; `pictures.test.ts` fails without it.
+- A new game needs its thing drawn in `art/objects.py`; `menuObject.test.ts` fails without it. A new emoji in a pack needs a line in `art/words.json` or `art/more-words.json` and that sheet rebuilt; `pictures.test.ts` fails without it.
 - The first visit loads about 3.5 MB of pictures, kept offline afterwards: 1.5 MB for the shell, the rest a set per game in the world (ADR-0008).
 - An installed copy keeps the old name and icon until the phone refreshes its manifest or the app is added again. Its address and stored progress stay.
 

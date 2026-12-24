@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STAGE } from '../../learner';
 import {
   completeSlot,
   isPathDone,
@@ -131,12 +132,14 @@ describe('pickPath', () => {
   });
 
   it('brings nothing that is too hard for a child, unless a parent asks for it', () => {
-    const hard = candidates.map((c) => (c.subject === 'math' ? { ...c, suitsFrom: 8 } : c));
+    const hard = candidates.map((c) =>
+      c.subject === 'math' ? { ...c, suitsFrom: STAGE.grade2 } : c,
+    );
     const on = (more: Partial<PathLearner>) => pickPath(learner(more), hard, '2026-11-28');
-    expect(on({ ageHint: 7 }).map(subjectOf)).not.toContain('math');
-    expect(on({ ageHint: 8 }).map(subjectOf)).toContain('math');
+    expect(on({ stage: 2 }).map(subjectOf)).not.toContain('math');
+    expect(on({ stage: 3 }).map(subjectOf)).toContain('math');
     const focus = { kind: 'subject', subject: 'math' } as const;
-    expect(on({ ageHint: 7, focus }).slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
+    expect(on({ stage: 2, focus }).slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
     // Of a child whose age is not known nothing is held back.
     const all = Array.from({ length: 9 }, (_, i) =>
       pickPath(learner(), hard, `2026-12-0${i + 1}`),
@@ -174,7 +177,7 @@ describe('pickPath', () => {
   });
 
   it('leaves out games that need reading for a learner under 7', () => {
-    const young = learner({ ageHint: 6, focus: { kind: 'skill', skillId: 'vocab' } });
+    const young = learner({ stage: 0, focus: { kind: 'skill', skillId: 'vocab' } });
     for (const day of ['2026-11-28', '2026-11-29', '2026-11-30']) {
       expect(pickPath(young, candidates, day)).not.toContain('word_builder');
     }

@@ -38,7 +38,7 @@ parent's page.
   needs; settings, learners, language and deleting are the parent's page.
 - Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
   scenes in `src/components/scenes/`, a thing per game in
-  `src/components/pictures/objects/`, and one sheet of small pictures. An emoji
+  `src/components/pictures/objects/`, and two sheets of small pictures. An emoji
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
 - `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
@@ -81,6 +81,9 @@ in the locales need a source in
 The play layer (creatures in `figures/`, the night clock, treasures, the owl,
 season moments) is described in `ARCHITECTURE.md`; a treasure's folk name
 needs its `folkSource` in `treasures.ts`.
+The Estonian words of every word game are one list,
+`src/curriculum/packs/language/words_et.ts`: divided into syllables, one
+picture a word; a new one's picture gets a line in `art/more-words.json`.
 The Phase 2 backend is TypeScript on Node
 ([ADR 0006](docs/decisions/0006-backend-in-typescript-on-node.md)),
 shipped as a CI-built image pinned in khe-homelab
@@ -170,8 +173,9 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   and ask when a change seems to fight them.
 - ADR-0005 (Accepted 2026-10-24): games play in rounds with three lives of
   their own, a level rises after three rounds that reach their goal or one
-  without a lost life, a game begins where the learner's age does
-  (`src/games/startLevels.ts`), what a level brings is in the locales' `news`, and
+  without a lost life, a game begins where the learner's school stage does
+  (`src/games/startLevels.ts`: levels 1-4 kindergarten, 5-8 grade 1, 9-12
+  grade 2, 13 on grade 3, held by `schoolLadder.test.ts`), what a level brings is in the locales' `news`, and
   stars, achievements, records, stats and owned themes belong to the
   learner. Run 3 of ROADMAP Phase 1.7 built the rounds: each registry entry
   declares its `round` (`src/engine/round.ts`), `useRoundFlow` ends a round

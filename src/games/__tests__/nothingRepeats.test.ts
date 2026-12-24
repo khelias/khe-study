@@ -7,9 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { pairsIn } from '../../engine/magpieMemory';
 import { createRng } from '../../engine/rng';
-import { localDay, suitsAge } from '../../meta/path';
+import { localDay, suitsStage } from '../../meta/path';
+import { LANGUAGE_VOCABULARY_ET_PACK } from '../../curriculum/packs/language/vocabulary';
+import type { SchoolStage } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
 import { PATH_CANDIDATES } from '../pathCandidates';
+import { livingOf } from '../magpieMemory/pictures';
 import { gameRegistry } from '../registry';
 import '../registrations';
 
@@ -43,14 +46,16 @@ afterEach(() => vi.useRealTimers());
 describe('a game that deals from a pool', () => {
   const POOLS: readonly (readonly [string, number])[] = [
     ['word_builder', 1],
-    ['word_builder', 6],
+    ['word_builder', 7],
+    ['word_builder', 9],
+    ['word_builder', 19],
     ['syllable_builder', 1],
-    ['syllable_builder', 6],
+    ['syllable_builder', 17],
     ['letter_match', 3],
+    ['letter_match', 9],
+    ['letter_match', 15],
     ['star_mapper', 1],
     ['word_cascade_long', 1],
-    ['shape_dash', 3],
-    ['shape_dash', 12],
   ];
 
   it.each(POOLS)('%s at level %i asks all it has before anything comes again', (gameId, level) => {
@@ -74,6 +79,24 @@ describe('a game that deals from a pool', () => {
     useGameStore.getState().noteAnswer(gameId, missed, false);
     vi.advanceTimersByTime(24 * HOUR);
     expect(playRound(gameId, level)).toContain(missed);
+  });
+});
+
+describe('Haraka mälumäng', () => {
+  it('goes through all its words, but for the animals that are alive, before one comes again', () => {
+    const alive = new Set(
+      LANGUAGE_VOCABULARY_ET_PACK.items.filter(({ e }) => livingOf(e)).map(({ w }) => w),
+    );
+    const words = LANGUAGE_VOCABULARY_ET_PACK.items.length - alive.size;
+    const seen = new Set<string>();
+    while (seen.size < words - 60) {
+      reopen();
+      for (const item of playRound('picture_pairs', 9)) {
+        if (alive.has(item.toUpperCase())) continue;
+        expect(seen, `${item} after ${seen.size} of ${words}`).not.toContain(item);
+        seen.add(item);
+      }
+    }
   });
 });
 
@@ -110,11 +133,11 @@ describe('every game that names what it asks', () => {
 
 describe("today's path over 30 days", () => {
   /** A path picked anew each day for 30 days, for a child who gets every fifth answer wrong. */
-  const month = (age: number): string[][] => {
-    const { ensureTodayPath, recordSkillAttempt, resetGame, setLearnerAge } =
+  const month = (stage: SchoolStage): string[][] => {
+    const { ensureTodayPath, recordSkillAttempt, resetGame, setSchoolStage } =
       useGameStore.getState();
     resetGame();
-    setLearnerAge(age);
+    setSchoolStage(stage);
     return Array.from({ length: 30 }, (_, i) => {
       reopen();
       const path = ensureTodayPath(start + i * 24 * HOUR).slots.map(({ gameId }) => gameId);
@@ -127,11 +150,11 @@ describe("today's path over 30 days", () => {
 
   // Each has a path of its own, by a new learner's id.
   const learners = Array.from({ length: 12 }, (_, i) => i);
-  it.each([7, 8, 9])('goes round every game that suits a child of %i', (age) => {
-    const suiting = PATH_CANDIDATES.filter((c) => suitsAge(c, age));
+  it.each([1, 2, 3, 4] as const)('goes round every game that suits stage %i', (stage) => {
+    const suiting = PATH_CANDIDATES.filter((c) => suitsStage(c, stage));
     const familyOf = new Map(suiting.map((c) => [c.gameId, c.mechanicId]));
     for (const _ of learners) {
-      const days = month(age);
+      const days = month(stage);
       for (const [i, path] of days.entries()) {
         expect(new Set(path).size).toBe(3);
         for (const gameId of path) {
@@ -145,8 +168,8 @@ describe("today's path over 30 days", () => {
     }
   });
 
-  it('keeps yesterday away when the age or the focus changes the path of a day', () => {
-    const { ensureTodayPath, setLearnerAge, setParentFocus } = useGameStore.getState();
+  it('keeps yesterday away when the stage or the focus changes the path of a day', () => {
+    const { ensureTodayPath, setSchoolStage, setParentFocus } = useGameStore.getState();
     const games = () =>
       useGameStore.getState().activeLearnerProfile.meta.path!.slots.map(({ gameId }) => gameId);
     ensureTodayPath(start);
@@ -154,7 +177,7 @@ describe("today's path over 30 days", () => {
     ensureTodayPath(start + 24 * HOUR);
     vi.setSystemTime(start + 24 * HOUR);
     const today = games();
-    setLearnerAge(9);
+    setSchoolStage(4);
     setParentFocus({ kind: 'subject', subject: 'memory' });
     setParentFocus(null);
     for (const gameId of [...today, ...games()]) expect(yesterday).not.toContain(gameId);

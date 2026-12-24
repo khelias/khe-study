@@ -4,45 +4,19 @@ import {
   MATH_MULTIPLICATION_1_TO_10_SKILL,
   MATH_MULTIPLICATION_1_TO_5_SKILL,
 } from '../../skills/math';
+import { stageAt } from '../../levelLadder';
+import { SHIP_STORIES, type ShipStoryItem, type StoryKind } from './shipStories';
 
-export type BattleLearnProfile = 'starter' | 'advanced';
-export type BattleLearnQuestionFlow = 'initial' | 'followup';
 export type BattleLearnCellContentType = 'empty' | 'star' | 'heart';
-export type BattleLearnSequencePatternGroup = 'starter_sequence' | 'advanced_pattern';
 
+/** What a question asks: ships to count, bare numbers, or a word problem of a kind. */
 export type BattleLearnQuestionKind =
-  | 'count_ships'
-  | 'simple_addition'
-  | 'simple_subtraction'
-  | 'greater_than'
-  | 'less_than'
-  | 'ammunition'
-  | 'missing_number_add'
-  | 'missing_number_sub'
-  | 'word_problem_1'
-  | 'word_problem_2'
-  | 'two_step'
-  | 'time_problem'
-  | 'coin_problem'
-  | 'navigate'
-  | 'sequence_next'
-  | 'area'
-  | 'perimeter'
-  | 'word_problem_3'
-  | 'logic_puzzle'
-  | 'pattern_next'
-  | 'distance'
-  | 'multi_move'
-  | 'fleet_multiply'
-  | 'multiplication_fact'
-  | 'formation_count'
-  | 'vector_add';
+  'count_ships' | 'sum' | 'missing_number' | 'times_fact' | 'share_fact' | StoryKind;
 
-export interface BattleLearnProfileStageItem {
-  kind: 'profile_stage';
-  profile: BattleLearnProfile;
-  minLevel: number;
-  maxLevel?: number;
+/** The board from a level on, until the next stage. */
+export interface BattleLearnBoardStageItem {
+  kind: 'board_stage';
+  fromLevel: number;
   gridSize: number;
   shipLengths: readonly number[];
 }
@@ -55,94 +29,33 @@ export interface BattleLearnCellDistributionItem {
   }[];
 }
 
+/** The questions from a level on, until the next stage; a kind named twice comes twice as often. */
 export interface BattleLearnQuestionStageItem {
   kind: 'question_stage';
-  profile: BattleLearnProfile;
-  flow: BattleLearnQuestionFlow;
-  minLevel: number;
-  maxLevel?: number;
+  fromLevel: number;
   questionKinds: readonly BattleLearnQuestionKind[];
 }
 
-export interface BattleLearnSequencePatternItem {
-  kind: 'sequence_pattern';
-  group: BattleLearnSequencePatternGroup;
-  sequence: readonly number[];
-  answer: number;
-}
-
-export interface BattleLearnMultiplicationFactStageItem {
-  kind: 'multiplication_fact_stage';
-  minLevel: number;
-  maxLevel?: number;
-  minFactor: number;
-  maxFactor: number;
+/** The times tables a pack keeps to, opened one after another (`src/engine/numberLadder.ts`). */
+export interface BattleLearnTablesItem {
+  kind: 'tables';
+  upTo: 5 | 10;
 }
 
 export type BattleLearnCurriculumItem =
-  | BattleLearnProfileStageItem
+  | BattleLearnBoardStageItem
   | BattleLearnCellDistributionItem
   | BattleLearnQuestionStageItem
-  | BattleLearnSequencePatternItem
-  | BattleLearnMultiplicationFactStageItem;
+  | BattleLearnTablesItem
+  | ShipStoryItem;
 
 const ITEMS: readonly BattleLearnCurriculumItem[] = [
-  {
-    kind: 'profile_stage',
-    profile: 'starter',
-    minLevel: 1,
-    maxLevel: 1,
-    gridSize: 4,
-    shipLengths: [2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'starter',
-    minLevel: 2,
-    maxLevel: 3,
-    gridSize: 4,
-    shipLengths: [2, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'starter',
-    minLevel: 4,
-    maxLevel: 6,
-    gridSize: 5,
-    shipLengths: [3, 2],
-  },
-  { kind: 'profile_stage', profile: 'starter', minLevel: 7, gridSize: 6, shipLengths: [3, 2, 2] },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 1,
-    maxLevel: 2,
-    gridSize: 5,
-    shipLengths: [3, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 3,
-    maxLevel: 5,
-    gridSize: 6,
-    shipLengths: [3, 2, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 6,
-    maxLevel: 10,
-    gridSize: 7,
-    shipLengths: [4, 3, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 11,
-    gridSize: 7,
-    shipLengths: [4, 3, 3, 2],
-  },
+  { kind: 'board_stage', fromLevel: 1, gridSize: 4, shipLengths: [2] },
+  { kind: 'board_stage', fromLevel: 2, gridSize: 4, shipLengths: [2, 2] },
+  { kind: 'board_stage', fromLevel: 4, gridSize: 5, shipLengths: [3, 2] },
+  { kind: 'board_stage', fromLevel: 8, gridSize: 6, shipLengths: [3, 2, 2] },
+  { kind: 'board_stage', fromLevel: 11, gridSize: 7, shipLengths: [4, 3, 2] },
+  { kind: 'board_stage', fromLevel: 16, gridSize: 7, shipLengths: [4, 3, 3, 2] },
   {
     kind: 'cell_distribution',
     weights: [
@@ -151,271 +64,26 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
       { cell: 'heart', weight: 0.03 },
     ],
   },
+  { kind: 'question_stage', fromLevel: 1, questionKinds: ['count_ships', 'count_ships', 'sum'] },
+  { kind: 'question_stage', fromLevel: 2, questionKinds: ['count_ships', 'sum', 'sum'] },
+  { kind: 'question_stage', fromLevel: 3, questionKinds: ['one_step', 'sum'] },
   {
     kind: 'question_stage',
-    profile: 'starter',
-    flow: 'initial',
-    minLevel: 1,
-    maxLevel: 1,
-    questionKinds: ['count_ships', 'simple_addition', 'count_ships'],
+    fromLevel: 5,
+    questionKinds: ['one_step', 'one_step_harder', 'one_step_harder', 'missing_number'],
   },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'initial',
-    minLevel: 2,
-    maxLevel: 3,
-    questionKinds: [
-      'count_ships',
-      'count_ships',
-      'simple_addition',
-      'simple_subtraction',
-      'greater_than',
-      'less_than',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'initial',
-    minLevel: 4,
-    maxLevel: 6,
-    questionKinds: [
-      'ammunition',
-      'missing_number_add',
-      'missing_number_sub',
-      'word_problem_1',
-      'word_problem_2',
-      'two_step',
-      'time_problem',
-      'coin_problem',
-      'simple_addition',
-      'simple_subtraction',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'initial',
-    minLevel: 7,
-    questionKinds: [
-      'navigate',
-      'sequence_next',
-      'area',
-      'perimeter',
-      'word_problem_3',
-      'two_step',
-      'logic_puzzle',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'initial',
-    minLevel: 1,
-    maxLevel: 5,
-    questionKinds: [
-      'pattern_next',
-      'distance',
-      'word_problem_3',
-      'navigate',
-      'area',
-      'pattern_next',
-      'distance',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'initial',
-    minLevel: 6,
-    maxLevel: 10,
-    questionKinds: [
-      'multi_move',
-      'fleet_multiply',
-      'formation_count',
-      'distance',
-      'word_problem_3',
-      'area',
-      'fleet_multiply',
-      'multi_move',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'initial',
-    minLevel: 11,
-    questionKinds: [
-      'vector_add',
-      'multi_move',
-      'fleet_multiply',
-      'formation_count',
-      'distance',
-      'vector_add',
-      'multi_move',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'followup',
-    minLevel: 1,
-    maxLevel: 3,
-    questionKinds: [
-      'count_ships',
-      'count_ships',
-      'simple_addition',
-      'simple_subtraction',
-      'greater_than',
-      'less_than',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'followup',
-    minLevel: 4,
-    maxLevel: 6,
-    questionKinds: [
-      'ammunition',
-      'missing_number_add',
-      'missing_number_sub',
-      'word_problem_1',
-      'word_problem_2',
-      'two_step',
-      'time_problem',
-      'coin_problem',
-      'simple_addition',
-      'simple_subtraction',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'followup',
-    minLevel: 7,
-    questionKinds: [
-      'word_problem_3',
-      'navigate',
-      'two_step',
-      'sequence_next',
-      'area',
-      'perimeter',
-      'logic_puzzle',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'followup',
-    minLevel: 1,
-    maxLevel: 5,
-    questionKinds: [
-      'pattern_next',
-      'distance',
-      'word_problem_3',
-      'navigate',
-      'area',
-      'perimeter',
-      'logic_puzzle',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'followup',
-    minLevel: 6,
-    maxLevel: 10,
-    questionKinds: [
-      'multi_move',
-      'fleet_multiply',
-      'formation_count',
-      'distance',
-      'word_problem_3',
-      'area',
-      'perimeter',
-      'time_problem',
-      'coin_problem',
-    ],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'followup',
-    minLevel: 11,
-    questionKinds: [
-      'vector_add',
-      'multi_move',
-      'fleet_multiply',
-      'formation_count',
-      'distance',
-      'logic_puzzle',
-    ],
-  },
-  { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [2, 4, 6], answer: 8 },
-  { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [5, 10, 15], answer: 20 },
-  { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [1, 3, 5], answer: 7 },
-  { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [10, 20, 30], answer: 40 },
-  { kind: 'sequence_pattern', group: 'starter_sequence', sequence: [3, 6, 9], answer: 12 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [2, 4, 8], answer: 16 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [5, 10, 15], answer: 20 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [3, 6, 12], answer: 24 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [1, 3, 5], answer: 7 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [10, 20, 30], answer: 40 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [1, 2, 4], answer: 8 },
-  { kind: 'sequence_pattern', group: 'advanced_pattern', sequence: [3, 9, 27], answer: 81 },
+  { kind: 'question_stage', fromLevel: 9, questionKinds: ['two_steps', 'two_steps', 'times'] },
+  { kind: 'question_stage', fromLevel: 13, questionKinds: ['times', 'share', 'share_fact'] },
+  { kind: 'question_stage', fromLevel: 17, questionKinds: ['two_steps_times'] },
+  ...SHIP_STORIES,
 ];
 
 const MULTIPLICATION_SHARED_ITEMS: readonly BattleLearnCurriculumItem[] = [
-  {
-    kind: 'profile_stage',
-    profile: 'starter',
-    minLevel: 1,
-    maxLevel: 2,
-    gridSize: 4,
-    shipLengths: [2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'starter',
-    minLevel: 3,
-    maxLevel: 5,
-    gridSize: 5,
-    shipLengths: [3, 2],
-  },
-  { kind: 'profile_stage', profile: 'starter', minLevel: 6, gridSize: 6, shipLengths: [3, 2, 2] },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 1,
-    maxLevel: 3,
-    gridSize: 5,
-    shipLengths: [3, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 4,
-    maxLevel: 7,
-    gridSize: 6,
-    shipLengths: [3, 2, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 8,
-    maxLevel: 10,
-    gridSize: 7,
-    shipLengths: [4, 3, 2],
-  },
-  {
-    kind: 'profile_stage',
-    profile: 'advanced',
-    minLevel: 11,
-    gridSize: 7,
-    shipLengths: [4, 3, 3, 2],
-  },
+  { kind: 'board_stage', fromLevel: 1, gridSize: 4, shipLengths: [2] },
+  { kind: 'board_stage', fromLevel: 3, gridSize: 5, shipLengths: [3, 2] },
+  { kind: 'board_stage', fromLevel: 9, gridSize: 6, shipLengths: [3, 2, 2] },
+  { kind: 'board_stage', fromLevel: 13, gridSize: 7, shipLengths: [4, 3, 2] },
+  { kind: 'board_stage', fromLevel: 16, gridSize: 7, shipLengths: [4, 3, 3, 2] },
   {
     kind: 'cell_distribution',
     weights: [
@@ -424,66 +92,34 @@ const MULTIPLICATION_SHARED_ITEMS: readonly BattleLearnCurriculumItem[] = [
       { cell: 'heart', weight: 0.03 },
     ],
   },
+  { kind: 'question_stage', fromLevel: 1, questionKinds: ['times_fact', 'times'] },
   {
     kind: 'question_stage',
-    profile: 'starter',
-    flow: 'initial',
-    minLevel: 1,
-    questionKinds: ['multiplication_fact'],
+    fromLevel: 5,
+    questionKinds: ['times_fact', 'times', 'share_fact', 'share'],
   },
-  {
-    kind: 'question_stage',
-    profile: 'starter',
-    flow: 'followup',
-    minLevel: 1,
-    questionKinds: ['multiplication_fact'],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'initial',
-    minLevel: 1,
-    questionKinds: ['multiplication_fact', 'fleet_multiply', 'multiplication_fact'],
-  },
-  {
-    kind: 'question_stage',
-    profile: 'advanced',
-    flow: 'followup',
-    minLevel: 1,
-    questionKinds: ['multiplication_fact', 'fleet_multiply', 'multiplication_fact'],
-  },
+  ...SHIP_STORIES.filter(({ asks }) => asks === 'times' || asks === 'share'),
 ];
 
 const MULTIPLICATION_ITEMS: readonly BattleLearnCurriculumItem[] = [
   ...MULTIPLICATION_SHARED_ITEMS,
-  { kind: 'multiplication_fact_stage', minLevel: 1, maxLevel: 2, minFactor: 2, maxFactor: 5 },
-  { kind: 'multiplication_fact_stage', minLevel: 3, maxLevel: 5, minFactor: 2, maxFactor: 7 },
-  { kind: 'multiplication_fact_stage', minLevel: 6, minFactor: 2, maxFactor: 10 },
+  { kind: 'tables', upTo: 10 },
 ];
 
 const MULTIPLICATION_1_5_ITEMS: readonly BattleLearnCurriculumItem[] = [
   ...MULTIPLICATION_SHARED_ITEMS,
-  { kind: 'multiplication_fact_stage', minLevel: 1, maxLevel: 2, minFactor: 2, maxFactor: 3 },
-  { kind: 'multiplication_fact_stage', minLevel: 3, maxLevel: 5, minFactor: 2, maxFactor: 4 },
-  { kind: 'multiplication_fact_stage', minLevel: 6, minFactor: 2, maxFactor: 5 },
+  { kind: 'tables', upTo: 5 },
 ];
 
-function levelMatches(item: { minLevel: number; maxLevel?: number }, level: number): boolean {
-  return level >= item.minLevel && (item.maxLevel === undefined || level <= item.maxLevel);
-}
-
-export function getBattleLearnProfileStage(
+export function getBattleLearnBoardStage(
   items: readonly BattleLearnCurriculumItem[],
-  profile: BattleLearnProfile,
   level: number,
-): BattleLearnProfileStageItem {
-  const stage = items.find(
-    (item): item is BattleLearnProfileStageItem =>
-      item.kind === 'profile_stage' && item.profile === profile && levelMatches(item, level),
+): BattleLearnBoardStageItem {
+  const boards = items.filter(
+    (item): item is BattleLearnBoardStageItem => item.kind === 'board_stage',
   );
-  if (!stage) {
-    throw new Error(`Missing BattleLearn profile stage for ${profile} level ${level}`);
-  }
+  const stage = stageAt(boards, level);
+  if (!stage) throw new Error(`Missing BattleLearn board for level ${level}`);
   return stage;
 }
 
@@ -501,57 +137,24 @@ export function getBattleLearnCellDistribution(
 
 export function getBattleLearnQuestionStage(
   items: readonly BattleLearnCurriculumItem[],
-  flow: BattleLearnQuestionFlow,
-  profile: BattleLearnProfile,
   level: number,
 ): BattleLearnQuestionStageItem {
-  const stage = items.find(
-    (item): item is BattleLearnQuestionStageItem =>
-      item.kind === 'question_stage' &&
-      item.flow === flow &&
-      item.profile === profile &&
-      levelMatches(item, level),
+  const questions = items.filter(
+    (item): item is BattleLearnQuestionStageItem => item.kind === 'question_stage',
   );
-  if (!stage) {
-    throw new Error(`Missing BattleLearn ${flow} question stage for ${profile} level ${level}`);
-  }
+  const stage = stageAt(questions, level);
+  if (!stage) throw new Error(`Missing BattleLearn question stage for level ${level}`);
   return stage;
 }
 
-export function getBattleLearnSequencePatterns(
-  items: readonly BattleLearnCurriculumItem[],
-  group: BattleLearnSequencePatternGroup,
-): readonly BattleLearnSequencePatternItem[] {
-  const patterns = items.filter(
-    (item): item is BattleLearnSequencePatternItem =>
-      item.kind === 'sequence_pattern' && item.group === group,
-  );
-  if (patterns.length === 0) {
-    throw new Error(`Missing BattleLearn sequence patterns for ${group}`);
-  }
-  return patterns;
-}
+export const getShipStories = (items: readonly BattleLearnCurriculumItem[]): ShipStoryItem[] =>
+  items.filter((item): item is ShipStoryItem => item.kind === 'story');
 
-/** The factors a multiplication pack asks at a level; a mixed pack has none. */
-export const findBattleLearnMultiplicationFactStage = (
+/** A mixed pack has none. */
+export const findTables = (
   items: readonly BattleLearnCurriculumItem[],
-  level: number,
-): BattleLearnMultiplicationFactStageItem | undefined =>
-  items.find(
-    (item): item is BattleLearnMultiplicationFactStageItem =>
-      item.kind === 'multiplication_fact_stage' && levelMatches(item, level),
-  );
-
-export function getBattleLearnMultiplicationFactStage(
-  items: readonly BattleLearnCurriculumItem[],
-  level: number,
-): BattleLearnMultiplicationFactStageItem {
-  const stage = findBattleLearnMultiplicationFactStage(items, level);
-  if (!stage) {
-    throw new Error(`Missing BattleLearn multiplication fact stage for level ${level}`);
-  }
-  return stage;
-}
+): BattleLearnTablesItem | undefined =>
+  items.find((item): item is BattleLearnTablesItem => item.kind === 'tables');
 
 export const MATH_BATTLELEARN_PACK: ContentPack<BattleLearnCurriculumItem> = {
   id: 'math.mixed_problem_solving.battlelearn',

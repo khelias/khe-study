@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MATH_BALANCE_EQUATIONS_PACK,
-  type BalanceEquationProgressionItem,
-} from '../../../curriculum/packs/math/balance_equations';
+import '../../../curriculum';
+import { createRng } from '../../../engine/rng';
 import type { BalanceScaleProblem } from '../../../types/game';
+import { generateBalanceScale } from '../generator';
 import { isPanFull, MOST_PIECES, overweight, tiltFor } from '../load';
 
 const problem = (over: Partial<BalanceScaleProblem['display']> = {}): BalanceScaleProblem => ({
@@ -23,27 +22,15 @@ function fewest(answer: number, weights: readonly number[]): number {
   return best[answer]!;
 }
 
-/** Every weight an unknown can have at a stage. */
-function answers(stage: BalanceEquationProgressionItem): readonly number[] {
-  if (stage.answers) return stage.answers;
-  const [low, high] =
-    stage.hiddenWeights === 2
-      ? [Math.ceil(stage.minSum / 2), Math.floor(stage.maxSum / 2)]
-      : [stage.minVisibleWeight, stage.maxSum - stage.minVisibleWeight];
-  return Array.from({ length: high - low + 1 }, (_, i) => low + i);
-}
-
 describe('the load on the pan', () => {
-  it.each(MATH_BALANCE_EQUATIONS_PACK.items)(
-    'can be built for every answer from level $minLevel within the pan',
-    (stage) => {
-      for (const answer of answers(stage)) {
-        expect(fewest(answer, stage.weights) * stage.hiddenWeights).toBeLessThanOrEqual(
-          MOST_PIECES,
-        );
+  it('can be built for every answer of every level within the pan', () => {
+    for (let level = 1; level <= 20; level++)
+      for (let seed = 1; seed <= 200; seed++) {
+        const { answer, weights, display } = generateBalanceScale(level, createRng(seed * 7919));
+        const pieces = fewest(answer, weights) * display.hidden.count;
+        expect(pieces, `${answer} at level ${level}`).toBeLessThanOrEqual(MOST_PIECES);
       }
-    },
-  );
+  });
 
   it('says how much too heavy or too light the pan is, on either side', () => {
     expect(overweight(problem(), [5])).toBe(0);

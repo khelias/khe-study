@@ -1,6 +1,9 @@
 import type { ContentPack } from '../../types';
 import { MATH_COMPARE_NUMBERS_SKILL } from '../../skills/math';
 
+/** A sum within 20 or 100, a difference within 100, a product of the times tables, or a part as in ½ 36. */
+export type NutTask = 'sum20' | 'sum100' | 'less100' | 'times' | 'part';
+
 export type CompareNumberAnswer = 'left' | 'right' | 'equal';
 
 export interface CompareNumberStageItem {
@@ -12,6 +15,8 @@ export interface CompareNumberStageItem {
   /** Each heap says its number; without it the nuts are counted. */
   showNumbers: boolean;
   symbolOptions: readonly CompareNumberAnswer[];
+  /** What some of the heaps say in place of a number. */
+  tasks?: readonly NutTask[];
 }
 
 const ITEMS: readonly CompareNumberStageItem[] = [
@@ -26,7 +31,7 @@ const ITEMS: readonly CompareNumberStageItem[] = [
   },
   {
     minLevel: 2,
-    maxLevel: 3,
+    maxLevel: 2,
     maxValue: 6,
     minDifference: 1,
     equalChance: 0.2,
@@ -34,48 +39,81 @@ const ITEMS: readonly CompareNumberStageItem[] = [
     symbolOptions: ['left', 'right', 'equal'],
   },
   {
-    minLevel: 4,
-    maxLevel: 5,
-    maxValue: 12,
+    minLevel: 3,
+    maxLevel: 4,
+    maxValue: 10,
     minDifference: 1,
-    equalChance: 0.25,
+    equalChance: 0.2,
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
   },
   {
-    minLevel: 6,
-    maxLevel: 7,
-    maxValue: 20,
-    minDifference: 1,
-    equalChance: 0.3,
-    showNumbers: true,
-    symbolOptions: ['left', 'right', 'equal'],
-  },
-  {
-    minLevel: 8,
-    maxLevel: 9,
-    maxValue: 30,
-    minDifference: 1,
-    equalChance: 0.35,
-    showNumbers: true,
-    symbolOptions: ['left', 'right', 'equal'],
-  },
-  {
-    minLevel: 10,
-    maxLevel: 11,
-    maxValue: 50,
-    minDifference: 1,
-    equalChance: 0.35,
-    showNumbers: true,
-    symbolOptions: ['left', 'right', 'equal'],
-  },
-  {
-    minLevel: 12,
+    minLevel: 5,
+    maxLevel: 6,
     maxValue: 100,
     minDifference: 1,
-    equalChance: 0.35,
+    equalChance: 0.2,
     showNumbers: true,
     symbolOptions: ['left', 'right', 'equal'],
+  },
+  {
+    minLevel: 7,
+    maxLevel: 8,
+    maxValue: 100,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['sum20'],
+  },
+  {
+    minLevel: 9,
+    maxLevel: 10,
+    maxValue: 1_000,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['sum100'],
+  },
+  {
+    minLevel: 11,
+    maxLevel: 12,
+    maxValue: 1_000,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['sum100', 'less100'],
+  },
+  {
+    minLevel: 13,
+    maxLevel: 14,
+    maxValue: 10_000,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['sum100', 'less100'],
+  },
+  {
+    minLevel: 15,
+    maxLevel: 16,
+    maxValue: 10_000,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['times'],
+  },
+  {
+    minLevel: 17,
+    maxValue: 10_000,
+    minDifference: 1,
+    equalChance: 0.2,
+    showNumbers: true,
+    symbolOptions: ['left', 'right', 'equal'],
+    tasks: ['part'],
   },
 ];
 

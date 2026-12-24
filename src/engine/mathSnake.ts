@@ -3,7 +3,8 @@
  * or the company in which they may be eaten. How the snake moves is `snakeMeadow.ts`.
  */
 import { leastMet, nothingMet, type Rested } from './rested';
-import { randomInt, shuffle, uid } from './rng';
+import { factsAt, pairsOf, productsOf, sumBandAt, tablesAt, type Pair } from './numberLadder';
+import { getRandom, randomInt, shuffle, uid } from './rng';
 import type { FactStats } from '../learner/types';
 import { factPairKey, pickWeakestFact } from './factDrill';
 import type {
@@ -17,8 +18,8 @@ import type {
 /** Tasks in a round. */
 export const SNAKE_TASKS = 7;
 
-/** Levels below this keep sums to the bottom third of a pack and skip missing numbers. */
-const FULL_RANGE_LEVEL = 3;
+/** Levels below this skip missing numbers. */
+const MISSING_LEVEL = 3;
 /** From these levels on: numbers to put together, rows to eat in order, three numbers, a sum equal to a sum, two steps. */
 const PICK_LEVEL = 2;
 const ROW_LEVEL = 4;
@@ -31,8 +32,6 @@ export const applesAt = (level: number): number =>
   level < 3 ? 3 : level < 6 ? 4 : level < 12 ? 5 : 6;
 const rowLengthAt = (level: number): number => (level < 10 ? 4 : level < 17 ? 5 : 6);
 
-const isEarly = (level: number): boolean => level < FULL_RANGE_LEVEL;
-
 const MISSING_OPS: ReadonlySet<EquationOp> = new Set<EquationOp>([
   'add_missing',
   'sub_missing_minuend',
@@ -41,41 +40,32 @@ const MISSING_OPS: ReadonlySet<EquationOp> = new Set<EquationOp>([
   'div_missing',
 ]);
 
-const bottomThirdOf = ([lo, hi]: [number, number]): [number, number] => [
-  lo,
-  lo + Math.max(1, Math.floor((hi - lo) / 3)),
-];
+type Facts = Readonly<Record<string, FactStats>>;
 
-/** Default additive range when a spec doesn't override it. Scales with level. */
-const defaultValueRange = (level: number): [number, number] => {
-  const baseMax = level <= 2 ? 10 : level <= 4 ? 15 : level <= 6 ? 20 : level <= 10 ? 30 : 50;
-  return [4, Math.min(100, baseMax)];
-};
+const isTimes = (op: EquationOp): boolean => op.startsWith('mul') || op.startsWith('div');
+const ADD: ArithmeticSpec = { op: 'add_result' };
 
-/** Default multiplication factor range when a spec doesn't override it. */
-const defaultFactorRange = (level: number): [number, number] => {
-  return [2, level <= 8 ? 5 : 10];
-};
+/** The sums a level takes from its pack. */
+const sumsFor = ({ within = 20 }: ArithmeticSpec, level: number): readonly Pair[] =>
+  pairsOf(sumBandAt(within, level));
 
-/** The range a spec's sums come from at this level. */
-export const snakeValueRange = (spec: ArithmeticSpec, level: number): [number, number] => {
-  const range = spec.valueRange ?? defaultValueRange(level);
-  return isEarly(level) ? bottomThirdOf(range) : range;
-};
-
-/** The range a spec's factors come from at this level. */
-export const snakeFactorRange = (spec: ArithmeticSpec, level: number): [number, number] => {
-  const range = spec.factorRange ?? defaultFactorRange(level);
-  return isEarly(level) ? bottomThirdOf(range) : range;
+/** A fact to ask: the weak and the new ones first, once there is anything to go by. */
+const pickFact = (
+  { upTo = 5 }: ArithmeticSpec,
+  level: number,
+  rng: RngFunction,
+  factsKnown?: Facts,
+  fits: (fact: Pair) => boolean = () => true,
+): Pair => {
+  const facts = factsAt(upTo, level, factsKnown).filter(fits);
+  const [a, b] = pickWeakestFact(facts, factsKnown, rng) ?? getRandom(facts, rng) ?? [2, 2];
+  return rng() < 0.5 ? [a, b] : [b, a];
 };
 
 /** The specs a level may draw a sum from: unlocked, and no missing numbers while the child is new. */
-export const snakeSpecPool = (
-  specs: readonly ArithmeticSpec[],
-  level: number,
-): readonly ArithmeticSpec[] => {
+const specPool = (specs: readonly ArithmeticSpec[], level: number): readonly ArithmeticSpec[] => {
   const unlocked = specs.filter((s) => (s.unlockLevel ?? 1) <= level);
-  const filtered = unlocked.filter((s) => !isEarly(level) || !MISSING_OPS.has(s.op));
+  const filtered = unlocked.filter((s) => level >= MISSING_LEVEL || !MISSING_OPS.has(s.op));
   return filtered.length > 0 ? filtered : unlocked;
 };
 
@@ -86,134 +76,51 @@ export const snakeSpecPool = (
 interface MaterializedEquation {
   equation: string;
   answer: number;
-  maxValue: number;
   fact: string;
 }
 
 /** Fact keys: the weak-fact pick's `3x4` for ×, the fact drill's `3+4` and `9−4` otherwise. */
 const addFact = (a: number, b: number): string => `${Math.min(a, b)}+${Math.max(a, b)}`;
 const subFact = (a: number, b: number): string => `${a}−${b}`;
-
-/** The closed sets, whose facts are drilled one by one. */
-const isTimes = (op: EquationOp): boolean => op.startsWith('mul') || op.startsWith('div');
+const sumOf = ([a, b]: Pair): number => a + b;
 
 const materializeEquation = (
   spec: ArithmeticSpec,
   level: number,
   rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
+  factsKnown?: Facts,
 ): MaterializedEquation => {
-  const [minVal, maxVal] = snakeValueRange(spec, level);
-  const [minFactor, maxFactor] = snakeFactorRange(spec, level);
-
-  // For closed-set multiplication / division specs, use spaced repetition over
-  // factsKnown when available; the pool is cut with the factor range, so a new
-  // child's weak facts come from the same bottom third.
-  const useSpacedRep = factsKnown && isTimes(spec.op);
-  let spacedPair: [number, number] | null = null;
-  if (useSpacedRep) {
-    const pool: [number, number][] = [];
-    for (let a = minFactor; a <= maxFactor; a += 1) {
-      for (let b = a; b <= maxFactor; b += 1) {
-        pool.push([a, b]);
-      }
+  if (isTimes(spec.op)) {
+    const [a, b] = pickFact(spec, level, rng, factsKnown);
+    const product = a * b;
+    switch (spec.op) {
+      case 'mul_missing':
+        return { equation: `${a} × ? = ${product}`, answer: b, fact: factPairKey(a, b) };
+      case 'div_result':
+        return { equation: `${product} ÷ ${b}`, answer: a, fact: `${product}÷${b}` };
+      case 'div_missing':
+        return { equation: `${product} ÷ ? = ${a}`, answer: b, fact: `${product}÷${b}` };
+      default:
+        return { equation: `${a} × ${b}`, answer: product, fact: factPairKey(a, b) };
     }
-    spacedPair = pickWeakestFact(pool, factsKnown, rng);
   }
-
+  const [a, b] = getRandom(sumsFor(spec, level), rng) ?? [1, 1];
+  const sum = a + b;
   switch (spec.op) {
-    case 'add_result': {
-      const sum = randomInt(minVal, maxVal, rng);
-      const a = randomInt(1, sum - 1, rng);
-      const b = sum - a;
-      return { equation: `${a} + ${b}`, answer: sum, maxValue: maxVal, fact: addFact(a, b) };
-    }
-    case 'add_missing': {
-      const c = randomInt(minVal, maxVal, rng);
-      const a = randomInt(1, c - 1, rng);
-      const answer = c - a;
-      if (rng() > 0.5) {
-        return { equation: `${a} + ? = ${c}`, answer, maxValue: maxVal, fact: addFact(a, answer) };
-      }
-      const b = randomInt(1, c - 1, rng);
+    case 'add_missing':
       return {
-        equation: `? + ${b} = ${c}`,
-        answer: c - b,
-        maxValue: maxVal,
-        fact: addFact(b, c - b),
+        equation: rng() < 0.5 ? `${b} + ? = ${sum}` : `? + ${b} = ${sum}`,
+        answer: a,
+        fact: addFact(a, b),
       };
-    }
-    case 'sub_result': {
-      const a = randomInt(minVal, maxVal, rng);
-      const b = randomInt(1, Math.max(1, a - 1), rng);
-      return { equation: `${a} - ${b}`, answer: a - b, maxValue: maxVal, fact: subFact(a, b) };
-    }
-    case 'sub_missing_minuend': {
-      // Both b and c respect the pack's valueRange — no hard cap that would
-      // prevent a "within 100" pack from producing 70 - 25 = 45.
-      const b = randomInt(1, Math.max(1, maxVal - 1), rng);
-      const c = randomInt(0, Math.max(0, maxVal - b), rng);
-      const answer = b + c;
-      return {
-        equation: `? - ${b} = ${c}`,
-        answer,
-        maxValue: maxVal,
-        fact: subFact(answer, b),
-      };
-    }
-    case 'sub_missing_subtrahend': {
-      const a = randomInt(Math.max(5, minVal), Math.max(5, maxVal), rng);
-      const c = randomInt(0, Math.max(0, a - 1), rng);
-      const answer = a - c;
-      return {
-        equation: `${a} - ? = ${c}`,
-        answer,
-        maxValue: maxVal,
-        fact: subFact(a, answer),
-      };
-    }
-    case 'mul_result': {
-      const a = spacedPair?.[0] ?? randomInt(minFactor, maxFactor, rng);
-      const b = spacedPair?.[1] ?? randomInt(minFactor, maxFactor, rng);
-      return {
-        equation: `${a} × ${b}`,
-        answer: a * b,
-        maxValue: maxVal,
-        fact: factPairKey(a, b),
-      };
-    }
-    case 'mul_missing': {
-      const a = spacedPair?.[0] ?? randomInt(minFactor, maxFactor, rng);
-      const b = spacedPair?.[1] ?? randomInt(minFactor, maxFactor, rng);
-      return {
-        equation: `${a} × ? = ${a * b}`,
-        answer: b,
-        maxValue: maxVal,
-        fact: factPairKey(a, b),
-      };
-    }
-    case 'div_result': {
-      const quotient = spacedPair?.[0] ?? randomInt(minFactor, maxFactor, rng);
-      const divisor = spacedPair?.[1] ?? randomInt(minFactor, maxFactor, rng);
-      const dividend = quotient * divisor;
-      return {
-        equation: `${dividend} ÷ ${divisor}`,
-        answer: quotient,
-        maxValue: maxVal,
-        fact: `${dividend}÷${divisor}`,
-      };
-    }
-    case 'div_missing': {
-      const quotient = spacedPair?.[0] ?? randomInt(minFactor, maxFactor, rng);
-      const divisor = spacedPair?.[1] ?? randomInt(minFactor, maxFactor, rng);
-      const dividend = quotient * divisor;
-      return {
-        equation: `${dividend} ÷ ? = ${quotient}`,
-        answer: divisor,
-        maxValue: maxVal,
-        fact: `${dividend}÷${divisor}`,
-      };
-    }
+    case 'sub_result':
+      return { equation: `${sum} - ${b}`, answer: a, fact: subFact(sum, b) };
+    case 'sub_missing_minuend':
+      return { equation: `? - ${b} = ${a}`, answer: sum, fact: subFact(sum, b) };
+    case 'sub_missing_subtrahend':
+      return { equation: `${sum} - ? = ${a}`, answer: b, fact: subFact(sum, b) };
+    default:
+      return { equation: `${a} + ${b}`, answer: sum, fact: addFact(a, b) };
   }
 };
 
@@ -227,12 +134,12 @@ const generateEquation = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
+  factsKnown?: Facts,
 ): MaterializedEquation => {
-  const pool = snakeSpecPool(specs, level);
+  const pool = specPool(specs, level);
   const chosen = pool[randomInt(0, Math.max(0, pool.length - 1), rng)];
   if (chosen) return materializeEquation(chosen, level, rng, factsKnown);
-  return materializeEquation({ op: 'add_result' }, level, rng);
+  return materializeEquation(ADD, level, rng);
 };
 
 /**
@@ -242,7 +149,7 @@ const generateEquation = (
  */
 export const getDistractorSpread = (answer: number): number => Math.max(2, Math.floor(answer / 10));
 
-const buildOptions = (answer: number, count: number, rng: RngFunction, maxValue: number) => {
+const buildOptions = (answer: number, count: number, rng: RngFunction) => {
   const optionsSet = new Set<number>([answer]);
   const spread = getDistractorSpread(answer);
   let guard = 0;
@@ -253,7 +160,7 @@ const buildOptions = (answer: number, count: number, rng: RngFunction, maxValue:
       continue;
     }
     const candidate = answer + delta;
-    if (candidate > 0 && candidate <= maxValue + 10) optionsSet.add(candidate);
+    if (candidate > 0) optionsSet.add(candidate);
     guard++;
   }
   // A small answer has too few positive neighbours, so fill with the next nearest ones.
@@ -359,111 +266,118 @@ const answerTask = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
+  factsKnown?: Facts,
 ): AnswerTask => {
-  const { equation, answer, maxValue, fact } = generateEquation(specs, level, rng, factsKnown);
-  return {
-    kind: 'answer',
-    equation: equation.replace('-', '−'),
-    answer,
-    fact,
-    values: buildOptions(answer, applesAt(level), rng, maxValue),
-  };
+  const { equation, answer, fact } = generateEquation(specs, level, rng, factsKnown);
+  return answerOf({ equation: equation.replace('-', '−'), answer, fact }, level, rng);
 };
 
-/** The largest number the sums of these specs reach at a level, and the smallest and largest factor. */
-const rangeOf = (specs: readonly ArithmeticSpec[], level: number) => {
-  const spec = specs[0] ?? { op: 'add_result' };
-  return { sums: snakeValueRange(spec, level), factors: snakeFactorRange(spec, level) };
-};
+/** Another pair that comes to the same: `not` turned round does not count. */
+const alike = (
+  pairs: readonly Pair[],
+  not: Pair,
+  same: (pair: Pair) => boolean,
+  rng: RngFunction,
+): Pair | null =>
+  getRandom(
+    pairs.filter(([a, b]) => same([a, b]) && b !== not[0] && b !== not[1]),
+    rng,
+  );
+
+const answerOf = (
+  { equation, answer, fact }: Omit<AnswerTask, 'kind' | 'values'>,
+  level: number,
+  rng: RngFunction,
+): AnswerTask => ({
+  kind: 'answer',
+  equation,
+  answer,
+  fact,
+  values: buildOptions(answer, applesAt(level), rng),
+});
+
+/** The other ways to a product; one like 5 × 7 has none. */
+const otherProducts = ([a, b]: Pair): Pair[] =>
+  productsOf(a * b).filter(([c]) => c !== a && c !== b);
 
 /** 7 + 5 = ? + 4: both sides of the sign are the same much. */
 const sameTask = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction,
+  factsKnown?: Facts,
 ): AnswerTask => {
   const sign = signOf(specs);
-  const {
-    sums: [low, high],
-    factors: [least, most],
-  } = rangeOf(specs, level);
-  let equation: string;
-  let answer: number;
-  let fact: string;
+  const spec = specs[0] ?? ADD;
   if (sign === '×') {
-    const ways: [number, number, number, number][] = [];
-    for (let a = least; a <= most; a++) {
-      for (let b = least; b <= most; b++) {
-        for (let c = 2; c <= 10; c++) {
-          const other = (a * b) / c;
-          if (c !== a && c !== b && Number.isInteger(other) && other >= 2 && other <= 10) {
-            ways.push([a, b, c, other]);
-          }
-        }
-      }
-    }
-    const [a, b, c, other] = ways[randomInt(0, ways.length - 1, rng)] ?? [3, 4, 2, 6];
-    [equation, answer, fact] = [`${a} × ${b} = ? × ${c}`, other, factPairKey(a, b)];
-  } else {
-    const most = Math.max(high, 10);
-    if (sign === '+') {
-      const sum = randomInt(Math.max(low, 8), most, rng);
-      const a = randomInt(2, sum - 2, rng);
-      let c = randomInt(2, sum - 2, rng);
-      if (c === a || c === sum - a) c = c > 2 ? c - 1 : c + 1;
-      [equation, answer, fact] = [`${a} + ${sum - a} = ? + ${c}`, sum - c, addFact(a, sum - a)];
-    } else {
-      // The same difference twice, from numbers no larger than the others of its level.
-      const left = randomInt(Math.floor(most / 4), most - 4, rng);
-      const a = randomInt(2, most - left, rng);
-      const c = a < most - left ? randomInt(a + 1, most - left, rng) : a - 1;
-      [equation, answer, fact] = [`${left + a} − ${a} = ? − ${c}`, left + c, subFact(left + a, a)];
-    }
+    const fact = pickFact(spec, level, rng, factsKnown, (one) => otherProducts(one).length > 0);
+    const [a, b] = fact;
+    const [left, c] = getRandom(otherProducts(fact), rng)!;
+    const equation = `${a} × ${b} = ? × ${c}`;
+    return answerOf({ equation, answer: left, fact: factPairKey(a, b) }, level, rng);
   }
-  return {
-    kind: 'answer',
-    equation,
-    answer,
-    fact,
-    values: buildOptions(answer, applesAt(level), rng, 1000),
-  };
+  const sums = sumsFor(spec, level);
+  for (;;) {
+    const pair = getRandom(sums, rng) ?? [7, 5];
+    const [a, b] = pair;
+    const other = alike(
+      sums,
+      pair,
+      (one) => (sign === '+' ? sumOf(one) === sumOf(pair) : one[0] === a),
+      rng,
+    );
+    if (!other) continue;
+    const [left, c] = other;
+    return answerOf(
+      sign === '+'
+        ? { equation: `${a} + ${b} = ? + ${c}`, answer: left, fact: addFact(a, b) }
+        : { equation: `${a + b} − ${b} = ? − ${c}`, answer: a + c, fact: subFact(a + b, b) },
+      level,
+      rng,
+    );
+  }
 };
+
+/** Two numbers of at least 2 that make `n`. */
+const split = (n: number, rng: RngFunction): Pair => {
+  const a = randomInt(2, n - 2, rng);
+  return [a, n - a];
+};
+/** A pair whose first number still makes two. */
+const splitPair = (spec: ArithmeticSpec, level: number, rng: RngFunction): Pair =>
+  getRandom(
+    sumsFor(spec, level).filter(([a]) => a >= 4),
+    rng,
+  ) ?? [4, 5];
 
 /** 3 × 4 + 5, 9 + 4 + 6, 15 − 3 − 4: two steps in one. */
 const chainTask = (
   specs: readonly ArithmeticSpec[],
   level: number,
   rng: RngFunction,
+  factsKnown?: Facts,
 ): AnswerTask => {
   const sign = signOf(specs);
-  const { sums, factors } = rangeOf(specs, level);
+  const spec = specs[0] ?? ADD;
   let equation: string;
   let answer: number;
   let fact: string;
   if (sign === '×') {
-    const [a, b] = [randomInt(...factors, rng), randomInt(...factors, rng)];
+    const [a, b] = pickFact(spec, level, rng, factsKnown);
     const c = randomInt(2, 9, rng);
     const adds = a * b <= c + 1 || rng() < 0.5;
     equation = `${a} × ${b} ${adds ? '+' : '−'} ${c}`;
     answer = a * b + (adds ? c : -c);
     fact = factPairKey(a, b);
   } else {
-    const whole = randomInt(Math.max(sums[0], 9), Math.max(sums[1], 12), rng);
-    const a = randomInt(2, whole - 4, rng);
-    const b = randomInt(2, whole - a - 2, rng);
-    const c = whole - a - b;
+    const [two, last] = splitPair(spec, level, rng);
+    const [a, b] = split(two, rng);
+    const whole = two + last;
     [equation, answer] =
-      sign === '+' ? [`${a} + ${b} + ${c}`, whole] : [`${whole} − ${a} − ${b}`, c];
+      sign === '+' ? [`${a} + ${b} + ${last}`, whole] : [`${whole} − ${a} − ${b}`, last];
     fact = sign === '+' ? addFact(a, b) : subFact(whole, a);
   }
-  return {
-    kind: 'answer',
-    equation,
-    answer,
-    fact,
-    values: buildOptions(answer, applesAt(level), rng, 1000),
-  };
+  return answerOf({ equation, answer, fact }, level, rng);
 };
 
 /** Numbers near the ones given, none of them there yet, until there are `count`. */
@@ -478,32 +392,38 @@ const withDecoys = (values: readonly number[], count: number, rng: RngFunction):
   return shuffle(all, rng);
 };
 
+/** Whether a number of the tables is a product itself. */
+const isMade = (n: number): boolean => [4, 6, 8, 9, 10].includes(n);
+const inThree = ([a, b]: Pair, rng: RngFunction): number[] => {
+  const [whole, other] = isMade(a) ? [a, b] : [b, a];
+  const part = getRandom(
+    [2, 3, 4, 5].filter((n) => whole % n === 0 && whole / n > 1),
+    rng,
+  )!;
+  return [other, part, whole / part];
+};
+
 const pickTask = (
   specs: readonly ArithmeticSpec[],
   level: number,
   three: boolean,
   rng: RngFunction,
+  factsKnown?: Facts,
 ): PickTask => {
-  const {
-    sums: [low, high],
-    factors: [least, most],
-  } = rangeOf(specs, level);
+  const spec = specs[0] ?? ADD;
   // Taking away three in a row has no one order, so a third number is always added.
   const op = three && signOf(specs) === '−' ? '+' : signOf(specs);
   let parts: number[];
   if (op === '×') {
-    const top = three ? Math.min(most, 5) : most;
-    parts = Array.from({ length: three ? 3 : 2 }, () => randomInt(least, top, rng));
+    // Three make a fact too, with one of its numbers in two: 3 × 8 as 3 × 2 × 4.
+    const fact = pickFact(spec, level, rng, factsKnown, (one) => !three || one.some(isMade));
+    parts = three ? inThree(fact, rng) : [...fact];
+  } else if (three) {
+    const [two, last] = splitPair(spec, level, rng);
+    parts = [...split(two, rng), last];
   } else {
-    const whole = randomInt(Math.max(low, three ? 9 : 5), Math.max(high, 6), rng);
-    // Two whole tens or a small number while the sums are long and the child new to it.
-    const a =
-      whole > 20 && level < THREE_LEVEL ? randomInt(2, 9, rng) : randomInt(1, whole - 1, rng);
-    if (three) {
-      const b = randomInt(1, whole - 2, rng);
-      const c = randomInt(1, Math.max(1, whole - b - 1), rng);
-      parts = [b, c, Math.max(1, whole - b - c)];
-    } else parts = op === '+' ? [a, whole - a] : [whole, a];
+    const [a, b] = getRandom(sumsFor(spec, level), rng) ?? [3, 2];
+    parts = op === '+' ? [a, b] : [a + b, b];
   }
   const target = parts.reduce((sum, n) => (op === '+' ? sum + n : op === '−' ? sum - n : sum * n));
   return {
@@ -517,10 +437,10 @@ const pickTask = (
 
 const rowTask = (specs: readonly ArithmeticSpec[], level: number, rng: RngFunction): RowTask => {
   const sign = signOf(specs);
-  const {
-    sums: [low, high],
-    factors,
-  } = rangeOf(specs, level);
+  const spec = specs[0] ?? ADD;
+  const high = Math.max(10, ...sumsFor(spec, level).map(sumOf));
+  // Counting from one is easy once sums go past ten.
+  const low = high > 30 ? 11 : high > 10 ? 5 : 1;
   const count = rowLengthAt(level);
   if (sign !== '×' && rng() < 0.5) {
     // Any numbers by size; with two digits, some that are each other turned round.
@@ -530,19 +450,20 @@ const rowTask = (specs: readonly ArithmeticSpec[], level: number, rng: RngFuncti
       const other = ones >= tens ? ones + 1 : ones;
       values.add(10 * tens + other).add(10 * other + tens);
     }
-    while (values.size < count) values.add(randomInt(1, high, rng));
+    while (values.size < count) values.add(randomInt(low, high, rng));
     const order = [...values].sort((a, b) => (sign === '+' ? a - b : b - a));
     return { kind: 'row', order, step: null, values: shuffle(order, rng) };
   }
   let step: number;
   let first: number;
   if (sign === '×') {
-    step = randomInt(...factors, rng);
+    const newest = tablesAt(spec.upTo ?? 5, level).pop();
+    step = getRandom(newest ?? [], rng) ?? 2;
     first = level < 10 ? step : step * randomInt(1, 10 - count + 1, rng);
   } else {
     const steps = [2, 3, 4, 5, 10, 6, 7, 8, 9].filter((by) => by * count <= high);
     step = steps[randomInt(0, Math.min(steps.length, level < 8 ? 5 : 9) - 1, rng)] ?? 2;
-    first = randomInt(Math.min(low, step), Math.max(step, high - step * (count - 1)), rng);
+    first = randomInt(Math.min(4, step), Math.max(step, high - step * (count - 1)), rng);
   }
   const up = Array.from({ length: count }, (_, i) => first + i * step);
   const order = sign === '−' ? up.reverse() : up;
@@ -564,7 +485,7 @@ export const kindsAt = (level: number): SnakeTask['kind'][] => {
 };
 
 export interface MathSnakeOptions {
-  factsKnown?: Readonly<Record<string, FactStats>>;
+  factsKnown?: Facts;
   rested?: Rested;
 }
 
@@ -583,9 +504,10 @@ export const createMathSnakeProblem = (
   for (const kind of kindsAt(level)) {
     const make = (): SnakeTask => {
       if (kind === 'row') return rowTask(specs, level, rng);
-      if (kind === 'pick') return pickTask(specs, level, level >= THREE_LEVEL && picks > 0, rng);
-      if (level >= CHAIN_LEVEL && answers === 2) return chainTask(specs, level, rng);
-      if (level >= SAME_LEVEL && answers === 1) return sameTask(specs, level, rng);
+      if (kind === 'pick')
+        return pickTask(specs, level, level >= THREE_LEVEL && picks > 0, rng, factsKnown);
+      if (level >= CHAIN_LEVEL && answers === 2) return chainTask(specs, level, rng, factsKnown);
+      if (level >= SAME_LEVEL && answers === 1) return sameTask(specs, level, rng, factsKnown);
       return answerTask(specs, level, rng, factsKnown);
     };
     const by = drills && kind === 'answer' ? thisRound : rested;

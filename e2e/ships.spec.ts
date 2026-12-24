@@ -69,7 +69,7 @@ test('three misses bring the next question', async ({ page }) => {
 });
 
 /** The longest one the packs give. */
-const LONGEST = 'Laev liigub 2 sammu paremale, 1 üles, 2 paremale, 1 üles. Mitu kokku?';
+const LONGEST = 'Pilet maksab 10 eurot. Siil ostab 10 ja annab 200 eurot. Mitu saab ta tagasi?';
 const CONTROLS =
   '[data-testid^="battlelearn-answer-"], [data-testid^="paid-hint"], [data-tip] button';
 const SQUARES = '[data-testid^="battlelearn-cell-"], [data-testid^="paid-hint"], [data-tip] button';

@@ -6,6 +6,7 @@ import { getMechanicIdForGame, GAME_CONFIG } from '../data';
 import { PATH_CANDIDATES } from '../pathCandidates';
 import { pickPath } from '../../meta/path';
 import { startLevel } from '../startLevels';
+import { STAGE, stageOf } from '../../learner';
 import { createRng } from '../../engine/rng';
 import { gameRegistry } from '../registry';
 import '../registrations';
@@ -20,10 +21,10 @@ describe('where a child begins', () => {
     store().setActiveLearner(store().addLearner({ displayName: 'x' }));
   });
 
-  it('is level 1 for the small ones and for whom no age is known, and no lower as they grow', () => {
+  it('is level 1 for the small ones and for whom no stage is known, and no lower as they grow', () => {
     for (const game of Object.keys(GAME_CONFIG)) {
-      expect([undefined, 4, 6].map((age) => startLevel(game, age))).toEqual([1, 1, 1]);
-      const starts = [6, 7, 8, 9, 10].map((age) => startLevel(game, age));
+      expect(([undefined, 0] as const).map((stage) => startLevel(game, stage))).toEqual([1, 1]);
+      const starts = Object.values(STAGE).map((stage) => startLevel(game, stage));
       expect(starts).toEqual([...starts].sort((a, b) => a - b));
     }
   });
@@ -31,46 +32,79 @@ describe('where a child begins', () => {
   it('raises games played so far and games not played yet, and lowers none', () => {
     store().recordMechanicLevelUp('unit_conversion', 2);
     store().recordMechanicLevelUp('pattern', 12);
-    store().setLearnerAge(9);
-    expect(levels('unit_conversion')).toMatchObject({ level: 9, highestLevel: 9 });
-    expect(levels('time_match')).toMatchObject({ level: 9, highestLevel: 9 });
+    store().setSchoolStage(4);
+    expect(levels('unit_conversion')).toMatchObject({ level: 13, highestLevel: 13 });
+    expect(levels('time_match')).toMatchObject({ level: 13, highestLevel: 13 });
     expect(levels('pattern')).toMatchObject({ level: 12, highestLevel: 12 });
     // The six snakes are one mechanic.
-    expect(levels('addition_big_snake').level).toBe(startLevel('math_snake', 9));
+    expect(levels('addition_big_snake').level).toBe(startLevel('math_snake', 4));
   });
 
   it('leaves every lower level open, and a lower pick keeps the highest', () => {
-    store().setLearnerAge(9);
+    store().setSchoolStage(4);
     store().setLevel('time_match', 2);
-    expect(levels('time_match')).toMatchObject({ level: 2, highestLevel: 9 });
+    expect(levels('time_match')).toMatchObject({ level: 2, highestLevel: 13 });
     store().setMechanicVariant('picture_pairs', 'emoji_only');
-    expect(levels('picture_pairs').level).toBe(startLevel('picture_pairs', 9));
+    expect(levels('picture_pairs').level).toBe(startLevel('picture_pairs', 4));
   });
 
   it('begins a game played before at a start that is raised later, once', () => {
     store().recordMechanicLevelUp('unit_conversion', 2);
-    store().setLearnerAge(7);
+    store().setSchoolStage(1);
     expect(levels('unit_conversion').level).toBe(3);
     store().setLevel('unit_conversion', 1);
     expect(levels('unit_conversion')).toMatchObject({ level: 1, highestLevel: 3 });
-    store().setLearnerAge(8);
+    store().setSchoolStage(2);
     expect(levels('unit_conversion')).toMatchObject({ level: 5, highestLevel: 5 });
+  });
+
+  it('lowers a level nobody earned, and keeps one that was', () => {
+    // As a store has it from when only the age was asked, with the dialog closed and rounds played.
+    const learner = { ...store().activeLearnerProfile, ageHint: 9 };
+    useGameStore.setState({ activeLearnerProfile: learner });
+    expect(levels('time_match').level).toBe(13);
+    store().setLevel('time_match', 12);
+    store().recordRoundResult('pattern', 7, true);
+    store().recordMechanicLevelUp('balance_scale', 14);
+    store().setSchoolStage(1);
+    expect(levels('time_match')).toMatchObject({ level: 3, highestLevel: 3 });
+    expect(levels('unit_conversion').level).toBe(3);
+    expect(levels('balance_scale')).toMatchObject({ level: 14, highestLevel: 14 });
+    expect(stageOf(store().activeLearnerProfile)).toBe(1);
+  });
+
+  it('keeps an earned level through a start raised later, and a level chosen at the same stage', () => {
+    store().setSchoolStage(3);
+    store().recordMechanicLevelUp('time_match', 11);
+    store().setSchoolStage(4);
+    store().recordRoundResult('time_match', 13, true);
+    store().setSchoolStage(2);
+    expect(levels('time_match')).toMatchObject({ level: 11, highestLevel: 11 });
+    store().recordRoundResult('unit_conversion', 5, true);
+    store().setLevel('unit_conversion', 3);
+    store().setSchoolStage(2);
+    expect(levels('unit_conversion')).toMatchObject({ level: 3, highestLevel: 5 });
   });
 
   it("leaves outgrown games out of today's path, unless a parent asks for them", () => {
     const days = Array.from({ length: 60 }, (_, i) => `2026-01-${i}`);
-    const learner = { id: 'x', ageHint: 9, skills: {}, focus: null, lastDays: {} };
+    const learner = { id: 'x', stage: STAGE.grade3, skills: {}, focus: null, lastDays: {} };
     const picked = (more: object) =>
       new Set(days.flatMap((day) => pickPath({ ...learner, ...more }, PATH_CANDIDATES, day)));
-    expect(picked({ ageHint: 7 })).toContain('letter_match');
-    expect(picked({})).not.toContain('letter_match');
-    const skillId = PATH_CANDIDATES.find((c) => c.gameId === 'letter_match')!.skillIds[0]!;
-    expect(picked({ focus: { kind: 'skill', skillId } })).toContain('letter_match');
+    expect(picked({ stage: 3 })).toContain('addition_snake');
+    expect(picked({})).not.toContain('addition_snake');
+    const skillId = PATH_CANDIDATES.find((c) => c.gameId === 'addition_snake')!.skillIds[0]!;
+    expect(picked({ focus: { kind: 'skill', skillId } })).toContain('addition_snake');
   });
 
   it('has the same news in both languages, for games there are, in the order of levels', () => {
+    // Their words are of the language, and so are their levels.
+    const byLanguage = ['word_builder', 'syllable_builder'];
     const shape = (news: object) =>
-      Object.entries(news).map(([id, byLevel]) => [id, Object.keys(byLevel as object)]);
+      Object.entries(news).map(([id, byLevel]) => [
+        id,
+        byLanguage.includes(id) ? null : Object.keys(byLevel as object),
+      ]);
     expect(shape(en.news)).toEqual(shape(et.news));
     const games = Object.keys(GAME_CONFIG);
     const known = new Set([...games, ...games.map(getMechanicIdForGame)]);

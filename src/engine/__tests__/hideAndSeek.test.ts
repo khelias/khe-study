@@ -29,7 +29,7 @@ const SCREENS = [
 describe('hide and seek', () => {
   it('lays enough heaps, no two in one place, and one thing holds two of them', () => {
     deals(({ seek, hide }, level) => {
-      const count = level < 3 ? 7 : level < 6 ? 8 : 9;
+      const count = level < 3 ? 7 : level < 5 ? 8 : 9;
       expect(seek.heaps).toHaveLength(count);
       expect(hide.heaps).toHaveLength(count - 2);
       for (const { heaps } of [seek, hide]) {
@@ -72,12 +72,12 @@ describe('hide and seek', () => {
     });
   });
 
-  it('asks between two things from level 6, and lays no heap at the side of either', () => {
+  it('asks between two things from level 5, and lays no heap at the side of either', () => {
     deals(({ seek }, level) => {
       const middle = seek.heaps.findIndex((heap) => heap.way === 'between');
       // Three behind things leave no room for it.
-      if (seek.clues[0]?.not?.length === 2) return;
-      expect(middle >= 0).toBe(level >= 6);
+      if (seek.heaps.filter((heap) => heap.way === 'behind').length > 2 && level >= 11) return;
+      expect(middle >= 0).toBe(level >= 5);
       if (middle < 0) return;
       expect(seek.clues.some((clue) => clue.heap === middle)).toBe(true);
       const near = seek.heaps
@@ -88,18 +88,50 @@ describe('hide and seek', () => {
     });
   });
 
-  it('asks "not behind the X" from level 8, first, and one heap alone fits it', () => {
+  it('says what the place is not from level 9, and one heap alone fits it', () => {
     deals(({ seek }, level) => {
-      const nots = seek.clues.flatMap((clue, i) => (clue.not ? [{ ...clue, i }] : []));
-      expect(nots).toHaveLength(level >= 8 ? 1 : 0);
-      for (const { heap, not, i } of nots) {
-        expect(i).toBe(0);
-        const behind = seek.heaps.filter((one) => one.way === 'behind');
-        expect(level >= 12 ? [1, 2] : [1]).toContain(not!.length);
-        for (const thing of not!) expect(behind.map((one) => one.thing)).toContain(thing);
-        expect(behind.filter((one) => !not!.includes(one.thing))).toEqual([seek.heaps[heap]]);
+      const nots = seek.clues.flatMap(({ heap, not }, turn) => (not ? [{ heap, not, turn }] : []));
+      if (level < 9) expect(nots).toEqual([]);
+      else if (level < 13) expect(nots[0]?.turn).toBe(0);
+      for (const { heap, not, turn } of nots) {
+        const gone = seek.clues.slice(0, turn).map((clue) => clue.heap);
+        const { way } = seek.heaps[heap]!;
+        expect(level >= 11 ? [1, 2] : [1]).toContain(not.length);
+        const alike = seek.heaps.filter((one, i) => one.way === way && !gone.includes(i));
+        for (const thing of not) expect(alike.map((one) => one.thing)).toContain(thing);
+        expect(alike.filter((one) => !not.includes(one.thing))).toEqual([seek.heaps[heap]]);
       }
     });
+  });
+
+  it('tells tales from level 13, of heaps that are still there', () => {
+    const kinds = new Map<number, Set<string>>();
+    deals(({ seek }, level) => {
+      const met = kinds.get(level) ?? new Set();
+      kinds.set(level, met);
+      seek.clues.forEach(({ heap, not, tale }, turn) => {
+        expect(Boolean(tale)).toBe(level >= 13 && !not);
+        if (!tale) return;
+        met.add(tale.kind === 'moved' && tale.nowFirst ? 'now first' : tale.kind);
+        const gone = seek.clues.slice(0, turn).map((clue) => clue.heap);
+        const others =
+          tale.kind === 'moved'
+            ? [tale.from]
+            : tale.kind === 'chain'
+              ? [tale.from, tale.then]
+              : [tale.other];
+        expect(new Set([heap, ...others]).size).toBe(others.length + 1);
+        for (const other of others) {
+          expect(seek.heaps[other]).toBeDefined();
+          expect(gone).not.toContain(other);
+        }
+      });
+    });
+    const at = (level: number) => [...kinds.get(level)!].sort();
+    expect(at(13)).toEqual(['moved']);
+    expect(at(15)).toEqual(['moved', 'now first']);
+    expect(at(17)).toEqual(['chain', 'follow']);
+    expect(at(20)).toEqual(['follow', 'swap']);
   });
 
   it('lays the heap between two things clear of both, on every screen', () => {
@@ -118,7 +150,7 @@ describe('hide and seek', () => {
       hide.looks.forEach((looks, go) => {
         expect(new Set(looks).size).toBe(looks.length);
         expect(looks.length).toBeLessThan(hide.heaps.length);
-        expect(looks.length).toBe(Math.min(2 + go, 4) + (level >= 10 ? 1 : 0));
+        expect(looks.length).toBe(Math.min(2 + go, 4) + (level >= 7 ? 1 : 0));
       });
     });
   });
@@ -149,7 +181,7 @@ describe('hide and seek', () => {
         expect(blownAway(deal, false, 2, gone, [other])).not.toContain(other);
         const named = deal.hide.looks[2]!;
         const swept = blownAway(deal, true, 2);
-        expect(swept).toHaveLength(2);
+        expect(swept).toHaveLength(Math.ceil(named.length / 2));
         expect(swept.every((i) => named.includes(i))).toBe(true);
       },
       [1, 9],

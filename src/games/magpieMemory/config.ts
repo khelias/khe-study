@@ -22,6 +22,7 @@ export const PICTURE_PAIRS_CONFIG: GameConfig = {
   ...DUEL,
   needsReading: true,
   id: 'picture_pairs',
+  remembers: 600,
   title: 'MAGPIE PAIRS',
   desc: 'Find pairs under the leaves',
   difficulty: 'easy',

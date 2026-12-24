@@ -8,9 +8,9 @@ import type { ArithmeticSpec } from './types';
 import { MATH_SUBTRACTION_WITHIN_20_SKILL } from '../../skills/math';
 
 const SPECS: readonly ArithmeticSpec[] = [
-  { op: 'sub_result', valueRange: [4, 20] },
-  { op: 'sub_missing_minuend', valueRange: [4, 20] },
-  { op: 'sub_missing_subtrahend', valueRange: [5, 20] },
+  { op: 'sub_result', within: 20 },
+  { op: 'sub_missing_minuend', within: 20 },
+  { op: 'sub_missing_subtrahend', within: 20 },
 ];
 
 export const MATH_SUBTRACTION_WITHIN_20_PACK: ContentPack<ArithmeticSpec> = {

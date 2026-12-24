@@ -1,4 +1,3 @@
-import { metBefore } from '../../test/metBefore';
 import { beforeEach, describe, it, expect } from 'vitest';
 import { generateBalanceScale, panSums } from '../balanceScale/generator';
 import { generateTimeMatch } from '../timeMatch/generator';
@@ -7,7 +6,7 @@ import { generateUnitConversion } from '../unitConversion/generator';
 import { generatePattern } from '../pattern/generator';
 import { generateMemoryMath, generatePicturePairs } from '../magpieMemory/generator';
 import { generateSyllableBuilder } from '../syllableBuilder/generator';
-import { generateLetterMatch, LOOK_ALIKE_GROUPS } from '../letterMatch/generator';
+import { generateLetterMatch } from '../letterMatch/generator';
 import { generateSentenceLogic } from '../sentenceLogic/generator';
 import { generateStarMapper } from '../starMapper/generator';
 import { generateRoboPath } from '../roboPath/generator';
@@ -51,15 +50,12 @@ import type {
   UnitConversionProblem,
   SyllableBuilderProblem,
 } from '../../types/game';
-import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
 import { GEOMETRY_FIGURES_PACK } from '../../curriculum/packs/geometry/figures';
 import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../../curriculum/packs/language/syllables_et';
-import { getSyllableWordsForLevel } from '../../curriculum/packs/language/types';
 import {
   LANGUAGE_LONG_VOCABULARY_ET_PACK,
   LANGUAGE_VOCABULARY_ET_PACK,
   getVocabularyWordsAvailableForLevel,
-  getVocabularyWordsForLevel,
 } from '../../curriculum/packs/language/vocabulary';
 import {
   MATH_TIME_READING_PACK,
@@ -71,14 +67,9 @@ import {
   getBalanceEquationProgression,
 } from '../../curriculum/packs/math/balance_equations';
 import {
-  MATH_ADDITION_MEMORY_PACK,
-  getMemoryMathProgression,
-} from '../../curriculum/packs/math/addition_memory';
-import {
   MATH_BATTLELEARN_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
-  getBattleLearnProfileStage,
-  getBattleLearnQuestionStage,
+  getBattleLearnBoardStage,
 } from '../../curriculum/packs/math/battlelearn';
 
 /**
@@ -215,35 +206,6 @@ describe('Generators', () => {
     });
   });
 
-  describe('memory_math', () => {
-    it.each([
-      [1, 'starter', 1],
-      // Level 10 is the advanced track's level 5 on the one ladder.
-      [10, 'advanced', 5],
-    ] as const)(
-      'hides sums and answers of the curriculum stage at level %i',
-      (level, track, at) => {
-        const stage = getMemoryMathProgression(MATH_ADDITION_MEMORY_PACK.items, track, at);
-        const { type, boards } = generateMemoryMath(level, createRng(12345));
-        expect(type).toBe('memory_math');
-        expect(boards).toHaveLength(3);
-        for (const board of boards) {
-          expect(board).toHaveLength(2 * pairsAt(level));
-          const answers = board.filter(({ text }) => !text.includes('+'));
-          expect(new Set(answers.map(({ text }) => text)).size).toBe(pairsAt(level));
-          for (const { pair, text } of answers) {
-            const sum = board.find((face) => face.pair === pair && face.text !== text)!;
-            const [a = 0, b = 0] = sum.text.split(' + ').map(Number);
-            expect(a + b).toBe(Number(text));
-            expect(Math.min(a, b)).toBeGreaterThan(0);
-            expect(a + b).toBeGreaterThanOrEqual(stage.minAnswerSum);
-            expect(a + b).toBeLessThanOrEqual(stage.maxAnswerSum);
-          }
-        }
-      },
-    );
-  });
-
   describe('robo_path', () => {
     it('should deal five boards that their answers solve', () => {
       const problem = generateRoboPath(9, createRng(12345));
@@ -279,135 +241,41 @@ describe('Generators', () => {
       expect(shuffledLetters).toEqual(targetLetters);
     });
 
-    it('should use uppercase letters at level 1-3', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-      const problem1 = generator(1, rng) as WordBuilderProblem;
-      const problem3 = generator(3, rng) as WordBuilderProblem;
+    const deal = (level: number) =>
+      Array.from({ length: 40 }, (_, seed) => generateWordBuilder(level, createRng(seed + 1)));
 
-      // All letters should be uppercase
-      expect(problem1.target).toBe(problem1.target.toUpperCase());
-      expect(problem3.target).toBe(problem3.target.toUpperCase());
+    it('writes capitals, then a name, then small letters', () => {
+      for (const { target } of deal(4)) expect(target).toBe(target.toUpperCase());
+      for (const { target } of deal(8)) expect(target).toMatch(/^[A-ZÕÄÖÜŠŽ][a-zõäöüšž]+$/);
+      for (const { target } of deal(9)) expect(target).toBe(target.toLowerCase());
     });
 
-    it('should use capitalized first letter at level 4-6', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-      const problem4 = generator(4, rng) as WordBuilderProblem;
-      const problem6 = generator(6, rng) as WordBuilderProblem;
+    it('gives longer words and more letters too many as the level rises', () => {
+      const shape = (level: number) => {
+        const all = deal(level);
+        return {
+          letters: [...new Set(all.map(({ target }) => target.length))].sort(),
+          extra: [...new Set(all.map(({ target, shuffled }) => shuffled.length - target.length))],
+        };
+      };
+      expect(shape(1)).toEqual({ letters: [3, 4], extra: [0] });
+      expect(shape(3)).toEqual({ letters: [3, 4], extra: [1] });
+      expect(shape(5)).toEqual({ letters: [5], extra: [2] });
+      expect(shape(7)).toEqual({ letters: [6], extra: [3] });
+      setLocale('en');
+      expect(shape(10)).toEqual({ letters: [7], extra: [3] });
+      expect(shape(20)).toEqual({ letters: [7], extra: [4] });
+    });
 
-      // First letter uppercase, rest lowercase
-      const first4 = problem4.target[0];
-      const first6 = problem6.target[0];
-      if (first4) {
-        expect(first4).toBe(first4.toUpperCase());
-        expect(problem4.target.slice(1)).toBe(problem4.target.slice(1).toLowerCase());
+    it('starts a word of six letters with its first one', () => {
+      for (const { preFilledPositions } of deal(7)) expect(preFilledPositions).toEqual([0]);
+    });
+
+    it('takes its words from the pack, without dotted letters at first', () => {
+      for (const { target, emoji } of deal(1)) {
+        expect(LANGUAGE_VOCABULARY_ET_PACK.items.find(({ w }) => w === target)?.e).toBe(emoji);
+        expect(target).not.toMatch(/[ŠŽÕÄÖÜ]/);
       }
-      if (first6) {
-        expect(first6).toBe(first6.toUpperCase());
-        expect(problem6.target.slice(1)).toBe(problem6.target.slice(1).toLowerCase());
-      }
-    });
-
-    it('should use lowercase letters at level 7-9', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-      const problem7 = generator(7, rng) as WordBuilderProblem;
-      const problem9 = generator(9, rng) as WordBuilderProblem;
-
-      // All letters should be lowercase
-      expect(problem7.target).toBe(problem7.target.toLowerCase());
-      expect(problem9.target).toBe(problem9.target.toLowerCase());
-    });
-
-    it('should add distractor letters at level 3+', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-
-      // Level 1-2: no distractors
-      const problem1 = generator(1, rng) as WordBuilderProblem;
-      expect(problem1.shuffled.length).toBe(problem1.target.length);
-
-      // Level 3-4: 1 distractor
-      const problem3 = generator(3, rng) as WordBuilderProblem;
-      expect(problem3.shuffled.length).toBe(problem3.target.length + 1);
-
-      // Level 5-7: 2 distractors
-      const problem5 = generator(5, rng) as WordBuilderProblem;
-      expect(problem5.shuffled.length).toBe(problem5.target.length + 2);
-
-      // Level 8+: 3 distractors
-      const problem8 = generator(8, rng) as WordBuilderProblem;
-      expect(problem8.shuffled.length).toBe(problem8.target.length + 3);
-    });
-
-    it('should add pre-filled positions for 6+ letter words', () => {
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-
-      // Generate multiple problems until we get a 6+ letter word
-      let problem: WordBuilderProblem | null = null;
-      for (let i = 0; i < 50; i++) {
-        const testRng = createRng(12345 + i);
-        const testProblem = generator(9, testRng) as WordBuilderProblem;
-        if (testProblem.target.length >= 6) {
-          problem = testProblem;
-          break;
-        }
-      }
-
-      if (problem && problem.target.length >= 6) {
-        expect(problem.preFilledPositions).toBeDefined();
-        expect(problem.preFilledPositions!.length).toBeGreaterThan(0);
-
-        // 6-letter words should have 1 pre-filled
-        if (problem.target.length === 6) {
-          expect(problem.preFilledPositions!.length).toBe(1);
-        }
-        // 7+ letter words should have 2 pre-filled
-        if (problem.target.length >= 7) {
-          expect(problem.preFilledPositions!.length).toBe(2);
-        }
-      }
-    });
-
-    it('should increase word length with level', () => {
-      const rng1 = createRng(12345);
-      const rng2 = createRng(12345);
-      const rng3 = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-
-      const problem1 = generator(1, rng1) as WordBuilderProblem;
-      const problem5 = generator(5, rng2) as WordBuilderProblem;
-      const problem10 = generator(10, rng3) as WordBuilderProblem;
-
-      // Higher level should generally have longer words
-      expect(problem5.target.length).toBeGreaterThanOrEqual(problem1.target.length);
-      expect(problem10.target.length).toBeGreaterThanOrEqual(problem5.target.length);
-    });
-
-    it('should source words from the vocabulary pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_builder;
-      if (!generator) throw new Error('word_builder generator not found');
-      const problem = generator(1, rng) as WordBuilderProblem;
-      const source = LANGUAGE_VOCABULARY_ET_PACK.items.find(
-        (item) => item.w === problem.target.toUpperCase(),
-      );
-      const allowedTargets = new Set(
-        getVocabularyWordsForLevel(LANGUAGE_VOCABULARY_ET_PACK.items, 1, {
-          preferWithoutDiacritics: true,
-        }).map((item) => item.w),
-      );
-
-      expect(source).toBeDefined();
-      expect(problem.emoji).toBe(source?.e);
-      expect(allowedTargets.has(problem.target.toUpperCase())).toBe(true);
     });
   });
 
@@ -440,21 +308,18 @@ describe('Generators', () => {
       expect(problem.syllables).toEqual(source?.syllables);
     });
 
-    it('should use syllable level metadata for word length progression', () => {
-      const generator = Generators.syllable_builder;
-      if (!generator) throw new Error('syllable_builder generator not found');
-      const level1 = generator(1, createRng(12345)) as SyllableBuilderProblem;
-      const level6 = generator(6, createRng(54321)) as SyllableBuilderProblem;
-      // Level 6 is the advanced track's level 1 on the one ladder.
-      const allowedLevel6Targets = new Set(
-        getSyllableWordsForLevel(LANGUAGE_SYLLABIFICATION_ET_PACK.items, 'advanced', 1).map(
-          (word) => word.syllables.join(''),
-        ),
-      );
-
-      expect(level1.syllables).toHaveLength(2);
-      expect(allowedLevel6Targets.has(level6.target)).toBe(true);
-      expect([3, 4]).toContain(level6.syllables.length);
+    it('adds syllables of other words from level 9', () => {
+      const extra = (level: number) =>
+        Array.from({ length: 40 }, (_, seed) => {
+          const { syllables, shuffled } = generateSyllableBuilder(level, createRng(seed + 1));
+          const texts = shuffled.map(({ text }) => text);
+          for (const own of syllables) texts.splice(texts.indexOf(own), 1);
+          for (const other of texts) expect(syllables).not.toContain(other);
+          return texts.length;
+        });
+      expect(new Set(extra(8))).toEqual(new Set([0]));
+      expect(new Set(extra(9))).toEqual(new Set([1]));
+      expect(new Set(extra(17))).toEqual(new Set([2]));
     });
   });
 
@@ -485,12 +350,16 @@ describe('Generators', () => {
       );
 
     it('pairs pictures with words, or two pictures for the youngest or when so chosen', () => {
-      for (const context of [undefined, { ageHint: 35 }, { variant: 'emoji_word', ageHint: 3 }]) {
+      for (const context of [
+        undefined,
+        { stage: 4 },
+        { variant: 'emoji_word', stage: 0 },
+      ] as const) {
         for (const board of kinds(context)) {
           expect(board.filter((kind) => kind === 'text')).toHaveLength(board.length / 2);
         }
       }
-      for (const context of [{ ageHint: 4 }, { variant: 'emoji_only', ageHint: 35 }]) {
+      for (const context of [{ stage: 0 }, { variant: 'emoji_only', stage: 4 }] as const) {
         for (const board of kinds(context)) expect(new Set(board)).toEqual(new Set(['picture']));
       }
     });
@@ -529,43 +398,6 @@ describe('Generators', () => {
           expect(new Set(board.map(({ text }) => text)).size).toBe(board.length);
         }
       });
-    });
-  });
-
-  describe('letter_match', () => {
-    const lookAlikeOf = (letter: string) =>
-      LOOK_ALIKE_GROUPS.find((group) => group.includes(letter)) ?? [];
-
-    it('offers three letters before level 3 and four from level 3', () => {
-      for (let seed = 1; seed <= 20; seed++) {
-        const easy = generateLetterMatch(2, createRng(seed));
-        const harder = generateLetterMatch(3, createRng(seed));
-        expect(easy.options).toHaveLength(3);
-        expect(harder.options).toHaveLength(4);
-        expect(new Set(harder.options).size).toBe(4);
-        expect(easy.options).toContain(easy.answer);
-        expect(harder.options).toContain(harder.answer);
-        expect(harder.answer).toBe(harder.display.toLowerCase());
-      }
-    });
-
-    it('puts every look-alike of the answer among the options from level 3', () => {
-      for (let seed = 1; seed <= 200; seed++) {
-        const problem = generateLetterMatch(3, createRng(seed));
-        for (const letter of lookAlikeOf(problem.answer)) {
-          expect(problem.options).toContain(letter);
-        }
-      }
-    });
-
-    it('fills the rest from the other look-alike letters', () => {
-      const confusable = new Set(LOOK_ALIKE_GROUPS.flat());
-      for (let seed = 1; seed <= 200; seed++) {
-        const problem = generateLetterMatch(5, createRng(seed));
-        for (const option of problem.options) {
-          if (option !== problem.answer) expect(confusable.has(option)).toBe(true);
-        }
-      }
     });
   });
 
@@ -760,17 +592,10 @@ describe('Generators', () => {
       if (!generator) throw new Error('battlelearn generator not found');
 
       const problem = generator(1, rng) as BattleLearnProblem;
-      const stage = getBattleLearnProfileStage(MATH_BATTLELEARN_PACK.items, 'starter', 1);
-      const questionStage = getBattleLearnQuestionStage(
-        MATH_BATTLELEARN_PACK.items,
-        'initial',
-        'starter',
-        1,
-      );
+      const stage = getBattleLearnBoardStage(MATH_BATTLELEARN_PACK.items, 1);
 
       expect(problem.gridSize).toBe(stage.gridSize);
       expect(problem.ships.map((ship) => ship.length)).toEqual(stage.shipLengths);
-      expect(questionStage.questionKinds).toContain('simple_addition');
     });
 
     it('should generate multiplication questions from the multiplication pack', () => {
@@ -783,12 +608,12 @@ describe('Generators', () => {
       }) as BattleLearnProblem;
 
       expect(problem.gridSize).toBe(4);
-      expect(problem.question.prompt).toContain('×');
+      expect(problem.question.prompt).toMatch(/×|\d+ .*\d+/);
     });
   });
 
   describe('battlelearn higher levels', () => {
-    it('should generate coordinate or arithmetic questions at later levels', () => {
+    it('asks different things at one level', () => {
       const generator = Generators.battlelearn;
       if (!generator) throw new Error('battlelearn generator not found');
       const questions = new Set<string>();
@@ -830,23 +655,77 @@ describe('Generators', () => {
   describe('shape_dash', () => {
     const generate = (level: number, seed: number, context = {}) =>
       Generators.shape_dash!(level, createRng(seed), context) as ShapeDashProblem;
-    const questions = MATH_GEOMETRY_SHAPES_PACK.items;
     const everyRun = Array.from({ length: 20 }, (_, i) => i + 1).flatMap((level) =>
       Array.from({ length: 10 }, (_, seed) => [level, generate(level, seed + 1)] as const),
     );
 
-    it('asks five different questions of its level, each with one right shape of three', () => {
-      for (const [level, { gates }] of everyRun) {
+    it('asks five different questions, each with one right plate of three', () => {
+      for (const [, { gates }] of everyRun) {
         expect(gates).toHaveLength(5);
         expect(new Set(gates.map((gate) => gate.contentItemId)).size).toBe(5);
-        for (const gate of gates) {
-          const question = questions.find((item) => item.id === gate.contentItemId)!;
-          expect(question.from).toBeLessThanOrEqual(level);
-          expect(new Set(gate.shapes.map((shape) => shape.type)).size).toBe(3);
-          const right = gate.shapes.filter((shape) => shape.isCorrect);
-          expect(right.map((shape) => shape.type)).toEqual([question.correctShape]);
+        for (const { prompt, shapes } of gates) {
+          expect(new Set(shapes.map(({ type, label }) => `${type} ${label}`)).size, prompt).toBe(3);
+          expect(shapes.filter((shape) => shape.isCorrect)).toHaveLength(1);
+          expect(prompt).not.toMatch(/[{}]/);
         }
       }
+    });
+
+    it('goes from rows to corners, solids, mirror halves and perimeters', () => {
+      const types = (level: number) =>
+        new Set(
+          everyRun
+            .filter(([at]) => at === level)
+            .flatMap(([, { gates }]) => gates.flatMap(({ shapes }) => shapes.map((s) => s.type))),
+        );
+      const asks = (level: number, words: RegExp) =>
+        everyRun
+          .filter(([at]) => at === level)
+          .every(([, { gates }]) => gates.some(({ prompt }) => words.test(prompt)));
+      // A child who does not read yet meets rows alone.
+      for (const [level, { gates }] of everyRun)
+        if (level < 3) expect(gates.every(({ row }) => row)).toBe(true);
+      expect([...types(4)].sort()).toEqual(['circle', 'rectangle', 'square', 'triangle']);
+      expect(types(8)).toContain('pentagon');
+      expect(types(12)).toContain('cone');
+      expect(asks(14, /teine pool/)).toBe(true);
+      expect(asks(18, /ümbermõõt/)).toBe(true);
+    });
+
+    it('goes on with every row the way it repeats', () => {
+      for (const [, { gates }] of everyRun)
+        for (const { row, shapes, contentItemId } of gates) {
+          const right = shapes.find((shape) => shape.isCorrect)!.type;
+          if (!row || contentItemId.startsWith('corners_')) continue;
+          if (row.length === 1) {
+            expect(right).toBe(row[0]!.type);
+            continue;
+          }
+          const whole = [...row.map(({ type }) => type), right];
+          const steps = [2, 3, 4].filter((step) =>
+            whole.every((shape, i) => shape === whole[i % step]),
+          );
+          expect(steps, whole.join()).not.toHaveLength(0);
+        }
+    });
+
+    it('works out how far round a figure is', () => {
+      const sides: Record<string, number> = { Ruudu: 4, Kolmnurga: 3, Kuusnurga: 6 };
+      let checked = 0;
+      for (const [level, { gates }] of everyRun) {
+        if (level < 17) continue;
+        for (const { prompt, shapes } of gates) {
+          if (!prompt.includes('ümbermõõt')) continue;
+          const answer = Number(shapes.find((shape) => shape.isCorrect)!.label);
+          const [a = 0, b = 0] = prompt.match(/\d+/g)!.map(Number);
+          const back = prompt.includes('Kui pikk on külg');
+          const count = sides[prompt.split(' ')[0]!] ?? (back ? 3 : 2);
+          const [left, right] = back ? [answer * count, a] : [answer, b ? 2 * (a + b) : a * count];
+          expect(left, prompt).toBe(right);
+          checked++;
+        }
+      }
+      expect(checked).toBeGreaterThan(50);
     });
 
     it('has each of the five stretches once, with a gate after each', () => {
@@ -899,12 +778,6 @@ describe('Generators', () => {
         expect(fifth[key], key).toBeGreaterThan(first[key]);
       }
       expect(count(20)).toEqual(fifth);
-    });
-
-    it('asks what was not asked lately first', () => {
-      const ids = questions.map((item) => item.id);
-      const problem = generate(10, 456, { rested: metBefore(...ids.slice(1)) });
-      expect(problem.gates[0]!.contentItemId).toBe(ids[0]);
     });
   });
 

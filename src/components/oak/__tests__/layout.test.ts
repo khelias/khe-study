@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { getPackItemsForLocale } from '../../../curriculum';
-import type { SyllableWord, VocabularyWord } from '../../../curriculum/packs/language/types';
-import { getVocabularyWordsForLevel } from '../../../curriculum/packs/language/vocabulary';
-import {
-  LANGUAGE_SYLLABIFICATION_SKILL,
-  LANGUAGE_VOCABULARY_SKILL,
-} from '../../../curriculum/skills/language';
+import { createRng } from '../../../engine/rng';
+import { gameRegistry } from '../../../games/registry';
+import '../../../games/registrations';
+import { setLocale } from '../../../i18n';
+import type {
+  LetterMatchProblem,
+  SyllableBuilderProblem,
+  WordBuilderProblem,
+} from '../../../types/game';
 import { BLOCK, BLOCK_WIDTH, layOak, STUMP, type OakTask } from '../layout';
 import places from '../art/places.json';
 
@@ -25,7 +27,7 @@ const screens = [
 const tasks: Record<string, OakTask> = {
   'the longest word': { kind: 'letter', places: 7, loose: 8, climb: 6 },
   'a short word': { kind: 'letter', places: 3, loose: 3, climb: 6 },
-  'four syllables': { kind: 'syllable', places: 4, loose: 4, climb: 6 },
+  'four syllables': { kind: 'syllable', places: 4, loose: 6, climb: 6 },
   'one letter': { kind: 'letter', places: 1, loose: 4, climb: 8 },
 };
 const lay = (width: number, height: number, task: OakTask) =>
@@ -93,21 +95,33 @@ describe.each(Object.entries(tasks))('layOak with %s', (_, task) => {
   });
 });
 
-it('has a log for every word the games give', () => {
-  for (const locale of ['et', 'en'] as const) {
-    const words = getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, locale);
-    for (let level = 1; level <= 20; level++) {
-      for (const word of getVocabularyWordsForLevel(words, level)) {
-        expect(places, word.w).toHaveProperty(`log-letter-${word.w.length}`);
+describe.each(['et', 'en'] as const)('in %s', (locale) => {
+  it.each(['word_builder', 'syllable_builder', 'letter_match'])(
+    'has a log for everything %s gives, and room for its blocks',
+    (gameId) => {
+      setLocale(locale);
+      const kind = gameId === 'syllable_builder' ? 'syllable' : 'letter';
+      const { generator } = gameRegistry.get(gameId)!;
+      for (let level = 1; level <= 20; level++) {
+        for (let seed = 1; seed <= 60; seed++) {
+          const problem = generator(level, createRng(seed)) as
+            WordBuilderProblem | SyllableBuilderProblem | LetterMatchProblem;
+          const parts =
+            problem.type === 'letter_match'
+              ? problem.parts
+              : problem.type === 'syllable_builder'
+                ? problem.syllables
+                : (problem.parts ?? Array.from(problem.target));
+          expect(places, parts.join('-')).toHaveProperty(`log-${kind}-${parts.length}`);
+          const given =
+            problem.type === 'word_builder' ? (problem.preFilledPositions?.length ?? 0) : 0;
+          const blocks =
+            problem.type === 'letter_match' ? problem.options.length : problem.shuffled.length;
+          // The longest English words have more, smaller on a small phone on its side.
+          if (locale === 'et')
+            expect(blocks - given, parts.join('-')).toBeLessThanOrEqual(kind === 'letter' ? 8 : 6);
+        }
       }
-    }
-    for (const word of getPackItemsForLocale<SyllableWord>(
-      LANGUAGE_SYLLABIFICATION_SKILL.id,
-      locale,
-    )) {
-      expect(places, word.syllables.join('-')).toHaveProperty(
-        `log-syllable-${word.syllables.length}`,
-      );
-    }
-  }
+    },
+  );
 });

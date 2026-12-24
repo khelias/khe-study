@@ -15,7 +15,7 @@ export type SeenItems = Readonly<Record<string, SeenItem>>;
 /** By game id. */
 export type Seen = Readonly<Record<string, SeenItems>>;
 
-/** The most items kept for a game. */
+/** The most items kept for a game that names no number of its own (`GameConfig.remembers`). */
 export const SEEN_CAP = 200;
 
 /** What a generator deals by. */
@@ -28,23 +28,24 @@ export function restedIn(items: SeenItems, now: number): Rested {
   }, Object.values(items).some(isDue));
 }
 
-const capped = (items: SeenItems): SeenItems => {
+/** The items asked last. */
+export const newestSeen = (items: SeenItems, most = SEEN_CAP): SeenItems => {
   const all = Object.entries(items);
-  if (all.length <= SEEN_CAP) return items;
-  return Object.fromEntries(all.sort(([, a], [, b]) => b.at - a.at).slice(0, SEEN_CAP));
+  if (all.length <= most) return items;
+  return Object.fromEntries(all.sort(([, a], [, b]) => b.at - a.at).slice(0, most));
 };
 
 export function noteAsked(items: SeenItems, asked: readonly string[], now: number): SeenItems {
   if (asked.length === 0) return items;
   const next = { ...items };
   for (const key of asked.map(itemKey)) next[key] = { ...next[key], at: now };
-  return capped(next);
+  return next;
 }
 
 export function noteAnswer(items: SeenItems, item: string, right: boolean, now: number): SeenItems {
   const key = itemKey(item);
   const met = items[key] ?? { at: now };
-  if (!right) return capped({ ...items, [key]: { ...met, missed: now } });
+  if (!right) return { ...items, [key]: { ...met, missed: now } };
   // A right answer after a wrong one, with nothing asked anew between them, does not count.
   if (met.missed === undefined || met.missed >= met.at) return items;
   return { ...items, [key]: { at: met.at } };

@@ -1,4 +1,4 @@
-import type { TimeStyle } from '../../../engine/dayClock';
+import type { DayClock, TimeStyle } from '../../../engine/dayClock';
 import type { ContentPack, LocaleCode } from '../../types';
 import { MATH_TIME_READING_SKILL } from '../../skills/math';
 
@@ -8,9 +8,9 @@ export type TimeReadingFocus =
   | 'quarter_hour'
   | 'ten_minutes'
   | 'five_minutes'
-  | 'near_hour'
   | 'digital'
-  | 'later';
+  | 'later'
+  | 'earlier';
 
 export interface TimeReadingStageItem {
   kind: 'stage';
@@ -22,15 +22,15 @@ export interface TimeReadingStageItem {
   style: TimeStyle;
   stepMinutes: number;
   allowedMinutes?: readonly number[];
-  /** Not the time itself, but how much later than the one before. */
-  later?: boolean;
+  /** Not the time itself, but how much later or earlier than the one before. */
+  from?: DayClock['from'];
 }
 
 const ITEMS: readonly TimeReadingStageItem[] = [
   {
     kind: 'stage',
     minLevel: 1,
-    maxLevel: 1,
+    maxLevel: 2,
     focus: 'full_hour',
     learningOutcome: { et: 'Täistunni lugemine', en: 'Read full hours' },
     style: 'words',
@@ -39,8 +39,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   },
   {
     kind: 'stage',
-    minLevel: 2,
-    maxLevel: 2,
+    minLevel: 3,
+    maxLevel: 4,
     focus: 'half_hour',
     learningOutcome: { et: 'Täis- ja pooltunni eristamine', en: 'Read full and half hours' },
     style: 'words',
@@ -49,8 +49,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   },
   {
     kind: 'stage',
-    minLevel: 3,
-    maxLevel: 4,
+    minLevel: 5,
+    maxLevel: 6,
     focus: 'quarter_hour',
     learningOutcome: { et: 'Veerandtundide lugemine', en: 'Read quarter hours' },
     style: 'words',
@@ -59,8 +59,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   },
   {
     kind: 'stage',
-    minLevel: 5,
-    maxLevel: 5,
+    minLevel: 7,
+    maxLevel: 8,
     focus: 'ten_minutes',
     learningOutcome: { et: '10-minutilise täpsusega aeg', en: 'Read time to 10 minutes' },
     style: 'dial',
@@ -68,8 +68,8 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   },
   {
     kind: 'stage',
-    minLevel: 6,
-    maxLevel: 7,
+    minLevel: 9,
+    maxLevel: 10,
     focus: 'five_minutes',
     learningOutcome: { et: '5-minutilise täpsusega aeg', en: 'Read time to 5 minutes' },
     style: 'dial',
@@ -77,20 +77,7 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   },
   {
     kind: 'stage',
-    minLevel: 8,
-    maxLevel: 9,
-    focus: 'near_hour',
-    learningOutcome: {
-      et: 'Aeg vahetult enne ja pärast täistundi',
-      en: 'Read times just before and after the hour',
-    },
-    style: 'dial',
-    stepMinutes: 5,
-    allowedMinutes: [0, 5, 10, 50, 55],
-  },
-  {
-    kind: 'stage',
-    minLevel: 10,
+    minLevel: 11,
     maxLevel: 12,
     focus: 'digital',
     learningOutcome: {
@@ -103,12 +90,25 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   {
     kind: 'stage',
     minLevel: 13,
+    maxLevel: 16,
     focus: 'later',
     learningOutcome: {
       et: 'Aeg, mis tuleb nii mitme tunni ja minuti pärast',
       en: 'The time so many hours and minutes later',
     },
-    later: true,
+    from: 'later',
+    style: 'day',
+    stepMinutes: 5,
+  },
+  {
+    kind: 'stage',
+    minLevel: 17,
+    focus: 'earlier',
+    learningOutcome: {
+      et: 'Aeg, mis oli nii mitu tundi ja minutit varem',
+      en: 'The time so many hours and minutes earlier',
+    },
+    from: 'earlier',
     style: 'day',
     stepMinutes: 5,
   },

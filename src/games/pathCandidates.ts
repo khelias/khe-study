@@ -4,6 +4,7 @@
  */
 
 import { LEGACY_GAME_SKILL_IDS } from '../learner/legacyProgress';
+import type { SchoolStage } from '../learner/schoolStage';
 import { readableFor, type PathCandidate } from '../meta/path';
 import { CATEGORIES, GAME_CONFIG, getMechanicIdForGame } from './data';
 import { OUTGROWN, SUITS_FROM } from './startLevels';
@@ -33,9 +34,9 @@ const subjectsOf = (candidates: readonly PathCandidate[]): FocusSubject[] =>
 /** The subjects a parent can focus on, each with the skills its games practise. */
 export const FOCUS_SUBJECTS: readonly FocusSubject[] = subjectsOf(PATH_CANDIDATES);
 
-/** The focuses the path can serve for a learner of `ageHint`. */
-export const focusSubjectsFor = (ageHint: number | undefined): FocusSubject[] =>
-  subjectsOf(readableFor(PATH_CANDIDATES, ageHint)).filter((s) => s.skillIds.length > 0);
+/** The focuses the path can serve for a learner of a stage. */
+export const focusSubjectsFor = (stage: SchoolStage | undefined): FocusSubject[] =>
+  subjectsOf(readableFor(PATH_CANDIDATES, stage)).filter((s) => s.skillIds.length > 0);
 
 /** The subject whose games practise a skill. */
 export const subjectOfSkill = (skillId: string): string | null =>

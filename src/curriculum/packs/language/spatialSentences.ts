@@ -106,3 +106,12 @@ export const placeWords = (hiding: Hiding, form: 'at' | 'into', locale: LocaleCo
   (itemsOf(ITEMS, 'way').find((way) => way.id === hiding.way)?.[form][locale] ?? '')
     .replace('{thing}', nameOf('thing', hiding.thing, locale))
     .replace('{other}', hiding.way === 'between' ? nameOf('thing', hiding.other, locale) : '');
+
+const SOMETHING: Words = { et: 'millegi', en: 'something' };
+
+/** "Millegi taga": which way someone is, and not by what. */
+export const wayWords = (way: Exclude<HidingWay, 'between'>, locale: LocaleCode): string =>
+  (itemsOf(ITEMS, 'way').find(({ id }) => id === way)?.at[locale] ?? '').replace(
+    '{thing}',
+    SOMETHING[locale],
+  );

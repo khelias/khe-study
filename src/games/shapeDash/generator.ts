@@ -1,15 +1,7 @@
-import { getPackItems } from '../../curriculum';
-import {
-  MATH_GEOMETRY_SHAPES_PACK,
-  SHAPE_DASH_SHAPES,
-  getShapeDashShapeLabel,
-  type ShapeDashGateQuestionItem,
-} from '../../curriculum/packs/math/geometry_shapes';
-import { nothingMet, restedFirst, type Rested } from '../../engine/rested';
+import { nothingMet } from '../../engine/rested';
 import { BOARD, GATE_HALF } from '../../engine/shapeDash';
 import { SLOPE, grassAt, slopeLength } from '../../engine/shapeDash/slope';
 import { shuffle, uid } from '../../engine/rng';
-import { getLocale } from '../../i18n/index';
 import type {
   GeneratorContext,
   RngFunction,
@@ -18,45 +10,10 @@ import type {
   ShapeDashStretch,
   ShapeDashThingType,
 } from '../../types/game';
+import { dealGates } from './gates';
 
 /** The round is its gates (ADR 0005 point 1). */
 export const GATES = 5;
-
-function pickQuestions(
-  level: number,
-  rng: RngFunction,
-  rested: Rested,
-): ShapeDashGateQuestionItem[] {
-  const pool = getPackItems<ShapeDashGateQuestionItem>(MATH_GEOMETRY_SHAPES_PACK.id).filter(
-    (item) => item.from <= level,
-  );
-  return restedFirst(pool, ({ id }) => id, rested, rng).slice(0, GATES);
-}
-
-function layGate(question: ShapeDashGateQuestionItem, x: number, rng: RngFunction): ShapeDashGate {
-  const lang = getLocale() === 'et' ? 'et' : 'en';
-  const named = (type: (typeof SHAPE_DASH_SHAPES)[number]) => ({
-    type,
-    label: getShapeDashShapeLabel(type, lang),
-  });
-  const wrong = shuffle(
-    SHAPE_DASH_SHAPES.filter((shape) => shape !== question.correctShape),
-    rng,
-  );
-  // A row is asked about with its own shapes first, or the odd one out gives it away.
-  const inRow = wrong.filter((shape) => question.row?.includes(shape));
-  const others = [...inRow, ...wrong.filter((shape) => !inRow.includes(shape))].slice(0, 2);
-  return {
-    x,
-    contentItemId: question.id,
-    prompt: question.prompt[lang],
-    row: question.row?.map(named),
-    shapes: shuffle([question.correctShape, ...others], rng).map((type) => ({
-      ...named(type),
-      isCorrect: type === question.correctShape,
-    })),
-  };
-}
 
 type Place = readonly [dx: number, y: number];
 /** What a stretch is laid with; `hard` goes from 0 at level 1 to 4 from level 5 on. */
@@ -186,13 +143,13 @@ export function generateShapeDash(
   const others = [layLeaves, layRopes, laySlope, layGlide];
   const order =
     level <= 1 ? [layStumps, ...shuffle(others, rng)] : shuffle([layStumps, ...others], rng);
-  const questions = pickQuestions(level, rng, rested);
+  const asked = dealGates(level, rng, rested);
 
   const nuts: ShapeDashProblem['nuts'] = [];
   const stretches: ShapeDashStretch[] = [];
   const gates: ShapeDashGate[] = [];
   let x = WALK.start;
-  for (const [i, question] of questions.entries()) {
+  for (const [i, gateAsked] of asked.entries()) {
     const stretch = order[i % order.length]!({
       from: x,
       hard,
@@ -204,7 +161,7 @@ export function generateShapeDash(
     });
     stretches.push(stretch);
     const gate = stretch.to + WALK.after + GATE_HALF;
-    gates.push(layGate(question, gate, rng));
+    gates.push({ ...gateAsked, x: gate });
     x = gate + GATE_HALF + WALK.past;
   }
 

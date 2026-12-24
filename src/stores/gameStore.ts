@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { APP_KEY, getMechanicIdForGame } from '../games/data';
+import { APP_KEY, GAME_CONFIG, getMechanicIdForGame } from '../games/data';
 import {
   recordGameStart,
   recordAnswer as recordStatsAnswer,
@@ -13,8 +13,8 @@ import {
   type RoundLevelOutcome,
 } from '../engine/progression';
 import type { Rested } from '../engine/rested';
-import { applyAttemptToLearner, type LearnerProfile } from '../learner';
-import { noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
+import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
+import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import type { LearnerMeta, ParentFocus, ParentPin, TodayPath } from '../meta/types';
 import { completeSlot, localDay, pathForDay, pathAfterFocus, type SlotResult } from '../meta/path';
@@ -32,6 +32,7 @@ import {
   withLearnerMeta,
   writeMechanicLevel,
   type AchievementData,
+  withSchoolStage,
 } from './gameStoreHelpers';
 import { GAME_STORE_VERSION, migrateGameStoreState } from './gameStoreMigration';
 
@@ -82,10 +83,10 @@ export interface GameStore {
   addLearner: (params: {
     displayName: string;
     persona?: 'kid' | 'adult';
-    ageHint?: number;
+    schoolStage?: SchoolStage;
   }) => string;
-  /** The active learner's age: every game begins at least where that age does. */
-  setLearnerAge: (age: number) => void;
+  /** The active learner's kindergarten or grade, which says where every game begins (`withSchoolStage`). */
+  setSchoolStage: (stage: SchoolStage) => void;
   /** Remove a learner by id. Switches to the first remaining if the
    *  active one is removed; refuses to remove the last learner. */
   removeLearner: (id: string) => void;
@@ -157,7 +158,7 @@ function changeSeen(
 ): void {
   const learner = state.activeLearnerProfile;
   const met = learner.seen[gameType] ?? {};
-  const next = change(met);
+  const next = newestSeen(change(met), GAME_CONFIG[gameType]?.remembers);
   if (next === met) return;
   set(commitActiveLearner(state, { ...learner, seen: { ...learner.seen, [gameType]: next } }));
 }
@@ -505,13 +506,13 @@ export const useGameStore = create<GameStore>()(
         set({ activeLearnerId: id, activeLearnerProfile: target });
       },
 
-      addLearner: ({ displayName, persona = 'kid', ageHint }) => {
+      addLearner: ({ displayName, persona = 'kid', schoolStage }) => {
         const state = get();
         const base = createActiveLearnerProfile(displayName);
         const newLearner: LearnerProfile = {
           ...base,
           persona,
-          ageHint,
+          schoolStage,
           updatedAt: Date.now(),
         };
         set({
@@ -520,17 +521,13 @@ export const useGameStore = create<GameStore>()(
         return newLearner.id;
       },
 
-      setLearnerAge: (age) => {
+      setSchoolStage: (stage) => {
         const state = get();
-        const learner = {
-          ...state.activeLearnerProfile,
-          ageHint: age,
-          updatedAt: Date.now(),
-        };
+        const learner = withSchoolStage(state.activeLearnerProfile, stage, Date.now());
         set(commitActiveLearner(state, learner));
         const { meta } = learner;
         if (!meta.path) return;
-        // Today's open rounds are picked anew, for a child of this age.
+        // Today's open rounds are picked anew, for a child of this stage.
         const { day } = meta.path;
         const path = pathAfterFocus(meta, pathLearnerOf(learner, day), PATH_CANDIDATES, day);
         set(withMeta(get(), { path }));

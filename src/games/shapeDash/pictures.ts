@@ -1,7 +1,7 @@
 /** The run's pictures, drawn by `art/run.py`: one unit is the run's own. */
 import { pieceBox as oakBox, pieceUrl as oakUrl } from '../../components/oak/pictures';
 import { byName, pictureSet } from '../../components/world/pictureSet';
-import type { ShapeDashShape } from '../../types/game';
+import type { ShapeDashNamedShape } from '../../types/game';
 import places from './art/places.json';
 
 export type PieceName = keyof typeof places;
@@ -61,5 +61,7 @@ export const drawOak = (
 export const pieceUrl = (name: PieceName): string => URLS[name] ?? '';
 export const pieceBox = (name: PieceName): readonly number[] => places[name];
 export const NUT_URL = pieceUrl('nut');
-export const plateUrl = (shape: ShapeDashShape): string => URLS[`plate-${shape}`] ?? '';
-export const plateBox = (shape: ShapeDashShape): readonly number[] => places[`plate-${shape}`];
+export const plateUrl = (shape: ShapeDashNamedShape['type']): string =>
+  URLS[`plate-${shape}`] ?? '';
+export const plateBox = (shape: ShapeDashNamedShape['type']): readonly number[] =>
+  places[`plate-${shape}`];

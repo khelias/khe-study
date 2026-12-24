@@ -4,6 +4,7 @@
     "src/curriculum/**",
     "src/engine/achievements.ts",
     "src/components/pictures/sheet.json",
+    "src/components/pictures/more.json",
     "src/meta/themes/**",
     "src/components/stickers/**",
     "src/games/magpieMemory/pictures.ts"

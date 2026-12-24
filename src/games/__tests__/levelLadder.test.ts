@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../registrations';
-import { getTrackLevel } from '../../curriculum/levelLadder';
-import { pairsAt } from '../../engine/magpieMemory';
+import { stageAt } from '../../curriculum/levelLadder';
 import { createRng } from '../../engine/rng';
 import { setLocale } from '../../i18n';
 import { generateUnitConversion } from '../unitConversion/generator';
@@ -10,107 +9,19 @@ import { generateSyllableBuilder } from '../syllableBuilder/generator';
 import { generateRoboPath } from '../roboPath/generator';
 import { generateBattleLearn } from '../battlelearn/generator';
 import { generatePattern } from '../pattern/generator';
-import {
-  MATH_ADDITION_MEMORY_PACK,
-  type MemoryMathProgressionItem,
-} from '../../curriculum/packs/math/addition_memory';
-import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../../curriculum/packs/language/syllables_et';
-import { getSyllableWordsForLevel } from '../../curriculum/packs/language/types';
-import {
-  MATH_BATTLELEARN_PACK,
-  type BattleLearnCurriculumItem,
-} from '../../curriculum/packs/math/battlelearn';
 
-const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
-
-interface Staged {
-  profile: 'starter' | 'advanced';
-  minLevel: number;
-}
-
-/** The first stage of a track, or its last (highest minLevel). */
-function stageOf<T extends Staged>(
-  items: readonly T[],
-  profile: Staged['profile'],
-  which: 'first' | 'last',
-): T {
-  const track = items.filter((item) => item.profile === profile);
-  const sorted = [...track].sort((a, b) => a.minLevel - b.minLevel);
-  const stage = which === 'first' ? sorted[0] : sorted[sorted.length - 1];
-  if (!stage) throw new Error(`No ${profile} stage`);
-  return stage;
-}
-
-describe('one level ladder over starter and advanced tracks', () => {
+describe('the stages of a level', () => {
   beforeEach(() => setLocale('et'));
 
-  it('maps levels 1-5 to the starter track and level 6 up to advanced, shifted by 5', () => {
-    expect(getTrackLevel(1)).toEqual({ track: 'starter', stageLevel: 1 });
-    expect(getTrackLevel(5)).toEqual({ track: 'starter', stageLevel: 5 });
-    expect(getTrackLevel(6)).toEqual({ track: 'advanced', stageLevel: 1 });
-    expect(getTrackLevel(20)).toEqual({ track: 'advanced', stageLevel: 15 });
-  });
-
-  describe('memory_math', () => {
-    const stages: readonly MemoryMathProgressionItem[] = MATH_ADDITION_MEMORY_PACK.items;
-
-    it.each([
-      [1, stageOf(stages, 'starter', 'first')],
-      [6, stageOf(stages, 'advanced', 'first')],
-      [20, stageOf(stages, 'advanced', 'last')],
-    ])('level %i uses the expected stage', (level, stage) => {
-      for (const seed of SEEDS) {
-        for (const board of generateMemoryMath(level, createRng(seed)).boards) {
-          expect(board).toHaveLength(2 * pairsAt(level));
-          for (const { text } of board) {
-            if (text.includes('+')) continue;
-            expect(Number(text)).toBeGreaterThanOrEqual(stage.minAnswerSum);
-            expect(Number(text)).toBeLessThanOrEqual(stage.maxAnswerSum);
-          }
-        }
-      }
-    });
-  });
-
-  describe('syllable_builder', () => {
-    const words = LANGUAGE_SYLLABIFICATION_ET_PACK.items;
-
-    it.each([
-      [1, 'starter', 1],
-      [6, 'advanced', 1],
-      [20, 'advanced', 15],
-    ] as const)('level %i draws from the %s track at its level %i', (level, track, stageLevel) => {
-      const allowed = new Set(
-        getSyllableWordsForLevel(words, track, stageLevel).map((w) => w.syllables.join('')),
-      );
-      for (const seed of SEEDS) {
-        expect(allowed.has(generateSyllableBuilder(level, createRng(seed)).target)).toBe(true);
-      }
-    });
-
-    it('reaches four-syllable words at the top of the ladder', () => {
-      const lengths = SEEDS.map(
-        (seed) => generateSyllableBuilder(20, createRng(seed)).syllables.length,
-      );
-      expect(lengths.every((n) => n >= 3 && n <= 4)).toBe(true);
-    });
-  });
-
-  describe('battlelearn', () => {
-    const stages = MATH_BATTLELEARN_PACK.items.filter(
-      (item): item is Extract<BattleLearnCurriculumItem, { kind: 'profile_stage' }> =>
-        item.kind === 'profile_stage',
-    );
-
-    it.each([
-      [1, stageOf(stages, 'starter', 'first')],
-      [6, stageOf(stages, 'advanced', 'first')],
-      [20, stageOf(stages, 'advanced', 'last')],
-    ])('level %i uses the expected board', (level, stage) => {
-      const problem = generateBattleLearn(level, createRng(3));
-      expect(problem.gridSize).toBe(stage.gridSize);
-      expect(problem.ships.map((s) => s.length).sort()).toEqual([...stage.shipLengths].sort());
-    });
+  it('is the last one reached, and none below the first', () => {
+    const stages = [{ fromLevel: 3 }, { fromLevel: 5 }];
+    expect([2, 3, 4, 5, 40].map((level) => stageAt(stages, level)?.fromLevel)).toEqual([
+      undefined,
+      3,
+      3,
+      5,
+      5,
+    ]);
   });
 
   it('serves a stored level past the last authored stage without throwing', () => {

@@ -251,7 +251,7 @@ describe('gameStore', () => {
 
     it('addLearner appends without changing the active one', () => {
       const before = useGameStore.getState().activeLearnerId;
-      const id = useGameStore.getState().addLearner({ displayName: 'Sibling', ageHint: 6 });
+      const id = useGameStore.getState().addLearner({ displayName: 'Sibling', schoolStage: 0 });
 
       const state = useGameStore.getState();
       expect(state.learners).toHaveLength(2);

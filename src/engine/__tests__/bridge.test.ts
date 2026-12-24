@@ -51,13 +51,13 @@ describe('the bridge', () => {
         'gap',
         'gap',
         'gap',
-        level >= 11 ? 'boardwalk' : 'gap',
+        level >= 9 ? 'boardwalk' : 'gap',
         'gap',
         'load',
-        level >= 4 ? 'trough' : 'load',
+        level >= 5 ? 'trough' : 'load',
         'load',
       ]);
-      expect(tasks[7]).toMatchObject({ kind: 'load', carts: level >= 11 });
+      expect(tasks[7]).toMatchObject({ kind: 'load', carts: level >= 13 });
     });
   });
 
@@ -93,7 +93,7 @@ describe('the bridge', () => {
           });
         expect(traps.some(isAlike)).toBe(true);
         expect(new Set(task.pieces.map(({ mark }) => mark[0].unit)).size).toBeGreaterThan(1);
-        expect(task.pieces.length).toBeLessThanOrEqual(level < 15 ? 5 : 6);
+        expect(task.pieces.length).toBeLessThanOrEqual(level < 17 ? 5 : 6);
       }
     });
   });
@@ -105,8 +105,9 @@ describe('the bridge', () => {
       return [...seen].sort((a, b) => a - b);
     };
     expect(goals(1, 'gap')).toEqual([4000, 5000, 6000, 7000]);
-    expect(goals(2, 'gap')).toEqual([2000, 2500, 3000, 3500, 4000, 4500]);
-    expect(goals(4, 'trough')).toEqual([2000, 2500, 3000, 3500, 4000, 4500, 5000]);
+    expect(goals(2, 'gap')).toEqual([5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000]);
+    expect(goals(5, 'gap')).toEqual([2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000]);
+    expect(goals(5, 'trough')).toEqual([2000, 2500, 3000, 3500, 4000, 4500, 5000]);
   });
 
   it('takes the whole herd over in two trips, though most ways to share it fail', () => {

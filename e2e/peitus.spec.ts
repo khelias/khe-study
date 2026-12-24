@@ -1,10 +1,8 @@
 import {
+  checkEveryScreen,
   changeProblem,
   expect,
   learnerAtLevel,
-  outOfReach,
-  promptBox,
-  SCREENS,
   seedForPlay,
   test,
   type Page,
@@ -72,15 +70,19 @@ test('every heap, the hint and the tip can be reached on every screen', async ({
       clues: [{ heap: 0, not: ['tree', 'house'] }],
     },
   });
-  for (const viewport of SCREENS) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(() => outOfReach(page, CONTROLS, 44), { message: `${viewport.width}` })
-      .toEqual([]);
-    const { covered, cut } = await promptBox(page);
-    expect({ covered, cut }, `the prompt at ${viewport.width}`).toEqual({
-      covered: false,
-      cut: false,
-    });
-  }
+  await checkEveryScreen(page, CONTROLS, 'the clue');
+  // The longest tale.
+  await changeProblem(page, {
+    seek: {
+      heaps: [
+        { thing: 'rock', way: 'between', other: 'stump' },
+        { thing: 'toadstool', way: 'beside' },
+        { thing: 'tree', way: 'behind' },
+        { thing: 'house', way: 'front' },
+      ],
+      clues: [{ heap: 0, tale: { kind: 'follow', other: 1 } }],
+    },
+  });
+  await expect(page.getByTestId('hide-prompt')).toContainText('Leia');
+  await checkEveryScreen(page, CONTROLS, 'the tale');
 });

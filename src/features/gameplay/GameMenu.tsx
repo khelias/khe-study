@@ -10,6 +10,7 @@ import { gameHasLevels, getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
+import { stageOf } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
 import { Z_INDEX } from '../../utils/zIndex';
 import { gameTitle } from '../menu/gameTitle';
@@ -40,13 +41,13 @@ export const GameMenu: React.FC<GameMenuProps> = ({
 }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const ageHint = useGameStore((state) => state.activeLearnerProfile.ageHint);
+  const stage = useGameStore((state) => stageOf(state.activeLearnerProfile));
   const mechanicId = getMechanicIdForGame(gameType);
   const variant = useGameStore(
     (state) => state.activeLearnerProfile.mechanicPreference?.[mechanicId]?.variant,
   );
   const setMechanicVariant = useGameStore((state) => state.setMechanicVariant);
-  const withWords = picturePairsVariant(variant, ageHint) === 'emoji_word';
+  const withWords = picturePairsVariant(variant, stage) === 'emoji_word';
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

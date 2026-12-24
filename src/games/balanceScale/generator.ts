@@ -21,6 +21,17 @@ const splitWeights = (rng: RngFunction, total: number, count: number, min: numbe
   return weights;
 };
 
+/** What a pan of six pieces can always be loaded to: 10 + 10 + 5 + 2 + 2. */
+const MOST_TO_BUILD = 29;
+
+/** A weight of the times tables, of ten or more, that leaves room for another on the pan. */
+function productBelow(most: number, rng: RngFunction): { weight: number; mark: string } {
+  for (;;) {
+    const [a, b] = [randomInt(2, 9, rng), randomInt(2, 9, rng)];
+    if (a * b >= 10 && a * b <= most) return { weight: a * b, mark: `${a} × ${b}` };
+  }
+}
+
 /** Each pan's sum when every unknown weighs `weight`. */
 export function panSums(
   problem: BalanceScaleProblem,
@@ -36,8 +47,8 @@ export function panSums(
 }
 
 /** What the learner's memory calls a load. */
-export const loadName = ({ display: { left, right, hidden } }: BalanceScaleProblem): string =>
-  `${left.join('+')}|${right.join('+')}|${hidden.side}${hidden.count}`;
+export const loadName = ({ display: { left, right, hidden, mark } }: BalanceScaleProblem): string =>
+  `${left.join('+')}|${right.join('+')}|${hidden.side}${hidden.count}${mark ?? ''}`;
 
 export function generateBalanceScale(
   level: number,
@@ -73,13 +84,16 @@ function dealLoad(level: number, rng: RngFunction): BalanceScaleProblem {
     answer = total / count;
   }
 
-  const full = splitWeights(rng, total, progression.fullPanWeights, minVisibleWeight);
+  const product = progression.product ? productBelow(total - minVisibleWeight, rng) : null;
+  const full = product
+    ? [product.weight, total - product.weight]
+    : splitWeights(rng, total, progression.fullPanWeights, minVisibleWeight);
   // One unknown stands beside a known weight.
   if (count === 1) {
-    let weight = randomInt(minVisibleWeight, total - minVisibleWeight, rng);
-    if (weight === full[0] && level > 2) {
-      weight = randomInt(minVisibleWeight, total - minVisibleWeight, rng);
-    }
+    // The pan has room for what is left.
+    const least = Math.max(minVisibleWeight, total - MOST_TO_BUILD);
+    let weight = randomInt(least, total - minVisibleWeight, rng);
+    if (weight === full[0] && level > 2) weight = randomInt(least, total - minVisibleWeight, rng);
     known = [weight];
     answer = total - weight;
   }
@@ -91,6 +105,7 @@ function dealLoad(level: number, rng: RngFunction): BalanceScaleProblem {
       left: side === 'left' ? known : full,
       right: side === 'left' ? full : known,
       hidden: { side, count },
+      ...(product && { mark: product.mark }),
     },
     answer,
     weights: [...progression.weights],

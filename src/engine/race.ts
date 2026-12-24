@@ -3,6 +3,7 @@
  * even pace. Who wins meets a faster one next. Pure: the view holds the race.
  */
 import type { FactStats } from '../learner/types';
+import type { SchoolStage } from '../learner/schoolStage';
 import type { FactDrillProblem, RngFunction } from '../types/game';
 import { buildFactForOperator, buildFactPool, factPairKey, pickNextFact } from './factDrill';
 import type { FactOperator } from './factDrill';
@@ -36,9 +37,8 @@ export function rivalAt(rung: number): Rival {
   return { animal: 'fox', answers: RIVALS[last]!.answers + FASTER * (rung - last) };
 }
 
-/** Whom a child of an age meets first; one whose age is not known, or a younger one, the slowest. */
-export const firstRung = (age: number | undefined): number =>
-  age === undefined || age < 7 ? 0 : Math.min(age, 9) - 6;
+/** Whom a child of a school stage meets first; one whose stage is not known, the slowest. */
+export const firstRung = (stage: SchoolStage | undefined): number => Math.max(0, (stage ?? 0) - 1);
 
 /** A race won before the rival is this far skips one. */
 const EASY_WIN = 0.6;

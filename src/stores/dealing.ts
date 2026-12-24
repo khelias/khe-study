@@ -4,7 +4,7 @@
  */
 import { getMechanicIdForGame } from '../games/data';
 import { askedAtOnce, gameRegistry } from '../games/registry';
-import { LEGACY_GAME_SKILL_IDS } from '../learner';
+import { LEGACY_GAME_SKILL_IDS, stageOf } from '../learner';
 import type { Problem, RngFunction } from '../types/game';
 import { useGameStore } from './gameStore';
 
@@ -33,7 +33,7 @@ export function dealProblem(gameType: string, level: number, rng: RngFunction): 
         rested: restedFor(gameType),
         contentPackId: entry.contentPackId,
         variant: learner.mechanicPreference?.[getMechanicIdForGame(gameType)]?.variant,
-        ageHint: learner.ageHint,
+        stage: stageOf(learner),
         skillChallenge: factsKnown ? { factsKnown } : undefined,
       }),
     );

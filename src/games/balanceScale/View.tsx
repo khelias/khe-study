@@ -49,6 +49,7 @@ const weightPicture = (weight: number): PieceName => PICTURES[weight] ?? 'weight
 interface WeightProps {
   name: PieceName;
   weight: number;
+  mark?: string;
   /** The middle of the weight in its box, which is as tall as its picture. */
   x: number;
   size?: number;
@@ -58,17 +59,17 @@ interface WeightProps {
  * A weight with its number. Placed from the picture, not the button's edge: index.css makes every
  * button at least 44px, which a small weight on the pan is not.
  */
-const Weight: React.FC<WeightProps> = ({ name, weight, x, size = 1 }) => {
+const Weight: React.FC<WeightProps> = ({ name, weight, mark, x, size = 1 }) => {
   const { top, height } = pieceBox(name, { x: 0, y: 0 }, size);
-  const fontSize = Math.max(13, height * 0.36);
+  const fontSize = Math.max(13, height * (mark ? 0.27 : 0.36));
   return (
     <>
       <Sprite name={name} at={{ x, y: -top }} size={size} standIn />
       <span
-        className={`pointer-events-none absolute -translate-x-1/2 font-bold leading-none ${name === 'weight-1' ? 'text-ink' : 'text-white'}`}
+        className={`pointer-events-none absolute -translate-x-1/2 whitespace-nowrap font-bold leading-none ${name === 'weight-1' ? 'text-ink' : 'text-white'}`}
         style={{ left: x, top: height * 0.77 - fontSize, fontSize }}
       >
-        {weight}
+        {mark ?? weight}
       </span>
     </>
   );
@@ -78,6 +79,8 @@ interface PanPiece {
   key: string;
   /** Left out: the place of a weight the child has yet to lay. */
   weight?: number;
+  /** What a weight says in place of its number. */
+  mark?: string;
   /** Set on the child's own pieces: which of the load's weights it is. */
   taken?: number;
 }
@@ -147,7 +150,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(settling.current), []);
 
-  const { hidden, left, right } = problem.display;
+  const { hidden, left, right, mark } = problem.display;
   const known: Record<Side, number[]> = { left, right };
   const fullSide: Side = hidden.side === 'left' ? 'right' : 'left';
   const difference = overweight(problem, load);
@@ -193,7 +196,11 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
   const beam = pieceBox('beam');
 
   const panPieces = (side: Side): PanPiece[] => [
-    ...known[side].map((weight, i) => ({ key: `known-${i}`, weight })),
+    ...known[side].map((weight, i) => ({
+      key: `known-${i}`,
+      weight,
+      mark: side === fullSide && i === 0 ? mark : undefined,
+    })),
     ...(side === hidden.side
       ? load.flatMap((weight, i) =>
           Array.from({ length: perWeight }, (_, twin) => ({
@@ -220,7 +227,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
         role="group"
         aria-label={
           pieces.length
-            ? text.pan.replace('{weights}', pieces.map((one) => one.weight).join(' + '))
+            ? text.pan.replace('{weights}', pieces.map((one) => one.mark ?? one.weight).join(' + '))
             : text.emptyPan
         }
         className="world-swing absolute left-0 top-0"
@@ -245,7 +252,9 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
           const name = pictureOf(one);
           const { top, height } = pieceBox(name, at, size);
           const box = { left: at.x - slot / 2, top, width: slot, height };
-          const body = <Weight name={name} weight={weight} x={slot / 2} size={size} />;
+          const body = (
+            <Weight name={name} weight={weight} mark={one.mark} x={slot / 2} size={size} />
+          );
           return taken === undefined ? (
             <span key={key} data-known={weight} className="absolute block" style={box}>
               {body}

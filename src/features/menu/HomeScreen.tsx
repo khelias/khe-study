@@ -17,7 +17,7 @@ import { Thing } from '../../components/pictures/Thing';
 import { Sticker } from '../../components/stickers/Sticker';
 import { pathRoundUrl } from '../../utils/gameSlug';
 import { ShopModal } from '../modals/ShopModal';
-import { AgeDialog } from './AgeDialog';
+import { StageDialog } from './StageDialog';
 import { focusTopic } from './focusTopic';
 import { gameTitle, streakText, learnerName } from './gameTitle';
 import { LearnerDialog } from './LearnerDialog';
@@ -26,7 +26,7 @@ import { PathPin, type SlotState } from './PathPin';
 /** The raft carries more than a stump does, and stands nearer. */
 const THING_SIZES = [138, 112, 104];
 
-/** Whose age was asked since the app was opened: closed without an answer, the question waits for the next start. */
+/** Whose school was asked since the app was opened: closed without an answer, the question waits for the next start. */
 let askedOf: ReadonlySet<string> = new Set();
 const rememberAsked = (learnerId: string) => (askedOf = new Set([...askedOf, learnerId]));
 
@@ -40,8 +40,8 @@ export const HomeScreen: React.FC = () => {
   const ensureTodayPath = useGameStore((state) => state.ensureTodayPath);
   const { playClick } = useGameAudio(useGameStore((state) => state.soundEnabled));
   const [open, setOpen] = useState<'shop' | 'learner' | null>(null);
-  const ageless = useGameStore((state) => state.activeLearnerProfile.ageHint === undefined);
-  const [ageAsked, setAgeAsked] = useState(askedOf);
+  const stageless = useGameStore((state) => state.activeLearnerProfile.schoolStage === undefined);
+  const [stageAsked, setStageAsked] = useState(askedOf);
 
   useEffect(() => {
     ensureTodayPath();
@@ -204,8 +204,8 @@ export const HomeScreen: React.FC = () => {
 
       {open === 'shop' && <ShopModal onClose={() => setOpen(null)} />}
       {open === 'learner' && <LearnerDialog onClose={() => setOpen(null)} />}
-      {!open && ageless && !ageAsked.has(learnerId) && (
-        <AgeDialog onClose={() => setAgeAsked(rememberAsked(learnerId))} />
+      {!open && stageless && !stageAsked.has(learnerId) && (
+        <StageDialog onClose={() => setStageAsked(rememberAsked(learnerId))} />
       )}
     </div>
   );

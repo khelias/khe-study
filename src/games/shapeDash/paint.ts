@@ -5,7 +5,7 @@
 import { floorAt, stretchOf, type RunState } from '../../engine/shapeDash';
 import { HANDS } from '../../engine/shapeDash/ropes';
 import { clamp } from '../../utils/clamp';
-import type { ShapeDashGate, ShapeDashProblem, ShapeDashShape } from '../../types/game';
+import type { ShapeDashGate, ShapeDashProblem } from '../../types/game';
 import { drawBits, type Bits } from './bits';
 import { PLATE, TREE, type Camera } from './layout';
 import { drawNest, type Nest } from './paintNest';
@@ -40,29 +40,23 @@ export interface Scene {
   bits: Bits;
 }
 
-const SIDES: Record<ShapeDashShape, number> = {
-  triangle: 3,
-  square: 4,
-  pentagon: 5,
-  hexagon: 6,
-  circle: 48,
-};
-
-/** A plate whose picture did not load: the question cannot be answered without its shape. */
-function drawPlainPlate(ctx: CanvasRenderingContext2D, shape: ShapeDashShape, x: number): void {
-  const sides = SIDES[shape];
+/** A plate whose picture did not load: its name, since the question cannot be answered without it. */
+function drawPlainPlate(ctx: CanvasRenderingContext2D, label: string, x: number): void {
   ctx.fillStyle = 'rgb(222 203 170)';
   ctx.beginPath();
   ctx.arc(x, -PLATE.y, PLATE.half, 0, 2 * Math.PI);
   ctx.fill();
-  ctx.fillStyle = 'rgb(45 98 184)';
-  ctx.beginPath();
-  for (let i = 0; i < sides; i++) {
-    // A side lies level at the foot.
-    const turn = Math.PI / 2 + ((2 * i + 1) * Math.PI) / sides;
-    ctx.lineTo(x + 20 * Math.cos(turn), -PLATE.y + 20 * Math.sin(turn));
-  }
-  ctx.fill();
+  writeOn(ctx, label, x);
+}
+
+/** A word or number on a plate, as large as it has room for. */
+function writeOn(ctx: CanvasRenderingContext2D, label: string, x: number): void {
+  const size = Math.min(30, 96 / label.length);
+  ctx.font = `700 ${size}px Andika, sans-serif`;
+  ctx.fillStyle = 'rgb(38 50 56)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, -PLATE.y + size * 0.06);
 }
 
 /** Its shadow on the boards says how high it is; over water and grass there is none. */
@@ -135,7 +129,8 @@ function drawGate(ctx: CanvasRenderingContext2D, scene: Scene, gate: ShapeDashGa
       ctx.arc(x, -PLATE.y, PLATE.half + 2, 0, 2 * Math.PI);
       ctx.stroke();
     }
-    if (!drawPiece(ctx, `plate-${shape.type}`, x)) drawPlainPlate(ctx, shape.type, x);
+    if (!drawPiece(ctx, `plate-${shape.type}`, x)) drawPlainPlate(ctx, shape.label, x);
+    else if (shape.type === 'number') writeOn(ctx, shape.label, x);
     ctx.restore();
   });
 }

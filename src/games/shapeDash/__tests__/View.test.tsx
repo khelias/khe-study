@@ -108,7 +108,7 @@ describe('ShapeDashView', () => {
     fireEvent.click(plate('Ruut'));
     fireEvent.click(plate('Ruut'));
     expect(onAnswer.mock.calls).toEqual([[false, { item: 'q' }]]);
-    expect(said()).toBe('Vale kujund. Proovi teist.');
+    expect(said()).toBe('See ei sobi. Proovi teist.');
     expect(plate('Ruut')).toBeDisabled();
     fireEvent.click(plate('Ring'));
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'q' });

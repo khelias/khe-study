@@ -96,8 +96,8 @@ test('a log too long costs a life, and five gaps and three loads end the round',
   });
 });
 
-test('kilometres come at level 11', async ({ page }) => {
-  await seedForPlay(page, learnerAtLevel('unit_conversion', 10, 11));
+test('kilometres come at level 9', async ({ page }) => {
+  await seedForPlay(page, learnerAtLevel('unit_conversion', 8, 9));
   await openBridge(page);
   const kilometres = () =>
     page.evaluate(async () => {
@@ -108,7 +108,7 @@ test('kilometres come at level 11', async ({ page }) => {
       return JSON.stringify(usePlaySessionStore.getState().problem).includes('"km"');
     });
   expect(await kilometres()).toBe(false);
-  await stepToLevel(page, 11);
+  await stepToLevel(page, 9);
   await expect.poll(kilometres).toBe(true);
 });
 
@@ -117,7 +117,7 @@ const CONTROLS =
 const mark = (count: number, unit: string) => [{ count, unit }];
 
 test('every log, animal and button can be reached on every screen', async ({ page }) => {
-  await seedForPlay(page, { ...learnerAtLevel('unit_conversion', 15, 15), stars: 9 });
+  await seedForPlay(page, { ...learnerAtLevel('unit_conversion', 17, 17), stars: 9 });
   await openBridge(page);
   const herd = {
     kind: 'load',

@@ -10,8 +10,8 @@ import type { ArithmeticSpec } from './types';
 import { MATH_DIVISION_FACTS_1_TO_10_SKILL } from '../../skills/math';
 
 const SPECS: readonly ArithmeticSpec[] = [
-  { op: 'div_result', factorRange: [2, 10], valueRange: [4, 100] },
-  { op: 'div_missing', factorRange: [2, 10], valueRange: [4, 100], unlockLevel: 3 },
+  { op: 'div_result', upTo: 10 },
+  { op: 'div_missing', upTo: 10, unlockLevel: 3 },
 ];
 
 export const MATH_DIVISION_FACTS_1_10_PACK: ContentPack<ArithmeticSpec> = {

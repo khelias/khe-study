@@ -1,0 +1,12 @@
+/** The alphabets, and the letters of them that the games ask. */
+
+export const ALPHABET = {
+  et: Array.from('ABCDEFGHIJKLMNOPQRSŠZŽTUVWÕÄÖÜXY'),
+  en: Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+} as const;
+
+/** Estonian without the letters that only names have. */
+export const LETTERS: Readonly<Record<keyof typeof ALPHABET, readonly string[]>> = {
+  et: ALPHABET.et.filter((letter) => !'QWXY'.includes(letter)),
+  en: ALPHABET.en,
+};

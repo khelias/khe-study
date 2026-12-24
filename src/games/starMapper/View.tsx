@@ -7,6 +7,7 @@ import { getPackItems } from '../../curriculum';
 import { ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK } from '../../curriculum/packs/astronomy/visibleFromEstonia';
 import { STAR_MAPPER_CONFIG } from './config';
 import { clamp } from '../../utils/clamp';
+import { fill } from '../../utils/fill';
 import type { Constellation, SkyStar, StarMapperProblem } from '../../types/game';
 import {
   angleBetween,
@@ -102,9 +103,6 @@ const METEOR_GAP_MS = 9000;
 const METEOR_GAP_SPREAD_MS = 22000;
 /** The owl sits above the bottom panel it is next to, by its height (px). */
 const OWL_ABOVE = { bar: 84, hints: 150, names: 280 } as const;
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, key: string) => (key in values ? String(values[key]) : m));
 
 const firstPhase = (p: StarMapperProblem): Phase => (p.mode === 'find' ? 'find' : 'draw');
 

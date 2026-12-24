@@ -14,6 +14,7 @@ import {
   SNAKE_TASKS,
 } from '../mathSnake';
 import { metBefore } from '../../test/metBefore';
+import { factsAt, pairsOf, sumBandAt } from '../numberLadder';
 import { createRng } from '../rng';
 
 const SNAKES = [
@@ -200,5 +201,55 @@ describe('a weak fact', () => {
       tasks.some((task) => task.kind === 'answer' && task.fact === '7x8'),
     );
     expect(drilled.length).toBeGreaterThan(20);
+  });
+});
+
+describe('the numbers of a level', () => {
+  const tasksAt = (id: string, level: number) =>
+    Array.from({ length: 12 }, (_, seed) => deal(id, level, (seed + 1) * 7919).tasks).flat();
+
+  it.each([
+    ['addition_snake', 20],
+    ['subtraction_snake', 20],
+    ['addition_big_snake', 100],
+    ['subtraction_big_snake', 100],
+  ] as const)('are never easier than its step in %s', (id, within) => {
+    for (const level of LEVELS) {
+      const sums = pairsOf(sumBandAt(within, level)).map(([a, b]) => a + b);
+      const [least, most] = [Math.min(...sums), Math.max(...sums)];
+      for (const task of tasksAt(id, level)) {
+        if (task.kind === 'row') continue;
+        // What the parts make together, or what is taken away from.
+        const [side = ''] =
+          task.kind === 'pick'
+            ? [String(task.op === '−' ? Math.max(...task.values) : task.target)]
+            : task.equation
+                .replace('?', String(task.answer))
+                .split(' = ')
+                .sort((a, b) => b.length - a.length);
+        const whole = side.includes('+') ? worth(side) : Number(side.split(' ')[0]);
+        expect(whole, `${labelOf(task)} at ${level}`).toBeGreaterThanOrEqual(least);
+        if (task.kind === 'answer') expect(whole, labelOf(task)).toBeLessThanOrEqual(most);
+      }
+    }
+  });
+
+  it.each([
+    ['multiplication_snake', 5],
+    ['multiplication_big_snake', 10],
+  ] as const)('come from the tables that are open in %s', (id, upTo) => {
+    for (const level of LEVELS) {
+      const facts = factsAt(upTo, level);
+      const products = new Set(facts.map(([a, b]) => a * b));
+      for (const task of tasksAt(id, level)) {
+        if (task.kind === 'pick')
+          expect(products, `${labelOf(task)} at ${level}`).toContain(task.target);
+        if (task.kind === 'answer')
+          expect(
+            facts.map(([a, b]) => `${a}x${b}`),
+            `at ${level}`,
+          ).toContain(task.fact);
+      }
+    }
   });
 });

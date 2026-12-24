@@ -12,8 +12,8 @@ import type { ArithmeticSpec } from './types';
 import { MATH_DIVISION_FACTS_1_TO_5_SKILL } from '../../skills/math';
 
 const SPECS: readonly ArithmeticSpec[] = [
-  { op: 'div_result', factorRange: [2, 5] },
-  { op: 'div_missing', unlockLevel: 3, factorRange: [2, 5] },
+  { op: 'div_result', upTo: 5 },
+  { op: 'div_missing', unlockLevel: 3, upTo: 5 },
 ];
 
 export const MATH_DIVISION_FACTS_1_5_PACK: ContentPack<ArithmeticSpec> = {

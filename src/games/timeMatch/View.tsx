@@ -19,7 +19,7 @@ import { Dial } from './Dial';
 import { layDay, type DayLayout } from './layout';
 import { paintDay } from './paintDay';
 import { DAY_PICTURES } from './pictures';
-import { sayLater, sayTime, sayWhen } from './sayTime';
+import { sayApart, sayTime, sayWhen } from './sayTime';
 import { useDayClock, type Day } from './useDayClock';
 import { Wood } from './Wood';
 
@@ -152,7 +152,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
 /** What to do or what happened, and a smaller line under it. */
 function saying(
   { phase, turn, at, reading, shown, goal, result }: Day,
-  { events, style, start, later }: TimeMatchProblem,
+  { events, style, start, from }: TimeMatchProblem,
   t: ReturnType<typeof useTranslation>,
 ): [string, string?] {
   const text = t.games.time_match;
@@ -160,9 +160,9 @@ function saying(
   switch (phase) {
     case 'set': {
       const event = text.events[events[turn]!.id];
-      const from = events[turn - 1]?.at ?? start;
-      const ask = later
-        ? `${text.itWas.replace('{time}', sayTime(from, style, t))} ${event} ${sayLater(from, goal, t)}.`
+      const before = events[turn - 1]?.at ?? start;
+      const ask = from
+        ? sayApart(event, before, goal, from, t)
         : `${event} ${sayWhen(goal, style, t)}.`;
       if (reading === 'half')
         return [ask, text.half.replace('{now}', text.nowParts[partOfDay(at)])];

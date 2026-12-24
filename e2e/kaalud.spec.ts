@@ -71,16 +71,16 @@ test.describe('Kaalud in the lit world', () => {
       timeout: 5_000,
     });
     await expect(end.getByText(/^Said \d+ täh/)).toBeVisible();
-    await expect(end.getByText('Tasemel 3: suuremad arvud')).toBeVisible();
+    await expect(end.getByText('Tasemel 3: arvud kümneni')).toBeVisible();
   });
 
-  test('level 12 lays every weight as a pair where level 11 lays one', async ({ page }) => {
-    await seedForPlay(page, learnerAtLevel('balance_scale', 11, 12));
+  test('level 9 lays every weight as a pair where level 8 lays one', async ({ page }) => {
+    await seedForPlay(page, learnerAtLevel('balance_scale', 8, 9));
     await openKaalud(page, 3);
     await page.locator('[data-weight="1"]').click();
     await expect(laid(page)).toHaveCount(1);
 
-    await stepToLevel(page, 12);
+    await stepToLevel(page, 9);
     await expect(laid(page)).toHaveCount(0);
     await page.locator('[data-weight="1"]').click();
     await expect(laid(page)).toHaveCount(2);
@@ -137,11 +137,11 @@ test('a tip leaves the weights and the button free', async ({ page }) => {
 const CONTROLS =
   '[data-weight], [data-laid], [data-testid="let-go"], [data-testid^="paid-hint"], [data-tip] button';
 
-// Level 10 has the most pieces: three known weights on one pan, one and the child's six on the other.
-// Level 12 has the longest prompt, and lays two pieces per tap.
+// Level 8 has the most pieces: three known weights on one pan, one and the child's six on the other.
+// Level 15 has as many with two pieces per tap, which its prompt says.
 for (const { level, taps } of [
-  { level: 10, taps: 6 },
-  { level: 12, taps: 3 },
+  { level: 8, taps: 6 },
+  { level: 15, taps: 3 },
 ]) {
   test(`everything can be reached on every screen at level ${level}`, async ({ page }) => {
     const checkScreens = async (when: string) => {

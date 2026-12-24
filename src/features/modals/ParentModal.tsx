@@ -11,6 +11,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { focusSubjectsFor, subjectOfSkill } from '../../games/pathCandidates';
 import { sameFocus } from '../../meta/path';
+import { stageOf } from '../../learner';
 import { checkPin, createPin, PIN_LENGTH } from '../../meta/pin';
 import type { ParentFocus } from '../../meta/types';
 import { AppModal, AppModalHeader } from '../../components/shared';
@@ -114,7 +115,7 @@ const FocusChooser: React.FC = () => {
   const { formatText } = useProfileText();
   const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const focus = useGameStore((state) => state.activeLearnerProfile.meta.focus);
-  const ageHint = useGameStore((state) => state.activeLearnerProfile.ageHint);
+  const stage = useGameStore((state) => stageOf(state.activeLearnerProfile));
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
   const setParentFocus = useGameStore((state) => state.setParentFocus);
   const openSubject = subjectOfFocus(focus);
@@ -146,7 +147,7 @@ const FocusChooser: React.FC = () => {
           {formatText(t.parent.title.replace('{name}', learnerName(t, name)))}
         </legend>
         {option(t.parent.auto, null, t.parent.autoHint)}
-        {focusSubjectsFor(ageHint).map(({ subject, skillIds }) => (
+        {focusSubjectsFor(stage).map(({ subject, skillIds }) => (
           <React.Fragment key={subject}>
             {option(subjectName(t, subject), {
               kind: 'subject',
