@@ -85,40 +85,55 @@ test('a tap turns a block, and one laid on the board comes back', async ({ page 
   await expect(blocks(page)).toHaveCount(tasks[0]!.tray.length);
 });
 
-test('a block laid by a finger comes back at the first tap', async ({ page }) => {
-  await seedForPlay(page);
-  const { tasks } = await openBlocks(page);
-  const { target, tray, grid } = tasks[0]!;
-  const block = blocks(page).first();
-  const { shape, turn } = tray[0]!;
-  const to = target.find((one) => one.shape === shape && one.turn === turn)!;
-  const board = (await page.getByTestId('blocks-board').boundingBox())!;
-  const cell = board.width / (grid.width + 0.9);
-  const from = (await block.boundingBox())!;
-  const [wide = 0, high = 0] = await block
-    .locator('svg')
-    .evaluate((svg) => [svg.getAttribute('width'), svg.getAttribute('height')].map(Number));
-  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-  const end = {
-    x: board.x + (0.45 + to.x) * cell + wide / 2,
-    y: board.y + (0.45 + to.y) * cell + high / 2,
-  };
-  // A finger sends no click after a drag, unlike the mouse.
-  const finger = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
-    finger.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
-  await touch('touchStart', start);
-  for (const share of [0.3, 0.7, 1])
-    await touch('touchMove', {
-      x: start.x + (end.x - start.x) * share,
-      y: start.y + (end.y - start.y) * share,
-    });
-  await touch('touchEnd');
-  await expect(block).toHaveAttribute('data-at', `${to.x} ${to.y}`);
-  await touch('touchStart', end);
-  await touch('touchEnd');
-  await expect(block).not.toHaveAttribute('data-at', /./);
-});
+// A finger that comes down beside a block still on its way sends the block a click alone.
+for (const tapped of [true, false]) {
+  test(`a block laid by a finger comes back at the first ${tapped ? 'tap' : 'click'}`, async ({
+    page,
+  }) => {
+    await seedForPlay(page);
+    const { tasks } = await openBlocks(page);
+    const { target, tray, grid } = tasks[0]!;
+    const block = blocks(page).first();
+    const { shape, turn } = tray[0]!;
+    const to = target.find((one) => one.shape === shape && one.turn === turn)!;
+    const board = (await page.getByTestId('blocks-board').boundingBox())!;
+    const cell = board.width / (grid.width + 0.9);
+    const from = (await block.boundingBox())!;
+    const [wide = 0, high = 0] = await block
+      .locator('svg')
+      .evaluate((svg) => [svg.getAttribute('width'), svg.getAttribute('height')].map(Number));
+    const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+    const end = {
+      x: board.x + (0.45 + to.x) * cell + wide / 2,
+      y: board.y + (0.45 + to.y) * cell + high / 2,
+    };
+    // A finger sends no click after a drag, unlike the mouse.
+    const finger = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+      finger.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    await touch('touchStart', start);
+    for (const share of [0.3, 0.7, 1])
+      await touch('touchMove', {
+        x: start.x + (end.x - start.x) * share,
+        y: start.y + (end.y - start.y) * share,
+      });
+    await touch('touchEnd');
+    await expect(block).toHaveAttribute('data-at', `${to.x} ${to.y}`);
+    // It glides to its place first, and no finger is back sooner.
+    await page.waitForTimeout(150);
+    await expect
+      .poll(async () => {
+        const { x, y, width, height } = (await block.boundingBox())!;
+        return Math.hypot(x + width / 2 - end.x, y + height / 2 - end.y);
+      })
+      .toBeLessThan(2);
+    if (tapped) {
+      await touch('touchStart', end);
+      await touch('touchEnd');
+    } else await block.dispatchEvent('click');
+    await expect(block).not.toHaveAttribute('data-at', /./);
+  });
+}
 
 test('the board and the blocks stay on every screen, apart from each other', async ({ page }) => {
   await seedForPlay(page, learnerAtLevel('shape_shift', 19));

@@ -28,6 +28,8 @@ import { isMuddled, useBlocks, type Blocks, type MyBlock } from './useBlocks';
 
 /** A finger that moves less than this has tapped. */
 const DRAGS = 8;
+/** A click this soon after a drag is the end of it, not a tap. */
+const SAME_MOVE_MS = 80;
 
 interface ShapeShiftViewProps extends Omit<GameViewProps, 'problem'> {
   problem: ShapeShiftProblem;
@@ -64,6 +66,7 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
   const { now, tap, drop, help } = useBlocks(problem, { ready, paused, soundEnabled, onAnswer });
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const dropped = useRef({ id: -1, at: 0 });
   const moveTo = (next: Drag | null) => {
     dragRef.current = next;
     setDrag(next);
@@ -285,8 +288,6 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
                         }}
                         onPointerDown={(event) => {
                           if (event.button !== 0 || dragRef.current?.turn === turn) return;
-                          // A finger's drag ends without the click that would have cleared it.
-                          delete event.currentTarget.dataset.dragged;
                           event.currentTarget.setPointerCapture(event.pointerId);
                           const from = { x: event.clientX, y: event.clientY };
                           moveTo({
@@ -309,17 +310,17 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
                         }}
                         onPointerUp={(event) => {
                           if (dragRef.current?.pointer !== event.pointerId) return;
-                          // A drag ends without the click that would turn the block.
-                          if (dragRef.current.moved) event.currentTarget.dataset.dragged = 'true';
+                          if (dragRef.current.moved)
+                            dropped.current = { id: block.id, at: event.timeStamp };
                           letGo(block, layout);
                         }}
                         onPointerCancel={(event) => {
                           if (dragRef.current?.pointer === event.pointerId) moveTo(null);
                         }}
                         onClick={(event) => {
-                          const { dataset } = event.currentTarget;
-                          if (dataset.dragged) delete dataset.dragged;
-                          else tap(block.id);
+                          // A mouse ends a drag with a click, a finger with none.
+                          const { id, at } = dropped.current;
+                          if (id !== block.id || event.timeStamp - at > SAME_MOVE_MS) tap(block.id);
                         }}
                       >
                         <BlockPicture block={block} paint={block.paint} size={cell} />
