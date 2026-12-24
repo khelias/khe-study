@@ -406,7 +406,7 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 
 Three workflows in `.github/workflows/`:
 
-- **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage, build, and a separate Playwright E2E job. PRs also get dependency review.
+- **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage, build, and the Playwright E2E tests in five parallel shards, which the required `e2e` job sums up. PRs also get dependency review.
 - **`codeql.yml`**: CodeQL analysis on push to `main`, on PRs and weekly (see [ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
 - **`deploy.yml`**: on push to `main` or `workflow_dispatch`, on a self-hosted runner on the homelab VM: lint, typecheck and unit tests, then build and publish `dist` with the homelab checkout's `scripts/publish-static.sh` into `/srv/data/games/study/`, the directory nginx serves as `games.khe.ee/study/`. It does not wait for CI.
 
