@@ -159,13 +159,11 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
         ready={ready}
         status={[say, more, bubble, blown.length > 0 && text.blown].filter(Boolean).join(' ')}
         prompt={
-          <div data-testid="hide-prompt" className="font-bold leading-tight text-ink">
-            <p
-              className={`text-balance ${say.length > LONG_SAYING ? 'text-base max-[359px]:text-sm' : 'text-[21px] max-[359px]:text-lg'}`}
-            >
+          <div data-testid="hide-prompt">
+            <p className={`text-balance ${say.length > LONG_SAYING ? 'world-prompt-long' : ''}`}>
               {say}
             </p>
-            {more && <p className="text-balance text-base">{more}</p>}
+            {more && <p className="world-prompt-sub text-balance">{more}</p>}
           </div>
         }
         hint={

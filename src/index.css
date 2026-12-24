@@ -672,7 +672,69 @@ html {
 
 /* What to do, legible over sky and trees alike. */
 .world-say {
-  background: rgb(255 255 255 / 82%);
+  background: rgb(255 255 255 / 92%);
+}
+
+/* Shared prompt card in WorldFrame and custom stages: scales up on tablets and desktops, stays compact on low phones. */
+@layer components {
+  .world-prompt {
+    border: 2px solid var(--rule);
+    font-size: 21px;
+  }
+  .world-prompt-sub {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .world-prompt-long {
+    font-size: 17px;
+  }
+  .world-prompt-big {
+    font-size: 26px;
+  }
+  @media (max-width: 359px) {
+    .world-prompt {
+      border-width: 1px;
+      font-size: 18px;
+    }
+    .world-prompt-sub {
+      font-size: 14px;
+    }
+    .world-prompt-long {
+      font-size: 15px;
+    }
+    .world-prompt-big {
+      font-size: 24px;
+    }
+  }
+  @media (min-width: 768px) and (min-height: 521px) {
+    .world-prompt {
+      font-size: clamp(24px, 2.5vw, 30px);
+    }
+    .world-prompt-sub {
+      font-size: clamp(18px, 1.8vw, 22px);
+    }
+    .world-prompt-long {
+      font-size: clamp(21px, 2.1vw, 26px);
+    }
+    .world-prompt-big {
+      font-size: clamp(30px, 3vw, 36px);
+    }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .world-prompt {
+      font-size: 18px;
+    }
+    .world-prompt-sub {
+      font-size: 14px;
+    }
+    .world-prompt-long {
+      font-size: 15px;
+    }
+    .world-prompt-big {
+      font-size: 22px;
+    }
+  }
 }
 
 /* The one filled button; its yellow is the raft's flag. */

@@ -1,6 +1,6 @@
 /** Where the stumps, the nuts and the two racers are on a screen; `unit` is its pixels to a unit. */
 import { fitClearing, STUMP, type Point } from '../../components/oak/layout';
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { NutPair } from '../../engine/magpieRace';
 import { clamp } from '../../utils/clamp';
@@ -28,8 +28,9 @@ export function layRace(screen: { width: number; height: number }, safe: Room): 
   const { width, height } = safe;
   const tall = height > width;
   const low = isLow(safe);
+  const prompt = PROMPT + promptExtra(safe);
   const unit = clamp(
-    tall ? Math.min(width / 390, (height - PROMPT) / 560) : Math.min(width / 760, height / 480),
+    tall ? Math.min(width / 390, (height - prompt) / 560) : Math.min(width / 760, height / 480),
     0.6,
     1.9,
   );
@@ -44,12 +45,12 @@ export function layRace(screen: { width: number; height: number }, safe: Room): 
     clearing: fitClearing(screen, { x: middle, y: y - 30 * unit }, unit * 0.5),
     stumps: { left: { x: middle - reach, y }, right: { x: middle + reach, y } },
     squirrel,
-    home: { x: middle, y: Math.max(safe.top + PROMPT + 80 * unit, y - (tall ? 270 : 250) * unit) },
+    home: { x: middle, y: Math.max(safe.top + prompt + 80 * unit, y - (tall ? 270 : 250) * unit) },
     hoards: {
       left: middle - 100 * unit,
       right: middle + 100 * unit,
       floor: bottom + 6,
-      nut: Math.min(30 * unit, (height - PROMPT - BUTTON - FOOT) * 0.062),
+      nut: Math.min(30 * unit, (height - prompt - BUTTON - FOOT) * 0.062),
     },
   };
 }

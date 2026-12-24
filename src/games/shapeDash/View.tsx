@@ -367,7 +367,7 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
             <div className="low:flex low:items-center low:gap-3">
               <p
                 data-testid="shape-dash-prompt"
-                className={`text-balance font-bold leading-tight text-ink ${prompt.length > LONG_PROMPT ? 'text-base' : 'text-xl'}`}
+                className={`text-balance ${prompt.length > LONG_PROMPT ? 'world-prompt-long' : ''}`}
               >
                 {formatText(prompt)}
               </p>

@@ -33,15 +33,17 @@ export const GameDescriptionModal: React.FC<GameDescriptionModalProps> = ({
     >
       <div className="flex items-center gap-2">
         <Thing name={menuObject(gameType)} size={92} className="-ml-2 -mt-2" />
-        <h2 id="game-description-title" className="ui-heading text-[28px]">
+        <h2 id="game-description-title" className="ui-heading text-[28px] md:text-[32px]">
           {formatText(gameTitle(t, gameType))}
         </h2>
       </div>
-      <p className="mb-4 whitespace-pre-wrap text-[17px]">{gameDesc ? formatText(gameDesc) : ''}</p>
+      <p className="mb-4 whitespace-pre-wrap text-[17px] md:text-[20px]">
+        {gameDesc ? formatText(gameDesc) : ''}
+      </p>
       {tipsList.length > 0 && (
         <>
           <h3 className="ui-label mb-2">{formatText(t.gameScreen.tipsLabel)}</h3>
-          <ul className="list-disc pl-5 mb-5 space-y-1 text-[17px]">
+          <ul className="list-disc pl-5 mb-5 space-y-1 text-[17px] md:text-[20px]">
             {tipsList.map((tip, i) => (
               <li key={i}>{formatText(tip)}</li>
             ))}

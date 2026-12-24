@@ -3,7 +3,7 @@
  * In the screen's pixels; `size` is a unit of the art's in them.
  */
 import type { Point } from '../../components/oak/layout';
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { CARS } from '../../engine/songTrain';
 import { clamp } from '../../utils/clamp';
@@ -80,7 +80,7 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
   const low = isLow(safe);
   const loop = tall ? 'ring-tall' : 'ring-wide';
   const { width, height, a, b } = LOOPS[loop];
-  const roof = safe.top + (low ? -34 : tall ? 66 : 20);
+  const roof = safe.top + (low ? -34 : (tall ? 66 : 20) + promptExtra(safe));
   const floor = H - safe.top - safe.height + (low ? 0 : BUTTONS + 26);
   const room = H - roof - floor;
   const cover = Math.max(W / width, H / height);

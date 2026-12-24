@@ -231,14 +231,10 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
         status={status}
         prompt={
           (sign ?? message) && (
-            <div data-testid="race-prompt" className="font-bold leading-tight text-ink">
-              {sign && <p className="text-[26px]">{sign}</p>}
+            <div data-testid="race-prompt">
+              {sign && <p className="world-prompt-big">{sign}</p>}
               {message && (
-                <p
-                  className={`text-balance ${sign ? 'text-base' : 'text-[21px] max-[359px]:text-base'}`}
-                >
-                  {message}
-                </p>
+                <p className={`text-balance ${sign ? 'world-prompt-sub' : ''}`}>{message}</p>
               )}
             </div>
           )

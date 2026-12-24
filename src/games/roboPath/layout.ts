@@ -1,5 +1,5 @@
 /** Where the board, the cards and the keys lie: over each other, or the board beside the rest on a wide screen. */
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { Cell, RoboTask } from '../../types/game';
 import { clamp } from '../../utils/clamp';
@@ -35,9 +35,10 @@ export function layRobo(safe: Room, { width, height, slots }: RoboTask): RoboLay
   const bottom = safe.top + safe.height - 8;
   const handWide = wide ? handWidth(safe) : Math.min(safe.width - 24, 460);
   const cards = rowsOf(slots, handWide) * (CARD.height + CARD.gap) + 10;
-  const top = safe.top + PROMPT;
+  const prompt = PROMPT + promptExtra(safe);
+  const top = safe.top + prompt;
   // The keys give way before the board gets small.
-  const spare = wide ? bottom - safe.top - (low ? 0 : PROMPT) : safe.height * 0.42;
+  const spare = wide ? bottom - safe.top - (low ? 0 : prompt) : safe.height * 0.42;
   const key = clamp((spare - cards) / 2 - KEY.gap, KEY.least, KEY.most);
   const handHigh = cards + 2 * (key + KEY.gap);
   const right = safe.left + safe.width;

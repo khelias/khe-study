@@ -290,11 +290,9 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
         taskKey={problem.uid}
         prompt={
           <>
-            <p className="text-balance text-[21px] font-bold leading-tight text-ink">
-              {formatText(verdict ?? text.prompt)}
-            </p>
+            <p className="text-balance">{formatText(verdict ?? text.prompt)}</p>
             {perWeight > 1 && phase === 'held' && (
-              <p className="mt-0.5 text-[15px] font-semibold leading-tight text-ink">
+              <p className="world-prompt-sub mt-0.5">
                 {formatText(perWeight === 2 ? text.inPairs : text.inThrees)}
               </p>
             )}

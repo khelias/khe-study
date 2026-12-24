@@ -1,6 +1,6 @@
 /** Where the race and the keys lie on a screen: over each other, or side by side on a low one. */
 import { clearingFrom } from '../../components/oak/layout';
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { clamp } from '../../utils/clamp';
 
@@ -42,7 +42,7 @@ export function layRace(screen: { width: number; height: number }, safe: Room): 
     key,
   };
   const right = low ? keys.left - 10 : safe.left + safe.width;
-  const top = safe.top + PROMPT;
+  const top = safe.top + PROMPT + promptExtra(safe);
   const under = low ? bottom : keys.top;
   const room = under - top;
   const size = clamp(Math.min(room / SCENE, (right - safe.left) / 460), 0.6, 1.7);

@@ -4,6 +4,7 @@
  */
 import { SCENE } from '../../components/scenes/fit';
 import type { Point } from '../../components/oak/layout';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { dayTime, DIAL } from '../../engine/dayClock';
 import { clamp } from '../../utils/clamp';
@@ -15,6 +16,8 @@ export const RIM = 106;
 const CLOSER = 1.2;
 /** What an upright screen leaves the scene under the bar at least, with the gaps round the clock. */
 const LEAST_VIEW = 292;
+/** Top prompt space on non-low wide screens so the clock sits clearly below the prompt card. */
+const PROMPT_WIDE = 74;
 export interface DayLayout {
   /** The home scene: its left top corner and its pixels to a unit. */
   scene: Point & { scale: number };
@@ -23,26 +26,42 @@ export interface DayLayout {
   dial: Point & { r: number };
   /** Between which points the sun and the moon cross the sky, and how wide the sun is. */
   sky: { left: number; right: number; low: number; high: number; sun: number };
-  /** The words lie on the water, so the sky stays free. */
-  words: { x: number; bottom: number; most: number };
+}
+
+/** On a low landscape screen the clock stands beside the prompt: how far from the right edge it ends. */
+export function promptEnd(safe: Room): number | undefined {
+  if (!isLow(safe)) return undefined;
+  const r = Math.min(safe.height * 0.39, safe.width * 0.2);
+  return Math.ceil((2 * r * RIM) / 100 + 36);
 }
 
 export function layDay(screen: { width: number; height: number }, safe: Room): DayLayout {
   const bottom = safe.top + safe.height;
   const right = safe.left + safe.width;
+  const low = isLow(safe);
+  const promptRoom = low ? 0 : PROMPT_WIDE + promptExtra(safe);
   const under = Math.min(
     safe.width * 0.4,
     screen.height * 0.215,
     (safe.height - LEAST_VIEW) / 2.12,
   );
-  const beside = Math.min(safe.height * 0.39, safe.width * 0.2);
+  const beside = Math.min(
+    low ? safe.height * 0.39 : (safe.height - promptRoom) * 0.44,
+    safe.width * 0.2,
+  );
   /** The clock lies under the wood where it is bigger there. */
   const tall = under > beside;
   const r = tall ? under : beside;
   const rim = (r * RIM) / 100;
   const dial = tall
     ? { x: safe.left + safe.width / 2, y: bottom - rim - 10, r }
-    : { x: right - rim - 24, y: safe.top + safe.height / 2 + 4, r };
+    : {
+        x: right - rim - 24,
+        y: low
+          ? safe.top + safe.height / 2 + 4
+          : safe.top + promptRoom + (safe.height - promptRoom) / 2,
+        r,
+      };
   const view = tall
     ? { width: screen.width, height: dial.y - rim - 12 }
     : { width: screen.width, height: screen.height };
@@ -61,6 +80,7 @@ export function layDay(screen: { width: number; height: number }, safe: Room): D
     y: (view.height - height) * (tall ? 1 : 0.55),
     scale,
   };
+  const skyHigh = safe.top + (low ? 58 : tall && safe.width < 768 ? 132 : 108);
   return {
     scene,
     view,
@@ -68,14 +88,9 @@ export function layDay(screen: { width: number; height: number }, safe: Room): D
     sky: {
       left: safe.left + 84,
       right: free - 84,
-      low: Math.max(safe.top + 64, scene.y + height * 0.32),
-      high: safe.top + 36,
+      low: Math.max(skyHigh + 28, scene.y + height * 0.34),
+      high: skyHigh,
       sun: Math.min(64, view.height * 0.15),
-    },
-    words: {
-      x: middle,
-      bottom: screen.height - (tall ? view.height : bottom) + 12,
-      most: Math.min(520, free - safe.left - 24),
     },
   };
 }

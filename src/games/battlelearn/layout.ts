@@ -2,7 +2,7 @@
  * Where the board, the pier and the lake lie on a screen. The board and the pier have units of their
  * own, 66 to a square's width as `art/ships.py` draws them, and are scaled to the room they get.
  */
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { LAKE } from './pictures';
 
@@ -53,7 +53,7 @@ export function layShips(
   let board: Placed;
   let pierAt: Placed;
   if (beside) {
-    const top = low ? 6 : PROMPT.wide;
+    const top = low ? 6 : PROMPT.wide + promptExtra(safe);
     // A hint button stands at the top left, beside the board rather than over it.
     const edge = low ? 62 : 16;
     const room = { width: (safe.width - edge) * 0.6, height: safe.height - top - 8 };
@@ -80,17 +80,18 @@ export function layShips(
         pier.above * pierScale,
     };
   } else {
+    const prompt = PROMPT.narrow + promptExtra(safe);
     const pierScale = Math.min((safe.width - 6) / pier.width, (safe.height * 0.36) / pierH, MOST);
     const room = {
       width: safe.width - 12,
-      height: safe.height - PROMPT.narrow - pierH * pierScale - 6,
+      height: safe.height - prompt - pierH * pierScale - 6,
     };
     const boardScale = Math.min(room.width / boardW, room.height / boardH, MOST);
     const free = room.height - boardH * boardScale;
     board = {
       scale: boardScale,
       left: safe.left + (safe.width - boardW * boardScale) / 2 + LABELS.left * boardScale,
-      top: safe.top + PROMPT.narrow + Math.min(free * 0.45, 52) + LABELS.top * boardScale,
+      top: safe.top + prompt + Math.min(free * 0.45, 52) + LABELS.top * boardScale,
     };
     pierAt = {
       scale: pierScale,

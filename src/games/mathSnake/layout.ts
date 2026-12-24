@@ -1,5 +1,5 @@
 /** Where the meadow lies on a screen. In the screen's pixels; `size` is a unit of the game's in them. */
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { Field } from '../../engine/snakeMeadow';
 import { clamp } from '../../utils/clamp';
@@ -21,7 +21,7 @@ export interface MeadowLayout {
 }
 
 export function layMeadow(screen: { width: number; height: number }, safe: Room): MeadowLayout {
-  const top = safe.top + (isLow(safe) ? LOW_PROMPT : PROMPT);
+  const top = safe.top + (isLow(safe) ? LOW_PROMPT : PROMPT + promptExtra(safe));
   const width = safe.width;
   const height = safe.top + safe.height - top;
   const size = clamp(Math.sqrt((width * height) / COMFORT), 0.8, 1.7);

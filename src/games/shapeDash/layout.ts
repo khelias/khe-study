@@ -2,7 +2,7 @@
  * Where the walk lies on a screen and what the camera sees. The run has units of its own; `scale` is
  * a screen's pixels to one of them.
  */
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { GATE_HALF, type RunState } from '../../engine/shapeDash';
 import { clamp } from '../../utils/clamp';
@@ -46,12 +46,13 @@ export interface Camera {
 export function fitRun(screen: { width: number }, safe: Room): RunFit {
   const ground = safe.top + safe.height * (isLow(safe) ? 0.84 : 0.68);
   const room = ground - safe.top;
+  const prompt = PROMPT + promptExtra(safe);
   const scale = clamp(
-    Math.min(screen.width / AHEAD, room / AIR, (room - PROMPT) / GATE_HEIGHT),
+    Math.min(screen.width / AHEAD, room / AIR, (room - prompt) / GATE_HEIGHT),
     LEAST,
     MOST,
   );
-  return { scale, ground, width: screen.width / scale, above: (room - PROMPT) / scale };
+  return { scale, ground, width: screen.width / scale, above: (room - prompt) / scale };
 }
 
 /** Where the camera wants to be, and how fast it goes there. */

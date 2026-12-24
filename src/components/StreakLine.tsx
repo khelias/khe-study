@@ -11,7 +11,8 @@ import { useProfileText } from '../hooks/useProfileText';
 import type { GameConfig } from '../types/game';
 
 const FREE = 'top-[calc(var(--bar,0px)+0.25rem)]';
-const UNDER = 'top-[calc(var(--bar,0px)+4.75rem)]';
+const UNDER =
+  'top-[calc(var(--bar,0px)+4.75rem)] md:top-[calc(var(--bar,0px)+6.5rem)] low:top-[calc(var(--bar,0px)+4.75rem)]';
 /** As `isLow` in `world/fit.ts`, with the bar. */
 const FREE_SIDEWAYS =
   '[@media(orientation:landscape)_and_(max-height:519px)]:top-[calc(var(--bar,0px)+0.25rem)]';

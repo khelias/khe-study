@@ -9,7 +9,6 @@ export const TIME_MATCH_CONFIG: GameConfig = {
   category: 'math',
   showsFirstMove: true,
   barOver: true,
-  promptLow: true,
   tipSlot: 'top',
   // How near the last stop was is read first.
   arrivalMs: 2200,

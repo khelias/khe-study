@@ -168,11 +168,11 @@ export const MathSnakeView: React.FC<MathSnakeViewProps> = ({
               data-testid="snake-ask"
               className="whitespace-nowrap font-bold leading-tight tabular-nums text-ink"
               // The longest rows still fit between the hint and the tip buttons.
-              style={{ fontSize: `min(26px, calc((100vw - 168px) / ${ask.length * 0.48}))` }}
+              style={{ fontSize: `min(32px, calc((100vw - 168px) / ${ask.length * 0.48}))` }}
             >
               {ask}
             </p>
-            <p className="text-balance font-bold leading-tight text-ink">{line}</p>
+            <p className="world-prompt-sub text-balance">{line}</p>
           </>
         }
         hint={

@@ -131,9 +131,9 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
           .filter(Boolean)
           .join(' ')}
         prompt={
-          <div className="font-bold leading-tight text-ink">
-            <p className="text-balance text-[21px] max-[359px]:text-lg">{first}</p>
-            {more && <p className="text-balance text-base">{more}</p>}
+          <div>
+            <p className="text-balance">{first}</p>
+            {more && <p className="world-prompt-sub text-balance">{more}</p>}
           </div>
         }
         hint={

@@ -47,10 +47,10 @@ export const TopPanel: React.FC<{
 }> = ({ task, moment, clock }) => (
   <div
     data-sky-top
-    className="sky-panel absolute inset-x-4 top-3 mx-auto px-4 py-3 text-center md:w-[440px]"
+    className="sky-panel absolute inset-x-4 top-3 mx-auto px-4 py-3 text-center md:w-[520px] md:px-6 md:py-3.5"
   >
-    <p className="text-[19px] font-medium leading-snug">{task}</p>
-    <p className="sky-sub mt-0.5 text-sm">{moment}</p>
+    <p className="text-[20px] font-medium leading-snug md:text-[26px]">{task}</p>
+    <p className="sky-sub mt-0.5 text-[15px] md:text-[18px]">{moment}</p>
     {clock && <NightClockBar {...clock} />}
   </div>
 );

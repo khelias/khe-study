@@ -6,7 +6,7 @@ import type { Field } from '../../engine/leafFall';
 import { clamp } from '../../utils/clamp';
 
 /** The prompt under the bar, and the word's row under it; on a low screen they share one row. */
-const PROMPT = 60;
+const PROMPT = 84;
 const WORD = 68;
 const LOW_WORD = 66;
 /** A screen this large shows the squirrel at its own size. */

@@ -16,7 +16,7 @@ import type { TimeMatchProblem } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
 import { Dial } from './Dial';
-import { layDay, type DayLayout } from './layout';
+import { layDay, promptEnd, type DayLayout } from './layout';
 import { paintDay } from './paintDay';
 import { DAY_PICTURES } from './pictures';
 import { sayApart, sayTime, sayWhen } from './sayTime';
@@ -81,7 +81,20 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
         taskKey={problem.uid}
         ready={ready}
         status={[say, more].filter(Boolean).join(' ')}
-        prompt={null}
+        prompt={
+          <div data-qa-goal={import.meta.env.DEV ? `${phase} ${goal}` : undefined}>
+            <p className="text-balance">{say}</p>
+            {phase === 'stopped' && !!result?.stars && (
+              <p aria-hidden>
+                {Array.from({ length: result.stars }, (_, i) => (
+                  <Picture key={i} of="⭐" size={26} /> // design-lint-allow emoji: names the picture
+                ))}
+              </p>
+            )}
+            {more && <p className="world-prompt-sub text-balance">{more}</p>}
+          </div>
+        }
+        promptTo={promptEnd}
         className="day"
         hint={
           (phase === 'set' || phase === 'came') && (
@@ -97,7 +110,6 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
       >
         {(screen, safe) => {
           const layout = layDay(screen, safe);
-          const { words } = layout;
           return (
             <HandOver layout={layout} layoutRef={layoutRef} paint={() => paint(timeRef.current)}>
               <Wood layout={layout} shown={shown} />
@@ -115,22 +127,6 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
                 onStop={stop}
                 firstTo={first && phase === 'set' ? goal : null}
               />
-              <div
-                data-testid="world-prompt"
-                data-qa-goal={import.meta.env.DEV ? `${phase} ${goal}` : undefined}
-                className="world-say pointer-events-none absolute z-40 w-max -translate-x-1/2 rounded-lg px-4 py-1.5 text-center font-bold leading-tight text-ink"
-                style={{ left: words.x, bottom: words.bottom, maxWidth: words.most }}
-              >
-                <p className="text-balance text-[21px] max-[359px]:text-lg">{say}</p>
-                {phase === 'stopped' && !!result?.stars && (
-                  <p aria-hidden>
-                    {Array.from({ length: result.stars }, (_, i) => (
-                      <Picture key={i} of="⭐" size={26} /> // design-lint-allow emoji: names the picture
-                    ))}
-                  </p>
-                )}
-                {more && <p className="text-balance text-base">{more}</p>}
-              </div>
               {phase === 'film' && (
                 <button
                   type="button"

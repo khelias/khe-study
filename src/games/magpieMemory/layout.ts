@@ -1,6 +1,6 @@
 /** Where the heaps, the two players and what they have found lie on a screen, and the ways between. */
 import { clearingFrom, type Point } from '../../components/oak/layout';
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { Player } from '../../engine/magpieMemory';
 import { clamp } from '../../utils/clamp';
@@ -60,7 +60,7 @@ export function layDuel(
   const figure = clamp(beside ? safe.width / 8 : low ? 54 : safe.width * 0.18, 50, 150);
   const strip = beside ? 12 : low ? 50 : figure + 26;
   const side = beside ? figure * 1.25 : low ? 14 : 6;
-  const top = safe.top + (low ? PROMPT - 8 : PROMPT + 8);
+  const top = safe.top + (low ? PROMPT - 8 : PROMPT + 8 + promptExtra(safe));
   const room = { width: safe.width - 2 * side, height: bottom - strip - top };
 
   const { cols, cell } = columnsFor(count, room.width, room.height);

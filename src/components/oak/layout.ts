@@ -2,7 +2,7 @@
  * Where the clearing, the oak, the stump, the log and the blocks lie on a screen. Everything stands
  * on a point and is scaled round it; units are those of `art/oak.py`, 60 to a letter block.
  */
-import { isLow } from '../world/fit';
+import { isLow, promptExtra } from '../world/fit';
 import type { Room } from '../world/WorldFrame';
 import { CLEARING } from './pictures';
 
@@ -148,7 +148,8 @@ export function layOak(
     stump = { x: safe.left + (STUMP.half + 8) * size, y: bottom - 30, scale: size };
     grass = { ...fit, scale: fit.looseScale, x, y: y + 92 * fit.looseScale };
   } else {
-    const height = safe.height - PROMPT;
+    const prompt = PROMPT + promptExtra(safe);
+    const height = safe.height - prompt;
     const trunkIn = wide ? Math.max(safe.width * 0.17, 90) : 50 * Math.min(safe.width / 390, 1.65);
     const trunkX = right - trunkIn;
     const widest = Math.min(MOST, safe.width / 384);
@@ -160,7 +161,7 @@ export function layOak(
     const width = playRight(size) - safe.left - 8;
     const x = safe.left + 4 + width / 2;
     const free = height - need(fit.rows) * size;
-    const y = safe.top + PROMPT + free * 0.6 + (STUMP.height + TO_LOG) * size;
+    const y = safe.top + prompt + free * 0.6 + (STUMP.height + TO_LOG) * size;
     log = { x, y, scale: Math.min(size, width / logWidth(task)) };
     trunk = { x: trunkX, y: y - 46 * size, scale: size };
     stump = {

@@ -434,12 +434,12 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
 
   const length = question.prompt.length;
   const promptSize = !answering
-    ? 'whitespace-nowrap text-[21px] max-[359px]:text-base'
+    ? 'whitespace-nowrap'
     : length > 45
-      ? `text-[15px] ${length > 60 ? 'max-[359px]:text-[13px]' : 'max-[359px]:text-[14px]'}`
+      ? `world-prompt-long max-[767px]:text-[14.5px] ${length > 60 ? 'max-[359px]:text-[12.5px]' : 'max-[359px]:text-[14px]'}`
       : length > 16
-        ? 'text-[17px]'
-        : 'text-[27px]';
+        ? 'max-[767px]:text-[17px]'
+        : 'world-prompt-big';
   return (
     <div className="absolute inset-0">
       <WorldFrame

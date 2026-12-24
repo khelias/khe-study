@@ -115,10 +115,8 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
         status={[first, more, names.join(', ')].filter(Boolean).join(' ')}
         prompt={
           <>
-            <p className="text-balance text-[21px] font-bold leading-tight text-ink max-[359px]:text-lg">
-              {first}
-            </p>
-            {more && <p className="text-balance font-bold leading-tight text-ink">{more}</p>}
+            <p className="text-balance">{first}</p>
+            {more && <p className="world-prompt-sub text-balance">{more}</p>}
           </>
         }
         hint={

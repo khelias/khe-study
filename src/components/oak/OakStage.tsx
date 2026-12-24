@@ -149,9 +149,7 @@ export const OakStage: React.FC<OakStageProps> = ({
               : ''
         }
         prompt={
-          <p
-            className={`text-balance font-bold leading-tight text-ink max-[359px]:text-base ${hints.length > 1 ? 'text-lg sm:text-[21px]' : 'text-[21px]'}`}
-          >
+          <p className={`text-balance ${hints.length > 1 ? 'max-[420px]:text-lg' : ''}`}>
             {formatText(prompt)}
           </p>
         }

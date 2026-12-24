@@ -98,7 +98,7 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
           {prompt && (
             <div
               data-testid="world-prompt"
-              className="world-say mx-auto w-fit rounded-lg px-4 py-1.5 max-[359px]:px-2 max-[359px]:py-0.5"
+              className="world-say world-prompt mx-auto w-fit rounded-xl px-4 py-1.5 font-bold leading-tight text-ink max-[359px]:px-2 max-[359px]:py-0.5 md:px-6 md:py-2 low:px-3 low:py-1"
             >
               {prompt}
             </div>

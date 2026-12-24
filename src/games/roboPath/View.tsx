@@ -130,9 +130,9 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
         status={[line, more].filter(Boolean).join(' ')}
         promptTo={(safe) => promptEnd(safe, task)}
         prompt={
-          <div className="text-balance leading-tight text-ink">
-            <p className="font-bold">{line}</p>
-            {more && <p className="text-[15px]">{more}</p>}
+          <div className="text-balance">
+            <p>{line}</p>
+            {more && <p className="world-prompt-sub">{more}</p>}
           </div>
         }
         hint={

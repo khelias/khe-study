@@ -119,7 +119,7 @@ export const Owl: React.FC<{
       {line && (
         <p
           role="status"
-          className="sky-bubble absolute bottom-[52px] left-[92px] w-max max-w-[min(220px,calc(100vw-112px))] px-3.5 py-2.5 text-[15px] leading-snug lg:bottom-[76px] lg:left-[122px] lg:max-w-[260px] lg:text-base"
+          className="sky-bubble absolute bottom-[52px] left-[92px] w-max max-w-[min(220px,calc(100vw-112px))] px-3.5 py-2.5 text-[16px] leading-snug md:text-[18px] lg:bottom-[76px] lg:left-[122px] lg:max-w-[300px] lg:text-[20px]"
         >
           {line}
         </p>

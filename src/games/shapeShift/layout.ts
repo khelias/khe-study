@@ -1,13 +1,13 @@
 /** Where the board, the model and the tray lie: under each other, or the board beside them on a wide screen. */
-import { isLow } from '../../components/world/fit';
+import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import { drawingOf } from '../../engine/blocks';
 import type { BlockTask } from '../../types/game';
 import { clamp } from '../../utils/clamp';
 
-const PROMPT = 66;
-/** On the narrowest phone, where what to do with a model takes four lines. */
-const PROMPT_NARROW = 94;
+const PROMPT = 84;
+/** On phones where a model task with a helper line wraps to three or four lines. */
+const PROMPT_MODEL = 108;
 const GAP = 12;
 /** Round the figure on its board, in cells, and the largest a cell gets. */
 const RIM = 0.45;
@@ -79,7 +79,8 @@ export function layBlocks(safe: Room, task: BlockTask): BlocksLayout {
   const low = isLow(safe);
   const wide = safe.width > safe.height;
   const models = task.kind === 'copy';
-  const top = safe.top + (models && safe.width < 360 ? PROMPT_NARROW : PROMPT);
+  const top =
+    safe.top + (models && !wide && safe.width < 768 ? PROMPT_MODEL : PROMPT + promptExtra(safe));
   const bottom = safe.top + safe.height - 10;
   const wideAside = asideOf(safe);
   const right = safe.left + safe.width - GAP;

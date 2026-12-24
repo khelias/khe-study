@@ -6,6 +6,9 @@ export const STAGE = { width: 390, height: 640 };
 export const LOW_HEIGHT = 460;
 export const isLow = (safe: { width: number; height: number }): boolean =>
   safe.height < LOW_HEIGHT && safe.width > safe.height;
+/** Extra vertical room for the larger tablet and desktop prompt card (`min-width: 768px`, not low). */
+export const promptExtra = (safe: { width: number; height: number }): number =>
+  safe.width >= 768 && !isLow(safe) ? 28 : 0;
 /** Where the scene ends and the side part begins, and the empty air above the scene. */
 const SPLIT = 440;
 const AIR = 88;

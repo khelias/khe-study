@@ -145,11 +145,11 @@ export const PatternView: React.FC<PatternViewProps> = ({
               />
               <div
                 data-testid="world-prompt"
-                className="world-say pointer-events-none absolute z-[1070] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-lg px-4 py-1 text-center font-bold leading-tight text-ink"
+                className="world-say world-prompt pointer-events-none absolute z-[1070] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-xl px-4 py-1.5 text-center font-bold leading-tight text-ink max-[359px]:px-2.5 max-[359px]:py-1 md:px-6 md:py-2 low:px-3 low:py-1"
                 style={{ left: words.x, top: words.top, maxWidth: words.most }}
               >
-                <p className="text-balance text-[21px] max-[359px]:text-lg">{first}</p>
-                {more && <p className="text-balance text-base">{more}</p>}
+                <p className="text-balance">{first}</p>
+                {more && <p className="world-prompt-sub text-balance">{more}</p>}
               </div>
               {!still && <Steam layout={layout} puffs={puffs} />}
               {phase === 'covers' && (
