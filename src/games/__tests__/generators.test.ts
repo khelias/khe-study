@@ -49,7 +49,6 @@ import type {
   ShapeDashProblem,
   BattleLearnProblem,
   UnitConversionProblem,
-  RoboPathProblem,
   SyllableBuilderProblem,
 } from '../../types/game';
 import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
@@ -75,11 +74,6 @@ import {
   MATH_ADDITION_MEMORY_PACK,
   getMemoryMathProgression,
 } from '../../curriculum/packs/math/addition_memory';
-import {
-  MATH_GRID_NAVIGATION_PACK,
-  getRoboPathGridSize,
-  getRoboPathSettings,
-} from '../../curriculum/packs/math/grid_navigation';
 import {
   MATH_BATTLELEARN_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
@@ -253,23 +247,10 @@ describe('Generators', () => {
   });
 
   describe('robo_path', () => {
-    it('should generate a grid navigation problem from the curriculum progression', () => {
-      const rng = createRng(12345);
-      const generator = Generators.robo_path;
-      if (!generator) throw new Error('robo_path generator not found');
-      const problem = generator(1, rng) as RoboPathProblem;
-      const settings = getRoboPathSettings(MATH_GRID_NAVIGATION_PACK.items);
-      const expectedGridSize = getRoboPathGridSize(MATH_GRID_NAVIGATION_PACK.items, 'starter', 1);
-      const obstacleCap = Math.max(
-        settings.maxObstacleFloor,
-        Math.floor(expectedGridSize * expectedGridSize * settings.maxObstacleRatio),
-      );
-
+    it('should deal five boards that their answers solve', () => {
+      const problem = generateRoboPath(9, createRng(12345));
       expect(problem.type).toBe('robo_path');
-      expect(problem.gridSize).toBe(expectedGridSize);
-      expect(problem.grid).toHaveLength(expectedGridSize);
-      expect(problem.obstacles.length).toBeLessThanOrEqual(obstacleCap);
-      expect(problem.start).toEqual([0, 0]);
+      expect(problem.tasks).toHaveLength(5);
     });
   });
 

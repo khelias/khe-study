@@ -517,9 +517,8 @@ export const et = {
         'Suure arvu saad laduda mitmest kaalust: 5 ja 2 on kokku 7.',
       ],
       robo_path: [
-        'Mõtle, kuidas robot peab liikuma!',
-        'Vaata, kus on takistused!',
-        'Proovi sammhaaval!',
+        'Näita näpuga ekraanil, kuidas robot läheb, ja lao kaardid sama teed pidi.',
+        'Kui robot põrkas, jäta meelde, kus see juhtus, ja paranda ainult see osa.',
       ],
       addition_snake: [
         'Madu võib üle oma saba roomata. Elu võtab ainult vale õun.',
@@ -682,25 +681,6 @@ export const et = {
   },
 
   // Robo path game
-  roboPath: {
-    removeCommand: 'Eemalda viimane käsk',
-    runRobot: 'Käivita robot',
-    addCommands: 'Lisa käsud...',
-    youUsed: 'Sul kulus',
-    commands: 'käsku',
-    optimalIs: 'Lühim tee:',
-    tryAgainButton: 'Proovi uuesti',
-    continueButton: 'Jätka',
-    greatJob: 'Tubli töö!',
-    tryAgainForBetter: 'Kas proovid lühemat teed?',
-    legendStart: 'Start',
-    legendObstacle: 'Keelatud',
-    legendGoal: 'Eesmärk',
-    legendHint: 'Vihje',
-    commandCount: 'Käsud',
-    oneCommandLeft: 'Veel üks käsk',
-  },
-
   // Unit conversion game
   unitConversion: {
     units: {
@@ -790,6 +770,20 @@ export const et = {
   },
   // What a level brings that the one before had not, by mechanic; the round's end shows the next.
   news: {
+    robo_path: {
+      2: 'rohkem kive ja pikem tee',
+      3: 'mutrid, mis tuleb teel üles korjata',
+      4: 'ühe kaardiga mitu sammu',
+      5: 'parandad valesti laotud kaarte',
+      6: 'ütled ise, kuhu robot jõuab',
+      8: 'võti ja värav',
+      9: 'kaarte on täpselt nii palju, kui vaja',
+      11: 'libe jää',
+      13: 'robot, kes pöörab ise',
+      15: 'kaardid, mida korratakse mitu korda',
+      17: 'kaks valet kaarti',
+      19: 'kõik nipid koos',
+    },
     word_cascade: {
       2: 'neljatähelised sõnad',
       3: 'tuul viib lehti kõrvale',
@@ -1005,9 +999,38 @@ export const et = {
     },
     robo_path: {
       title: 'Roborada',
-      desc: 'Juhi robotit käskudega',
+      desc: 'Juhi robotit kaartidega',
       gameDescription:
-        'Pane nooltega kirja, kuidas robot liigub, et ta jõuaks akuni. Kivist ei saa läbi minna. Kui käsud on valmis, vajuta „Käivita robot“.',
+        'Lao noolekaardid ritta ja vajuta käivitusnuppu: robot teeb need järjest läbi. Kui ta põrkab vastu kivi, jäävad kaardid alles. Puuduta valet kaarti ja vali uus nool. Mõnel laual pead ütlema, kuhu valmis kaardid roboti viivad. Elu võtab ainult põrge või vale koht.',
+      hintNextCard: 'Pane järgmine õige kaart',
+      lead: 'Vii robot laadijani.',
+      numbers: 'Sama nool uuesti: üks samm juurde.',
+      nuts: 'Korja teel üles kõik mutrid.',
+      keyFirst: 'Võti avab värava.',
+      ice: 'Jääl libiseb robot edasi.',
+      turns: 'Robot läheb sinnapoole, kuhu ta vaatab.',
+      laps: 'Robot teeb kaardid läbi {n} korda.',
+      mend: 'Üks kaart on vale.',
+      mendTwo: 'Kaks kaarti on valed.',
+      tapCard: 'Puuduta kaarti ja vali õige nool.',
+      where: 'Kuhu robot jõuab?',
+      tapSlab: 'Käi kaardid mõttes läbi ja puuduta seda kohta.',
+      shown: 'Nii kaugele viivad kollased kaardid.',
+      runs: 'Robot läheb!',
+      home: 'Laetud!',
+      right: 'Täpselt siia!',
+      bump: 'Kolks! Vaata seda kaarti.',
+      stillWrong: 'Kolks! Mõni kaart on veel vale.',
+      nutLeft: 'Mõni mutter jäi maha.',
+      short: 'Kaardid said otsa, laadija on kaugemal.',
+      notHere: 'Siia ta ei jõua.',
+      ways: ['Paremale', 'Alla', 'Vasakule', 'Üles'],
+      ahead: 'Otse',
+      turnRight: 'Pööra paremale',
+      turnLeft: 'Pööra vasakule',
+      erase: 'Eemalda kaart',
+      go: 'Käivita robot',
+      slab: '{row}. rida, {n}. plaat',
     },
     letter_match: {
       title: 'Tähedetektiiv',

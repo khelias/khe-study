@@ -6,4 +6,10 @@ export const ROBO_PATH_CONFIG: GameConfig = {
   desc: 'Program the robot',
   difficulty: 'medium',
   category: 'logic',
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  showsFirstMove: true,
+  arrivalMs: 1800,
+  paidHints: [{ id: 'next_card', cost: 1, labelKey: 'games.robo_path.hintNextCard' }],
 };

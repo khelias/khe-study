@@ -7,14 +7,6 @@
     "src/games/letterMatch/register.ts": {
       "caps": 1
     },
-    "src/games/roboPath/View.tsx": {
-      "blur": 1,
-      "emoji": 11,
-      "gradient": 6,
-      "palette": 59,
-      "radius": 3,
-      "shadow": 14
-    },
     "src/games/shapeShift/ShapeDefinitions.tsx": {
       "palette": 28,
       "shadow": 1

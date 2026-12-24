@@ -40,4 +40,5 @@ The games look like they come from different apps: neon, gradients, emoji and ha
 - The two memory games are one, played against a magpie (Haraka mälumäng with pictures and words, Haraka summad with sums): cards turned over alone had nobody to win against and no reason to watch. The magpie's turns show the child faces too, its memory is a chance that grows with the level, and it swaps two heaps in sight. A word, a sum or a number stands on a sign; a picture is a living animal where there is one, else the small one from the sheet.
 - Word Cascade's columns are leaves that fall from the oak (Sõnakosk): a word is caught with the whole body of the game, by running, where the old game asked for quick taps on letters that went by, three wrong ones at a time.
 - The 60-second drill is a race (Tehtesprint): a right answer is a leap and an animal runs beside the squirrel, where the old game counted answers against a clock and asked for nine in ten to be right. Who is ahead is seen, not read, and no answer needs a key to confirm it.
-- Until the other games move in, these sixteen look newer than they do.
+- Roborada keeps the cards after a run that failed and shows the one that went wrong, where the old game cleared them and the child began again: mending a plan is what the game teaches.
+- Until the last game moves in, these seventeen look newer than they do.

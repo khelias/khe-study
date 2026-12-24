@@ -122,6 +122,16 @@ leaves that carry the letters and the chestnut; `pack.py` writes to
     uv run --with pillow python art/pack.py fall /tmp/fall
     npx prettier --write src/games/wordCascade/art/places.json
 
+## The robot's board
+
+Roborada's robot, four ways with four frames each and dizzy and happy, and what its
+board is laid of: slabs, ice, boulders, the charger, nuts, a key and a gate. They lie
+on the snake's meadow; `pack.py` writes to `src/games/roboPath/art/`.
+
+    draw art/robo.py -- /tmp/robo 64 2.5
+    uv run --with pillow python art/pack.py robo /tmp/robo
+    npx prettier --write src/games/roboPath/art/places.json
+
 ## The race
 
 Tehtesprint's path, which repeats along the screen, and the post at its finish; the

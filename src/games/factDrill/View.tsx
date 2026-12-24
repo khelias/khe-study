@@ -219,7 +219,7 @@ const Key: React.FC<{
     aria-disabled={off || undefined}
     onClick={onPress}
     {...markFirst(first)}
-    className={`ui-btn min-h-0 px-0 text-3xl tabular-nums ${off ? 'text-muted' : ''}`}
+    className="ui-btn min-h-0 px-0 text-3xl tabular-nums"
     style={{ height }}
   >
     {children}

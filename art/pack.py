@@ -311,6 +311,36 @@ def fall():
     write_places(to, places)
 
 
+def grid_of(to, name, pictures, lift):
+    """Pictures of 150 units a side, cut to what is drawn and laid in rows of COLUMNS; returns their place."""
+    side = pictures[0].width
+    scale = side / 150
+    for picture in pictures:
+        alpha = solid(picture.getchannel("A"), 10)
+        if name == "shade":  # one flat tone, and the game says how dark
+            most = alpha.getextrema()[1]
+            alpha = alpha.point(lambda a, most=most: min(255, round(a * 400 / most)))
+        else:  # the shadows lighter, as in the soft light of the other games
+            alpha = alpha.point(lambda a: a if a > 235 else round(a * 0.6))
+        picture.putalpha(alpha)
+    left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
+    wide, high = right - left, bottom - top
+    grid = Image.new("RGBA", (wide * min(COLUMNS, len(pictures)), high * -(-len(pictures) // COLUMNS)))
+    for i, picture in enumerate(pictures):
+        grid.paste(picture.crop((left, top, right, bottom)), (i % COLUMNS * wide, i // COLUMNS * high))
+    grid.save(to / f"{name}.webp", quality=74, method=6)
+    foot = side / 2 + lift * 230 * math.cos(math.radians(50)) * scale
+    return [round(n / scale, 1) for n in (left - side / 2, top - foot, wide, high)]
+
+
+def robo():
+    """Each round the point it stands on; the robot's ways and frames in rows of COLUMNS."""
+    to, places = folder("roboPath/art", source / "games"), {}
+    for name, pictures in drawings():
+        places[name] = grid_of(to, name, pictures, 0.12)
+    write_places(to, places)
+
+
 def snake():
     """Each round the point it stands on; the head's ways and faces in rows of COLUMNS."""
     to, places = folder("mathSnake/art", source / "games"), {}
@@ -319,27 +349,11 @@ def snake():
             picture = pictures[0] if name == "trees" else pictures[0].convert("RGB")
             picture.save(to / f"{name}.webp", quality=70, method=6)
             continue
-        side = pictures[0].width
-        scale, lift = side / 150, 0.08 if name == "head" else 0.05  # as `target` in snake.py
-        for picture in pictures:
-            alpha = solid(picture.getchannel("A"), 10)
-            if name == "shade":  # one flat tone, and the game says how dark
-                most = alpha.getextrema()[1]
-                alpha = alpha.point(lambda a, most=most: min(255, round(a * 400 / most)))
-            else:  # the shadows lighter, as in the soft light of the other games
-                alpha = alpha.point(lambda a: a if a > 235 else round(a * 0.6))
-            picture.putalpha(alpha)
-        left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
-        wide, high = right - left, bottom - top
-        grid = Image.new("RGBA", (wide * min(COLUMNS, len(pictures)), high * -(-len(pictures) // COLUMNS)))
-        for i, picture in enumerate(pictures):
-            grid.paste(picture.crop((left, top, right, bottom)), (i % COLUMNS * wide, i // COLUMNS * high))
-        grid.save(to / f"{name}.webp", quality=74, method=6)
-        foot = side / 2 + lift * 230 * math.cos(math.radians(50)) * scale
-        places[name] = [round(n / scale, 1) for n in (left - side / 2, top - foot, wide, high)]
+        # The lift is the height of `target` in snake.py.
+        places[name] = grid_of(to, name, pictures, 0.08 if name == "head" else 0.05)
     write_places(to, places)
 
 
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
-SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, run, scenes, ships, snake)
+SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, robo, run, scenes, ships, snake)
 {make.__name__: make for make in SETS}[WHAT]()

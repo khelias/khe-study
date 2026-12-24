@@ -205,20 +205,47 @@ export interface PicturePairsProblem extends HiddenPairsProblem {
 }
 
 // Robo path problem
+export interface Cell {
+  x: number;
+  y: number;
+}
+/** To the right, down, left, up. */
+export type RoboWay = 0 | 1 | 2 | 3;
+/** What one card tells the robot: so many steps one way or straight on, or a turn to its right (1) or left. */
+export type RoboCard =
+  | { kind: 'go'; way: RoboWay; steps: number }
+  | { kind: 'ahead'; steps: number }
+  | { kind: 'turn'; by: 1 | -1 };
+export interface RoboTask {
+  /** Lay the cards, put right the ones laid wrong, or say where they lead. */
+  kind: 'go' | 'mend' | 'where';
+  width: number;
+  height: number;
+  start: Cell;
+  facing: RoboWay;
+  /** The charger; none where the child is to say where the robot stops. */
+  goal: Cell | null;
+  stones: Cell[];
+  ice: Cell[];
+  nuts: Cell[];
+  key: Cell | null;
+  gate: Cell | null;
+  /** The robot turns and goes ahead, instead of going any of the four ways. */
+  turns: boolean;
+  /** A card can count more than one step. */
+  numbers: boolean;
+  /** How many times over the cards are run. */
+  laps: number;
+  /** Cards laid from the start, how many of them are wrong, and how many there is room for. */
+  cards: RoboCard[];
+  faults: number;
+  slots: number;
+  answer: RoboCard[];
+}
 export interface RoboPathProblem extends BaseProblem {
   type: 'robo_path';
-  grid: number[][];
-  gridSize: number;
-  start: [number, number];
-  goal: [number, number];
-  end?: [number, number];
-  obstacles: Array<[number, number]>;
-  correctPath: string[];
-  options: string[];
-  maxCommands?: number;
-  optimalMoves?: number;
-  coal?: [number, number];
-  coins?: Array<[number, number]>;
+  /** All the tasks of a round. */
+  tasks: RoboTask[];
 }
 
 // Math snake — arithmetic DSL shared between engine and curriculum/packs/math

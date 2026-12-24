@@ -85,12 +85,7 @@ import {
   getBalanceEquationProgression,
 } from '../packs/math/balance_equations';
 import { MATH_ADDITION_MEMORY_PACK, getMemoryMathProgression } from '../packs/math/addition_memory';
-import {
-  MATH_GRID_NAVIGATION_PACK,
-  getRoboPathGridSize,
-  getRoboPathObstacleStage,
-  getRoboPathSettings,
-} from '../packs/math/grid_navigation';
+import { MATH_GRID_NAVIGATION_PACK, roboRoundAt } from '../packs/math/grid_navigation';
 import {
   MATH_BATTLELEARN_PACK,
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
@@ -681,15 +676,12 @@ describe('curriculum', () => {
       ).toBe(true);
     });
 
-    it('grid navigation pack defines robo path grid and obstacle progression', () => {
-      const settings = getRoboPathSettings(MATH_GRID_NAVIGATION_PACK.items);
-
-      expect(getRoboPathGridSize(MATH_GRID_NAVIGATION_PACK.items, 'starter', 1)).toBe(3);
-      expect(getRoboPathGridSize(MATH_GRID_NAVIGATION_PACK.items, 'advanced', 1)).toBe(4);
-      expect(getRoboPathGridSize(MATH_GRID_NAVIGATION_PACK.items, 'starter', 16)).toBe(7);
-      expect(getRoboPathGridSize(MATH_GRID_NAVIGATION_PACK.items, 'advanced', 16)).toBe(8);
-      expect(getRoboPathObstacleStage(MATH_GRID_NAVIGATION_PACK.items, 9).obstacleVariance).toBe(2);
-      expect(settings.maxObstacleRatio).toBe(0.25);
+    it('should give robo_path five boards a round, larger ones later', () => {
+      const { items } = MATH_GRID_NAVIGATION_PACK;
+      for (const { wishes } of items) expect(wishes).toHaveLength(5);
+      expect(roboRoundAt(items, 1).board.width).toBe(4);
+      expect(roboRoundAt(items, 7)).toBe(roboRoundAt(items, 6));
+      expect(roboRoundAt(items, 20).board.width).toBe(6);
     });
 
     it('battlelearn pack defines board and question progression', () => {

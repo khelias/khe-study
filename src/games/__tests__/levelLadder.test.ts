@@ -17,10 +17,6 @@ import {
 import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../../curriculum/packs/language/syllables_et';
 import { getSyllableWordsForLevel } from '../../curriculum/packs/language/types';
 import {
-  MATH_GRID_NAVIGATION_PACK,
-  getRoboPathProfile,
-} from '../../curriculum/packs/math/grid_navigation';
-import {
   MATH_BATTLELEARN_PACK,
   type BattleLearnCurriculumItem,
 } from '../../curriculum/packs/math/battlelearn';
@@ -97,27 +93,6 @@ describe('one level ladder over starter and advanced tracks', () => {
         (seed) => generateSyllableBuilder(20, createRng(seed)).syllables.length,
       );
       expect(lengths.every((n) => n >= 3 && n <= 4)).toBe(true);
-    });
-  });
-
-  describe('robo_path', () => {
-    const items = MATH_GRID_NAVIGATION_PACK.items;
-
-    it('starts on the starter grid and moves to the advanced one at level 6', () => {
-      expect(generateRoboPath(1, createRng(1)).gridSize).toBe(
-        getRoboPathProfile(items, 'starter').baseGrid,
-      );
-      expect(generateRoboPath(5, createRng(1)).gridSize).toBe(4);
-      expect(generateRoboPath(6, createRng(1)).gridSize).toBe(
-        getRoboPathProfile(items, 'advanced').baseGrid,
-      );
-    });
-
-    it('reaches the advanced maximum grid at the top of the ladder', () => {
-      expect(generateRoboPath(20, createRng(1)).gridSize).toBe(7);
-      expect(generateRoboPath(21, createRng(1)).gridSize).toBe(
-        getRoboPathProfile(items, 'advanced').maxGrid,
-      );
     });
   });
 

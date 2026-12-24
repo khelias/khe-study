@@ -519,9 +519,8 @@ export const en = {
         'Build a big number from several weights: 5 and 2 make 7.',
       ],
       robo_path: [
-        'Think how the robot should move!',
-        'Look where the obstacles are!',
-        'Try it step by step!',
+        "Trace the robot's way with your finger, then lay the cards along it.",
+        'If the robot bumped, remember where, and mend only that part.',
       ],
       addition_snake: [
         'The snake can crawl over its own tail. Only a wrong apple costs a life.',
@@ -684,25 +683,6 @@ export const en = {
   },
 
   // Robo path game
-  roboPath: {
-    removeCommand: 'Remove last command',
-    runRobot: 'Run robot',
-    addCommands: 'Add commands...',
-    youUsed: 'You used',
-    commands: 'commands',
-    optimalIs: 'Shortest way:',
-    tryAgainButton: 'Try again',
-    continueButton: 'Continue',
-    greatJob: 'Great job!',
-    tryAgainForBetter: 'Try a shorter way?',
-    legendStart: 'Start',
-    legendObstacle: 'Blocked',
-    legendGoal: 'Goal',
-    legendHint: 'Hint',
-    commandCount: 'Commands',
-    oneCommandLeft: 'One more command',
-  },
-
   // Unit conversion game
   unitConversion: {
     units: {
@@ -792,6 +772,20 @@ export const en = {
   },
   // What a level brings that the one before had not, by mechanic; the round's end shows the next.
   news: {
+    robo_path: {
+      2: 'more stones and a longer way',
+      3: 'nuts to pick up on the way',
+      4: 'several steps with one card',
+      5: 'you mend cards laid wrong',
+      6: 'you say where the robot ends up',
+      8: 'a key and a gate',
+      9: 'only as many cards as you need',
+      11: 'slippery ice',
+      13: 'a robot that turns by itself',
+      15: 'cards done several times over',
+      17: 'two wrong cards',
+      19: 'all the tricks together',
+    },
     word_cascade: {
       2: 'words of four letters',
       3: 'wind that carries the leaves aside',
@@ -1007,9 +1001,38 @@ export const en = {
     },
     robo_path: {
       title: 'Robo path',
-      desc: 'Program the robot',
+      desc: 'Guide the robot with cards',
       gameDescription:
-        'Use the arrows to write down how the robot moves so it reaches the battery. It cannot go through a rock. When the commands are ready, press "Run robot".',
+        'Lay arrow cards in a row and press the start button: the robot does them one after another. If it runs into a stone, your cards stay. Tap the wrong card and pick a new arrow. On some boards you say where the laid cards lead the robot. Only a bump or a wrong place costs a life.',
+      hintNextCard: 'Lay the next right card',
+      lead: 'Bring the robot to its charger.',
+      numbers: 'The same arrow again: one more step.',
+      nuts: 'Pick up every nut on the way.',
+      keyFirst: 'The key opens the gate.',
+      ice: 'On ice the robot slides on.',
+      turns: 'The robot goes the way it looks.',
+      laps: 'The robot does the cards {n} times over.',
+      mend: 'One card is wrong.',
+      mendTwo: 'Two cards are wrong.',
+      tapCard: 'Tap a card and pick the right arrow.',
+      where: 'Where does the robot end up?',
+      tapSlab: 'Follow the cards in your head and tap that place.',
+      shown: 'The yellow cards bring it this far.',
+      runs: 'The robot is off!',
+      home: 'Charged!',
+      right: 'Right here!',
+      bump: 'Bump! Look at this card.',
+      stillWrong: 'Bump! Some card is still wrong.',
+      nutLeft: 'A nut was left behind.',
+      short: 'Out of cards, and the charger is further.',
+      notHere: 'It does not get here.',
+      ways: ['Right', 'Down', 'Left', 'Up'],
+      ahead: 'Ahead',
+      turnRight: 'Turn right',
+      turnLeft: 'Turn left',
+      erase: 'Remove a card',
+      go: 'Start the robot',
+      slab: 'Row {row}, slab {n}',
     },
     letter_match: {
       title: 'Letter detective',
