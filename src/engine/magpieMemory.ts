@@ -17,6 +17,8 @@ export interface HiddenFace {
   text: string;
   /** As it is called out, for whoever cannot see it. */
   name: string;
+  /** What two sums that go together make. */
+  answer?: string;
 }
 /** A board: the face under each heap, row by row. */
 export type HiddenBoard = readonly HiddenFace[];

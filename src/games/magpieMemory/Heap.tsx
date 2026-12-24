@@ -22,13 +22,9 @@ const fitting = (text: string) =>
   );
 
 /** What lies under a heap, standing at a point; `size` is a heap's. */
-export const Face: React.FC<Point & { face: HiddenFace; size: number; sings?: boolean }> = ({
-  face: { kind, text },
-  x,
-  y,
-  size,
-  sings,
-}) => {
+export const Face: React.FC<
+  Point & { face: Pick<HiddenFace, 'kind' | 'text'>; size: number; sings?: boolean }
+> = ({ face: { kind, text }, x, y, size, sings }) => {
   const living = kind === 'picture' ? livingOf(text) : undefined;
   if (living)
     return <Animal name={living} x={x} y={y} size={size} act={sings ? 'sing' : undefined} />;

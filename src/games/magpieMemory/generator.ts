@@ -69,7 +69,11 @@ export function generateMemoryMath(
         const sum = face('sum', `${one} + ${answer - one}`);
         if (level < TWO_SUMS_FROM) return [sum, face('text', String(answer))];
         const other = sumTo(answer, one);
-        return [sum, face('sum', `${other} + ${answer - other}`)];
+        const makes = { answer: String(answer) };
+        return [
+          { ...sum, ...makes },
+          { ...face('sum', `${other} + ${answer - other}`), ...makes },
+        ];
       });
   return { type: 'memory_math', ...lay(level, pairs, rng) };
 }

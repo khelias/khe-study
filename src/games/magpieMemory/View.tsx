@@ -16,6 +16,7 @@ import {
   isGone,
   isWon,
   type HiddenBoard,
+  type HiddenFace,
   type Player,
 } from '../../engine/magpieMemory';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -196,14 +197,12 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
   );
 };
 
-/** What a found pair is kept as: its picture, or the answer without the sum, or one of two sums. */
-const trophyOf = (board: HiddenBoard, pair: number) => {
+/** What a found pair is kept as: its picture, or the answer without the sums. */
+const trophyOf = (board: HiddenBoard, pair: number): Pick<HiddenFace, 'kind' | 'text'> => {
   const faces = board.filter((face) => face.pair === pair);
-  return (
-    faces.find(({ kind }) => kind === 'picture') ??
-    faces.find(({ kind }) => kind === 'text') ??
-    faces[0]!
-  );
+  const [one] = faces;
+  if (one?.answer) return { kind: 'text', text: one.answer };
+  return faces.find(({ kind }) => kind === 'picture') ?? faces.find(({ kind }) => kind === 'text')!;
 };
 
 /** What to do or what happened, and a smaller line under it. */
