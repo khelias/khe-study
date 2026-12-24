@@ -1,4 +1,5 @@
 /** A round of Kujundaja: four figures. A block that is let go near a place it fits in lies there. */
+import { useEffect } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import { coverAll, fits, makes, turnOn, type Laid } from '../../engine/blocks';
 import { helpWith, laidOf } from '../../engine/blockTasks';
@@ -66,6 +67,11 @@ export function useBlocks(
   );
   const taskNow = () => tasks[nowRef.current.turn]!;
   const builds = () => !paused && nowRef.current.phase === 'build';
+
+  // The first answer is timed from when the child sees the task.
+  useEffect(() => {
+    if (ready) usePlaySessionStore.getState().restartProblemTimer();
+  }, [ready]);
 
   useGameLoop(ready && !paused, (dt) => {
     const { phase, turn } = nowRef.current;

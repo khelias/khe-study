@@ -25,12 +25,20 @@ const EVENTS: readonly { id: DayEventId; from: number; to: number }[] = [
 /** How a time is said: in words, as a dial with its part of the day, or as a day of 24 hours. */
 export type TimeStyle = 'words' | 'dial' | 'day';
 
+/** Hours and minutes from one time of a day to a later one. */
+export const timeBetween = (from: number, to: number) => {
+  const minutes = dayTime(to - from);
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+};
+
 interface PackTimes {
   style: TimeStyle;
   /** The minutes of an hour the pack asks for. */
   minutes: readonly number[];
   /** How finely the hands are set. */
   step: number;
+  /** A thing is said by how much later it comes than the one before. */
+  later?: boolean;
 }
 
 export interface DayClock extends PackTimes {
@@ -88,18 +96,31 @@ function dealEvents(
   return events;
 }
 
+/** The things in the order of the day, and hands before the first of them. */
+function dealLater(pack: PackTimes, rng: RngFunction): Pick<DayClock, 'start' | 'events'> {
+  for (;;) {
+    const dealt = dealEvents(0, pack, rng);
+    if (!dealt) continue;
+    const events = inDayOrder(dealt);
+    // No whole hours before it, which would say its minutes.
+    const start = restAt(events[0]!.at - randomInt(65, 175, rng), 15);
+    if (timeBetween(start, events[0]!.at).minutes === 0) continue;
+    const dials = [start, ...events.map(({ at }) => at)].map(dialTime);
+    if (dials.every((dial, i) => dial !== dials[i + 1])) return { start, events };
+  }
+}
+
+const rest = (level: number, rng: RngFunction): Pick<DayClock, 'stops' | 'pace'> => ({
+  stops: Array.from({ length: STOPS + SPARE_STOPS }, () => rng()),
+  pace: Math.min(44, 24 + 2 * level),
+});
+
 export function dealDayClock(level: number, pack: PackTimes, rng: RngFunction): DayClock {
+  if (pack.later) return { ...rest(level, rng), ...pack, ...dealLater(pack, rng) };
   const start = randomInt(8, 15, rng) * 60;
   let events = dealEvents(start, pack, rng);
   while (!events) events = dealEvents(start, pack, rng);
-
-  return {
-    ...pack,
-    start,
-    events,
-    stops: Array.from({ length: STOPS + SPARE_STOPS }, () => rng()),
-    pace: Math.min(44, 24 + 2 * level),
-  };
+  return { ...rest(level, rng), ...pack, start, events };
 }
 
 /** Where hands let go at `minutes` come to rest. */

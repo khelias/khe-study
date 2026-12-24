@@ -305,7 +305,7 @@ describe('curriculum', () => {
       expect(starterLevel1.every((word) => word.syllables.length === 2)).toBe(true);
       expect(starterLevel1.every((word) => word.difficulty === 'easy')).toBe(true);
       expect(starterLevel3.every((word) => word.syllables.length === 3)).toBe(true);
-      expect(new Set(advancedLevel2.map((word) => word.syllables.length))).toEqual(new Set([2, 3]));
+      expect(new Set(advancedLevel2.map((word) => word.syllables.length))).toEqual(new Set([3, 4]));
     });
   });
 
@@ -570,9 +570,12 @@ describe('curriculum', () => {
       expect(cyclesFor(items, 1)).toHaveLength(2);
       expect(cyclesFor(items, 4)).toHaveLength(3);
       expect(cyclesFor(items, 5)).toHaveLength(4);
-      expect(cyclesFor(items, 20)).toEqual(cyclesFor(items, 5));
-      // A car behind another by a whole pattern has the same singer, so eight cars show it twice.
-      expect(items.every(({ cycle }) => cycle.length <= 4)).toBe(true);
+      expect(cyclesFor(items, 11)).toContainEqual([0, 1, 0, 2]);
+      expect(cyclesFor(items, 13)).toContainEqual([0, 0, 0, 1]);
+      // Up to four cars a train of eight shows it twice; longer ones come last.
+      for (const { cycle, minLevel } of items)
+        if (minLevel < 15) expect(cycle.length).toBeLessThanOrEqual(4);
+      expect(cyclesFor(items, 15).some((cycle) => cycle.length === 5)).toBe(true);
     });
 
     it('unit conversion pack groups supported measurement categories', () => {
@@ -612,7 +615,7 @@ describe('curriculum', () => {
       expect(at(6)).toMatchObject({ focus: 'five_minutes', stepMinutes: 5, style: 'dial' });
       expect(at(8)).toMatchObject({ focus: 'near_hour', stepMinutes: 5, style: 'dial' });
       expect(at(10)).toMatchObject({ focus: 'digital', stepMinutes: 5, style: 'day' });
-      expect(at(13)).toMatchObject({ focus: 'mixed_review', stepMinutes: 5, style: 'day' });
+      expect(at(13)).toMatchObject({ focus: 'later', stepMinutes: 5, style: 'day', later: true });
       expect(stageMinutes(at(3))).toEqual([0, 15, 30, 45]);
       expect(stageMinutes(at(5))).toEqual([0, 10, 20, 30, 40, 50]);
       expect(MATH_TIME_READING_PACK.items.every((item) => 60 % item.stepMinutes === 0)).toBe(true);
@@ -625,7 +628,7 @@ describe('curriculum', () => {
       const progression = (level: number) =>
         getBalanceEquationProgression(MATH_BALANCE_EQUATIONS_PACK.items, level);
 
-      expect(MATH_BALANCE_EQUATIONS_PACK.items).toHaveLength(9);
+      expect(MATH_BALANCE_EQUATIONS_PACK.items).toHaveLength(11);
       expect(progression(1)).toMatchObject({
         minLevel: 1,
         maxLevel: 2,
@@ -640,6 +643,8 @@ describe('curriculum', () => {
       expect(progression(8)).toMatchObject({ fullPanWeights: 3, hiddenWeights: 1 });
       expect(progression(12)).toMatchObject({ hiddenWeights: 2 });
       expect(progression(15)).toMatchObject({ minLevel: 15, hiddenWeights: 2 });
+      expect(progression(17)).toMatchObject({ hiddenWeights: 3 });
+      expect(progression(19)).toMatchObject({ hiddenWeights: 2, knownBeside: true });
 
       for (const stage of MATH_BALANCE_EQUATIONS_PACK.items) {
         expect(stage.maxSum).toBeGreaterThanOrEqual(stage.minSum);

@@ -61,7 +61,7 @@ describe('balance_scale growth', () => {
         s.minVisibleWeight,
         s.hiddenSide === 'either' ? 1 : 0,
         s.fullPanWeights,
-        s.hiddenWeights,
+        s.hiddenWeights + (s.knownBeside ? 2 : 0),
       ];
     });
     expectEveryStageReached(MATH_BALANCE_EQUATIONS_PACK.items, stageAt);

@@ -75,6 +75,8 @@ describe('hide and seek', () => {
   it('asks between two things from level 6, and lays no heap at the side of either', () => {
     deals(({ seek }, level) => {
       const middle = seek.heaps.findIndex((heap) => heap.way === 'between');
+      // Three behind things leave no room for it.
+      if (seek.clues[0]?.not?.length === 2) return;
       expect(middle >= 0).toBe(level >= 6);
       if (middle < 0) return;
       expect(seek.clues.some((clue) => clue.heap === middle)).toBe(true);
@@ -93,8 +95,9 @@ describe('hide and seek', () => {
       for (const { heap, not, i } of nots) {
         expect(i).toBe(0);
         const behind = seek.heaps.filter((one) => one.way === 'behind');
-        expect(behind.map((one) => one.thing)).toContain(not);
-        expect(behind.filter((one) => one.thing !== not)).toEqual([seek.heaps[heap]]);
+        expect(level >= 12 ? [1, 2] : [1]).toContain(not!.length);
+        for (const thing of not!) expect(behind.map((one) => one.thing)).toContain(thing);
+        expect(behind.filter((one) => !not!.includes(one.thing))).toEqual([seek.heaps[heap]]);
       }
     });
   });
@@ -109,13 +112,13 @@ describe('hide and seek', () => {
     }
   });
 
-  it('leaves a safe heap on every go, two goes more than three', () => {
-    deals(({ hide }) => {
+  it('leaves a safe heap on every go, and more of them at first', () => {
+    deals(({ hide }, level) => {
       expect(hide.looks.length).toBe(HIDES + 2);
       hide.looks.forEach((looks, go) => {
         expect(new Set(looks).size).toBe(looks.length);
         expect(looks.length).toBeLessThan(hide.heaps.length);
-        expect(looks.length).toBe(Math.min(2 + go, 4));
+        expect(looks.length).toBe(Math.min(2 + go, 4) + (level >= 10 ? 1 : 0));
       });
     });
   });

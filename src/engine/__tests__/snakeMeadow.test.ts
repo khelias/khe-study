@@ -247,9 +247,11 @@ describe("Numbrimadu's meadow", () => {
     }
   });
 
-  it('brings a new danger at 5, 6, 7 and 9', () => {
+  it('brings a new danger at 5, 6, 7 and 9, and more at 11 and 19', () => {
     const kinds = (level: number) => Object.values(dangersAt(level)).filter((n) => n > 0).length;
     expect([4, 5, 6, 7, 8, 9].map(kinds)).toEqual([0, 1, 2, 3, 3, 4]);
+    expect(dangersAt(11).hedgehogs).toBeGreaterThan(dangersAt(10).hedgehogs);
+    expect(dangersAt(19).magpie).toBeLessThan(dangersAt(18).magpie);
   });
 });
 

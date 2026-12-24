@@ -27,7 +27,10 @@ const pair = (left: number, right: number): NutPair => ({
   faces: [null, null],
   long: 1,
 });
-const worth = (face: string) => face.split(' + ').reduce((sum, part) => sum + Number(part), 0);
+const worth = (face: string): number => {
+  const [a = 0, b = 0] = face.split(/ [+−×] /).map(Number);
+  return face.includes('+') ? a + b : face.includes('−') ? a - b : face.includes('×') ? a * b : a;
+};
 
 describe('faster than the magpie', () => {
   it('deals pairs within the stage, as far apart as it says', () => {
@@ -68,12 +71,16 @@ describe('faster than the magpie', () => {
           if (face === null) return expect(level).toBeLessThan(4);
           return expect(worth(face)).toBe(side ? right : left);
         });
-        const sums = faces.filter((face) => face?.includes('+')).length;
+        const sums = faces.filter((face) => /[+−×]/.test(face ?? '')).length;
         if (level < 10 || i % 3 !== 2) expect(sums).toBe(0);
         else {
           expect(sums).toBeGreaterThanOrEqual(1);
-          expect(Math.max(left, right)).toBeLessThanOrEqual(20);
+          expect(Math.max(left, right)).toBeLessThanOrEqual(level < 16 ? 20 : 100);
         }
+        // Differences from 14 and products from 18, not before.
+        if (level < 14) expect(faces.join()).not.toContain('−');
+        if (level < 18) expect(faces.join()).not.toContain('×');
+        else if (sums > 0) expect(faces[0]).toContain('×');
       });
     });
   });
@@ -81,7 +88,7 @@ describe('faster than the magpie', () => {
   it('gives a third more time from two-digit numbers on', () => {
     deals((pairs) => {
       for (const { left, right, faces, long } of pairs) {
-        if (faces.some((face) => face?.includes('+'))) expect(long).toBeGreaterThan(4 / 3);
+        if (faces.some((face) => /[+−×]/.test(face ?? ''))) expect(long).toBeGreaterThan(4 / 3);
         else expect(long).toBe(Math.max(left, right) >= 10 ? 4 / 3 : 1);
       }
     });

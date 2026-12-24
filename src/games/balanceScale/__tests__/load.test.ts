@@ -24,7 +24,8 @@ function fewest(answer: number, weights: readonly number[]): number {
 }
 
 /** Every weight an unknown can have at a stage. */
-function answers(stage: BalanceEquationProgressionItem): number[] {
+function answers(stage: BalanceEquationProgressionItem): readonly number[] {
+  if (stage.answers) return stage.answers;
   const [low, high] =
     stage.hiddenWeights === 2
       ? [Math.ceil(stage.minSum / 2), Math.floor(stage.maxSum / 2)]

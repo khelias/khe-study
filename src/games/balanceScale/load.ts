@@ -4,7 +4,7 @@ import { panSums } from './generator';
 /** As many pieces as a child may lay on the pan; every answer of every level needs fewer or as many. */
 export const MOST_PIECES = 6;
 
-/** Pieces that go on with one tap: at two equal unknowns each weight is laid as a pair. */
+/** Pieces that go on with one tap: at more than one equal unknown each weight is laid for all of them. */
 export const piecesPerWeight = (problem: BalanceScaleProblem): number =>
   problem.display.hidden.count;
 

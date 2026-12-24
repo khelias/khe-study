@@ -284,9 +284,9 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
             <p className="text-balance text-[21px] font-bold leading-tight text-ink">
               {formatText(verdict ?? text.prompt)}
             </p>
-            {perWeight === 2 && phase === 'held' && (
+            {perWeight > 1 && phase === 'held' && (
               <p className="mt-0.5 text-[15px] font-semibold leading-tight text-ink">
-                {formatText(text.inPairs)}
+                {formatText(perWeight === 2 ? text.inPairs : text.inThrees)}
               </p>
             )}
             <p role="status" className="sr-only">

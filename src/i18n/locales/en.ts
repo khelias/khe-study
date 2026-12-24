@@ -4,13 +4,6 @@
  */
 export const en = {
   // Common
-  controlPad: {
-    up: 'Up',
-    down: 'Down',
-    left: 'Left',
-    right: 'Right',
-  },
-
   common: {
     yes: 'Yes',
     no: 'No',
@@ -66,7 +59,6 @@ export const en = {
       'That was easy for you!',
       'Like a pro!',
     ],
-    correctAnswerIs: 'The correct answer was {answer}',
     streakLine: '{count} in a row',
   },
 
@@ -784,6 +776,37 @@ export const en = {
       17: 'two blocks left over',
       19: 'large figures on their side and in the mirror',
     },
+    battlelearn: {
+      2: 'two ships',
+      4: 'a larger mist and a longer ship',
+      8: 'three ships',
+      11: 'the largest mist',
+      16: 'four ships',
+    },
+    battlelearn_multiplication: {
+      3: 'a larger mist and two ships',
+      6: 'times tables up to ten',
+      9: 'three ships',
+      13: 'the largest mist',
+      16: 'four ships',
+    },
+    battlelearn_multiplication_1_5: {
+      3: 'a larger mist and two ships',
+      6: 'times tables up to five',
+      9: 'three ships',
+      13: 'the largest mist',
+      16: 'four ships',
+    },
+    shape_dash: {
+      2: 'big rocks and new shapes',
+      3: 'branches over the path',
+      4: 'longer patterns at the gates',
+      6: 'shapes with one corner more or fewer each time',
+    },
+    syllable_builder: {
+      3: 'words of three syllables',
+      6: 'words of four syllables',
+    },
     robo_path: {
       2: 'more stones and a longer way',
       3: 'nuts to pick up on the way',
@@ -842,11 +865,15 @@ export const en = {
       19: 'the magpie comes far more often',
     },
     balance_scale: {
-      3: 'bigger numbers',
+      3: 'larger numbers',
       5: 'a weight of ten',
       6: 'the unknown on the left too',
       8: 'three weights on one pan',
-      12: 'two equal unknowns',
+      10: 'numbers over twenty',
+      12: 'two unknowns that weigh the same',
+      15: 'numbers over thirty',
+      17: 'three unknowns that weigh the same',
+      19: 'a known weight beside two unknowns',
     },
     time_match: {
       2: 'half hours',
@@ -855,16 +882,22 @@ export const en = {
       6: 'five minutes at a time',
       8: 'just before and after the hour',
       10: 'the 24-hour clock',
-      13: 'all times mixed',
+      13: 'you work out what time it will be',
     },
     compare_sizes: {
       4: 'numbers on the heaps',
-      6: 'heaps nearly the same size',
+      6: 'heaps of almost the same size',
+      8: 'numbers up to thirty',
       10: 'sums on the heaps',
       12: 'numbers up to a hundred',
+      14: 'subtraction on the heaps',
+      16: 'sums and differences up to a hundred',
+      18: 'multiplication on the heaps',
     },
     unit_conversion: {
+      2: 'half metres',
       4: 'a trough to fill with jugs',
+      8: 'lengths to five centimetres',
       11: 'loaded carts, kilometres and tonnes',
       15: 'four logs in one bridge',
     },
@@ -872,14 +905,29 @@ export const en = {
       3: 'four empty cars',
       5: 'empty cars in the middle of the train',
       9: 'five empty cars',
+      11: 'the same singer in every second car',
+      13: 'three alike in a row',
+      15: 'a pattern five cars long',
     },
     memory_math: {
       4: 'the magpie swaps heaps more often',
       5: 'sixteen heaps',
+      8: 'sums up to twenty',
+      11: 'sums up to twenty-five',
       12: 'twenty heaps',
       13: 'the magpie swaps every time',
+      15: 'sums up to thirty-five',
+      17: 'two sums with the same answer',
     },
     picture_pairs: {
+      4: 'the magpie swaps heaps more often',
+      5: 'sixteen heaps',
+      12: 'twenty heaps',
+      13: 'the magpie swaps every time',
+      16: 'a word and the same word in Estonian',
+    },
+    // With pictures alone no words come.
+    'picture_pairs:emoji_only': {
       4: 'the magpie swaps heaps more often',
       5: 'sixteen heaps',
       12: 'twenty heaps',
@@ -888,7 +936,9 @@ export const en = {
     sentence_logic: {
       3: 'eight heaps',
       6: 'a hiding place between two things',
-      8: 'sentences with “not”',
+      8: 'sentences with "not"',
+      10: 'the fox looks in more places',
+      12: 'sentences with "nor"',
     },
     letter_match: {
       3: 'letters that look alike',
@@ -898,6 +948,8 @@ export const en = {
       5: 'two letters too many',
       7: 'small letters',
       8: 'three letters too many',
+      10: 'long words with no letters given',
+      13: 'four letters too many',
     },
     star_mapper: {
       3: 'the names of constellations',
@@ -984,6 +1036,7 @@ export const en = {
         'Read the sentence, for example “The hedgehog is behind the rock”, and look in the right heap of leaves. When five animals are found, you hide the squirrel. Read where the fox looks, and choose another heap.',
       is: 'the {who} is {where}.',
       isNot: 'the {who} is behind something, but not {where}.',
+      nor: ' nor ',
       and: ' and ',
       found: 'Here I am!',
       other: 'I am the {who}!',
@@ -1087,6 +1140,7 @@ export const en = {
       hintSum: 'Show the full pan’s sum',
       prompt: 'Make both sides equal',
       inPairs: 'Each weight goes on twice',
+      inThrees: 'Each weight goes on three times',
       letGo: 'Let go!',
       tooLight: 'Too light',
       tooHeavy: 'Too heavy',
@@ -1121,6 +1175,8 @@ export const en = {
       halfPast: 'half past {hour}',
       quarterTo: 'quarter to {nextHour}',
       at: 'at {time}',
+      itWas: 'It was {time}.',
+      later: '{time} later',
       atPart: 'at {time} {part}',
       parts: {
         night: 'at night',
@@ -1395,7 +1451,6 @@ export const en = {
       'November',
       'December',
     ],
-    findTap: 'Tap it when you find it',
     linesLeft: '{count} lines left',
     linesLeftOne: '1 line left',
     undo: 'Undo',

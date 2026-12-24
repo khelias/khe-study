@@ -12,6 +12,7 @@ import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { isAhead, RACE_S, type Race } from '../../engine/race';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { FactDrillProblem } from '../../types/game';
@@ -260,7 +261,9 @@ const Steps: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) =
 const Runner: React.FC<{ leaps: number; stumbles: boolean }> = ({ leaps, stumbles }) => {
   // Which leap is drawn and how far; the latest one that has not begun is at its first frame.
   const [drawn, setDrawn] = useState({ leap: leaps, step: Number(LEAP.length) });
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   useEffect(() => {
+    if (calm) return;
     let step = 0;
     const id = setInterval(() => {
       step++;
@@ -268,9 +271,9 @@ const Runner: React.FC<{ leaps: number; stumbles: boolean }> = ({ leaps, stumble
       if (step >= LEAP.length) clearInterval(id);
     }, LEAP_MS / LEAP.length);
     return () => clearInterval(id);
-  }, [leaps]);
+  }, [leaps, calm]);
   const step = drawn.leap === leaps ? drawn.step : 0;
-  const frame = leaps > 0 && step < LEAP.length ? step : null;
+  const frame = !calm && leaps > 0 && step < LEAP.length ? step : null;
   const name = stumbles ? 'oops' : frame === null ? 'wait' : LEAP[frame]!;
   return (
     <FlatPiece

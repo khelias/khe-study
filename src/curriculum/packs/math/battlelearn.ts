@@ -405,8 +405,16 @@ const MULTIPLICATION_SHARED_ITEMS: readonly BattleLearnCurriculumItem[] = [
     kind: 'profile_stage',
     profile: 'advanced',
     minLevel: 8,
+    maxLevel: 10,
     gridSize: 7,
     shipLengths: [4, 3, 2],
+  },
+  {
+    kind: 'profile_stage',
+    profile: 'advanced',
+    minLevel: 11,
+    gridSize: 7,
+    shipLengths: [4, 3, 3, 2],
   },
   {
     kind: 'cell_distribution',

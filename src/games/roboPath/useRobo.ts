@@ -1,5 +1,5 @@
 /** A round of Roborada: five boards. The child lays cards, lets the robot go, and mends what went wrong. */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import {
   helpOn,
@@ -161,6 +161,11 @@ export function useRobo(
       playSound('tilt', soundEnabled);
     }
   };
+
+  // The first answer is timed from when the child sees the task.
+  useEffect(() => {
+    if (ready) usePlaySessionStore.getState().restartProblemTimer();
+  }, [ready]);
 
   useGameLoop(ready && !paused, (dt) => {
     const { phase, turn, moves } = nowRef.current;

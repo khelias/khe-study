@@ -97,6 +97,14 @@ describe('MagpieMemoryView', () => {
     expect(said()).toBe('Sina võitsid! Sinul 4, harakal 0');
   });
 
+  it('keeps a pair of two sums with one of them', () => {
+    show([[face(0, 'sum', '8 + 5'), face(0, 'sum', '6 + 7'), ...SUMS.slice(2)]]);
+    look(1, 2);
+    expect(said()).toContain('8 + 5 = 6 + 7 Paar on sinu!');
+    wait(TAKEN);
+    expect(screen.getByTestId('pile-child').textContent).toBe('8 + 5');
+  });
+
   it('covers two that are no pair, costs nothing, and gives the magpie its turn', () => {
     show([SUMS]);
     look(1, 3);

@@ -18,12 +18,17 @@ export interface BalanceEquationProgressionItem {
   hiddenSide: BalanceEquationHiddenSide;
   /** Weights on the pan with no unknown. */
   fullPanWeights: 2 | 3;
-  /** Unknown weights, all equal: one beside a known weight, or two alone (? + ? = 8). */
-  hiddenWeights: 1 | 2;
+  /** Unknown weights, all equal: one beside a known weight, or more alone (? + ? = 8). */
+  hiddenWeights: 1 | 2 | 3;
+  /** Two or more unknowns have a known weight beside them too (? + ? + 3 = 15). */
+  knownBeside?: boolean;
+  /** What an unknown may weigh, where the pan has room for fewer weights. */
+  answers?: readonly number[];
 }
 
 // A new rule every few levels (growth table): the 10 weight from 5, the unknown on either pan from 6,
-// three weights on the full pan from 8, two equal unknowns from 12.
+// three weights on the full pan from 8, two equal unknowns from 12, three from 17, and a known weight
+// beside two unknowns from 19.
 const ITEMS: readonly BalanceEquationProgressionItem[] = [
   {
     minLevel: 1,
@@ -115,6 +120,7 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
   },
   {
     minLevel: 15,
+    maxLevel: 16,
     minSum: 21,
     maxSum: 32,
     minVisibleWeight: 4,
@@ -122,6 +128,31 @@ const ITEMS: readonly BalanceEquationProgressionItem[] = [
     hiddenSide: 'either',
     fullPanWeights: 3,
     hiddenWeights: 2,
+  },
+  {
+    minLevel: 17,
+    maxLevel: 18,
+    minSum: 21,
+    maxSum: 45,
+    minVisibleWeight: 4,
+    weights: [1, 2, 5, 10],
+    hiddenSide: 'either',
+    fullPanWeights: 3,
+    hiddenWeights: 3,
+    // Two weights at most make each of these.
+    answers: [7, 10, 11, 12, 15],
+  },
+  {
+    minLevel: 19,
+    minSum: 24,
+    maxSum: 49,
+    minVisibleWeight: 4,
+    weights: [1, 2, 5, 10],
+    hiddenSide: 'either',
+    fullPanWeights: 3,
+    hiddenWeights: 2,
+    knownBeside: true,
+    answers: [10, 11, 12, 15, 20],
   },
 ];
 

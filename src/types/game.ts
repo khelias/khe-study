@@ -151,7 +151,7 @@ export interface BalanceScaleProblem extends BaseProblem {
     left: number[];
     right: number[];
     /** The pan holding the unknown weights, and how many there are, each `answer`. */
-    hidden: { side: 'left' | 'right'; count: 1 | 2 };
+    hidden: { side: 'left' | 'right'; count: 1 | 2 | 3 };
   };
   /** What one unknown weighs. */
   answer: number;

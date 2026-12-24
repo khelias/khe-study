@@ -4,7 +4,7 @@ import {
   getBalanceEquationProgression,
   type BalanceEquationProgressionItem,
 } from '../../curriculum/packs/math/balance_equations';
-import { randomInt, uid } from '../../engine/rng';
+import { getRandom, randomInt, uid } from '../../engine/rng';
 import type { BalanceScaleProblem, RngFunction } from '../../types/game';
 
 /** `total` as `count` weights, each at least `min`. */
@@ -42,24 +42,33 @@ export function generateBalanceScale(
     getPackItems<BalanceEquationProgressionItem>(MATH_BALANCE_EQUATIONS_PACK.id),
     level,
   );
-  const { minSum, maxSum, minVisibleWeight } = progression;
-  // Two equal unknowns need an even total, each even total as likely.
-  const total =
-    progression.hiddenWeights === 2
-      ? 2 * randomInt(Math.ceil(minSum / 2), Math.floor(maxSum / 2), rng)
-      : randomInt(minSum, maxSum, rng);
+  const { minSum, maxSum, minVisibleWeight, hiddenWeights: count } = progression;
+  let known: number[] = [];
+  let answer: number;
+  let total: number;
+  if (progression.answers) {
+    answer = getRandom([...progression.answers], rng)!;
+    if (progression.knownBeside) known = [randomInt(minVisibleWeight, 9, rng)];
+    total = count * answer + (known[0] ?? 0);
+  } else {
+    // Two equal unknowns need an even total, each even total as likely.
+    total =
+      count === 2
+        ? 2 * randomInt(Math.ceil(minSum / 2), Math.floor(maxSum / 2), rng)
+        : randomInt(minSum, maxSum, rng);
+    answer = total / count;
+  }
 
   const full = splitWeights(rng, total, progression.fullPanWeights, minVisibleWeight);
-  // One unknown beside a known weight, or two equal unknowns alone (? + ? = 8).
-  let known: number[] = [];
-  if (progression.hiddenWeights === 1) {
+  // One unknown stands beside a known weight.
+  if (count === 1) {
     let weight = randomInt(minVisibleWeight, total - minVisibleWeight, rng);
     if (weight === full[0] && level > 2) {
       weight = randomInt(minVisibleWeight, total - minVisibleWeight, rng);
     }
     known = [weight];
+    answer = total - weight;
   }
-  const answer = (total - (known[0] ?? 0)) / progression.hiddenWeights;
   const side = progression.hiddenSide === 'either' && rng() < 0.5 ? 'left' : 'right';
 
   return {
@@ -67,7 +76,7 @@ export function generateBalanceScale(
     display: {
       left: side === 'left' ? known : full,
       right: side === 'left' ? full : known,
-      hidden: { side, count: progression.hiddenWeights },
+      hidden: { side, count },
     },
     answer,
     weights: [...progression.weights],

@@ -453,7 +453,7 @@ describe('Generators', () => {
 
       expect(level1.syllables).toHaveLength(2);
       expect(allowedLevel6Targets.has(level6.target)).toBe(true);
-      expect([2, 3]).toContain(level6.syllables.length);
+      expect([3, 4]).toContain(level6.syllables.length);
     });
   });
 

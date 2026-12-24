@@ -51,6 +51,11 @@ export const GameResultScreen: React.FC = () => {
   const getHighScore = useGameStore((state) => state.getHighScore);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
   const todayPath = useGameStore((state) => state.activeLearnerProfile.meta.path);
+  const variant = useGameStore((state) =>
+    gameType
+      ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
+      : undefined,
+  );
   const pathSlot = usePlaySessionStore((state) => state.pathSlot);
   const { playClick } = useGameAudio(soundEnabled);
 
@@ -96,7 +101,10 @@ export const GameResultScreen: React.FC = () => {
   // What the level just reached brings, else what the next one with something new will.
   const allNews: Record<string, Record<number, string> | undefined> = t.news;
   const news: Record<number, string | undefined> =
-    allNews[gameType] ?? allNews[getMechanicIdForGame(gameType)] ?? {};
+    allNews[`${gameType}:${variant}`] ??
+    allNews[gameType] ??
+    allNews[getMechanicIdForGame(gameType)] ??
+    {};
   const brought = line.kind === 'leveledUp' ? news[line.level] : undefined;
   const ahead = Object.keys(news)
     .map(Number)

@@ -10,6 +10,7 @@ import {
   DAWN,
   EVENTS_IN_DAY,
   STOPS,
+  dayTime,
   dealDayClock,
   inDayOrder,
   judgeStop,
@@ -17,6 +18,7 @@ import {
   readHands,
   restAt,
   stopGoal,
+  timeBetween,
   type DayClock,
 } from '../dayClock';
 import { createRng } from '../rng';
@@ -27,7 +29,12 @@ const minutesAt = (level: number) => {
     getPackItems<TimeReadingStageItem>(MATH_TIME_READING_PACK.id),
     level,
   );
-  return { style: stage.style, minutes: stageMinutes(stage), step: stage.stepMinutes };
+  return {
+    style: stage.style,
+    minutes: stageMinutes(stage),
+    step: stage.stepMinutes,
+    later: stage.later,
+  };
 };
 const deals = dealt((level, rng) => dealDayClock(level, minutesAt(level), rng));
 const HOURS: Record<string, [number, number]> = {
@@ -138,5 +145,22 @@ describe('a day by the clock', () => {
     // The dial does not show which half of the day it is.
     expect(stars(12 * 60 + 5)).toEqual({ off: 5, stars: 3 });
     expect(judgeStop(5, 24 * 60 - 5)).toEqual({ off: 10, stars: 2 });
+  });
+});
+
+describe('a day where each thing comes so much later', () => {
+  it('goes on from morning to night, from a time before the first', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const problem = dealDayClock(13, minutesAt(13), createRng(seed));
+      const times = [problem.start, ...problem.events.map(({ at }) => at)];
+      times.slice(1).forEach((at, i) => {
+        const { hours, minutes } = timeBetween(times[i]!, at);
+        expect(hours * 60 + minutes).toBeGreaterThan(0);
+        expect(hours).toBeLessThan(20);
+        expect(dayTime(times[i]! + hours * 60 + minutes)).toBe(at);
+      });
+      expect(timeBetween(times[0]!, times[1]!).minutes).not.toBe(0);
+      expect(problem.later).toBe(true);
+    }
   });
 });

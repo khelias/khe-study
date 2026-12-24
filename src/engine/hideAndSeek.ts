@@ -20,7 +20,8 @@ export type Hiding =
 /** "Behind the rock", or "behind something, but not the rock", which one heap alone fits. */
 export interface Clue {
   heap: number;
-  not?: MeadowThing;
+  /** One thing, or two of them. */
+  not?: readonly MeadowThing[];
 }
 
 export interface HideAndSeek {
@@ -38,6 +39,9 @@ const SPARE_HIDES = ROUND_LIVES - 1;
 /** The level from which something also lies between two things. */
 export const BETWEEN_FROM = 6;
 const NOT_FROM = 8;
+/** From here on the fox looks in one heap more, and then "not" may be said of two things. */
+const MORE_LOOKS_FROM = 10;
+const NOT_TWICE_FROM = 12;
 
 /** How wide a heap is, and how near another one may lie. */
 export const HEAP = 66;
@@ -187,24 +191,33 @@ const heapsAt = (level: number): number => (level < 3 ? 7 : level < 6 ? 8 : 9);
 const middle = (level: number): Hiding[] => (level < BETWEEN_FROM ? [] : [BETWEEN]);
 
 function dealSeek(level: number, rng: RngFunction): HideAndSeek['seek'] {
-  const between = middle(level);
+  // Between two things or behind three: there is no room for both.
+  const twice = level >= NOT_TWICE_FROM && rng() < 0.6;
+  const between = twice ? [] : middle(level);
   const count = heapsAt(level);
   if (level < NOT_FROM) {
     const heaps = layHeaps(count, between, HIDINGS, rng);
     return { heaps, clues: ask(heaps, between, [], rng) };
   }
-  // Two heaps behind things and no third, so that "not behind the X" leaves one.
-  const behind = shuffle([...BEHIND], rng);
-  const two: Hiding[] = [];
-  for (const heap of behind) {
-    if (two.length < 2 && fits(heap, [...between, ...two])) two.push(heap);
+  // Two heaps behind things, or three, and no more, so that "not behind the X" leaves one.
+  const most = twice ? 3 : 2;
+  let back: Hiding[] = [];
+  while (back.length < most) {
+    back = [];
+    for (const heap of shuffle([...BEHIND], rng))
+      if (back.length < most && fits(heap, [...between, ...back])) back.push(heap);
   }
-  const heaps = layHeaps(count, [...between, ...two], NOT_BEHIND, rng);
-  const [right, wrong] = two as [Hiding, Hiding];
+  const heaps = layHeaps(count, [...between, ...back], NOT_BEHIND, rng);
+  const [right, ...wrong] = back as [Hiding, ...Hiding[]];
   // The heaps leave as they are found, so this is asked first, while the other one is still there.
   return {
     heaps,
-    clues: ask(heaps, between, [{ heap: heaps.indexOf(right), not: wrong.thing }], rng),
+    clues: ask(
+      heaps,
+      between,
+      [{ heap: heaps.indexOf(right), not: wrong.map(({ thing }) => thing) }],
+      rng,
+    ),
   };
 }
 
@@ -225,7 +238,10 @@ function ask(
 function dealHide(level: number, rng: RngFunction): HideAndSeek['hide'] {
   const heaps = layHeaps(heapsAt(level) - 2, middle(level), HIDINGS, rng);
   const looks = Array.from({ length: HIDES + SPARE_HIDES }, (_, go) =>
-    shuffle([...heaps.keys()], rng).slice(0, 2 + Math.min(go, HIDES - 1)),
+    shuffle([...heaps.keys()], rng).slice(
+      0,
+      (level < MORE_LOOKS_FROM ? 2 : 3) + Math.min(go, HIDES - 1),
+    ),
   );
   return { heaps, looks };
 }

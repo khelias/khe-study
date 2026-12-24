@@ -67,7 +67,7 @@ function goTask(round: RoboRoundItem, wish: RoboWish, rng: RngFunction): RoboTas
   const least = usual + (wish.turns ? 1 : 0);
   const most = Math.min(MOST_CARDS, long + (wish.turns ? 2 : 0) + (wish.key || wish.nuts ? 1 : 0));
   let spare: RoboTask | null = null;
-  for (let i = 0; i < TRIES; i++) {
+  for (let i = 0; i < TRIES * 4; i++) {
     const task = layBoard(round, wish, rng);
     const answer = solve(task);
     if (!answer) continue;

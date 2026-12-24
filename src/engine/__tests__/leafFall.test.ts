@@ -6,6 +6,7 @@ import type { WordCascadeProblem } from '../../types/game';
 import {
   FALL_WORDS,
   freshFall,
+  hidesLength,
   isBackwards,
   leafX,
   lettersIn,
@@ -16,6 +17,7 @@ import {
   seesNext,
   seesWord,
   stepFall,
+  swingAt,
   type Fall,
   type FallHappening,
 } from '../leafFall';
@@ -64,6 +66,22 @@ describe('a round of Sõnakosk', () => {
       }
     }
   }, 30_000);
+
+  it('brings what the news tell of: a hidden length, a storm, swinging leaves, more chestnuts', () => {
+    expect([12, 13].map(hidesLength)).toEqual([false, true]);
+    expect([16, 17].map((level) => swingAt(level) > 20)).toEqual([false, true]);
+    /** How far aside the wind carries a leaf. */
+    const reach = (level: number) => {
+      const world = freshFall(deal(level), { ...PHONE });
+      const leaf = { id: 1, letter: 'A', lane: 195, y: 0, tint: 0 };
+      const xs = Array.from({ length: 200 }, (_, i) =>
+        leafX(level, { ...world, time: i / 10 }, leaf),
+      );
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(reach(2)).toBeLessThan(reach(3));
+    expect(reach(14)).toBeLessThan(reach(15));
+  });
 
   it('deals words the child has not met lately, as long as there are any', () => {
     for (const id of ['word_cascade', 'word_cascade_long']) {

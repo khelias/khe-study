@@ -12,10 +12,14 @@ export interface PatternSequenceItem {
 const TEMPLATES: readonly PatternSequenceItem[] = [
   { id: 'repeat_ab', cycle: [0, 1], minLevel: 1, maxLevel: 4 },
   { id: 'repeat_aab', cycle: [0, 0, 1], minLevel: 1, maxLevel: 4 },
-  { id: 'repeat_abc', cycle: [0, 1, 2], minLevel: 3 },
-  { id: 'repeat_aabb', cycle: [0, 0, 1, 1], minLevel: 5 },
-  { id: 'repeat_abcd', cycle: [0, 1, 2, 3], minLevel: 5 },
+  { id: 'repeat_abc', cycle: [0, 1, 2], minLevel: 3, maxLevel: 10 },
+  { id: 'repeat_aabb', cycle: [0, 0, 1, 1], minLevel: 5, maxLevel: 12 },
+  { id: 'repeat_abcd', cycle: [0, 1, 2, 3], minLevel: 5, maxLevel: 14 },
   { id: 'repeat_aabc', cycle: [0, 0, 1, 2], minLevel: 5 },
+  { id: 'repeat_abac', cycle: [0, 1, 0, 2], minLevel: 11 },
+  { id: 'repeat_aaab', cycle: [0, 0, 0, 1], minLevel: 13 },
+  { id: 'repeat_aabbc', cycle: [0, 0, 1, 1, 2], minLevel: 15 },
+  { id: 'repeat_ababc', cycle: [0, 1, 0, 1, 2], minLevel: 15 },
 ];
 
 export const cyclesFor = (items: readonly PatternSequenceItem[], level: number) =>

@@ -34,6 +34,9 @@ const lay = (
   uid: uid(rng),
 });
 
+/** From here on both of a pair are sums. */
+const TWO_SUMS_FROM = 17;
+
 export function generateMemoryMath(
   level: number,
   rng: RngFunction = Math.random,
@@ -53,16 +56,28 @@ export function generateMemoryMath(
     text,
     name: text,
   });
+  const sumTo = (answer: number, not = 0): number => {
+    const one = randomInt(minAddend, answer - minAddend, rng);
+    return one === not || one === answer - not ? sumTo(answer, not) : one;
+  };
   // Each answer once, or two boards would fit one sum.
   const pairs = (): Pair[] =>
     shuffle([...answers], rng)
       .slice(0, pairsAt(level))
       .map((answer) => {
-        const one = randomInt(minAddend, answer - minAddend, rng);
-        return [face('sum', `${one} + ${answer - one}`), face('text', String(answer))];
+        const one = sumTo(answer);
+        const sum = face('sum', `${one} + ${answer - one}`);
+        if (level < TWO_SUMS_FROM) return [sum, face('text', String(answer))];
+        const other = sumTo(answer, one);
+        return [sum, face('sum', `${other} + ${answer - other}`)];
       });
   return { type: 'memory_math', ...lay(level, pairs, rng) };
 }
+
+/** From here on a word goes with the same word in the other language. */
+const TWO_LANGUAGES_FROM = 16;
+/** These share a picture with a word of the other language that means something else. */
+const NOT_THE_SAME: readonly string[] = ['KOHV', 'KODU'];
 
 /** So many of a board's pictures at least are animals that are alive, if the level has their words. */
 const ALIVE = 3;
@@ -77,7 +92,30 @@ export function generatePicturePairs(
     level,
   );
   const withWords = picturePairsVariant(context.variant, context.ageHint) === 'emoji_word';
+  const other = getLocale() === 'et' ? 'en' : 'et';
+  /** Words by a picture only they have; one picture may stand for two things. */
+  const single = (some: readonly VocabularyWord[]) =>
+    some.filter(
+      ({ w, e }) => !NOT_THE_SAME.includes(w) && some.filter((one) => one.e === e).length < 2,
+    );
+  const abroad = new Map(
+    single(getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, other)).map(
+      ({ w, e }) => [e, w],
+    ),
+  );
+  const twoLanguages = withWords && level >= TWO_LANGUAGES_FROM;
   const pairs = (): Pair[] => {
+    if (twoLanguages) {
+      const both = single(words).filter(({ w, e }) => abroad.has(e) && abroad.get(e) !== w);
+      const byWord = new Map(shuffle(both, rng).map((word) => [word.e, word]));
+      return [...byWord.values()].slice(0, pairsAt(level)).map(({ w, e }) => {
+        const far = abroad.get(e)!;
+        return [
+          { kind: 'text', text: w, name: w.toLowerCase() },
+          { kind: 'text', text: far, name: far.toLowerCase() },
+        ];
+      });
+    }
     // Two words may have one picture, which would make a pair of the wrong two.
     const byPicture = new Map(shuffle([...words], rng).map((word) => [word.e, word]));
     const alive = [...byPicture.values()].filter(({ e }) => livingOf(e)).slice(0, ALIVE);

@@ -62,11 +62,11 @@ export const faceOf = ({ x, y }: Point, unit: number): Point => ({
 
 /** Nuts that lie one by one, so that a child can count them or see it at a glance. */
 const COUNTED = 12;
-/** With larger numbers or a sum both heaps are only a picture of one, of the same size. */
+/** With larger numbers or a sum to do both heaps are only a picture of one, of the same size. */
 const MANY = 9;
 
 export const nutsShown = (pair: NutPair, side: 'left' | 'right'): number =>
-  Math.max(pair.left, pair.right) > COUNTED || pair.faces.some((face) => face?.includes('+'))
+  Math.max(pair.left, pair.right) > COUNTED || pair.faces.some((face) => /[+−×]/.test(face ?? ''))
     ? MANY
     : pair[side];
 

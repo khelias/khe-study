@@ -28,12 +28,16 @@ export const PAIRS = 8;
 const SPARE_PAIRS = 6;
 
 const SUMS_FROM = 10;
-const SUMS_WITHIN = 20;
+/** Then differences too, both within a hundred, and products. */
+const LESS_FROM = 14;
+const HUNDRED_FROM = 16;
+const TIMES_FROM = 18;
+const sumsWithin = (level: number): number => (level < HUNDRED_FROM ? 20 : 100);
 /** From here on two values lie near each other more often than not. */
 const CLOSE_FROM = 6;
 const CLOSE_GAP = 5;
 
-const LONGER = { number: 4 / 3, sum: 5 / 3 };
+const LONGER = { number: 4 / 3, sum: 5 / 3, large: 8 / 3 };
 const FLIGHT = { first: 5, least: 2.6, most: 9, quicker: 0.91, slower: 1.2 };
 
 function dealValues(
@@ -52,23 +56,49 @@ function dealValues(
   return [left, getRandom(others, rng) ?? left];
 }
 
-const sumOf = (n: number, rng: RngFunction): string => {
-  const a = randomInt(Math.max(1, n - 10), Math.min(10, n - 1), rng);
+/** The ways to write a number as a product of two to ten. */
+const productsOf = (n: number): string[] =>
+  Array.from({ length: 9 }, (_, i) => i + 2)
+    .filter((a) => n % a === 0 && n / a >= 2 && n / a <= 10)
+    .map((a) => `${a} × ${n / a}`);
+
+/** A number as something to work out. */
+function taskOf(n: number, level: number, rng: RngFunction): string {
+  const products = level >= TIMES_FROM ? productsOf(n) : [];
+  if (products.length > 0) return getRandom(products, rng)!;
+  const within = sumsWithin(level);
+  if (level >= LESS_FROM && n < within && rng() < 0.5) {
+    const from = randomInt(n + 1, Math.min(within, n + (within > 20 ? 40 : 10)), rng);
+    return `${from} − ${from - n}`;
+  }
+  const a =
+    within > 20
+      ? randomInt(1, n - 1, rng)
+      : randomInt(Math.max(1, n - 10), Math.min(10, n - 1), rng);
   return `${a} + ${n - a}`;
-};
+}
 
 function dealPair(level: number, stage: PairStage, sums: boolean, rng: RngFunction): NutPair {
   // A heap of one nut is no sum.
-  const range = sums ? ([2, SUMS_WITHIN] as const) : ([1, stage.maxValue] as const);
-  const [left, right] = dealValues(level, stage, range, rng);
+  const range = sums ? ([2, sumsWithin(level)] as const) : ([1, stage.maxValue] as const);
+  let [left, right] = dealValues(level, stage, range, rng);
+  // Numbers in no times table would leave the products out.
+  while (sums && level >= TIMES_FROM && productsOf(left).length === 0)
+    [left, right] = dealValues(level, stage, range, rng);
   const face = (n: number, sum: boolean) =>
-    sum ? sumOf(n, rng) : stage.showNumbers ? String(n) : null;
+    sum ? taskOf(n, level, rng) : stage.showNumbers ? String(n) : null;
   return {
     left,
     right,
     // One heap at least is a sum, the other every second time.
     faces: [face(left, sums), face(right, sums && rng() < 0.5)],
-    long: sums ? LONGER.sum : Math.max(left, right) >= 10 ? LONGER.number : 1,
+    long: sums
+      ? level >= HUNDRED_FROM
+        ? LONGER.large
+        : LONGER.sum
+      : Math.max(left, right) >= 10
+        ? LONGER.number
+        : 1,
   };
 }
 

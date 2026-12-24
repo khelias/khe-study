@@ -161,6 +161,9 @@ function addDistractorLetters(
   return [...correctLetters, ...distractors];
 }
 
+/** From here on a long word starts with nothing on the log. */
+const ALL_ALONE_FROM = 10;
+
 /**
  * word_builder generator. Mechanic: order scrambled letters into the target
  * word, with similar-letter distractors and pre-filled anchors at higher
@@ -191,7 +194,7 @@ export function generateWordBuilder(
   }));
 
   // Add distractor letters based on level
-  const distractorCount = level <= 2 ? 0 : level <= 4 ? 1 : level <= 7 ? 2 : 3;
+  const distractorCount = level <= 2 ? 0 : level <= 4 ? 1 : level <= 7 ? 2 : level <= 12 ? 3 : 4;
   if (distractorCount > 0) {
     letters = addDistractorLetters(letters, distractorCount, locale, rng);
   }
@@ -201,7 +204,7 @@ export function generateWordBuilder(
 
   // Pre-filled positions for longer words
   let preFilledPositions: number[] | undefined;
-  if (displayWord.length >= 6) {
+  if (displayWord.length >= 6 && level < ALL_ALONE_FROM) {
     const preFillCount = displayWord.length >= 7 ? 2 : 1;
     preFilledPositions = [];
     // Fill first position

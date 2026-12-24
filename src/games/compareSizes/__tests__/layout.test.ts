@@ -84,6 +84,10 @@ describe('a heap', () => {
     for (const heaps of [pair(13, 12), pair(10, 9, true)]) {
       expect(nutsShown(heaps, 'left')).toBe(nutsShown(heaps, 'right'));
     }
+    for (const task of ['13 − 5', '2 × 4']) {
+      const heaps = { ...pair(8, 6), faces: [task, '6'] as [string, string] };
+      expect(nutsShown(heaps, 'left')).toBe(nutsShown(heaps, 'right'));
+    }
   });
 
   it('has a counted nut stand for more when the hoard would not fit', () => {

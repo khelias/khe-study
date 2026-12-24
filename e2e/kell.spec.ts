@@ -108,3 +108,15 @@ test('level 5 writes the time where level 4 says it in words', async ({ page }) 
   await stepToLevel(page, 5);
   await expect(status(page)).toContainText(/kell \d{1,2}:\d\d/);
 });
+
+test('from level 13 a thing is said by how much later it comes', async ({ page }) => {
+  await seedForPlay(page, learnerAtLevel('time_match', 13));
+  await openDay(page);
+  const from = Number(await dial(page).getAttribute('aria-valuenow'));
+  const said = await status(page).innerText();
+  const [, hour, minute] = /Kell oli (\d+):(\d+)/.exec(said) ?? [];
+  expect(Number(hour) * 60 + Number(minute)).toBe(from);
+  const [, hours = 0] = /(\d+) h/.exec(said) ?? [];
+  const [, minutes = 0] = /(\d+) min/.exec(said) ?? [];
+  expect((from + Number(hours) * 60 + Number(minutes)) % (24 * 60)).toBe(await goal(page));
+});

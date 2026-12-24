@@ -98,8 +98,8 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
 
   const where = (heap: Hiding | undefined, form: 'at' | 'into') =>
     heap ? placeWords(heap, form, locale) : '';
-  const list = (parts: string[]) =>
-    [parts.slice(0, -1).join(', '), parts[parts.length - 1]].filter(Boolean).join(text.and);
+  const list = (parts: string[], and: string = text.and) =>
+    [parts.slice(0, -1).join(', '), parts[parts.length - 1]].filter(Boolean).join(and);
   const whoIs = (heap: number) => {
     const animal = problem.animals[heap];
     return animal ? animalName(animal, locale) : '';
@@ -109,7 +109,10 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
   const saying = (): [string, string?] => {
     if (!hiding && clue) {
       const place = clue.not
-        ? where({ thing: clue.not, way: 'behind' }, 'at')
+        ? list(
+            clue.not.map((thing) => where({ thing, way: 'behind' }, 'at')),
+            text.nor,
+          )
         : where(heaps[clue.heap], 'at');
       return [
         (clue.not ? text.isNot : text.is)

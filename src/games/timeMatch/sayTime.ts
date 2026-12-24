@@ -1,4 +1,4 @@
-import { partOfDay, type TimeStyle } from '../../engine/dayClock';
+import { partOfDay, timeBetween, type TimeStyle } from '../../engine/dayClock';
 import type { Translations } from '../../i18n';
 
 const digits = (hour: number, minute: number) => `${hour}:${String(minute).padStart(2, '0')}`;
@@ -25,4 +25,11 @@ export const sayWhen = (minutes: number, style: TimeStyle, t: Translations): str
   return (style === 'day' ? at : atPart)
     .replace('{time}', sayTime(minutes, style, t))
     .replace('{part}', parts[partOfDay(minutes)]);
+};
+
+/** "2 h 35 min pärast": how much later than `from`. */
+export const sayLater = (from: number, to: number, t: Translations): string => {
+  const { hours, minutes } = timeBetween(from, to);
+  const time = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
+  return t.games.time_match.later.replace('{time}', time);
 };

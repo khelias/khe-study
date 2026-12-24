@@ -127,8 +127,8 @@ test('the word and the prompt fit every screen', async ({ page }) => {
       cut: false,
     });
     const outside = async () => {
-      const { x, width } = (await page.getByTestId('fall-word').boundingBox())!;
-      return x < 0 || x + width > viewport.width;
+      const word = await page.getByTestId('fall-word').boundingBox();
+      return !word || word.x < 0 || word.x + word.width > viewport.width;
     };
     await expect.poll(outside, { message: `the word at ${viewport.width}` }).toBe(false);
   }

@@ -100,12 +100,7 @@ function getSyllableWordBounds(
   level = 1,
 ): SyllableWordBounds {
   if (profile === 'advanced') {
-    if (level <= 2) {
-      return { targetSyllables: 2, minSyllables: 2, maxSyllables: 3 };
-    }
-    if (level <= 5) {
-      return { targetSyllables: 3, minSyllables: 3, maxSyllables: 4 };
-    }
+    // It follows the starter track's three-syllable words, so it is never shorter.
     return { targetSyllables: 4, minSyllables: 3, maxSyllables: 4 };
   }
 
@@ -127,7 +122,7 @@ export function getSyllableWordsForLevel(
   level = 1,
 ): SyllableWord[] {
   const bounds = getSyllableWordBounds(profile, level);
-  const effectiveLevel = profile === 'advanced' ? level + 2 : level;
+  const effectiveLevel = profile === 'advanced' ? level + 5 : level;
   const matchingWords = words.filter((word) => {
     const syllableCount = word.syllables.length;
     return (

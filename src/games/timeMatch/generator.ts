@@ -14,10 +14,10 @@ export function generateTimeMatch(level: number, rng: RngFunction = Math.random)
     getPackItems<TimeReadingStageItem>(MATH_TIME_READING_PACK.id),
     level,
   );
-  const { style, stepMinutes: step } = stage;
+  const { style, stepMinutes: step, later } = stage;
   return {
     type: 'time_match',
-    ...dealDayClock(level, { style, step, minutes: stageMinutes(stage) }, rng),
+    ...dealDayClock(level, { style, step, later, minutes: stageMinutes(stage) }, rng),
     uid: uid(rng),
   };
 }

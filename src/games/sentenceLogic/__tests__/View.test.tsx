@@ -101,8 +101,14 @@ describe('SentenceLogicView', () => {
   });
 
   it('says what the place is not', () => {
-    show(problem([{ heap: 0, not: 'toadstool' }, ...[1, 2, 3, 4].map((i) => ({ heap: i }))]));
+    show(problem([{ heap: 0, not: ['toadstool'] }, ...[1, 2, 3, 4].map((i) => ({ heap: i }))]));
     expect(said()).toBe('Siil on millegi taga, aga mitte seene taga.');
+  });
+
+  it('says two places it is not', () => {
+    const others = [1, 2, 3, 4].map((i) => ({ heap: i }));
+    show(problem([{ heap: 0, not: ['toadstool', 'house'] }, ...others]));
+    expect(said()).toBe('Siil on millegi taga, aga mitte seene taga ega maja taga.');
   });
 
   it('lets the child hide, and the fox look only where it said', () => {

@@ -10,7 +10,7 @@ export type TimeReadingFocus =
   | 'five_minutes'
   | 'near_hour'
   | 'digital'
-  | 'mixed_review';
+  | 'later';
 
 export interface TimeReadingStageItem {
   kind: 'stage';
@@ -22,6 +22,8 @@ export interface TimeReadingStageItem {
   style: TimeStyle;
   stepMinutes: number;
   allowedMinutes?: readonly number[];
+  /** Not the time itself, but how much later than the one before. */
+  later?: boolean;
 }
 
 const ITEMS: readonly TimeReadingStageItem[] = [
@@ -101,11 +103,12 @@ const ITEMS: readonly TimeReadingStageItem[] = [
   {
     kind: 'stage',
     minLevel: 13,
-    focus: 'mixed_review',
+    focus: 'later',
     learningOutcome: {
-      et: 'Segatud kordus 5-minutilise täpsusega',
-      en: 'Mixed review to 5 minutes',
+      et: 'Aeg, mis tuleb nii mitme tunni ja minuti pärast',
+      en: 'The time so many hours and minutes later',
     },
+    later: true,
     style: 'day',
     stepMinutes: 5,
   },

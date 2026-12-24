@@ -69,7 +69,7 @@ test('every heap, the hint and the tip can be reached on every screen', async ({
         { thing: 'rock', way: 'between', other: 'stump' },
         { thing: 'toadstool', way: 'front' },
       ],
-      clues: [{ heap: 0, not: 'tree' }],
+      clues: [{ heap: 0, not: ['tree', 'house'] }],
     },
   });
   for (const viewport of SCREENS) {
