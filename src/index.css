@@ -1840,3 +1840,34 @@ html {
     animation: none;
   }
 }
+
+/* Tehtesprint: the squirrel's leap along the path, the sum over the keys and a place for its digits. */
+.race-runner {
+  transition: transform 0.42s ease-in-out;
+}
+.race-finish {
+  /* prettier-ignore */
+  background: repeating-conic-gradient(var(--ink) 0 25%, white 0 50%); /* design-lint-allow gradient: a finish line */
+  opacity: 0.75;
+}
+.race-digit {
+  display: inline-flex;
+  width: 1em;
+  height: 1.3em;
+  margin-right: 0.08em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background: var(--paper);
+}
+.race-shakes {
+  animation: snake-shakes 0.35s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .race-runner {
+    transition: none;
+  }
+  .race-shakes {
+    animation: none;
+  }
+}

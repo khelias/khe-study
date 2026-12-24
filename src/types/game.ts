@@ -77,17 +77,6 @@ export interface GameConfig {
    */
   sessionMode?: SessionMode;
   /**
-   * Session duration in seconds for timed game modes. Read by views that
-   * implement a session timer (e.g. fact_drill). Ignored otherwise.
-   */
-  timerDuration?: number;
-  /**
-   * `false` keeps the tips in the "How to play" modal only: no tip toast and
-   * no replay button. The toast does not auto-dismiss and can cover the
-   * answer area of a timed sprint. Defaults to `true`.
-   */
-  tipToast?: boolean;
-  /**
    * `'immersive'` gives the play area the whole height under the header, edge
    * to edge, and the game paints its own look (ADR-0007). Defaults to
    * `'boxed'`, a column on the themed ground.

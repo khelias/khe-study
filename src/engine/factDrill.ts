@@ -1,58 +1,16 @@
 /**
- * Fact Drill Engine
- *
- * Pure session logic for the `fact_drill` mechanic: a fixed-duration sprint
- * (default 60s) of single-equation fact questions. Built operation-neutral so
- * the same engine serves multiplication today and addition/subtraction
- * sidumised later by passing a different `opSymbol` and factor range.
- *
- * UI concerns (timer ticking, key input, rendering) live in FactDrillView;
- * this module only owns state transitions over a session.
+ * The facts of Tehtesprint: which pair comes next, and the sum built from it. The race itself is
+ * `race.ts`.
  */
 
 import type { FactStats } from '../learner/types';
 import type { FactDrillProblem, RngFunction } from '../types/game';
 import { getRandom, uid } from './rng';
 
-/** Default sprint length in seconds. Overridable per binding via GameConfig.timerDuration. */
-export const FACT_DRILL_DEFAULT_DURATION = 60;
-
-/**
- * Size of the recent-history window used to avoid repeating a fact too
- * quickly. Picked small so even tiny pools (e.g. multiplication 1–5 has
- * only 16 unique products) still have viable picks. The view forwards the
- * last N keys to `pickNextFact`.
- */
-export const FACT_DRILL_RECENT_WINDOW = 4;
-
-/** Snapshot of a live fact-drill session. All transitions are pure. */
-export interface FactDrillSessionState {
-  /** Total correct answers so far. */
-  correctCount: number;
-  /** Current consecutive-correct streak. */
-  currentStreak: number;
-  /** Time remaining in seconds. */
-  timeRemaining: number;
-  /** True once the session has ended (timer reached zero). */
-  isFinished: boolean;
-}
-
-/** Initial state for a new session. */
-export function createFactDrillSession(
-  duration: number = FACT_DRILL_DEFAULT_DURATION,
-): FactDrillSessionState {
-  return {
-    correctCount: 0,
-    currentStreak: 0,
-    timeRemaining: Math.max(0, duration),
-    isFinished: duration <= 0,
-  };
-}
-
 /**
  * Produce all distinct factor pairs in [min, max] with a <= b so commutative
- * duplicates (3×4 vs 4×3) are not both in the pool. The view shuffles a/b
- * order when rendering so the learner still sees both orientations.
+ * duplicates (3×4 vs 4×3) are not both in the pool. `makeFact` turns a/b
+ * around so the learner still sees both orientations.
  */
 export function buildFactPool(factorRange: [number, number]): Array<[number, number]> {
   const [rawMin, rawMax] = factorRange;
@@ -225,38 +183,4 @@ export function buildFactForOperator(
     case '÷':
       return makeFact(a * b, b, '÷', factorRange, rng, (x, y) => x / y, false);
   }
-}
-
-/** Pure transition: record a correct answer. */
-export function recordCorrect(state: FactDrillSessionState): FactDrillSessionState {
-  return {
-    ...state,
-    correctCount: state.correctCount + 1,
-    currentStreak: state.currentStreak + 1,
-  };
-}
-
-/** Pure transition: record a wrong answer. Only the streak resets. */
-export function recordWrong(state: FactDrillSessionState): FactDrillSessionState {
-  return {
-    ...state,
-    currentStreak: 0,
-  };
-}
-
-/**
- * Pure transition: advance the timer by `deltaSeconds`. Once `timeRemaining`
- * hits zero the session is marked finished and stays there idempotently.
- */
-export function tickTimer(
-  state: FactDrillSessionState,
-  deltaSeconds: number,
-): FactDrillSessionState {
-  if (state.isFinished) return state;
-  const next = Math.max(0, state.timeRemaining - Math.max(0, deltaSeconds));
-  return {
-    ...state,
-    timeRemaining: next,
-    isFinished: next <= 0,
-  };
 }

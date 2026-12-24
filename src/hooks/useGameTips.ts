@@ -2,12 +2,10 @@
  * useGameTips Hook
  *
  * A game's tips as toasts, one per press of the tip button, never on their own
- * at the start. `getTipsForGame` is empty for a game whose config sets
- * `tipToast: false`.
+ * at the start.
  */
 
 import { useCallback, useState } from 'react';
-import { GAME_CONFIG } from '../games/data';
 import type { Translations } from '../i18n';
 import { useTranslation } from '../i18n/useTranslation';
 import type { Notification } from '../types/notification';
@@ -34,10 +32,7 @@ export function useGameTips(
   const [next, setNext] = useState({ gameType, index: 0 });
   const nextIndex = next.gameType === gameType ? next.index : 0;
 
-  const getTipsForGame = useCallback(
-    (type: string): string[] => (GAME_CONFIG[type]?.tipToast === false ? [] : getGameTips(t, type)),
-    [t],
-  );
+  const getTipsForGame = useCallback((type: string): string[] => getGameTips(t, type), [t]);
 
   const handleTipReplay = useCallback(() => {
     if (!gameType || notifications.some((n) => n.type === 'tip')) return;

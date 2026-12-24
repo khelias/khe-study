@@ -146,7 +146,7 @@ export const en = {
     submit: 'Submit',
     correct: 'Correct',
     wrong: 'Wrong',
-    timeUp: 'Time up!',
+    raceOver: 'The race is over!',
     highScore: 'High score',
     newRecord: 'New Record!',
     snakeSummary: {
@@ -442,19 +442,27 @@ export const en = {
       heap: 'Heap {n}',
     },
     factDrill: {
-      instruction: 'Answer as fast as you can',
-      keyboardHint: 'Use number keys and press Enter; Backspace clears.',
-      timeLeftLabel: 'Time',
-      correctLabel: 'Correct',
-      streakLabel: 'Streak',
-      bestStreakLabel: 'Best streak',
-      submitLabel: 'Submit',
+      start: 'You race the {rival}. Type the answer and off you go!',
+      ahead: 'You are ahead!',
+      behind: 'The {rival} is ahead.',
+      nearly: 'The finish is near!',
+      stumble: 'You stumbled! Look at the right answer.',
+      won: 'You won the race!',
+      lost: 'This time the {rival} was faster.',
       clearLabel: 'Clear',
-      placeholder: 'Answer',
-      feedbackCorrect: 'Right!',
-      feedbackWrong: 'The answer was {answer}',
+      bestStreakLabel: 'Best streak',
       finalAccuracyLabel: 'Accuracy',
-      restartLabel: 'Start over',
+      rivals: {
+        snail: 'snail',
+        duck: 'duck',
+        hedgehog: 'hedgehog',
+        frog: 'frog',
+        owl: 'owl',
+        mouse: 'mouse',
+        rooster: 'rooster',
+        rabbit: 'rabbit',
+        fox: 'fox',
+      },
     },
     selectLevel: 'Select level',
     moreLevels: 'Playing opens more levels.',
@@ -547,23 +555,23 @@ export const en = {
       ],
       multiplication_fact_drill_1_5: [
         'Try to answer from memory, without counting on your fingers.',
-        'A wrong answer costs no life, your streak just starts again.',
-        'Play a few times in a row: the answers come faster each time.',
+        'A wrong answer costs time, not a life. Better to think for a moment.',
+        'Leave your rival far behind, and a much faster one comes next.',
       ],
       multiplication_fact_drill_1_10: [
         '7 × 8 and 6 × 9 are the hardest. Take a moment and think calmly.',
         'If you forget, use a nearby fact: 6 × 9 is 6 × 10 minus 6, that is 54.',
-        'A wrong answer costs no life, your streak just starts again.',
+        'A wrong answer costs time, not a life. Better to think for a moment.',
       ],
       addition_fact_drill_within_20: [
         'Make ten: 7 + 6 = 7 + 3 + 3 = 13.',
         'Try to answer from memory, without counting on your fingers.',
-        'A wrong answer costs no life, your streak just starts again.',
+        'A wrong answer costs time, not a life. Better to think for a moment.',
       ],
       addition_fact_drill_within_100: [
         'Add the tens and the ones apart: 37 + 25 is 50 and 12, 62 in all.',
         '29 + 16: add 30 + 16 = 46 and take 1 away, you get 45.',
-        'A wrong answer costs no life, your streak just starts again.',
+        'A wrong answer costs time, not a life. Better to think for a moment.',
       ],
       subtraction_fact_drill_within_20: [
         'The bigger number always comes first, so the answer never goes below zero.',
@@ -573,7 +581,7 @@ export const en = {
       subtraction_fact_drill_within_100: [
         'Take away the tens first, then the ones: 63 − 20 = 43, then 43 − 8 = 35.',
         'Check with adding: 35 + 28 = 63.',
-        'Play a few times in a row: the answers come faster each time.',
+        'Leave your rival far behind, and a much faster one comes next.',
       ],
       division_fact_drill_1_5: [
         'Dividing is multiplying backwards: 12 ÷ 3 = 4, because 3 × 4 = 12.',
@@ -903,7 +911,9 @@ export const en = {
     levelPassed: 'You have passed this level already.',
     roundsToLevel_one: '{count} more round to level {level}.',
     roundsToLevel_other: '{count} more rounds to level {level}.',
-    timedGoal: 'A round counts when you answer at least 10 times, nearly all right.',
+    raceNext: 'Next you race the {rival}.',
+    raceFaster: 'The fox is coming back, faster still.',
+    raceLost: 'Try again!',
     starsEarned_one: 'You earned {count} star',
     starsEarned_other: 'You earned {count} stars',
     nextRound: 'Next round',
@@ -1158,49 +1168,49 @@ export const en = {
       title: 'Times sprint 1–5',
       desc: 'Times table 1–5 at speed',
       gameDescription:
-        'Solve as many multiplication facts as you can in 60 seconds. Factors 2–5. The goal is to automate the times table: the answer should come from memory, not counting. Wrong answers reset the streak but never punish.',
+        'A race with the times tables 2-5. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     multiplication_fact_drill_1_10: {
       title: 'Times sprint 1–10',
       desc: 'Times table 1–10 at speed',
       gameDescription:
-        'The full times table in a 60-second sprint. Factors 2–10. Suits 3rd-grade level once the facts are familiar and the focus shifts to fluency.',
+        'A race with the whole times table. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     addition_fact_drill_within_20: {
       title: 'Plus sprint 20',
       desc: 'Addition within 20 at speed',
       gameDescription:
-        'A 60-second addition sprint with operands 1–10 (sums up to 20). Automates the basic addition table: the answer comes from memory, not counting.',
+        'A race with adding up to 20. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     addition_fact_drill_within_100: {
       title: 'Plus sprint 100',
       desc: 'Addition within 100 at speed',
       gameDescription:
-        'Addition sprint with larger operands (1–50, sums up to 100). Suits grade 2–3 once basic addition is familiar.',
+        'A race with adding up to 100. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     subtraction_fact_drill_within_20: {
       title: 'Minus sprint 20',
       desc: 'Subtraction within 20 at speed',
       gameDescription:
-        '60-second subtraction sprint with operands 1–20. The larger number always comes first, so answers stay non-negative.',
+        'A race with taking away within 20. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     subtraction_fact_drill_within_100: {
       title: 'Minus sprint 100',
       desc: 'Subtraction within 100 at speed',
       gameDescription:
-        'Subtraction sprint with operands 1–100. Suits grade 3 once smaller subtraction is familiar.',
+        'A race with taking away within 100. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     division_fact_drill_1_5: {
       title: 'Divide sprint 1–5',
       desc: 'Division 1–5 at speed',
       gameDescription:
-        'A division sprint based on the 1–5 times table. Every fact has a whole-number answer (12 ÷ 3 = 4). Suits grade 3 once the times table is solid.',
+        'A race with dividing, times tables 2-5. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     division_fact_drill_1_10: {
       title: 'Divide sprint 1–10',
       desc: 'Division 1–10 at speed',
       gameDescription:
-        'The full times table inverse in a 60-second sprint. Whole-number answers only. Suits grade 3–4.',
+        'A race with dividing, the whole times table. Every right answer is a leap for the squirrel, a wrong one makes it stumble. Reach the finish before your rival, and a faster animal comes next.',
     },
     compare_sizes: {
       title: 'Faster than the magpie',

@@ -3,8 +3,8 @@
  *
  * A game is played in rounds with a visible goal and three lives of their own.
  * A wrong answer or a game's own failure costs a life; the round ends when its
- * goal is reached or its lives run out. A timed round has no lives and is
- * judged when its clock stops. Pure: the play-session store holds the state.
+ * goal is reached or its lives run out. A timed round is a
+ * race against the clock without lives. Pure: the play-session store holds the state.
  */
 
 /** What the round's goal counts: tasks answered, boards, runs or puzzles; or a clock. */
@@ -37,8 +37,6 @@ export interface RoundState {
 }
 
 export const ROUND_LIVES = 3;
-export const TIMED_ROUND_MIN_ANSWERS = 10;
-export const TIMED_ROUND_ACCURACY = 0.9;
 
 export const isTimedRound = (spec: RoundSpec): boolean => spec.kind === 'timed';
 
@@ -84,13 +82,10 @@ export const gainRoundLife = (state: RoundState): RoundState => {
   return { ...state, lives: state.lives + 1 };
 };
 
-/** The clock of a timed round stopped: at least ten answers, 90% of them right. */
-export const finishTimedRound = (state: RoundState): RoundState => {
+/** A timed round ended: the game says whether the child was faster than the clock. */
+export const finishTimedRound = (state: RoundState, won: boolean): RoundState => {
   if (state.status !== 'playing' || !isTimedRound(state.spec)) return state;
-  const reached =
-    state.answered >= TIMED_ROUND_MIN_ANSWERS &&
-    state.correct / state.answered >= TIMED_ROUND_ACCURACY;
-  return { ...state, status: reached ? 'reached' : 'lost' };
+  return { ...state, status: won ? 'reached' : 'lost' };
 };
 
 /** Right answers as a whole percentage of the round's answers. */

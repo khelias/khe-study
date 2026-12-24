@@ -33,7 +33,7 @@ export interface GameViewProps {
   /** True while a sheet covers the game (the description); a timed game holds its clock. */
   paused?: boolean;
   /** A timed round's clock stopped. */
-  onTimeUp?: () => void;
+  onTimeUp?: (won: boolean) => void;
 }
 
 /** Translations and profile-aware formatting for text a registry hook builds. */

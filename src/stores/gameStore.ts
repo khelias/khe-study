@@ -108,6 +108,8 @@ export interface GameStore {
   setDemoStarsEnabled: (enabled: boolean) => void;
   /** A round of Kujundite jooks brings its nuts to the active learner's nest. */
   addNestNuts: (count: number) => void;
+  /** Whom the active learner races next in a game of Tehtesprint. */
+  setRace: (gameType: string, rung: number) => void;
   /** The active learner's path for today, picked and stored on a new day. */
   ensureTodayPath: (now?: number) => TodayPath;
   /** A round from slot `slot` of today's path reached its goal: its sticker, and the day's end. */
@@ -357,6 +359,12 @@ export const useGameStore = create<GameStore>()(
         if (count <= 0) return;
         const state = get();
         set(withMeta(state, { nestNuts: state.activeLearnerProfile.meta.nestNuts + count }));
+      },
+
+      setRace: (gameType: string, rung: number) => {
+        const state = get();
+        const { races } = state.activeLearnerProfile.meta;
+        set(withMeta(state, { races: { ...races, [gameType]: rung } }));
       },
 
       ensureTodayPath: (now = Date.now()) => {

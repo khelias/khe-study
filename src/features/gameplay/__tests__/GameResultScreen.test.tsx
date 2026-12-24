@@ -7,6 +7,7 @@ import { createRound, type RoundState } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore, type RoundResult } from '../../../stores/playSessionStore';
 import { GameResultScreen } from '../GameResultScreen';
+import { rivalAt } from '../../../engine/race';
 import '../../../games/registrations';
 import { setLearnerMeta } from '../../../test/utils';
 
@@ -190,20 +191,32 @@ describe('GameResultScreen', () => {
     expect(screen.queryByText('Selle ringi kokkuvõte')).not.toBeInTheDocument();
   });
 
-  it("shows the fact drill's goal when its timed round is lost", () => {
+  it('says who won a lost race, and who runs next', () => {
     endRoundOf('multiplication_fact_drill_1_5', result({ starsEarned: 0 }), {
       status: 'lost',
       answered: 8,
       correct: 6,
     });
+    usePlaySessionStore.getState().noteRace({ rival: rivalAt(2), next: rivalAt(1) });
 
     renderResultScreen();
 
-    expect(screen.getByRole('heading', { name: 'Aeg läbi!' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Ring läheb arvesse, kui vastad vähemalt 10 korda ja peaaegu kõik õigesti.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jooks läbi!' })).toBeInTheDocument();
+    expect(screen.getByTestId('round-end-race')).toHaveTextContent(
+      'Seekord oli kiirem siil.Järgmisena jookseb sinuga part.',
+    );
     expect(screen.getByText('75%')).toBeInTheDocument();
+  });
+
+  it('brings a faster rival after a won race', () => {
+    endRoundOf('multiplication_fact_drill_1_5', result(), { status: 'reached' });
+    usePlaySessionStore.getState().noteRace({ rival: rivalAt(8), next: rivalAt(9) });
+
+    renderResultScreen();
+
+    expect(screen.getByTestId('round-end-race')).toHaveTextContent(
+      'Rebane tuleb tagasi, veel kiirem.',
+    );
   });
 
   it("gives a path round's sticker and leads to the path's next round", () => {

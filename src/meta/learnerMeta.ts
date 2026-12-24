@@ -9,6 +9,7 @@ export function createLearnerMeta(): LearnerMeta {
     achievements: [],
     highScores: {},
     nestNuts: 0,
+    races: {},
     ownedThemeIds: [],
     path: null,
     streak: { days: 0, lastDay: null },
@@ -31,12 +32,16 @@ const stringIds = (value: unknown): string[] =>
 /**
  * Two records of one learner joined, so neither loses progress: stars and nuts add up,
  * the stats with more games played win (`b`'s on a tie), achievements and themes are united
- * and each high score is the better one.
+ * and each high score and place among the rivals is the better one.
  */
 export function mergeLearnerMeta(a: LearnerMeta, b: LearnerMeta): LearnerMeta {
   const highScores = { ...a.highScores };
   for (const [game, score] of Object.entries(b.highScores)) {
     highScores[game] = Math.max(highScores[game] ?? 0, score);
+  }
+  const races = { ...a.races };
+  for (const [game, rung] of Object.entries(b.races)) {
+    races[game] = Math.max(races[game] ?? 0, rung);
   }
   return {
     stars: a.stars + b.stars,
@@ -44,6 +49,7 @@ export function mergeLearnerMeta(a: LearnerMeta, b: LearnerMeta): LearnerMeta {
     achievements: [...new Set([...a.achievements, ...b.achievements])],
     highScores,
     nestNuts: a.nestNuts + b.nestNuts,
+    races,
     ownedThemeIds: [...new Set([...a.ownedThemeIds, ...b.ownedThemeIds])],
     path: b.path ?? a.path,
     streak: b.streak.days >= a.streak.days ? b.streak : a.streak,
@@ -93,6 +99,12 @@ export function normalizeLearnerMeta(value: unknown): LearnerMeta {
       if (typeof score === 'number' && Number.isFinite(score)) highScores[game] = score;
     }
   }
+  const races: Record<string, number> = {};
+  if (isRecord(raw.races)) {
+    for (const [game, rung] of Object.entries(raw.races)) {
+      if (typeof rung === 'number') races[game] = Math.floor(nonNegative(rung));
+    }
+  }
   return {
     stars: nonNegative(raw.stars),
     stats: isRecord(raw.stats)
@@ -101,6 +113,7 @@ export function normalizeLearnerMeta(value: unknown): LearnerMeta {
     achievements: stringIds(raw.achievements),
     highScores,
     nestNuts: Math.floor(nonNegative(raw.nestNuts)),
+    races,
     ownedThemeIds: stringIds(raw.ownedThemeIds),
     path: normalizePath(raw.path),
     streak: isRecord(raw.streak)

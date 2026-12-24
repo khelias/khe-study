@@ -13,7 +13,7 @@ import {
 } from './gameStoreHelpers';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 13;
+export const GAME_STORE_VERSION = 14;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;

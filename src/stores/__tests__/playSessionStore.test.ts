@@ -101,12 +101,12 @@ describe('playSessionStore', () => {
       expect(usePlaySessionStore.getState().pathSlot).toBeNull();
     });
 
-    it('the fact drill plays a timed round judged when its clock stops', () => {
+    it('the fact drill plays a timed round won or lost as the race says', () => {
       const store = usePlaySessionStore.getState();
       store.startGame('multiplication_fact_drill_1_5');
       for (let i = 0; i < 10; i++) store.recordRoundAnswer(true);
       expect(usePlaySessionStore.getState().round?.status).toBe('playing');
-      expect(store.finishTimedRound()?.status).toBe('reached');
+      expect(store.finishTimedRound(true)?.status).toBe('reached');
     });
 
     it('keeps the best streak of the round', () => {

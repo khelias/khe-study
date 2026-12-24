@@ -31,7 +31,7 @@ interface GameScreenViewProps {
   soundEnabled: boolean;
   stars: number;
   spendStars: (amount: number) => boolean;
-  onTimeUp: () => void;
+  onTimeUp: (won: boolean) => void;
   onAnswer: (isCorrect: boolean, options?: AnswerOptions) => void;
   paused: boolean;
 

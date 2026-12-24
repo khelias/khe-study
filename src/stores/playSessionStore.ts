@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Rival } from '../engine/race';
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
 import { createRng } from '../engine/rng';
@@ -41,6 +42,11 @@ export interface SnakeSessionStats {
   maxSnakeLength: number;
   /** Equation string → attempts + correct count for this session. */
   factHistory: Record<string, { attempts: number; correct: number }>;
+}
+
+export interface RaceMet {
+  rival: Rival;
+  next: Rival;
 }
 
 const emptySnakeSessionStats = (): SnakeSessionStats => ({
@@ -104,6 +110,7 @@ export interface PlaySessionStore {
   /** Achievements this round's answers unlocked, for its end screen. */
   roundAchievements: AchievementUnlock[];
   snakeSessionStats: SnakeSessionStats;
+  race: RaceMet | null;
 
   // New unified notification system
   notifications: Notification[];
@@ -160,8 +167,10 @@ export interface PlaySessionStore {
   loseRoundLife: () => RoundState | null;
   /** A life back, up to three; returns the round after it. */
   gainRoundLife: () => RoundState | null;
-  /** The clock of a timed round stopped; returns the judged round. */
-  finishTimedRound: () => RoundState | null;
+  /** Whom the learner raced in this round of Tehtesprint and whom next, for the end screen. */
+  noteRace: (race: RaceMet) => void;
+  /** A timed round won or lost; returns the round after it. */
+  finishTimedRound: (won: boolean) => RoundState | null;
   endRound: (result: RoundResult) => void;
   noteRoundAchievements: (unlocks: AchievementUnlock[]) => void;
   returnToMenu: () => void;
@@ -190,6 +199,7 @@ const initialState = {
   roundResult: null as RoundResult | null,
   roundAchievements: [] as AchievementUnlock[],
   snakeSessionStats: emptySnakeSessionStats(),
+  race: null as RaceMet | null,
 
   // Notifications
   notifications: [] as Notification[],
@@ -223,6 +233,7 @@ const freshRound = (gameType: string) => {
     roundResult: null,
     roundAchievements: [] as AchievementUnlock[],
     snakeSessionStats: emptySnakeSessionStats(),
+    race: null,
     taskDone: false,
     kept: {},
     roundKey: roundKeyOf(gameType),
@@ -363,7 +374,9 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
 
     gainRoundLife: () => updateRound(rounds.gainRoundLife),
 
-    finishTimedRound: () => updateRound(rounds.finishTimedRound),
+    noteRace: (race) => set({ race }),
+
+    finishTimedRound: (won) => updateRound((round) => rounds.finishTimedRound(round, won)),
 
     endRound: (result: RoundResult) => {
       set({

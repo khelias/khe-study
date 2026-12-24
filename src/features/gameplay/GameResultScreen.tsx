@@ -7,7 +7,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Home } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { usePlaySessionStore, type RaceMet } from '../../stores/playSessionStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -17,6 +17,7 @@ import { isTimedRound, roundAccuracy } from '../../engine/round';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { SnakeSessionSummary } from './SnakeSessionSummary';
+import { Animal } from '../../components/animals/Animal';
 import { Flame } from '../../components/pictures/Picture';
 import { Thing } from '../../components/pictures/Thing';
 import { PLACES } from '../../components/scenes/fit';
@@ -45,6 +46,7 @@ export const GameResultScreen: React.FC = () => {
   const bestStreak = usePlaySessionStore((state) => state.bestStreak);
   const startNextRound = usePlaySessionStore((state) => state.startNextRound);
   const snakeSessionStats = usePlaySessionStore((state) => state.snakeSessionStats);
+  const met = usePlaySessionStore((state) => state.race);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const getHighScore = useGameStore((state) => state.getHighScore);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
@@ -69,6 +71,7 @@ export const GameResultScreen: React.FC = () => {
 
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
+  const race = isTimed ? met : null;
   const highScore = getHighScore(gameType);
   const isNewRecord = score > 0 && score >= highScore;
   const dayDone = result.path !== null && result.path.dayStreak !== null;
@@ -78,7 +81,7 @@ export const GameResultScreen: React.FC = () => {
     : reached
       ? t.roundEnd.reachedTitle
       : isTimed
-        ? t.game.timeUp
+        ? t.game.raceOver
         : t.roundEnd.lostTitle;
   const line = roundLevelLine(result.level, result);
   const levelLine =
@@ -226,7 +229,7 @@ export const GameResultScreen: React.FC = () => {
                 </span>
               </p>
             )}
-            {isTimed && !reached && <p className={cardClass}>{formatText(t.roundEnd.timedGoal)}</p>}
+            {race && <RaceCard race={race} won={reached} />}
             {result.achievements.map((achievement) => (
               <p key={achievement.id} data-testid="round-end-achievement" className={cardClass}>
                 <AchievementSticker icon={achievement.icon} size={52} />
@@ -292,6 +295,30 @@ export const GameResultScreen: React.FC = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+/** Whom the child ran against, and who comes next. */
+const RaceCard: React.FC<{ race: RaceMet; won: boolean }> = ({ race: { rival, next }, won }) => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const { rivals, lost } = t.gameScreen.factDrill;
+  const same = next.animal === rival.animal;
+  const ahead = won && same ? t.roundEnd.raceFaster : t.roundEnd.raceNext;
+  return (
+    <p data-testid="round-end-race" className={cardClass}>
+      <span aria-hidden className="relative h-16 w-20 shrink-0">
+        <Animal name={`${next.animal}-right`} x={30} y={56} size={0.75} />
+      </span>
+      <span>
+        {!won && (
+          <span className="block">{formatText(lost.replace('{rival}', rivals[rival.animal]))}</span>
+        )}
+        {formatText(
+          !won && same ? t.roundEnd.raceLost : ahead.replace('{rival}', rivals[next.animal]),
+        )}
+      </span>
+    </p>
   );
 };
 

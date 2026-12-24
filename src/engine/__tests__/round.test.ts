@@ -118,20 +118,14 @@ describe('round', () => {
       expect(answerTimes(createRound(spec), 30).status).toBe('playing');
     });
 
-    it('reaches its goal at 90% right with at least ten answers', () => {
-      const round = recordRoundAnswer(answerTimes(createRound(spec), 9), false);
-      expect(finishTimedRound(round).status).toBe('reached');
-    });
-
-    it('is lost under ten answers or under 90%', () => {
-      expect(finishTimedRound(answerTimes(createRound(spec), 9)).status).toBe('lost');
-      const twoWrong = answerTimes(answerTimes(createRound(spec), 8), 2, false);
-      expect(finishTimedRound(twoWrong).status).toBe('lost');
+    it('is won or lost as the race says', () => {
+      expect(finishTimedRound(createRound(spec), true).status).toBe('reached');
+      expect(finishTimedRound(answerTimes(createRound(spec), 9), false).status).toBe('lost');
     });
 
     it('a round with lives is not judged by the clock', () => {
       const round = createRound({ kind: 'tasks', size: 8 });
-      expect(finishTimedRound(round)).toBe(round);
+      expect(finishTimedRound(round, true)).toBe(round);
     });
   });
 });

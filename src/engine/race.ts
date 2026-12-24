@@ -1,0 +1,147 @@
+/**
+ * Tehtesprint's race: every right answer is a leap towards the finish, and an animal runs there at an
+ * even pace. Who wins meets a faster one next. Pure: the view holds the race.
+ */
+import type { FactStats } from '../learner/types';
+import type { FactDrillProblem, RngFunction } from '../types/game';
+import { buildFactForOperator, buildFactPool, factPairKey, pickNextFact } from './factDrill';
+import type { FactOperator } from './factDrill';
+
+/** The rivals from the slowest on, and how many answers a child gives in the time each one needs. */
+export const RIVALS = [
+  { animal: 'snail', answers: 6 },
+  { animal: 'duck', answers: 8 },
+  { animal: 'hedgehog', answers: 10 },
+  { animal: 'frog', answers: 12 },
+  { animal: 'owl', answers: 14 },
+  { animal: 'mouse', answers: 16 },
+  { animal: 'rooster', answers: 18 },
+  { animal: 'rabbit', answers: 21 },
+  { animal: 'fox', answers: 24 },
+] as const;
+export type RivalAnimal = (typeof RIVALS)[number]['animal'];
+export interface Rival {
+  animal: RivalAnimal;
+  answers: number;
+}
+
+/** Seconds every rival takes to the finish. */
+export const RACE_S = 60;
+/** The fox, once beaten, comes back this many answers faster. */
+const FASTER = 2;
+
+export function rivalAt(rung: number): Rival {
+  const last = RIVALS.length - 1;
+  if (rung <= last) return RIVALS[Math.max(0, rung)]!;
+  return { animal: 'fox', answers: RIVALS[last]!.answers + FASTER * (rung - last) };
+}
+
+/** Whom a child of an age meets first; one whose age is not known, or a younger one, the slowest. */
+export const firstRung = (age: number | undefined): number =>
+  age === undefined || age < 7 ? 0 : Math.min(age, 9) - 6;
+
+/** A race won before the rival is this far skips one. */
+const EASY_WIN = 0.6;
+
+/** Whom the child meets next; `time` is the share of the way the rival has made. A lost race goes one back. */
+export function nextRung(rung: number, won: boolean, time: number): number {
+  if (!won) return Math.max(0, rung - 1);
+  return rung + (time < EASY_WIN ? 2 : 1);
+}
+
+/** How long a wrong answer holds the squirrel, with the right one shown. */
+export const STUMBLE_S = 1.6;
+/** A missed fact comes back after this many others, and no fact comes twice within them. */
+const BACK_AFTER = 2;
+const RECENT = 4;
+
+export interface Race {
+  rival: Rival;
+  fact: FactDrillProblem;
+  /** Right answers so far, and seconds the rival has run. */
+  leaps: number;
+  seconds: number;
+  /** Seconds left of a stumble, during which nothing is typed. */
+  stumble: number;
+  recent: string[];
+  /** Missed facts, and how many others come before each of them. */
+  owed: { fact: FactDrillProblem; after: number }[];
+}
+
+export const startRace = (fact: FactDrillProblem, rung: number): Race => ({
+  rival: rivalAt(rung),
+  fact,
+  leaps: 0,
+  seconds: 0,
+  stumble: 0,
+  recent: [pairOf(fact)],
+  owed: [],
+});
+
+/** The key under which the pool knows a fact, whichever way round it is asked. */
+function pairOf({ opSymbol, answer, factorA, factorB }: FactDrillProblem): string {
+  return opSymbol === '÷' ? factPairKey(answer, factorB) : factPairKey(factorA, factorB);
+}
+
+/** The fact as it is asked, which is also what the learner's record calls it. */
+export const factName = ({ factorA, opSymbol, factorB }: FactDrillProblem): string =>
+  `${factorA}${opSymbol}${factorB}`;
+
+function nextFact(
+  race: Race,
+  rng: RngFunction,
+  factsKnown?: Readonly<Record<string, FactStats>>,
+): Pick<Race, 'fact' | 'recent' | 'owed'> {
+  const { factorRange, opSymbol } = race.fact;
+  const owed = race.owed.map((one) => ({ ...one, after: one.after - 1 }));
+  const due = owed.find(({ after }) => after < 0);
+  if (due) {
+    return { fact: due.fact, recent: race.recent, owed: owed.filter((one) => one !== due) };
+  }
+  const pair = pickNextFact(buildFactPool(factorRange), new Set(race.recent), rng, factsKnown);
+  const fact = buildFactForOperator(
+    opSymbol as FactOperator,
+    pair ?? factorRange,
+    factorRange,
+    rng,
+  );
+  return { fact, recent: [...race.recent, pairOf(fact)].slice(-RECENT), owed };
+}
+
+export const isWon = ({ leaps, rival }: Race): boolean => leaps >= rival.answers;
+/** Whether the squirrel is at least as far as the rival. */
+export const isAhead = ({ leaps, rival, seconds }: Race): boolean =>
+  leaps / rival.answers >= seconds / RACE_S;
+export const isLost = ({ seconds }: Race): boolean => seconds >= RACE_S;
+
+/** The race after an answer: a leap and the next fact, or a stumble over this one. */
+export function answerFact(
+  race: Race,
+  value: number,
+  rng: RngFunction,
+  factsKnown?: Readonly<Record<string, FactStats>>,
+): Race {
+  if (value === race.fact.answer) {
+    return { ...race, leaps: race.leaps + 1, ...nextFact(race, rng, factsKnown) };
+  }
+  return {
+    ...race,
+    stumble: STUMBLE_S,
+    owed: [...race.owed, { fact: race.fact, after: BACK_AFTER }],
+  };
+}
+
+/** The race `dt` seconds on; after a stumble the next fact comes. */
+export function runOn(
+  race: Race,
+  dt: number,
+  rng: RngFunction,
+  factsKnown?: Readonly<Record<string, FactStats>>,
+): Race {
+  const seconds = Math.min(RACE_S, race.seconds + dt);
+  if (race.stumble <= 0) return { ...race, seconds };
+  const stumble = Math.max(0, race.stumble - dt);
+  return stumble > 0
+    ? { ...race, seconds, stumble }
+    : { ...race, seconds, stumble, ...nextFact(race, rng, factsKnown) };
+}

@@ -122,6 +122,15 @@ leaves that carry the letters and the chestnut; `pack.py` writes to
     uv run --with pillow python art/pack.py fall /tmp/fall
     npx prettier --write src/games/wordCascade/art/places.json
 
+## The race
+
+Tehtesprint's path, which repeats along the screen, and the post at its finish; the
+runners are the run's squirrel and the shared animals. `pack.py` writes to
+`src/games/factDrill/art/`.
+
+    draw art/race.py -- /tmp/race 72 2
+    uv run --with pillow python art/pack.py race /tmp/race
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

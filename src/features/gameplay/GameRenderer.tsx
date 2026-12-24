@@ -18,7 +18,7 @@ interface GameRendererProps {
   stars?: number;
   spendStars?: (count: number) => boolean;
   /** A timed round's clock stopped (the fact drill). */
-  onTimeUp?: () => void;
+  onTimeUp?: (won: boolean) => void;
   paused?: boolean;
 }
 

@@ -222,7 +222,7 @@ describe('gameStore persist migration', () => {
     addNestNuts(0);
     addNestNuts(5);
     const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}');
-    expect(stored.version).toBe(13);
+    expect(stored.version).toBe(14);
     expect(stored.state.learners[0].meta.nestNuts).toBe(17);
   });
 

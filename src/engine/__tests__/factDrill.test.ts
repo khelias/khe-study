@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FACT_DRILL_DEFAULT_DURATION,
-  FACT_DRILL_RECENT_WINDOW,
   buildFactForOperator,
   buildFactPool,
-  createFactDrillSession,
   factPairKey,
   makeFact,
   pickNextFact,
   pickWeakestFact,
-  recordCorrect,
-  recordWrong,
-  tickTimer,
 } from '../factDrill';
 import { createRng } from '../rng';
 import type { FactStats } from '../../learner/types';
@@ -263,72 +257,5 @@ describe('factDrill — buildFactForOperator', () => {
       const problem = buildFactForOperator('÷', pair, range, rng);
       expect(problem.factorA % problem.factorB).toBe(0);
     }
-  });
-});
-
-describe('factDrill — session transitions', () => {
-  it('starts a session with the requested duration', () => {
-    const state = createFactDrillSession(45);
-    expect(state.timeRemaining).toBe(45);
-    expect(state.isFinished).toBe(false);
-    expect(state.correctCount).toBe(0);
-    expect(state.currentStreak).toBe(0);
-  });
-
-  it('defaults the duration to FACT_DRILL_DEFAULT_DURATION', () => {
-    const state = createFactDrillSession();
-    expect(state.timeRemaining).toBe(FACT_DRILL_DEFAULT_DURATION);
-  });
-
-  it('marks zero-duration sessions finished immediately', () => {
-    const state = createFactDrillSession(0);
-    expect(state.isFinished).toBe(true);
-  });
-
-  it('recordCorrect bumps count and streak', () => {
-    let state = createFactDrillSession(60);
-    state = recordCorrect(state);
-    state = recordCorrect(state);
-    state = recordCorrect(state);
-    expect(state.correctCount).toBe(3);
-    expect(state.currentStreak).toBe(3);
-  });
-
-  it('recordWrong resets the streak and keeps correctCount', () => {
-    let state = createFactDrillSession(60);
-    state = recordCorrect(state);
-    state = recordCorrect(state);
-    state = recordWrong(state);
-    expect(state.correctCount).toBe(2);
-    expect(state.currentStreak).toBe(0);
-  });
-
-  it('tickTimer counts down and finishes at zero', () => {
-    let state = createFactDrillSession(2);
-    state = tickTimer(state, 0.5);
-    expect(state.timeRemaining).toBeCloseTo(1.5, 5);
-    expect(state.isFinished).toBe(false);
-    state = tickTimer(state, 5);
-    expect(state.timeRemaining).toBe(0);
-    expect(state.isFinished).toBe(true);
-  });
-
-  it('tickTimer is idempotent after finish', () => {
-    let state = createFactDrillSession(1);
-    state = tickTimer(state, 2);
-    const after = tickTimer(state, 5);
-    expect(after).toBe(state);
-  });
-
-  it('tickTimer ignores negative deltas', () => {
-    let state = createFactDrillSession(10);
-    state = tickTimer(state, -3);
-    expect(state.timeRemaining).toBe(10);
-  });
-});
-
-describe('factDrill — public constants', () => {
-  it('exposes a positive recent-window size', () => {
-    expect(FACT_DRILL_RECENT_WINDOW).toBeGreaterThan(0);
   });
 });

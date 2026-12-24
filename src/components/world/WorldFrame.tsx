@@ -28,6 +28,8 @@ interface WorldFrameProps {
    * hints then stand one under the other.
    */
   promptFrom?: (safe: Room) => number | undefined;
+  /** On a low screen with its controls on the right: how far from the right edge the prompt ends. */
+  promptTo?: (safe: Room) => number | undefined;
   className?: string;
   children: (screen: { width: number; height: number }, safe: Room) => React.ReactNode;
 }
@@ -42,6 +44,7 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
   hint,
   hints = 1,
   promptFrom,
+  promptTo,
   className = '',
   children,
 }) => {
@@ -89,8 +92,8 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
         className="pointer-events-none absolute bottom-[env(safe-area-inset-bottom)] left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] top-[var(--bar,0px)]"
       >
         <div
-          className={`absolute right-[68px] text-center ${from ? 'top-1' : 'top-2 flex min-h-11 flex-col justify-center'}`}
-          style={{ left: from ?? 12 + 56 * Math.max(1, hints) }}
+          className={`absolute text-center ${from ? 'top-1' : 'top-2 flex min-h-11 flex-col justify-center'}`}
+          style={{ left: from ?? 12 + 56 * Math.max(1, hints), right: promptTo?.(safe) ?? 68 }}
         >
           {prompt && (
             <div

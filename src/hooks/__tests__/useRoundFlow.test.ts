@@ -264,13 +264,13 @@ describe('rounds through the answer handler', () => {
     expect(round()).toMatchObject({ lives: 3, progress: 1, status: 'playing' });
   });
 
-  it('fact drill: a wrong answer costs no life; the clock judges the round', () => {
+  it('fact drill: a wrong answer costs no life; the race may be lost', () => {
     const { result } = startWith('multiplication_fact_drill_1_5');
 
     act(() => result.current.answer.handleAnswer(false));
     expect(round()).toMatchObject({ lives: 0, status: 'playing' });
 
-    act(() => result.current.flow.timeUp());
+    act(() => result.current.flow.timeUp(false));
     act(() => {
       vi.advanceTimersByTime(ROUND_END_DELAY_MS);
     });
@@ -285,7 +285,7 @@ describe('rounds through the answer handler', () => {
       for (let i = 0; i < 10; i++) usePlaySessionStore.getState().recordRoundAnswer(true);
     });
 
-    act(() => result.current.flow.timeUp());
+    act(() => result.current.flow.timeUp(true));
     act(() => {
       vi.advanceTimersByTime(ROUND_END_DELAY_MS);
     });

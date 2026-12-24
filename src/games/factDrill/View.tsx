@@ -1,389 +1,298 @@
 /**
- * FactDrillView
- *
- * Timed fact-drill sprint, a round with no lives. The view owns its own loop
- * (timer, fact rotation, streak) and only delegates per-answer scoring /
- * highscore / notifications to `useAnswerHandler` via `onAnswer`; when the
- * clock stops it calls `onTimeUp`, which judges the round and shows its end.
- * Binding's GameConfig carries `sessionMode: 'continuous'`, which keeps the
- * play-session store from auto-generating the next problem.
+ * Tehtesprint (ADR 0008): a race on the clearing. Every right answer is a leap of the squirrel, and an
+ * animal runs beside it at an even pace; who is beaten makes room for a faster one.
  */
-
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Delete, RotateCcw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Delete } from 'lucide-react';
+import { Animal } from '../../components/animals/Animal';
+import { Leaves } from '../../components/animals/Leaves';
+import { markFirst, useFirstMove } from '../../components/markFirst';
+import { Clearing } from '../../components/oak/Clearing';
+import { FlatPiece } from '../../components/world/FlatPiece';
+import { HandOver } from '../../components/world/HandOver';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import { isAhead, RACE_S, type Race } from '../../engine/race';
+import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
-import { playSound } from '../../engine/audio';
-import { createRng } from '../../engine/rng';
-import {
-  FACT_DRILL_DEFAULT_DURATION,
-  FACT_DRILL_RECENT_WINDOW,
-  buildFactForOperator,
-  buildFactPool,
-  createFactDrillSession,
-  factPairKey,
-  pickNextFact,
-  recordCorrect,
-  recordWrong,
-  tickTimer,
-  type FactOperator,
-} from '../../engine/factDrill';
-import { GAME_CONFIG } from '../data';
-import { LEGACY_GAME_SKILL_IDS } from '../../learner';
-import { useGameStore } from '../../stores/gameStore';
-import { usePlaySessionStore } from '../../stores/playSessionStore';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
-import type { FactDrillProblem, RngFunction } from '../../types/game';
+import type { FactDrillProblem } from '../../types/game';
+import type { GameViewProps } from '../registry';
+import { pieceBox, pieceUrl } from '../shapeDash/pictures';
+import { layRace, promptEnd, type RaceLayout } from './layout';
+import { LEAP, POST, RACE_PICTURES, TRACK, walkOf } from './pictures';
+import { useRace, type Shown } from './useRace';
 
-interface FactDrillViewProps {
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+const LEAP_MS = 420;
+/** The lanes' distance from the middle of the path, the rival's in front: it is the lower one. */
+const LANE = 23;
+/** How far before the runners' last place the finish is, so that who wins is past its posts. */
+const PAST = 44;
+const SQUIRREL = 1.15;
+const RIVAL = 0.92;
+
+const xAt = ({ track }: RaceLayout, share: number): number =>
+  track.from + (track.to - track.from) * Math.min(1, share);
+
+function paintRival(root: HTMLElement, race: Race, layout: RaceLayout): void {
+  const rival = root.querySelector<HTMLElement>('[data-rival]');
+  if (!rival) return;
+  const x = xAt(layout, race.seconds / RACE_S);
+  rival.style.transform = `translate(${x}px, ${layout.track.y + LANE * layout.size}px) scale(${layout.size})`;
+}
+
+interface FactDrillViewProps extends Omit<GameViewProps, 'problem'> {
   problem: FactDrillProblem;
-  onAnswer: (isCorrect: boolean) => void;
-  soundEnabled: boolean;
-  gameType?: string;
-  onTimeUp?: () => void;
-  paused?: boolean;
-}
-
-interface FeedbackState {
-  phase: 'idle' | 'correct' | 'wrong';
-  correctAnswer: number | null;
-}
-
-const FEEDBACK_CORRECT_MS = 250;
-const FEEDBACK_WRONG_MS = 900;
-const MAX_INPUT_LENGTH = 4;
-
-/**
- * Recover the canonical pool pair `(a, b)` with `a <= b` from a displayed
- * problem, so the recent-history window keys match what `pickNextFact` sees.
- * Mirrors the operand layout produced by `buildFactForOperator`.
- */
-function poolPairFromProblem(p: FactDrillProblem): [number, number] {
-  switch (p.opSymbol) {
-    case '÷':
-      // Built as (q*d) ÷ d = q → pool pair (q, d) = (answer, factorB).
-      return [p.answer, p.factorB];
-    case '−':
-      // Built as larger − smaller → pool pair (smaller, larger) = (factorB, factorA).
-      return [p.factorB, p.factorA];
-    default:
-      return p.factorA <= p.factorB ? [p.factorA, p.factorB] : [p.factorB, p.factorA];
-  }
+  onTimeUp?: (won: boolean) => void;
 }
 
 export const FactDrillView: React.FC<FactDrillViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
-  gameType,
+  gameType = '',
   onTimeUp,
   paused = false,
 }) => {
   const t = useTranslation();
-  const hasKeyboard = useMediaQuery('(pointer: fine)');
-  const startNextRound = usePlaySessionStore((state) => state.startNextRound);
-
-  const gameId = gameType ?? '';
-  const duration = GAME_CONFIG[gameId]?.timerDuration ?? FACT_DRILL_DEFAULT_DURATION;
-
-  // Closed-set spaced repetition. Resolve the skill this binding
-  // practices and pass its `factsKnown` to `pickNextFact` so the next fact
-  // leans toward the learner's weakest products.
-  const skillId = LEGACY_GAME_SKILL_IDS[gameId]?.[0];
-  const factsKnown = useGameStore((state) =>
-    skillId ? state.activeLearnerProfile.skillMastery[skillId]?.factsKnown : undefined,
+  const { formatText } = useProfileText();
+  const text = t.gameScreen.factDrill;
+  const ready = RACE_PICTURES.useReady();
+  const toShow = useFirstMove();
+  const layoutRef = useRef<RaceLayout | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const paint = (race: Race) => {
+    if (rootRef.current && layoutRef.current) paintRival(rootRef.current, race, layoutRef.current);
+  };
+  const { shown, type, erase, raceRef } = useRace(
+    problem,
+    { gameType, ready, paused, soundEnabled, onAnswer, onTimeUp },
+    paint,
   );
-
-  const [rng] = useState<RngFunction>(() => createRng(Date.now()));
-  const [session, setSession] = useState(() => createFactDrillSession(duration));
-  const [currentProblem, setCurrentProblem] = useState<FactDrillProblem>(problem);
-  const [inputStr, setInputStr] = useState('');
-  const [feedback, setFeedback] = useState<FeedbackState>({ phase: 'idle', correctAnswer: null });
-
-  // Recent-history is internal pacing state — never rendered, mutated from
-  // callbacks/effects only. Ref keeps lint quiet and avoids redundant renders.
-  const recentRef = useRef<string[]>([]);
-  const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const pool = useMemo(() => buildFactPool(problem.factorRange), [problem.factorRange]);
-  const opSymbol = problem.opSymbol as FactOperator;
-
-  const rememberFact = useCallback((a: number, b: number) => {
-    const key = factPairKey(a, b);
-    const list = recentRef.current;
-    const next = [...list.filter((k) => k !== key), key];
-    if (next.length > FACT_DRILL_RECENT_WINDOW) next.shift();
-    recentRef.current = next;
-  }, []);
-
-  // Seed the recent-history with the initial problem so it does not immediately repeat.
-  useEffect(() => {
-    const [a, b] = poolPairFromProblem(problem);
-    rememberFact(a, b);
-    // Initial seed only; resets clear recentRef explicitly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const advanceToNextFact = useCallback(() => {
-    const pair =
-      pickNextFact(pool, new Set(recentRef.current), rng, factsKnown) ??
-      ([problem.factorRange[0], problem.factorRange[1]] as [number, number]);
-    const next = buildFactForOperator(opSymbol, pair, problem.factorRange, rng);
-    rememberFact(pair[0], pair[1]);
-    setCurrentProblem(next);
-    setInputStr('');
-  }, [factsKnown, opSymbol, pool, problem.factorRange, rememberFact, rng]);
-
-  // rAF-based timer. Uses wall-clock delta so backgrounded tabs do not falsify
-  // the count. Cleans up on finish / unmount.
-  useEffect(() => {
-    if (session.isFinished || paused) return;
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number): void => {
-      const delta = Math.max(0, (now - last) / 1000);
-      last = now;
-      setSession((prev) => (prev.isFinished ? prev : tickTimer(prev, delta)));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [session.isFinished, paused]);
-
-  const finishFeedback = useCallback(() => {
-    setFeedback({ phase: 'idle', correctAnswer: null });
-    advanceToNextFact();
-  }, [advanceToNextFact]);
-
-  const scheduleFeedbackEnd = useCallback(
-    (durationMs: number) => {
-      if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
-      feedbackTimeoutRef.current = setTimeout(() => {
-        feedbackTimeoutRef.current = null;
-        finishFeedback();
-      }, durationMs);
-    },
-    [finishFeedback],
-  );
-
-  useEffect(
-    () => () => {
-      if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
-    },
-    [],
-  );
-
-  // Stop ticking feedback once the session has ended, and end the round once.
-  const timeUpReportedRef = useRef(false);
-  useEffect(() => {
-    if (!session.isFinished) return;
-    if (feedbackTimeoutRef.current) {
-      clearTimeout(feedbackTimeoutRef.current);
-      feedbackTimeoutRef.current = null;
-      setFeedback({ phase: 'idle', correctAnswer: null });
-    }
-    if (!timeUpReportedRef.current) {
-      timeUpReportedRef.current = true;
-      onTimeUp?.();
-    }
-  }, [session.isFinished, onTimeUp]);
-
-  const submitAnswer = useCallback(() => {
-    if (session.isFinished || feedback.phase !== 'idle') return;
-    const raw = inputStr.trim();
-    if (raw.length === 0) return;
-    const value = Number(raw);
-    if (!Number.isFinite(value)) return;
-
-    const isCorrect = value === currentProblem.answer;
-    if (isCorrect) {
-      setSession((prev) => recordCorrect(prev));
-      playSound('correct', soundEnabled);
-      setFeedback({ phase: 'correct', correctAnswer: currentProblem.answer });
-      onAnswer(true);
-      scheduleFeedbackEnd(FEEDBACK_CORRECT_MS);
-    } else {
-      setSession((prev) => recordWrong(prev));
-      playSound('wrong', soundEnabled);
-      setFeedback({ phase: 'wrong', correctAnswer: currentProblem.answer });
-      onAnswer(false);
-      scheduleFeedbackEnd(FEEDBACK_WRONG_MS);
-    }
-  }, [
-    currentProblem.answer,
-    feedback.phase,
-    inputStr,
-    onAnswer,
-    scheduleFeedbackEnd,
-    session.isFinished,
-    soundEnabled,
-  ]);
-
-  const appendDigit = useCallback(
-    (digit: string) => {
-      if (session.isFinished || feedback.phase !== 'idle') return;
-      setInputStr((prev) => (prev.length >= MAX_INPUT_LENGTH ? prev : prev + digit));
-    },
-    [feedback.phase, session.isFinished],
-  );
-
-  const clearInput = useCallback(() => {
-    if (session.isFinished || feedback.phase !== 'idle') return;
-    setInputStr('');
-  }, [feedback.phase, session.isFinished]);
-
-  const backspace = useCallback(() => {
-    if (session.isFinished || feedback.phase !== 'idle') return;
-    setInputStr((prev) => prev.slice(0, -1));
-  }, [feedback.phase, session.isFinished]);
-
-  // Keyboard support — number keys, Enter, Backspace, Escape. Off while a sheet
-  // covers the game, so its keys reach the sheet.
-  useEffect(() => {
-    if (session.isFinished || paused) return;
-    const handler = (event: KeyboardEvent): void => {
-      if (event.key >= '0' && event.key <= '9') {
-        appendDigit(event.key);
-        event.preventDefault();
-      } else if (event.key === 'Enter') {
-        submitAnswer();
-        event.preventDefault();
-      } else if (event.key === 'Backspace') {
-        backspace();
-        event.preventDefault();
-      } else if (event.key === 'Escape') {
-        clearInput();
-        event.preventDefault();
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [appendDigit, backspace, clearInput, paused, session.isFinished, submitAnswer]);
-
-  // A restart abandons this round: a new one starts with the score, streak and clock at zero.
-  const handleRestart = useCallback(() => {
-    if (feedbackTimeoutRef.current) {
-      clearTimeout(feedbackTimeoutRef.current);
-      feedbackTimeoutRef.current = null;
-    }
-    startNextRound();
-  }, [startNextRound]);
-
-  const timeDisplay = Math.ceil(session.timeRemaining);
-
-  const bgClass =
-    feedback.phase === 'correct'
-      ? 'bg-emerald-50 border-emerald-300'
-      : feedback.phase === 'wrong'
-        ? 'bg-rose-50 border-rose-300'
-        : 'bg-white border-amber-200';
+  const { race, typed, over } = shown;
+  const { fact, rival } = race;
+  const wrong = race.stumble > 0;
+  const line = formatText(sayingOf(shown, text));
+  const keysOff = wrong || over !== null;
+  const firstDigit = String(fact.answer)[typed.length];
 
   return (
-    <div className="flex flex-col items-center w-full max-w-md mx-auto px-4 py-6 select-none">
-      {/* Status row */}
-      <div className="w-full grid grid-cols-3 gap-2 mb-4 text-center">
-        <div className="rounded-lg bg-amber-50 border border-amber-200 py-2">
-          <div className="text-xs uppercase text-amber-700">
-            {t.gameScreen.factDrill.timeLeftLabel}
-          </div>
-          <div className="text-2xl font-bold text-amber-700 tabular-nums">{timeDisplay}s</div>
-        </div>
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 py-2">
-          <div className="text-xs uppercase text-emerald-700">
-            {t.gameScreen.factDrill.correctLabel}
-          </div>
-          <div className="text-2xl font-bold text-emerald-700 tabular-nums">
-            {session.correctCount}
-          </div>
-        </div>
-        <div className="rounded-lg bg-indigo-50 border border-indigo-200 py-2">
-          <div className="text-xs uppercase text-indigo-700">
-            {t.gameScreen.factDrill.streakLabel}
-          </div>
-          <div className="text-2xl font-bold text-indigo-700 tabular-nums">
-            {session.currentStreak}
-          </div>
-        </div>
-      </div>
-
-      {/* Equation card */}
-      <div
-        className={`w-full rounded-2xl border-2 shadow-sm transition-colors duration-150 ${bgClass} py-8 px-6 mb-3 flex flex-col items-center`}
-        aria-live="polite"
+    <div className="absolute inset-0 isolate">
+      <WorldFrame
+        taskKey={`${problem.uid} ${race.leaps}`}
+        ready={ready}
+        hints={0}
+        promptTo={promptEnd}
+        status={`${line} ${over ? '' : fact.equation}`}
+        prompt={<p className="text-balance font-bold leading-tight text-ink">{line}</p>}
       >
-        <div className="text-5xl sm:text-6xl font-extrabold text-slate-800 tracking-wide tabular-nums">
-          {currentProblem.equation} = <span className="text-amber-600">{inputStr || '?'}</span>
-        </div>
-        {feedback.phase === 'wrong' && feedback.correctAnswer !== null && (
-          <div className="mt-3 text-base sm:text-lg text-rose-700 font-medium">
-            {t.gameScreen.factDrill.feedbackWrong.replace(
-              '{answer}',
-              String(feedback.correctAnswer),
-            )}
-          </div>
-        )}
-        {feedback.phase === 'correct' && (
-          <div className="mt-3 text-base sm:text-lg text-emerald-700 font-medium">
-            {t.gameScreen.factDrill.feedbackCorrect}
-          </div>
-        )}
-      </div>
-
-      {/* Numpad */}
-      <div className="grid grid-cols-3 gap-2 w-full">
-        {(['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const).map((digit) => (
-          <button
-            key={digit}
-            type="button"
-            onClick={() => appendDigit(digit)}
-            disabled={session.isFinished || feedback.phase !== 'idle'}
-            className="rounded-xl bg-slate-100 hover:bg-amber-100 active:bg-amber-200 text-2xl font-bold py-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {digit}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={backspace}
-          disabled={session.isFinished || feedback.phase !== 'idle'}
-          aria-label={t.gameScreen.factDrill.clearLabel}
-          className="rounded-xl bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-700 py-4 flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Delete size={24} />
-        </button>
-        <button
-          type="button"
-          onClick={() => appendDigit('0')}
-          disabled={session.isFinished || feedback.phase !== 'idle'}
-          className="rounded-xl bg-slate-100 hover:bg-amber-100 active:bg-amber-200 text-2xl font-bold py-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          0
-        </button>
-        <button
-          type="button"
-          onClick={submitAnswer}
-          disabled={session.isFinished || feedback.phase !== 'idle' || inputStr.length === 0}
-          className="rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-lg font-bold py-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {t.gameScreen.factDrill.submitLabel}
-        </button>
-      </div>
-
-      {hasKeyboard && (
-        <div className="mt-3 text-xs text-slate-500 text-center">
-          {t.gameScreen.factDrill.keyboardHint}
-        </div>
-      )}
-
-      {!session.isFinished && (
-        <button
-          type="button"
-          onClick={handleRestart}
-          className="mt-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-amber-700 active:text-amber-800 transition-colors"
-        >
-          <RotateCcw size={14} />
-          {t.gameScreen.factDrill.restartLabel}
-        </button>
-      )}
+        {(screen, safe) => {
+          const layout = layRace(screen, safe);
+          const { size, track, keys } = layout;
+          const unit = size;
+          const at = (x: number, y: number) => ({
+            transform: `translate(${x}px, ${y}px) scale(${unit})`,
+          });
+          return (
+            <HandOver
+              layout={layout}
+              layoutRef={layoutRef}
+              paint={() => paint(raceRef.current.race)}
+            >
+              <div ref={rootRef} className="absolute inset-0 isolate select-none overflow-clip">
+                <Clearing {...layout.clearing} />
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0"
+                  style={{
+                    top: track.y - (TRACK.height / 2) * unit,
+                    height: TRACK.height * unit,
+                    backgroundImage: `url(${TRACK.url})`,
+                    backgroundSize: `${TRACK.width * unit}px 100%`,
+                  }}
+                />
+                <Post layout={layout} />
+                <div
+                  aria-hidden
+                  className="race-finish absolute"
+                  style={{
+                    left: track.to - (PAST + 11) * unit,
+                    top: track.y - 47 * unit,
+                    width: 22 * unit,
+                    height: 94 * unit,
+                    backgroundSize: `${11 * unit}px ${11 * unit}px`,
+                  }}
+                />
+                <div
+                  data-testid="race-squirrel"
+                  data-leaps={race.leaps}
+                  data-over={over ?? undefined}
+                  className="race-runner absolute left-0 top-0"
+                  style={at(xAt(layout, race.leaps / rival.answers), track.y - LANE * unit)}
+                >
+                  <Runner leaps={race.leaps} stumbles={wrong} />
+                </div>
+                <div data-rival data-testid="race-rival" className="absolute left-0 top-0">
+                  <Animal name={walkOf(rival.animal)} x={0} y={0} size={RIVAL} />
+                </div>
+                {over === 'won' && (
+                  <div className="absolute left-0 top-0" style={at(track.to, track.y - 60 * unit)}>
+                    <Leaves x={0} y={0} size={1.4} />
+                  </div>
+                )}
+                <Steps layout={layout} race={race} />
+                <div
+                  className={`absolute flex flex-col ${over ? 'invisible' : ''}`}
+                  style={{ left: keys.left, top: keys.top, width: keys.width }}
+                >
+                  <p
+                    data-testid="race-sum"
+                    data-qa-answer={fact.answer}
+                    className={`world-say mx-auto mb-2 flex h-16 w-fit items-center rounded-lg px-5 font-bold tabular-nums text-ink ${wrong ? 'race-shakes' : ''}`}
+                    style={{ fontSize: Math.min(40, keys.width / 9) }}
+                  >
+                    {fact.equation}&nbsp;=&nbsp;
+                    {wrong ? (
+                      <>
+                        <s className="mr-2 text-bad">{typed}</s>
+                        <span>{fact.answer}</span>
+                      </>
+                    ) : (
+                      // A place for every digit: with one filled the child sees that more are wanted.
+                      Array.from(String(fact.answer), (_, i) => (
+                        <span key={i} className="race-digit">
+                          {typed[i] ?? ''}
+                        </span>
+                      ))
+                    )}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {DIGITS.map((digit) => (
+                      <Key
+                        key={digit}
+                        height={keys.key}
+                        off={keysOff}
+                        first={toShow && digit === firstDigit}
+                        onPress={() => type(digit)}
+                      >
+                        {digit}
+                      </Key>
+                    ))}
+                    <Key
+                      height={keys.key}
+                      off={keysOff || typed === ''}
+                      label={formatText(text.clearLabel)}
+                      onPress={erase}
+                    >
+                      <Delete size={28} strokeWidth={2.5} aria-hidden />
+                    </Key>
+                    <Key
+                      height={keys.key}
+                      off={keysOff}
+                      first={toShow && firstDigit === '0'}
+                      onPress={() => type('0')}
+                    >
+                      0
+                    </Key>
+                  </div>
+                </div>
+              </div>
+            </HandOver>
+          );
+        }}
+      </WorldFrame>
     </div>
   );
 };
+
+const Key: React.FC<{
+  height: number;
+  off: boolean;
+  label?: string;
+  first?: boolean;
+  onPress: () => void;
+  children: React.ReactNode;
+}> = ({ height, off, label, first = false, onPress, children }) => (
+  <button
+    type="button"
+    aria-label={label}
+    // Not `disabled`, which would take the keyboard's focus away with it.
+    aria-disabled={off || undefined}
+    onClick={onPress}
+    {...markFirst(first)}
+    className={`ui-btn min-h-0 px-0 text-3xl tabular-nums ${off ? 'text-muted' : ''}`}
+    style={{ height }}
+  >
+    {children}
+  </button>
+);
+
+/** The post of the finish, on the far side of the path. */
+const Post: React.FC<{ layout: RaceLayout }> = ({ layout }) => (
+  <FlatPiece
+    url={POST.url}
+    box={POST.box}
+    x={layout.track.to - PAST * layout.size}
+    y={layout.track.y - 47 * layout.size}
+    size={layout.size * 0.62}
+  />
+);
+
+/** A mark along the path for every answer it takes, filled as far as the squirrel is. */
+const Steps: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) => (
+  <>
+    {Array.from({ length: race.rival.answers }, (_, i) => (
+      <span
+        key={i}
+        aria-hidden
+        className={`absolute rounded-full ${i < race.leaps ? 'bg-sun' : 'bg-surface'}`}
+        style={{
+          width: 9 * layout.size,
+          height: 9 * layout.size,
+          left: xAt(layout, (i + 1) / race.rival.answers) - 4.5 * layout.size,
+          top: layout.track.y + 58 * layout.size,
+        }}
+      />
+    ))}
+  </>
+);
+
+/** The squirrel, waiting, bounding once for every leap, or dizzy. */
+const Runner: React.FC<{ leaps: number; stumbles: boolean }> = ({ leaps, stumbles }) => {
+  // Which leap is drawn and how far; the latest one that has not begun is at its first frame.
+  const [drawn, setDrawn] = useState({ leap: leaps, step: Number(LEAP.length) });
+  useEffect(() => {
+    let step = 0;
+    const id = setInterval(() => {
+      step++;
+      setDrawn({ leap: leaps, step });
+      if (step >= LEAP.length) clearInterval(id);
+    }, LEAP_MS / LEAP.length);
+    return () => clearInterval(id);
+  }, [leaps]);
+  const step = drawn.leap === leaps ? drawn.step : 0;
+  const frame = leaps > 0 && step < LEAP.length ? step : null;
+  const name = stumbles ? 'oops' : frame === null ? 'wait' : LEAP[frame]!;
+  return (
+    <FlatPiece
+      url={pieceUrl(name)}
+      box={pieceBox(name)}
+      x={0}
+      y={frame === null || stumbles ? 0 : -14 * Math.sin((Math.PI * (frame + 0.5)) / LEAP.length)}
+      size={SQUIRREL}
+    />
+  );
+};
+
+/** Whom the child runs against, and how it stands. */
+function sayingOf(
+  { race, started, over }: Shown,
+  text: ReturnType<typeof useTranslation>['gameScreen']['factDrill'],
+): string {
+  const name = text.rivals[race.rival.animal];
+  if (over === 'won') return text.won;
+  if (over === 'lost') return text.lost.replace('{rival}', name);
+  if (!started) return text.start.replace('{rival}', name);
+  if (race.stumble > 0) return text.stumble;
+  if (race.rival.answers - race.leaps <= 2) return text.nearly;
+  return isAhead(race) ? text.ahead : text.behind.replace('{rival}', name);
+}

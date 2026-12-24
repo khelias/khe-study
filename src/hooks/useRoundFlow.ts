@@ -26,8 +26,8 @@ export interface UseRoundFlowResult {
    * the last one, else the task starts over where the game registers how.
    */
   failTask: () => RoundState | null;
-  /** The clock of a timed round stopped. */
-  timeUp: () => void;
+  /** A timed round ended, won or lost. */
+  timeUp: (won: boolean) => void;
 }
 
 export function useRoundFlow(): UseRoundFlowResult {
@@ -105,11 +105,14 @@ export function useRoundFlow(): UseRoundFlowResult {
     return round;
   }, [finishRound]);
 
-  const timeUp = useCallback(() => {
-    if (usePlaySessionStore.getState().round?.status !== 'playing') return;
-    const round = usePlaySessionStore.getState().finishTimedRound();
-    if (round) finishRound(round);
-  }, [finishRound]);
+  const timeUp = useCallback(
+    (won: boolean) => {
+      if (usePlaySessionStore.getState().round?.status !== 'playing') return;
+      const round = usePlaySessionStore.getState().finishTimedRound(won);
+      if (round) finishRound(round);
+    },
+    [finishRound],
+  );
 
   return { finishRound, failTask, timeUp };
 }

@@ -144,7 +144,7 @@ export const et = {
     submit: 'Esita',
     correct: 'Õige',
     wrong: 'Vale',
-    timeUp: 'Aeg läbi!',
+    raceOver: 'Jooks läbi!',
     highScore: 'Parim tulemus',
     newRecord: 'Uus rekord!',
     snakeSummary: {
@@ -440,19 +440,27 @@ export const et = {
       heap: 'Hunnik {n}',
     },
     factDrill: {
-      instruction: 'Vasta võimalikult kiiresti',
-      keyboardHint: 'Kasuta numbriklahve ja vajuta Enter; Backspace kustutab.',
-      timeLeftLabel: 'Aega',
-      correctLabel: 'Õigeid',
-      streakLabel: 'Seeria',
-      bestStreakLabel: 'Parim seeria',
-      submitLabel: 'Kinnita',
+      start: 'Sinuga jookseb võidu {rival}. Kirjuta vastus ja jooks algab!',
+      ahead: 'Oled ees!',
+      behind: 'Ees on {rival}.',
+      nearly: 'Lõpp paistab!',
+      stumble: 'Komistasid! Vaata õiget vastust.',
+      won: 'Sina võitsid!',
+      lost: 'Seekord oli kiirem {rival}.',
       clearLabel: 'Kustuta',
-      placeholder: 'Vastus',
-      feedbackCorrect: 'Õige!',
-      feedbackWrong: 'Õige vastus oli {answer}',
+      bestStreakLabel: 'Parim seeria',
       finalAccuracyLabel: 'Täpsus',
-      restartLabel: 'Alusta uuesti',
+      rivals: {
+        snail: 'tigu',
+        duck: 'part',
+        hedgehog: 'siil',
+        frog: 'konn',
+        owl: 'öökull',
+        mouse: 'hiir',
+        rooster: 'kukk',
+        rabbit: 'jänes',
+        fox: 'rebane',
+      },
     },
     selectLevel: 'Vali tase',
     moreLevels: 'Uusi tasemeid tuleb mängides juurde.',
@@ -545,23 +553,23 @@ export const et = {
       ],
       multiplication_fact_drill_1_5: [
         'Proovi vastata peast, ilma sõrmedel lugemata.',
-        'Vale vastus ei võta elu, seeria lihtsalt algab otsast.',
-        'Mängi mitu korda järjest: vastused tulevad iga korraga kiiremini.',
+        'Vale vastus võtab aega, mitte elu. Parem mõtle hetk.',
+        'Kui vastane jäi kaugele maha, jookseb järgmisena palju kiirem.',
       ],
       multiplication_fact_drill_1_10: [
         '7 × 8 ja 6 × 9 on kõige raskemad. Võta hetk ja mõtle rahulikult.',
         'Kui ununeb, mõtle lähedasele tehtele: 6 × 9 on 6 × 10 miinus 6, see on 54.',
-        'Vale vastus ei võta elu, seeria lihtsalt algab otsast.',
+        'Vale vastus võtab aega, mitte elu. Parem mõtle hetk.',
       ],
       addition_fact_drill_within_20: [
         'Tee kümme täis: 7 + 6 = 7 + 3 + 3 = 13.',
         'Proovi vastata peast, ilma sõrmedel lugemata.',
-        'Vale vastus ei võta elu, seeria lihtsalt algab otsast.',
+        'Vale vastus võtab aega, mitte elu. Parem mõtle hetk.',
       ],
       addition_fact_drill_within_100: [
         'Liida kümned ja ühed eraldi: 37 + 25 on 50 ja 12, kokku 62.',
         '29 + 16: liida 30 + 16 = 46 ja võta 1 ära, saad 45.',
-        'Vale vastus ei võta elu, seeria lihtsalt algab otsast.',
+        'Vale vastus võtab aega, mitte elu. Parem mõtle hetk.',
       ],
       subtraction_fact_drill_within_20: [
         'Suurem arv on alati ees, nii et vastus ei lähe alla nulli.',
@@ -571,7 +579,7 @@ export const et = {
       subtraction_fact_drill_within_100: [
         'Lahuta enne kümned, siis ühed: 63 − 20 = 43, siis 43 − 8 = 35.',
         'Kontrolli liitmisega: 35 + 28 = 63.',
-        'Mängi mitu korda järjest: vastused tulevad iga korraga kiiremini.',
+        'Kui vastane jäi kaugele maha, jookseb järgmisena palju kiirem.',
       ],
       division_fact_drill_1_5: [
         'Jagamine on korrutamine tagurpidi: 12 ÷ 3 = 4, sest 3 × 4 = 12.',
@@ -901,7 +909,9 @@ export const et = {
     levelPassed: 'Selle taseme oled juba läbinud.',
     roundsToLevel_one: 'Veel {count} ring ja tuleb tase {level}.',
     roundsToLevel_other: 'Veel {count} ringi ja tuleb tase {level}.',
-    timedGoal: 'Ring läheb arvesse, kui vastad vähemalt 10 korda ja peaaegu kõik õigesti.',
+    raceNext: 'Järgmisena jookseb sinuga {rival}.',
+    raceFaster: 'Rebane tuleb tagasi, veel kiirem.',
+    raceLost: 'Proovi uuesti!',
     starsEarned_one: 'Said {count} tähe',
     starsEarned_other: 'Said {count} tähte',
     nextRound: 'Järgmine ring',
@@ -1151,47 +1161,49 @@ export const et = {
       title: 'Korrutussprint 1–5',
       desc: 'Korrutustabel 1–5 kiires tempos',
       gameDescription:
-        'Lahenda 60 sekundi jooksul nii palju korrutustehteid kui jõuad (arvud 2–5). Vale vastus katkestab seeria, aga elu ei võta.',
+        'Võidujooks korrutustabeliga 2-5. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     multiplication_fact_drill_1_10: {
       title: 'Korrutussprint 1–10',
       desc: 'Korrutustabel 1–10 kiires tempos',
       gameDescription:
-        'Kogu korrutustabel (arvud 2–10) 60-sekundilises sprindis. Sobib kiiruse harjutamiseks, kui korrutustabel on juba tuttav.',
+        'Võidujooks terve korrutustabeliga. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     addition_fact_drill_within_20: {
       title: 'Liitmissprint 20',
       desc: 'Liitmine kuni 20 kiires tempos',
       gameDescription:
-        '60-sekundiline liitmissprint arvudega 1–10 (summad kuni 20). Harjuta kiireid vastuseid peast.',
+        'Võidujooks liitmisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     addition_fact_drill_within_100: {
       title: 'Liitmissprint 100',
       desc: 'Liitmine kuni 100 kiires tempos',
-      gameDescription: 'Liitmissprint suuremate arvudega (summad kuni 100). Sobib 2.–3. klassile.',
+      gameDescription:
+        'Võidujooks liitmisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     subtraction_fact_drill_within_20: {
       title: 'Lahutussprint 20',
       desc: 'Lahutamine kuni 20 kiires tempos',
       gameDescription:
-        '60-sekundiline lahutussprint arvudega kuni 20. Lahutame alati suuremast väiksema, nii jääb vastus nullist suuremaks.',
+        'Võidujooks lahutamisega 20 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     subtraction_fact_drill_within_100: {
       title: 'Lahutussprint 100',
       desc: 'Lahutamine kuni 100 kiires tempos',
-      gameDescription: 'Lahutussprint arvudega kuni 100. Sobib 3. klassile.',
+      gameDescription:
+        'Võidujooks lahutamisega 100 piires. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     division_fact_drill_1_5: {
       title: 'Jagamissprint 1–5',
       desc: 'Jagamine 1–5 kiires tempos',
       gameDescription:
-        'Jagamissprint korrutustabeli 1–5 põhjal. Iga tehe annab täisarvulise vastuse (12 ÷ 3 = 4). Sobib 3. klassile, kui korrutustabel on juba selge.',
+        'Võidujooks jagamisega, korrutustabel 2-5. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     division_fact_drill_1_10: {
       title: 'Jagamissprint 1–10',
       desc: 'Jagamine 1–10 kiires tempos',
       gameDescription:
-        'Kogu korrutustabeli jagamine 60-sekundilises sprindis. Vastused on alati täisarvud. Sobib 3.–4. klassile.',
+        'Võidujooks jagamisega, terve korrutustabel. Iga õige vastus viib orava hüppe võrra edasi, vale vastuse järel ta komistab. Jõua lõppu enne vastast, siis tuleb järgmisena kiirem loom.',
     },
     compare_sizes: {
       title: 'Kiirem kui harakas',

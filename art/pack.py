@@ -244,6 +244,21 @@ def bridge():
     write_places(to, flat(to, 3, shares={"shore": 0.42}, tiles=("shore",)))
 
 
+def race():
+    """The track repeats from side to side, and its grass fades into the clearing's."""
+    to = folder("factDrill/art", source / "games")
+    for name, (picture,) in drawings():
+        alpha = solid(picture.getchannel("A"), 10)
+        if name == "track":
+            wide, high = picture.size
+            fade = Image.new("L", (1, high))
+            fade.putdata([min(255, min(y, high - 1 - y) * 255 // round(high * 0.24)) for y in range(high)])
+            picture.putalpha(ImageChops.multiply(alpha, fade.resize((wide, high))))
+        else:
+            picture.putalpha(alpha.point(lambda a: a if a > 235 else round(a * 0.6)))
+        picture.save(to / f"{name}.webp", quality=74, method=6)
+
+
 def railway():
     to, places = folder("pattern/art", source / "games"), {}
     for name, pictures in drawings():
@@ -326,5 +341,5 @@ def snake():
 
 
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
-SETS = (animals, bridge, fall, objects, oak, pieces, railway, run, scenes, ships, snake)
+SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, run, scenes, ships, snake)
 {make.__name__: make for make in SETS}[WHAT]()

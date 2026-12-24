@@ -4,8 +4,15 @@ import type { GameConfig } from '../../types/game';
  * Fact Drill family — timed single-operator sprints. One mechanic (FactDrillView
  * + factDrill engine), eight bindings. Each binding carries
  * `sessionMode: 'continuous'`, which keeps the answer handler from
- * auto-generating the next problem.
+ * auto-generating the next problem: the race deals its own facts.
  */
+const RACE_STAGE = {
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  showsFirstMove: true,
+  arrivalMs: 1800,
+} satisfies Partial<GameConfig>;
 
 export const MULTIPLICATION_FACT_DRILL_1_5_CONFIG: GameConfig = {
   id: 'multiplication_fact_drill_1_5',
@@ -15,8 +22,7 @@ export const MULTIPLICATION_FACT_DRILL_1_5_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const MULTIPLICATION_FACT_DRILL_1_10_CONFIG: GameConfig = {
@@ -27,8 +33,7 @@ export const MULTIPLICATION_FACT_DRILL_1_10_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const ADDITION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
@@ -39,8 +44,7 @@ export const ADDITION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const ADDITION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
@@ -51,8 +55,7 @@ export const ADDITION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const SUBTRACTION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
@@ -63,8 +66,7 @@ export const SUBTRACTION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const SUBTRACTION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
@@ -75,8 +77,7 @@ export const SUBTRACTION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const DIVISION_FACT_DRILL_1_5_CONFIG: GameConfig = {
@@ -87,8 +88,7 @@ export const DIVISION_FACT_DRILL_1_5_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };
 
 export const DIVISION_FACT_DRILL_1_10_CONFIG: GameConfig = {
@@ -99,6 +99,5 @@ export const DIVISION_FACT_DRILL_1_10_CONFIG: GameConfig = {
   category: 'math',
   mechanic: 'fact_drill',
   sessionMode: 'continuous',
-  timerDuration: 60,
-  tipToast: false,
+  ...RACE_STAGE,
 };

@@ -12,13 +12,6 @@ describe('useGameTips', () => {
     expect(tipsFor('balance_scale').length).toBeGreaterThan(0);
   });
 
-  it('shows no toast tips for a config with tipToast: false', () => {
-    expect(getGameTips(getTranslations(), 'multiplication_fact_drill_1_5').length).toBeGreaterThan(
-      0,
-    );
-    expect(tipsFor('multiplication_fact_drill_1_5')).toEqual([]);
-  });
-
   it('opens no tip by itself and the next one on each press', () => {
     const added: string[] = [];
     const { result, rerender } = renderHook(() =>

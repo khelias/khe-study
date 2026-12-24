@@ -15,6 +15,7 @@ describe('normalizeLearnerMeta', () => {
       achievements: ['first_game', 5, 'first_game'],
       highScores: { word_builder: 40, broken: 'x' },
       nestNuts: 12.5,
+      races: { drill: 3, broken: 'x' },
       ownedThemeIds: ['sea', null, 'retired'],
     });
 
@@ -25,6 +26,7 @@ describe('normalizeLearnerMeta', () => {
       achievements: ['first_game'],
       highScores: { word_builder: 40 },
       nestNuts: 12,
+      races: { drill: 3 },
       ownedThemeIds: ['sea', 'retired'],
     });
   });
@@ -39,6 +41,7 @@ describe('mergeLearnerMeta', () => {
       achievements: ['first_game'],
       highScores: { x: 10, y: 3 },
       nestNuts: 30,
+      races: { x: 4, y: 1 },
     };
     const b = {
       ...createLearnerMeta(),
@@ -47,6 +50,7 @@ describe('mergeLearnerMeta', () => {
       achievements: ['first_game', 'streak_5'],
       highScores: { x: 7, z: 1 },
       nestNuts: 12,
+      races: { x: 2, z: 5 },
       ownedThemeIds: ['sea'],
     };
 
@@ -57,6 +61,7 @@ describe('mergeLearnerMeta', () => {
       achievements: ['first_game', 'streak_5'],
       highScores: { x: 10, y: 3, z: 1 },
       nestNuts: 42,
+      races: { x: 4, y: 1, z: 5 },
       ownedThemeIds: ['sea'],
     });
   });

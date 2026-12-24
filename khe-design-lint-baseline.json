@@ -1,13 +1,6 @@
 {
   "version": "0.14.1",
   "files": {
-    "src/games/factDrill/View.tsx": {
-      "caps": 3,
-      "palette": 38,
-      "radius": 1,
-      "shadow": 1,
-      "tracking": 1
-    },
     "src/games/letterMatch/generator.ts": {
       "caps": 1
     },
