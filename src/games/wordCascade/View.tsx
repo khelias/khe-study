@@ -370,16 +370,19 @@ const Word: React.FC<{
 
 /** What to do, or what just happened. */
 function sayingOf(
-  { level, words }: WordCascadeProblem,
+  problem: WordCascadeProblem,
   world: Fall,
   note: Note | null,
   text: ReturnType<typeof useTranslation>['gameScreen']['wordCascade'],
 ): string {
+  const { level, words } = problem;
   if (world.rest > 0) return text.done.replace('{word}', words[world.word]!.word);
   if (note?.what === 'wrong') return text.wrong.replace('{letter}', note.letter);
   if (note?.what === 'prick') return text.prick;
   if (note?.what === 'steal') return text.steal;
   if (world.look > 0 && showsWord(level) === 'first') return text.look;
   if (isBackwards(level, world.word)) return text.backwards;
+  const next = nextLetter(problem, world);
+  if (next && seesWord(problem, world)) return text.catch.replace('{letter}', next);
   return showsWord(level) === 'never' ? text.byPicture : text.inOrder;
 }

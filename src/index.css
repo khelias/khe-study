@@ -1633,20 +1633,31 @@ html {
   height: 1.55em;
   align-items: center;
   justify-content: center;
+  border: 2px dashed var(--muted);
   border-radius: 0.375rem;
-  background: var(--paper);
-  color: var(--muted);
+  /* Only the outline of a letter that is still to be caught. */
+  color: var(--surface);
+  -webkit-text-stroke: 3px var(--muted);
+  paint-order: stroke;
   font-weight: 700;
   line-height: 1;
 }
 .fall-there {
+  border: 0;
   background: var(--sun);
   color: var(--ink);
+  -webkit-text-stroke: 0;
   animation: fall-lands 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 .fall-next {
-  outline: 3px solid var(--ink);
-  outline-offset: -3px;
+  border: 3px dashed var(--ink);
+  -webkit-text-stroke-color: var(--ink);
+  animation: fall-calls 1.4s ease-in-out infinite;
+}
+@keyframes fall-calls {
+  50% {
+    transform: translateY(-5px);
+  }
 }
 .fall-done {
   animation: fall-lands 0.5s cubic-bezier(0.3, 1.5, 0.6, 1);
@@ -1667,6 +1678,7 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   .fall-there,
+  .fall-next,
   .fall-done {
     animation: none;
   }

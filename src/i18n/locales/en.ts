@@ -401,6 +401,7 @@ export const en = {
       byFinger: 'Show with your finger where the squirrel runs.',
       byMouse: 'Click where the squirrel should run.',
       look: 'Remember the word.',
+      catch: 'Catch the letter {letter}!',
       inOrder: 'Catch the letters of the word in order.',
       byPicture: 'What is in the picture? Catch its letters in order.',
       backwards: 'Catch this word from its end.',

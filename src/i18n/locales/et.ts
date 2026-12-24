@@ -399,6 +399,7 @@ export const et = {
       byFinger: 'Näita sõrmega, kuhu orav jookseb.',
       byMouse: 'Klõpsa seal, kuhu orav jookseb.',
       look: 'Jäta sõna meelde.',
+      catch: 'Püüa täht {letter}!',
       inOrder: 'Püüa sõna tähed järjekorras.',
       byPicture: 'Mis pildil on? Püüa tähed järjekorras.',
       backwards: 'Püüa see sõna tagant ettepoole.',
