@@ -9,11 +9,73 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-homelab
+  # By ref: only one run waits per group, and a branch's would push main's out.
+  group: deploy-homelab-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The deploy does not wait for CI, so a commit that fails these is never
+      # published. E2E, which takes far longer, stays in CI.
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:run
+
+      - name: Build
+        run: npm run build
+
+      - name: Lay out the site
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          mv dist "$RUNNER_TEMP/site/study"
+
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site
+          path: ${{ runner.temp }}/site/
+          retention-days: 1
+          if-no-files-found: error
+
+  # The homelab fetches the branch `site` every two minutes (estate ADR-001). On `main` only.
+  publish:
+    name: Publish
+    needs: build
+    permissions:
+      contents: write
+      actions: read
+    uses: khelias/khe-homelab/.github/workflows/publish-site.yml@182f8e4eb64748e9f3e5a6abaeb914595bb26f43 # main
+    with:
+      artifact: site
+      folders: study
+
+  # The old way, beside the new one until khe-homelab serves the branch.
   build-and-deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, homelab]
     timeout-minutes: 10
 
