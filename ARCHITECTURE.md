@@ -254,7 +254,7 @@ GameScreen.tsx (container, ≤ ~230 LOC)
 └── <GameMenu/> and the dialogs it opens: LevelSelector, GameDescription
 ```
 
-`GameHeader` is one bar on every width, at most 64px, and 76px on a tablet: pause, the round's progress (a dot per task up to ten, then a strip), hearts, and the stars where there is room for them. Pause opens `GameMenu`, which lies over the game with sound, how to play, the level, the way home and a link to the parent's page. The score and the best result show only in the parent's statistics. The app's other pages carry no bar. With `GameConfig.barOver` the bar lies over the picture and `--bar` holds its height. A game that puts its own card over the stage marks it with `data-card-up`, and `src/index.css` then hides the shell's tip button (`[data-tip]`); Tähistaevas does so for its cards.
+`GameHeader` is one bar on every width, at most 64px, and 76px on a tablet: pause, the round's progress (a dot per task up to ten, then a strip), hearts where they can be lost, and the stars where there is room for them. Pause opens `GameMenu`, which lies over the game with sound, how to play, the level, the way home and a link to the parent's page. The score and the best result show only in the parent's statistics. The app's other pages carry no bar. With `GameConfig.barOver` the bar lies over the picture and `--bar` holds its height. A game that puts its own card over the stage marks it with `data-card-up`, and `src/index.css` then hides the shell's tip button (`[data-tip]`); Tähistaevas does so for its cards.
 
 Child components in the same folder: `GameRenderer` (looks up the view from the registry), `GameDescriptionModal`, `GameResultScreen`, and mechanic-specific result details such as `SnakeSessionSummary`.
 

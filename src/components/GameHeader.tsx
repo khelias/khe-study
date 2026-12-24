@@ -50,7 +50,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
       ariaLabel: undefined,
     });
 
-  const lives = round && roundHasLives(round.spec) ? round.lives : null;
+  // Where nothing costs one, hearts would only ask what they are for.
+  const lives = round && roundHasLives(round.spec) && !round.spec.safe ? round.lives : null;
   // The heart that just emptied pulses once; a gained life does not.
   const [livesSeen, setLivesSeen] = useState(lives);
   const [lostHeart, setLostHeart] = useState<number | null>(null);

@@ -131,9 +131,10 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
         : text.byFinger
       : sayingOf(problem, world, shown.note, text),
   );
-  // The hand takes the squirrel under a leaf the word needs, to where it will come down.
+  // The hand takes the squirrel under a leaf the word needs, to where it will come down. Who leads it
+  // already is not stopped by a hand.
   const comes =
-    toShow && needed !== undefined
+    toShow && !world?.led && needed !== undefined
       ? world?.leaves.find(
           ({ letter, y }) => y < world.field.height * 0.6 && sameLetter(letter, needed),
         )
@@ -188,8 +189,9 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
                 className="absolute inset-0 isolate touch-none select-none overflow-clip"
                 onPointerDown={leadTo}
                 onPointerMove={(event) =>
-                  (event.pointerType === 'mouse' ? shown?.started : event.buttons > 0) &&
-                  leadTo(event)
+                  (event.pointerType === 'mouse'
+                    ? shown?.started && worldRef.current?.led
+                    : event.buttons > 0) && leadTo(event)
                 }
               >
                 <Clearing {...layout.clearing} />

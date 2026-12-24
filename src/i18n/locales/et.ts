@@ -447,7 +447,7 @@ export const et = {
       heap: 'Hunnik {n}',
     },
     factDrill: {
-      start: 'Sinuga jookseb võidu {rival}. Hüppa õigele kivile!',
+      start: 'Hüppa õigele kivile!',
       ahead: 'Oled ees!',
       behind: 'Ees on {rival}.',
       nearly: 'Lõpp paistab!',

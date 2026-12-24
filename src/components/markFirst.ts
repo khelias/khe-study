@@ -1,3 +1,4 @@
+import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 
 export const FIRST_MOVE_MARK = 'data-first-move';
@@ -5,6 +6,13 @@ export type End = 'from' | 'to';
 
 /** Whether the hand is to be shown, for a view that marks where. */
 export const useFirstMove = (): boolean => usePlaySessionStore((state) => state.firstMove);
+
+/** The move has been made, and is not shown to this learner again. */
+export function endFirstMove(): void {
+  const { gameType, endFirstMove: end } = usePlaySessionStore.getState();
+  end();
+  if (gameType) useGameStore.getState().noteMoveShown(gameType);
+}
 
 /** Stays bright by the hand: what is asked. */
 export const FIRST_MOVE_ASKS = 'data-first-move-asks';

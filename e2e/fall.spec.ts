@@ -131,3 +131,21 @@ test('the word and the prompt fit every screen', async ({ page }) => {
     await expect.poll(outside, { message: `the word at ${viewport.width}` }).toBe(false);
   }
 });
+
+test('a mouse that only passes by does not lead the squirrel', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedForPlay(page);
+  await openFall(page);
+  const x = async () => (await page.getByTestId('fall-squirrel').boundingBox())!.x;
+  const start = await x();
+  await page.mouse.move(200, 500);
+  await page.mouse.move(260, 520, { steps: 5 });
+  await page.waitForTimeout(600);
+  expect(Math.abs((await x()) - start)).toBeLessThan(12);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await x()) - start)).toBeGreaterThan(60);
+  // From the click on it follows the mouse.
+  await page.mouse.move(1000, 520, { steps: 5 });
+  await expect.poll(x).toBeGreaterThan(start);
+});

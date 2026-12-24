@@ -9,7 +9,7 @@ import type { HiddenFace } from '../../engine/magpieMemory';
 import { livingOf } from './pictures';
 
 /** The board on the sign's post, from the ground under it, in units of its picture. */
-const BOARD = { top: -133, wide: 138, high: 62, size: 0.78 };
+const BOARD = { top: -133, wide: 138, high: 62, size: 0.7 };
 
 /** About how wide a letter or a digit is, of its height. */
 const wideOf = (sign: string) =>

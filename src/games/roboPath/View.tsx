@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CornerUpLeft, CornerUpRight, Delete, Play } from 'lucide-react';
-import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
+import { endFirstMove, markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { runCards } from '../../engine/roboRun';
@@ -93,8 +93,12 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
         : text.turnLeft
       : `${one.kind === 'ahead' ? text.ahead : text.ways[one.way]} ${one.steps}`;
 
-  // The hand lays the whole row, and then sends the robot.
-  const shown = toShow && lays && task.kind === 'go' ? nextKey(task, cards) : null;
+  // The hand lays the first board's whole row, and then sends the robot; who got home by a way of its
+  // own needs it no more.
+  const shown = toShow && turn === 0 && lays && task.kind === 'go' ? nextKey(task, cards) : null;
+  useEffect(() => {
+    if (toShow && turn > 0) endFirstMove();
+  }, [toShow, turn]);
   const keyFor = (of: RoboKey, at: string) => {
     const laid: RoboCard = of.kind === 'turn' ? of : { ...of, steps: 1 };
     const first = shown !== null && shown !== 'play' && isFor(of, shown);

@@ -125,7 +125,7 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
             aria-label={text.lamp}
             disabled={now.helped}
             onClick={stars.help}
-            className="ui-icon-btn sm:h-14 sm:w-14"
+            className="ui-icon-btn"
           >
             <Lightbulb size={26} strokeWidth={2.5} fill="var(--sun)" aria-hidden />
           </button>

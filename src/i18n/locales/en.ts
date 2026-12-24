@@ -449,7 +449,7 @@ export const en = {
       heap: 'Heap {n}',
     },
     factDrill: {
-      start: 'You race the {rival}. Leap to the right stone!',
+      start: 'Leap to the right stone!',
       ahead: 'You are ahead!',
       behind: 'The {rival} is ahead.',
       nearly: 'The finish is near!',

@@ -34,5 +34,7 @@ describe('the hand on Roborada’s cards', () => {
     if (first?.kind !== 'go') throw new Error('no way');
     const other = { ...first, way: ((first.way + 1) % 4) as typeof first.way };
     expect(nextKey(task!, [other])).toBeNull();
+    // Nor once a card counts more steps than there are to go.
+    expect(nextKey(task!, [{ ...first, steps: first.steps + 1 }])).toBeNull();
   });
 });

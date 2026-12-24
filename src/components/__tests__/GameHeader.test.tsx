@@ -64,6 +64,11 @@ describe('GameHeader', () => {
     expect(wide.container.querySelectorAll('[data-star-counter]')).toHaveLength(1);
   });
 
+  it('shows no hearts where nothing costs one', () => {
+    render(bar(createRound({ kind: 'tasks', size: 6, safe: true })));
+    expect(screen.queryByTestId('round-lives')).toBeNull();
+  });
+
   it('names the game when a clock or a single board holds the goal', () => {
     const timed = render(bar(createRound({ kind: 'timed', size: 0 })));
     expect(screen.getByTestId('game-bar')).toHaveTextContent('Tähedetektiiv');

@@ -26,7 +26,7 @@ export interface Note {
 }
 
 /** What the picture changes on: which leaves there are, and how the squirrel stands. */
-const lookOf = ({ leaves, speed, way, stun, bird }: Fall): string =>
+const lookOf = ({ leaves, speed, way, stun, bird, led }: Fall): string =>
   [
     leaves.map(({ id }) => id).join(),
     Math.abs(speed) > 40,
@@ -34,6 +34,7 @@ const lookOf = ({ leaves, speed, way, stun, bird }: Fall): string =>
     stun > 0,
     bird?.way,
     bird?.has?.id,
+    led,
   ].join(' ');
 
 export function useFall(

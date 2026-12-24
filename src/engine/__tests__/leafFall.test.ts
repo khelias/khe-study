@@ -128,13 +128,11 @@ describe('what falls into the basket', () => {
     expect(wrong).toMatchObject({ caught: 0, missed: true });
   });
 
-  it('takes nothing wrong before the child has led the squirrel', () => {
-    for (const letter of [other, '']) {
+  it('takes nothing before the child has led the squirrel, so that no round wins itself', () => {
+    for (const letter of [needed, other, '']) {
       const world = Object.assign(withLeaf(problem, letter), { led: false });
       expect(next(world)).toEqual([]);
     }
-    const right = Object.assign(withLeaf(problem, needed), { led: false });
-    expect(next(right)).toEqual([{ what: 'catch', letter: needed }]);
     const led = Object.assign(withLeaf(problem, other), { led: false });
     expect(stepFall(led, problem, DT, { to: led.x }, createRng(1))).toEqual([
       { what: 'wrong', letter: other },

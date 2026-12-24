@@ -4,10 +4,9 @@
  * marks the two places with `markFirst`; a game that shows its own first move (the owl) marks none.
  */
 import React, { useEffect, useState } from 'react';
-import { useGameStore } from '../stores/gameStore';
-import { usePlaySessionStore } from '../stores/playSessionStore';
 import { Z_INDEX } from '../utils/zIndex';
 import {
+  endFirstMove,
   FIRST_MOVE_ASKS,
   FIRST_MOVE_GOES_ON,
   FIRST_MOVE_MARK,
@@ -57,7 +56,6 @@ const same = (a: Way | null, b: Way | null) => JSON.stringify(a) === JSON.string
 
 export const FirstMove: React.FC<{ paused: boolean }> = ({ paused }) => {
   const shows = useFirstMove();
-  const endFirstMove = usePlaySessionStore((state) => state.endFirstMove);
   const [way, setWay] = useState<Way | null>(null);
   const isSeen = shows && way !== null && !paused;
 
@@ -77,9 +75,7 @@ export const FirstMove: React.FC<{ paused: boolean }> = ({ paused }) => {
     if (!isSeen) return;
     const end = () => {
       if (document.querySelector(`[${FIRST_MOVE_GOES_ON}]`)) return;
-      const { gameType } = usePlaySessionStore.getState();
       endFirstMove();
-      if (gameType) useGameStore.getState().noteMoveShown(gameType);
     };
     const touched = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('[data-stage]')) end();
@@ -95,7 +91,7 @@ export const FirstMove: React.FC<{ paused: boolean }> = ({ paused }) => {
       window.removeEventListener('pointerdown', touched, true);
       window.removeEventListener('keydown', pressed, true);
     };
-  }, [isSeen, endFirstMove]);
+  }, [isSeen]);
 
   if (!isSeen) return null;
   const { x, y, dx, dy, asks } = way;

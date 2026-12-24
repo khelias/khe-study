@@ -90,8 +90,9 @@ export function nextKey({ answer }: RoboTask, cards: readonly RoboCard[]): RoboK
   for (const [i, wants] of answer.entries()) {
     const laid = cards[i];
     if (laid && !isFor(laid, wants)) return null;
-    const short = laid && laid.kind !== 'turn' && wants.kind !== 'turn' && laid.steps < wants.steps;
-    if (!laid || short) return wants;
+    if (!laid) return wants;
+    if (laid.kind === 'turn' || wants.kind === 'turn' || laid.steps === wants.steps) continue;
+    return laid.steps < wants.steps ? wants : null;
   }
   return cards.length === answer.length ? 'play' : null;
 }

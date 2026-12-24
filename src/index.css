@@ -341,12 +341,14 @@
     }
 
     .game-bar .ui-icon-btn,
+    [data-tip] .ui-icon-btn,
     .world .ui-icon-btn {
       width: 4rem;
       height: 4rem;
     }
 
     .game-bar .ui-icon-btn svg,
+    [data-tip] .ui-icon-btn svg,
     .world .ui-icon-btn svg {
       width: 2.125rem;
       height: 2.125rem;

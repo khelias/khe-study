@@ -66,6 +66,8 @@ export interface GameConfig {
   desc: string;
   difficulty: Difficulty;
   category: string;
+  /** Its own lamp, free, stands where the one of the tips would. */
+  ownLamp?: boolean;
   paidHints?: PaidHint[]; // Optional star-based hints
   /**
    * Optional mechanic id this binding belongs to. Bindings sharing a mechanic

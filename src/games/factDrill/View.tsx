@@ -330,7 +330,7 @@ function sayingOf(
   const name = text.rivals[race.rival.animal];
   if (over === 'won') return text.won;
   if (over === 'lost') return text.lost.replace('{rival}', name);
-  if (!started) return text.start.replace('{rival}', name);
+  if (!started) return text.start;
   if (race.stumble > 0) return text.stumble;
   if (race.rival.answers - race.leaps <= 2) return text.nearly;
   return isAhead(race) ? text.ahead : text.behind.replace('{rival}', name);

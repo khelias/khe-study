@@ -60,6 +60,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const { formatText } = useProfileText();
   const entry = gameRegistry.get(gameType);
   const barOver = entry?.config.barOver === true;
+  const ownLamp = entry?.config.ownLamp || (barOver && !!entry?.config.paidHints?.length);
   // A crossing stays mounted from task to task, so it can glide between its marks.
   const problemRenderKey = !problem
     ? undefined
@@ -112,8 +113,8 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
         ) : (
           <div key={problemRenderKey} className="absolute inset-0">
             {renderer}
-            {/* A game of the lit world with paid hints has one lamp, theirs. */}
-            {!(barOver && entry?.config.paidHints?.length) && (
+            {/* A game with hints of its own has one lamp, theirs. */}
+            {!ownLamp && (
               <div
                 data-tip
                 className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}

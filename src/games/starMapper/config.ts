@@ -9,4 +9,5 @@ export const STAR_MAPPER_CONFIG: GameConfig = {
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,
+  ownLamp: true,
 };

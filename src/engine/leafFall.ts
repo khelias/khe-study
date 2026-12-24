@@ -87,7 +87,7 @@ export interface Fall {
   /** Seconds it is still dizzy, and seconds nothing wrong can be caught. */
   stun: number;
   calm: number;
-  /** The child has led the squirrel; until then only a right leaf can be caught. */
+  /** The child has led the squirrel; until then no leaf is caught. */
   led: boolean;
   time: number;
   nextLeaf: number;
@@ -356,8 +356,9 @@ function snatch(problem: WordCascadeProblem, world: Fall): boolean {
 
 /** What falls into the basket as `leaf` passes its mouth, if anything does. */
 function meet(problem: WordCascadeProblem, world: Fall, leaf: Leaf): FallHappening | null {
+  if (!world.led) return null;
   const away = Math.abs(leafX(problem.level, world, leaf) - world.x);
-  const safe = world.calm > 0 || !world.led;
+  const safe = world.calm > 0;
   const take = () => {
     world.leaves = world.leaves.filter((one) => one !== leaf);
   };
