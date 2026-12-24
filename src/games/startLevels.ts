@@ -17,7 +17,7 @@ const OWN: Readonly<Record<string, Starts>> = {
   picture_pairs: [1, 3, 4, 6, 9],
   robo_path: [1, 2, 3, 5, 7],
   shape_shift: [1, 2, 3, 5, 7],
-  star_mapper: [1, 1, 1, 2, 3],
+  star_mapper: [1, 1, 3, 3, 6],
   word_cascade: [1, 2, 4, 6, 8],
 };
 

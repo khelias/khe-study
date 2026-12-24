@@ -33,7 +33,7 @@ next ([ROADMAP.md](ROADMAP.md)).
 - **Several learners share one device**, each with their own progress,
   stars, themes and achievements.
 - **It looks like one place.** The scenes and things are drawn in Blender and
-  moved by the browser, so there is no 3D engine to load outside the star game
+  moved by the browser, so there is no 3D engine to load outside the star game's sky
   ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md),
   [ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)).
 - Everything is stored in the browser. Nothing syncs across devices yet.

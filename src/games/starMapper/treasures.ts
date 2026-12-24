@@ -1,12 +1,6 @@
-import type { Constellation } from '../../types/game';
-import { angleBetween, equatorialVector } from './sky/astro';
-
 /**
- * Hidden treasures: sky objects that show only when zoomed in, near the
- * target's field. A tap opens a card with `starMapper.treasures.<id>`; a
- * folk name there needs `folkSource` (quoted in khe-meta
- * `plans/study-star-sky.md` "Sources"). A treasure gives no star and is not
- * stored (the plan's Decisions).
+ * Sky objects that glint while a figure is carried. A tap opens a card with `starMapper.treasures.<id>`;
+ * a folk name there needs its `folkSource`. A treasure gives no star and is not stored.
  */
 export interface Treasure {
   id: string;
@@ -16,9 +10,7 @@ export interface Treasure {
   folkSource?: { title: string; url: string };
 }
 
-/** A treasure's button shows only below this field of view (degrees). */
-export const TREASURE_FOV = 40;
-/** The id of the meteor's card: meteors cross now and then, not one per problem. */
+/** The id of the meteor's card. */
 export const METEOR_ID = 'meteor';
 
 export const TREASURES: readonly Treasure[] = [
@@ -48,14 +40,3 @@ export const TREASURES: readonly Treasure[] = [
 
 export const treasureById = (id: string): Treasure | undefined =>
   TREASURES.find((t) => t.id === id);
-
-/** The treasure nearest the target within its field, if one is there. */
-export function treasureNear(constellation: Constellation, radius: number): Treasure | null {
-  const c = equatorialVector(constellation.centre.ra, constellation.centre.dec);
-  const field = radius * 1.5 + 10;
-  return (
-    TREASURES.map((t) => ({ t, d: angleBetween(c, equatorialVector(t.ra, t.dec)) }))
-      .filter(({ d }) => d <= field)
-      .sort((a, b) => a.d - b.d)[0]?.t ?? null
-  );
-}

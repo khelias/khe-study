@@ -1,28 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { SkyRenderer } from './SkyRenderer';
 import type { Camera } from './astro';
+import { pixelScale, type Stage } from './stage';
 
 interface SkyCanvasProps {
   cameraRef: React.RefObject<Camera>;
   sceneUtcRef: React.RefObject<number>;
-  /** The night clock's dawn, 0 to 1. */
-  dawnRef: React.RefObject<number>;
+  /** Says where on the screen the camera looks. */
+  stageRef: React.RefObject<Stage | null>;
   paused: boolean;
   reducedMotion: boolean;
-  /** Called every frame the sky runs, before it is drawn (camera motion, overlay positions). */
-  onFrame: (timeMs: number, size: { width: number; height: number }) => void;
+  /** Called every frame the sky runs, before it is drawn: it moves the camera. */
+  onFrame: (timeMs: number) => void;
   onStatus?: (status: 'loading' | 'ready' | 'failed') => void;
 }
 
 /**
  * Loads the WebGL sky in its own chunk and runs the frame loop. Without WebGL,
  * or until the chunk arrives, the plain gradient below shows through and the
- * overlay plays on it.
+ * layer over it draws the stars.
  */
 export const SkyCanvas: React.FC<SkyCanvasProps> = ({
   cameraRef,
   sceneUtcRef,
-  dawnRef,
+  stageRef,
   paused,
   reducedMotion,
   onFrame,
@@ -33,7 +34,6 @@ export const SkyCanvas: React.FC<SkyCanvasProps> = ({
   const rendererRef = useRef<SkyRenderer | null>(null);
   const pausedRef = useRef(paused);
   const onFrameRef = useRef(onFrame);
-  const sizeRef = useRef({ width: 1, height: 1 });
   const [webgl, setWebgl] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
@@ -59,13 +59,12 @@ export const SkyCanvas: React.FC<SkyCanvasProps> = ({
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
-      sizeRef.current = { width, height };
-      rendererRef.current?.setSize(width, height, window.devicePixelRatio || 1);
+      rendererRef.current?.setSize(width, height, pixelScale(width, height));
     };
     resize();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
     observer?.observe(container);
-    // A phone drops the GL context in the background; the overlay then draws the stars.
+    // A phone drops the GL context in the background; the layer over it then draws the stars.
     const onContextLost = () => setWebgl('failed');
     canvas.addEventListener('webglcontextlost', onContextLost);
 
@@ -88,14 +87,14 @@ export const SkyCanvas: React.FC<SkyCanvasProps> = ({
     const loop = (time: number) => {
       raf = requestAnimationFrame(loop);
       if (pausedRef.current || document.hidden) return;
-      onFrameRef.current(time, sizeRef.current);
+      onFrameRef.current(time);
       const camera = cameraRef.current;
       if (camera) {
         rendererRef.current?.render(
           camera,
           sceneUtcRef.current ?? 0,
           time / 1000,
-          dawnRef.current ?? 0,
+          stageRef.current?.middle ?? 0,
         );
       }
     };
@@ -109,10 +108,10 @@ export const SkyCanvas: React.FC<SkyCanvasProps> = ({
       rendererRef.current?.dispose();
       rendererRef.current = null;
     };
-  }, [cameraRef, sceneUtcRef, dawnRef]);
+  }, [cameraRef, sceneUtcRef, stageRef]);
 
   return (
-    <div ref={containerRef} className="sky-gradient absolute inset-0" data-webgl={webgl}>
+    <div ref={containerRef} className="night-sky absolute inset-0" data-webgl={webgl}>
       <canvas
         ref={canvasRef}
         className={`absolute inset-0 h-full w-full ${webgl === 'ready' ? '' : 'invisible'}`}

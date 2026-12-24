@@ -29,12 +29,6 @@ const view = (gameType: string) => {
 describe('the play area', () => {
   const stageOf = (gameType: string) => view(gameType).container.querySelector('[data-stage]');
 
-  it('is all the height under the bar for the star game', () => {
-    const stage = stageOf('star_mapper');
-    expect(stage).toHaveClass('flex-1');
-    expect(stage).not.toHaveClass('under-bar');
-  });
-
   it('goes under the bar for Kaalud, in the lit world', () => {
     const stage = stageOf('balance_scale');
     expect(stage).toHaveClass('under-bar', 'inset-0');

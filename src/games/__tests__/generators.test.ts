@@ -501,14 +501,7 @@ describe('Generators', () => {
       const problem = generator(1, createRng(12345)) as StarMapperProblem;
 
       expect(problem.type).toBe('star_mapper');
-      expect(problem.mode).toBe('draw');
-      expect(problem.correctAnswer).toBe(problem.constellation.id);
-      expect(problem.constellation.lines.length).toBeGreaterThan(0);
-      const hips = new Set(problem.stars.map((s) => s.hip));
-      for (const [a, b] of problem.constellation.lines) {
-        expect(hips.has(a)).toBe(true);
-        expect(hips.has(b)).toBe(true);
-      }
+      expect(problem.tasks).toHaveLength(3);
     });
   });
 

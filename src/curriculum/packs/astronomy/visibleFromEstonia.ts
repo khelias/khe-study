@@ -13,7 +13,7 @@
  */
 
 import type { ContentPack } from '../../types';
-import type { Constellation, FigureLine, SkySeason } from '../../../types/game';
+import type { Constellation, FigureLine } from '../../../types/game';
 import { ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL } from '../../skills/astronomy';
 import figures from '../../../games/starMapper/sky/data/figures.json';
 import { brightStar } from '../../../games/starMapper/sky/brightStars';
@@ -63,24 +63,6 @@ const META: readonly (readonly [id: string, iau: string, difficulty: Tier])[] = 
   ['aquarius', 'Aqr', 'hard'],
 ];
 
-/** A centre this far north never sets low: 52° keeps it above 20° at 59° N. */
-const CIRCUMPOLAR_DEC = 52;
-
-const SEASON_BY_MONTH: readonly SkySeason[] = [
-  'winter',
-  'winter',
-  'spring',
-  'spring',
-  'spring',
-  'summer',
-  'summer',
-  'summer',
-  'autumn',
-  'autumn',
-  'autumn',
-  'winter',
-];
-
 const FIGURES = figures as unknown as Record<string, FigureLine[]>;
 
 function buildItem(id: string, iau: string, difficulty: Tier): Constellation {
@@ -88,7 +70,6 @@ function buildItem(id: string, iau: string, difficulty: Tier): Constellation {
   if (!lines) throw new Error(`No figure for ${id}`);
   const hips = [...new Set(lines.flat())];
   const centre = centreOf(hips.map(brightStar));
-  const evening = bestEvening(centre.ra, centre.dec);
   const folkSource = FOLK_SOURCES[id];
   return {
     id,
@@ -96,9 +77,7 @@ function buildItem(id: string, iau: string, difficulty: Tier): Constellation {
     difficulty,
     lines,
     centre,
-    bestEvening: evening,
-    season: SEASON_BY_MONTH[evening.month - 1] ?? 'winter',
-    circumpolar: centre.dec >= CIRCUMPOLAR_DEC,
+    bestEvening: bestEvening(centre.ra, centre.dec),
     ...(folkSource ? { folkSource } : {}),
   };
 }

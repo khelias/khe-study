@@ -6,10 +6,7 @@ export const STAR_MAPPER_CONFIG: GameConfig = {
   desc: 'Learn the constellations of the Estonian sky',
   difficulty: 'medium',
   category: 'logic',
+  barOver: true,
+  tipSlot: 'top',
   showsFirstMove: true,
-  paidHints: [
-    { id: 'shape', cost: 1, labelKey: 'starMapper.hints.shape' },
-    { id: 'nextLine', cost: 2, labelKey: 'starMapper.hints.nextLine' },
-    { id: 'hop', cost: 2, labelKey: 'starMapper.hints.hop' },
-  ],
 };

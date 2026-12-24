@@ -356,6 +356,32 @@ def snake():
     write_places(to, places)
 
 
+def stars():
+    """A figure lies in the units of its stars' plane, so that it fits them; the owl on the ground, by its height."""
+    to, places = folder("starMapper/art", source / "games"), {}
+    reach = json.loads((drawn / "reach.json").read_text())
+    for name, pictures in drawings():
+        if name == "camp":
+            pictures[0].save(to / "camp.webp", quality=72, method=6)
+            continue
+        who = name.partition("-")[0]
+        side = pictures[0].width
+        if name == "owl":
+            for picture in pictures:  # without its long shadow, since the fire is beside it
+                picture.putalpha(picture.getchannel("A").point(lambda a: a if a > 235 else 0))
+        else:
+            for picture in pictures:
+                picture.putalpha(solid(picture.getchannel("A"), 4))
+        box = union(p.getchannel("A").getbbox() for p in pictures)
+        strip, (left, top, *size) = cut_strip(pictures, box)
+        strip.save(to / f"{name}.webp", quality=70, alpha_quality=80, method=6)
+        scale = side / 200 if name == "owl" else side / (2 * reach[who])
+        places[name] = place_of((left - side / 2, top - side / 2, *size), scale, len(pictures))
+    write_places(to, places)
+    if (drawn / "marks.json").exists():
+        write_json(to / "camp.json", json.loads((drawn / "marks.json").read_text()))
+
+
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
-SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, robo, run, scenes, ships, snake)
+SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, robo, run, scenes, ships, snake, stars)
 {make.__name__: make for make in SETS}[WHAT]()

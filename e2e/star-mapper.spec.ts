@@ -1,11 +1,38 @@
-import { expect, learnerWithRounds, seedForPlay, test, type Page } from './fixtures';
-import { readFileSync } from 'node:fs';
+import {
+  changeProblem,
+  expect,
+  learnerAtLevel,
+  outOfReach,
+  seedForPlay,
+  taskKey,
+  test,
+  type Page,
+} from './fixtures';
 import { ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL } from '../src/curriculum/skills/astronomy';
 
-const FIGURES = JSON.parse(
-  readFileSync(new URL('../src/games/starMapper/sky/data/figures.json', import.meta.url), 'utf8'),
-) as Record<string, number[][]>;
-const SCREENSHOTS = process.env.STAR_MAPPER_SHOTS;
+const SCREENS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 664 },
+  { width: 844, height: 390 },
+  { width: 1480, height: 924 },
+];
+
+const sky = (page: Page) => page.getByTestId('star-sky');
+const phase = (page: Page) => sky(page).getAttribute('data-phase');
+
+interface Way {
+  id: string;
+  away: number;
+  /** Which way the stars are on the screen, and how many pixels off. */
+  x: number;
+  y: number;
+  px: number;
+}
+const look = (page: Page) =>
+  page
+    .locator('[data-qa-way]')
+    .getAttribute('data-qa-way')
+    .then((way) => JSON.parse(way!) as Way);
 
 function trackErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -16,334 +43,229 @@ function trackErrors(page: Page): string[] {
   return errors;
 }
 
-/** The constellation whose figure stars are on the sky as buttons. */
-async function currentFigure(page: Page): Promise<number[][]> {
-  const hips = await page
-    .locator('[data-hip]')
-    .evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-hip'))));
-  const first = hips[0];
-  const entry = Object.entries(FIGURES).find(
-    ([, lines]) =>
-      lines.flat().includes(first ?? -1) && lines.flat().every((h) => hips.includes(h)),
-  );
-  if (!entry) throw new Error('no figure on the sky');
-  return entry[1];
-}
-
-async function centreOf(page: Page, hip: number) {
-  const box = await page.locator(`[data-hip="${hip}"]`).boundingBox();
-  if (!box) throw new Error(`star ${hip} is not on screen`);
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/** Drags every figure line from star to star. */
-async function drawFigure(page: Page, lines: number[][]) {
-  for (const [a, b] of lines) {
-    const from = await centreOf(page, a!);
-    const to = await centreOf(page, b!);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 5 });
-    await page.mouse.up();
-  }
-}
-
-/** A learner at a star_mapper level, nothing traced. */
-function learnerAtLevel(level: number) {
-  const seeded = learnerWithRounds('star_mapper', 0);
-  const learner = seeded.learners[0]!;
+/** A real finger, which `page.mouse` is not: it is what the browser may take over to scroll. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
   return {
-    ...learner,
-    mechanicPreference: {
-      star_mapper: {
-        ...learner.mechanicPreference.star_mapper!,
-        difficulty: level,
-        highestLevel: level,
-      },
+    send,
+    drag: async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      await send('touchStart', from);
+      for (let i = 1; i <= 10; i++) {
+        await send('touchMove', {
+          x: from.x + ((to.x - from.x) * i) / 10,
+          y: from.y + ((to.y - from.y) * i) / 10,
+        });
+        await page.waitForTimeout(16);
+      }
+      // Held a moment, so that the sky is laid down and not thrown.
+      await page.waitForTimeout(110);
+      await send('touchEnd');
+    },
+    tap: async (at: { x: number; y: number }) => {
+      await send('touchStart', at);
+      await send('touchEnd');
     },
   };
 }
 
-/** A point on the sky at least 40 px from every tappable star. */
-async function freePoint(page: Page, near: { x: number; y: number }) {
-  const stars = await page.locator('[data-hip]').evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    }),
-  );
-  for (let ring = 0; ring < 12; ring++) {
-    for (let a = 0; a < 8; a++) {
-      const p = {
-        x: near.x + Math.cos((a * Math.PI) / 4) * ring * 20,
-        y: near.y + Math.sin((a * Math.PI) / 4) * ring * 20,
-      };
-      if (stars.every((s) => Math.hypot(s.x - p.x, s.y - p.y) > 40)) return p;
-    }
+/** Turns the sky towards the figure until it is within `near` degrees, or home; says in how many drags. */
+async function turnTo(page: Page, near = 0): Promise<number> {
+  const { width, height } = page.viewportSize()!;
+  const { drag } = await finger(page);
+  await expect.poll(() => phase(page)).not.toBe('rise');
+  for (let drags = 0; drags < 16; drags++) {
+    if ((await phase(page)) !== 'seek') return drags;
+    const { away, x, y, px } = await look(page);
+    if (away < near) return drags;
+    const reach = Math.min(width, height) * 0.3;
+    const share = Math.min(1, px / (2 * reach));
+    const at = (side: number) => ({
+      x: width / 2 + side * x * reach * share,
+      y: height / 2 + side * y * reach * share,
+    });
+    await drag(at(1), at(-1));
   }
-  return near;
+  throw new Error('The figure did not come home');
 }
 
-const noWebgl = () => {
-  type GetContext = (this: HTMLCanvasElement, type: string, ...rest: unknown[]) => unknown;
-  const proto = HTMLCanvasElement.prototype as unknown as { getContext: GetContext };
-  const real = proto.getContext;
-  proto.getContext = function (type, ...rest) {
-    return type.startsWith('webgl') ? null : real.call(this, type, ...rest);
-  };
+const openGame = async (page: Page) => {
+  await page.goto('/study/games/star-mapper');
+  await expect(sky(page)).toBeVisible({ timeout: 10_000 });
 };
 
-async function openSky(page: Page, query = '') {
-  await page.goto(`/study/games/star-mapper${query}`);
-  await expect(page.locator('[data-phase]')).toBeVisible({ timeout: 10_000 });
-  // Glides and the lazy sky chunk settle.
-  await page.waitForTimeout(1500);
-}
+/** Deals these figures instead, at a moment of a winter evening. */
+const deal = (page: Page, ids: string[], kind: 'carry' | 'find') =>
+  page
+    .evaluate(
+      async ([wanted, how]) => {
+        const path = '/study/src/curriculum/packs/astronomy/visibleFromEstonia.ts';
+        const pack = (
+          (await import(/* @vite-ignore */ path)) as {
+            ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK: { items: { id: string }[] };
+          }
+        ).ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items;
+        const one = (id: string) => pack.find((item) => item.id === id);
+        return {
+          uid: wanted.join(),
+          sceneUtc: Date.UTC(2026, 11, 24, 19),
+          tasks: wanted.map((id) => ({ constellation: one(id), kind: how, turn: 45 })),
+          others: [
+            'ursa_major',
+            'ursa_minor',
+            'cassiopeia',
+            'cepheus',
+            'pegasus',
+            'andromeda',
+            'cygnus',
+            'lyra',
+            'gemini',
+          ].map(one),
+        };
+      },
+      [ids, kind] as const,
+    )
+    .then((problem) => changeProblem(page, problem));
 
 test.describe('Tähistaevas', () => {
-  for (const width of [390, 1280]) {
-    test(`level 1 is drawn to the found card at ${width}px`, async ({ page }) => {
-      test.setTimeout(90_000);
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
-      const errors = trackErrors(page);
-      await seedForPlay(page);
-      await openSky(page);
-      await expect(page.getByText(/^Joonista /)).toBeVisible();
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/draw-${width}.png` });
+  for (const viewport of SCREENS) {
+    test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport, hasTouch: true });
 
-      const figure = await currentFigure(page);
-      await drawFigure(page, figure);
-      await expect(page.getByText('Leitud')).toBeVisible({ timeout: 5000 });
-      // Every level 1 constellation is an easy one, so its creature comes alive.
-      await expect(page.locator('[data-creature]')).toBeVisible();
-      await page.waitForTimeout(2500);
-      // The card hides the tip button, and the figure sits in the sky left above the card.
-      await expect(page.locator('[data-tip]')).toBeHidden();
-      if (width === 390) {
-        const top = await page.locator('[data-sky-top]').boundingBox();
-        const card = await page.locator('[data-sky-card]').boundingBox();
-        if (!top || !card) throw new Error('no top panel or card');
-        for (const hip of new Set(figure.flat())) {
-          const { y } = await centreOf(page, hip);
-          expect(y).toBeGreaterThan(top.y + top.height);
-          expect(y).toBeLessThan(card.y);
-        }
-      }
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/found-${width}.png` });
-      await page.getByRole('button', { name: 'Edasi' }).click();
-      // Software WebGL in headless Chromium is slow at desktop width.
-      await expect(page.getByText('Leitud')).toHaveCount(0, { timeout: 15_000 });
-      await expect(page.locator('[data-phase="draw"]')).toBeVisible();
-
-      expect(errors).toEqual([]);
-    });
-  }
-
-  test('level 9 is found by panning, then drawn', async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors = trackErrors(page);
-    const seeded = learnerWithRounds('star_mapper', 0);
-    const learner = seeded.learners[0]!;
-    const skillId = ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL.id;
-    const factsKnown = Object.fromEntries(
-      Object.keys(FIGURES).map((id) => [
-        id,
-        { attempts: 1, correct: 1, avgResponseMs: 1000, lastSeen: 0 },
-      ]),
-    );
-    const traced = {
-      ...learner,
-      mechanicPreference: {
-        star_mapper: { ...learner.mechanicPreference.star_mapper!, difficulty: 9, highestLevel: 9 },
-      },
-      skillMastery: {
-        ...learner.skillMastery,
-        [skillId]: {
-          skillId,
-          level: 1,
-          rollingStats: learner.skillMastery[skillId]?.rollingStats ?? {
-            attempts: 0,
-            correct: 0,
-            avgResponseMs: 0,
-          },
-          factsKnown,
-          lastPlayedAt: 0,
-        },
-      },
-    };
-    await seedForPlay(page, {
-      learners: [traced],
-      activeLearnerId: traced.id,
-      activeLearnerProfile: traced,
-    });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openSky(page);
-    await expect(page.getByText(/^Leia taevast /)).toBeVisible();
-    await expect(page.locator('[data-phase="find"]')).toBeVisible();
-
-    // Sweep the sky: tap a grid of points on each view, then turn left by most of a screen.
-    const sky = page.locator('[data-phase] svg[role="group"]');
-    const box = await sky.boundingBox();
-    if (!box) throw new Error('no sky');
-    const isFound = async () => (await page.locator('[data-phase="draw"]').count()) > 0;
-    const drag = async (dx: number, dy: number) => {
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 2;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y + dy, { steps: 8 });
-      // A pause before letting go leaves no inertia.
-      await page.waitForTimeout(120);
-      await page.mouse.up();
-    };
-    let found = false;
-    for (const tilt of [0, 1]) {
-      if (tilt) await drag(0, box.height * 0.45);
-      for (let turn = 0; turn < 12 && !found; turn++) {
-        for (const fy of [0.3, 0.45, 0.6, 0.75]) {
-          for (const fx of [0.2, 0.5, 0.8]) {
-            await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-            if (await isFound()) {
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-        if (!found) await drag(-box.width * 0.75, 0);
-      }
-      if (found) break;
-    }
-    expect(found).toBe(true);
-    await page.waitForTimeout(900);
-    // Level 9's dawn comes after 60 s; a slow search can lose a night, and
-    // the same night starts again with no lines drawn.
-    const figure = await currentFigure(page);
-    for (let night = 0; night < 3; night++) {
-      await drawFigure(page, figure);
-      const done = await page
-        .getByText('Leitud')
-        .waitFor({ timeout: 3000 })
-        .then(() => true)
-        .catch(() => false);
-      if (done) break;
-      await page.waitForTimeout(2500);
-    }
-    await expect(page.getByText('Leitud')).toBeVisible({ timeout: 5000 });
-    expect(errors).toEqual([]);
-  });
-
-  for (const width of [390, 1280]) {
-    test(`a hidden treasure opens when zoomed in at ${width}px`, async ({ page }) => {
-      test.setTimeout(120_000);
-      const errors = trackErrors(page);
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
-      await seedForPlay(page);
-      // This seed's first task is Suur Vanker, with Mizar and Alcor beside its handle.
-      await openSky(page, '?seed=23');
-      const sparkle = page.locator('[data-k="treasure"] path');
-      const box = await sparkle.boundingBox();
-      if (!box) throw new Error('no treasure on screen');
-      const sky = (await page.locator('[data-phase] svg[role="group"]').boundingBox())!;
-      const centre = { x: sky.x + sky.width / 2, y: sky.y + sky.height / 2 };
-      // Bring the treasure to the middle, then zoom in on it.
-      const from = await freePoint(page, { x: box.x, y: box.y });
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      await page.mouse.move(from.x + centre.x - box.x, from.y + centre.y - box.y, { steps: 10 });
-      await page.waitForTimeout(150);
-      await page.mouse.up();
-      await page.mouse.move(centre.x, centre.y);
-      for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -400);
-      await page.waitForTimeout(500);
-      const treasure = page.getByRole('button', { name: 'Peidetud aare' });
-      // Mizar is under it: a line drawn from there is a line, and only a tap opens the treasure.
-      const on = (await treasure.boundingBox())!;
-      await page.mouse.move(on.x + on.width / 2, on.y + on.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(on.x + on.width / 2, on.y + 120, { steps: 4 });
-      await expect(page.locator('[data-k="drag"]')).toBeVisible();
-      await page.mouse.up();
-      await expect(page.getByText('Aare', { exact: true })).toHaveCount(0);
-      await treasure.click();
-      await expect(page.getByText('Aare', { exact: true })).toBeVisible();
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/treasure-${width}.png` });
-      await page.getByRole('button', { name: 'Sulge', exact: true }).click();
-      await expect(page.getByText('Aare', { exact: true })).toHaveCount(0);
-      expect(errors).toEqual([]);
-    });
-  }
-
-  for (const width of [390, 1280]) {
-    test(`the dawn wins a level 5 task once, without WebGL, at ${width}px`, async ({ page }) => {
-      test.setTimeout(120_000);
-      const errors = trackErrors(page);
-      await page.addInitScript(noWebgl);
-      await page.clock.install();
-      const learner = learnerAtLevel(5);
-      await seedForPlay(page, {
-        learners: [learner],
-        activeLearnerId: learner.id,
-        activeLearnerProfile: learner,
+      test('a figure is brought home with a finger, and the next one comes', async ({ page }) => {
+        const errors = trackErrors(page);
+        await seedForPlay(page);
+        await openGame(page);
+        await turnTo(page);
+        const next = page.getByTestId('star-next');
+        await expect(next).toBeVisible({ timeout: 8000 });
+        // Once the card has come up.
+        await expect
+          .poll(() => outOfReach(page, '[data-testid^="star-"]:is(button)', 44))
+          .toEqual([]);
+        const task = await taskKey(page);
+        await next.tap();
+        await expect.poll(() => taskKey(page)).not.toBe(task);
+        await expect(next).toBeHidden();
+        expect(errors).toEqual([]);
       });
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
-      await page.goto('/study/games/star-mapper');
-      await page.clock.runFor(2000);
-      await expect(page.locator('[data-webgl="failed"]').first()).toBeVisible();
-      await expect(page.getByRole('progressbar', { name: 'Aeg koiduni' })).toBeVisible();
-      await expect(page.locator('[data-phase="draw"]')).toBeVisible();
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/nowebgl-${width}.png` });
-
-      await page.clock.runFor(70_000);
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/dawn-${width}.png` });
-      let slept = false;
-      for (let i = 0; i < 40 && !slept; i++) {
-        await page.clock.runFor(500);
-        slept = (await page.locator('[data-pose="sleep"]').count()) > 0;
-      }
-      expect(slept).toBe(true);
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/dawn-won-${width}.png` });
-      await page.clock.runFor(2500);
-      await expect(page.locator('[data-pose="sleep"]')).toHaveCount(0);
-      const now = Number(await page.getByRole('progressbar').getAttribute('aria-valuenow'));
-      expect(now).toBeLessThan(10);
-      // three.js reports the context it could not create; the gradient sky takes over.
-      expect(errors.filter((e) => !e.includes('Error creating WebGL context'))).toEqual([]);
     });
   }
 
-  for (const [width, height, name] of [
-    [320, 568, 'narrow'],
-    [844, 390, 'landscape'],
-  ] as const) {
-    test(`fits a ${name} phone`, async ({ page }) => {
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+    test('a round of finding: a wrong one says its name and costs nothing', async ({ page }) => {
       test.setTimeout(60_000);
-      const errors = trackErrors(page);
-      await page.setViewportSize({ width, height });
-      await seedForPlay(page);
-      await openSky(page);
-      const bar = await page.locator('nav.sky-bar').boundingBox();
-      if (!bar) throw new Error('no bar');
-      if (name === 'landscape') {
-        // No room under the task: the owl steps aside.
-        await expect(page.locator('.sky-owl')).toBeHidden();
-      } else {
-        const owl = await page.locator('.sky-owl button').boundingBox();
-        const bubble = await page.locator('.sky-bubble').boundingBox();
-        if (!owl || !bubble) throw new Error('no owl or bubble');
-        expect(owl.y + owl.height).toBeLessThanOrEqual(bar.y);
-        expect(bubble.y + bubble.height).toBeLessThanOrEqual(bar.y);
-        expect(bubble.x + bubble.width).toBeLessThanOrEqual(width);
-        // With the hint row open the owl climbs above it.
-        await page.getByRole('button', { name: 'Vihje' }).click();
-        const hint = await page.getByRole('button', { name: /Järgmine joon/ }).boundingBox();
-        await page.waitForTimeout(100);
-        const raised = await page.locator('.sky-owl button').boundingBox();
-        if (!hint || !raised) throw new Error('no hint row');
-        expect(raised.y + raised.height).toBeLessThanOrEqual(hint.y);
+      await seedForPlay(page, learnerAtLevel('star_mapper', 6));
+      await openGame(page);
+      await deal(page, ['cassiopeia', 'ursa_minor', 'cygnus'], 'find');
+      const prompt = page.getByTestId('world-prompt');
+      await expect(prompt).toHaveText('Kus on Kassiopeia?');
+      await expect.poll(() => phase(page)).toBe('seek');
+      const { tap } = await finger(page);
+      const placeOf = async (id: string) => {
+        const box = (await page.locator(`[data-pinned="${id}"]`).boundingBox())!;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      for (const [i, id] of ['cassiopeia', 'ursa_minor', 'cygnus'].entries()) {
+        await expect.poll(async () => (await look(page)).id).toBe(id);
+        // By the camera's edge to its middle there are others to be tapped by mistake.
+        await turnTo(page, i === 0 ? 30 : 12);
+        if (i === 0) {
+          // The first one in sight that is not asked for, clear of the prompt.
+          const others = page.locator(`[data-pinned]:not([data-pinned="${id}"])`);
+          const wrong = await others.evaluateAll((buttons) =>
+            buttons
+              .filter((button) => (button as HTMLElement).style.visibility === 'visible')
+              .map((button) => ({
+                name: button.ariaLabel,
+                box: button.getBoundingClientRect().toJSON() as DOMRect,
+              })),
+          );
+          const other = wrong.find(
+            ({ box }) => box.y > 150 && box.x > 0 && box.right < 390 && box.bottom < 560,
+          );
+          expect(other, 'another figure in sight').toBeDefined();
+          await tap({ x: other!.box.x + 22, y: other!.box.y + 22 });
+          await expect(prompt).toHaveText(`See on ${other!.name}`);
+          await turnTo(page, 12);
+        }
+        await tap(await placeOf(id));
+        await page.getByTestId('star-next').tap({ timeout: 8000 });
       }
-      if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/${name}.png` });
-      expect(errors).toEqual([]);
+      await expect(page.getByTestId('star-next')).toBeHidden({ timeout: 8000 });
+      await expect(page).toHaveURL(/star-mapper/);
+      await expect(sky(page)).toBeHidden();
     });
-  }
+
+    test('found earlier, a figure stands in Minu taevas and tells its story', async ({ page }) => {
+      const { learners } = learnerAtLevel('star_mapper', 9);
+      const [learner] = learners;
+      const fact = { attempts: 3, correct: 2, avgResponseMs: 900, lastSeen: 1 };
+      const before = {
+        ...learner!,
+        skillMastery: {
+          [ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL.id]: {
+            attempts: 6,
+            correct: 4,
+            streak: 0,
+            avgResponseMs: 900,
+            factsKnown: { orion: fact, taurus: fact },
+          },
+        },
+      };
+      await seedForPlay(page, {
+        learners: [before],
+        activeLearnerId: before.id,
+        activeLearnerProfile: before,
+      });
+      await openGame(page);
+      await page.getByTestId('star-my-sky').tap();
+      await expect(page.getByTestId('star-shelf')).toContainText('2/38');
+      await page.getByRole('button', { name: 'Orion' }).tap();
+      await page.getByTestId('star-book').tap();
+      await expect(page.getByTestId('star-story')).toContainText('Koodid ja Rehad');
+      await expect(page.getByTestId('star-story')).toContainText('Allikas:');
+      await page.getByTestId('star-close').tap();
+      await page.getByTestId('star-shelf-close').tap();
+      await expect.poll(() => phase(page)).toBe('seek');
+    });
+
+    test('plays without WebGL, on stars of its own', async ({ page }) => {
+      await page.addInitScript(() => {
+        type GetContext = (this: HTMLCanvasElement, type: string, ...rest: unknown[]) => unknown;
+        const proto = HTMLCanvasElement.prototype as unknown as { getContext: GetContext };
+        const real = proto.getContext;
+        proto.getContext = function (type, ...rest) {
+          return type.startsWith('webgl') ? null : real.call(this, type, ...rest);
+        };
+      });
+      await seedForPlay(page);
+      await openGame(page);
+      await expect(page.locator('[data-webgl="failed"]')).toBeAttached();
+      await turnTo(page);
+      await expect(page.getByTestId('star-next')).toBeVisible({ timeout: 8000 });
+    });
+
+    test('for less motion the sky stays where the finger leaves it', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await seedForPlay(page);
+      await openGame(page);
+      await expect.poll(() => phase(page)).toBe('seek');
+      const before = (await look(page)).away;
+      const { send } = await finger(page);
+      // Thrown: let go while it moves.
+      await send('touchStart', { x: 200, y: 300 });
+      for (const x of [215, 230, 245, 260]) await send('touchMove', { x, y: 300 });
+      await send('touchEnd');
+      const { away } = await look(page);
+      expect(away).not.toBeCloseTo(before, 1);
+      await page.waitForTimeout(400);
+      expect((await look(page)).away).toBeCloseTo(away, 5);
+      await turnTo(page);
+      await expect(page.getByTestId('star-next')).toBeVisible({ timeout: 8000 });
+    });
+  });
 });

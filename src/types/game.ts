@@ -368,8 +368,6 @@ export interface SkyStar {
 /** One line of a constellation figure, as two Hipparcos numbers. */
 export type FigureLine = readonly [number, number];
 
-export type SkySeason = 'winter' | 'spring' | 'summer' | 'autumn';
-
 export interface Constellation {
   /** Stable content id, also the key under `starMapper.constellations` in the locales. */
   id: string;
@@ -382,43 +380,33 @@ export interface Constellation {
   centre: { ra: number; dec: number };
   /** Month (1-12) and local hour it stands highest in a dark evening sky from Estonia. */
   bestEvening: { month: number; hour: number };
-  /** The season ring it fills in Minu taevas, from its best evening. */
-  season: SkySeason;
-  /** Never sets from 59° N; its scene is tonight's dark hour. */
-  circumpolar: boolean;
   /** Where the folk names and story in the locales come from. */
   folkSource?: { title: string; url: string };
 }
 
-/**
- * Joonista (draw with rings and guides), Joonista ja nimeta (then pick the
- * name), Mälu järgi (draw from memory), Leia taevast (find it, then draw).
- */
-export type StarMapperMode = 'draw' | 'draw_name' | 'memory' | 'find';
+/** One of a Tähistaevas round's tasks. */
+export interface StarTask {
+  constellation: Constellation;
+  /** Carry the figure home to its stars, or find where in the sky it is. */
+  kind: 'carry' | 'find';
+  /** How far to the side of its stars the sky starts, in degrees; below 0 to the left. */
+  turn: number;
+}
 
 export interface StarMapperProblem extends BaseProblem {
   type: 'star_mapper';
-  mode: StarMapperMode;
-  constellation: Constellation;
-  /** Tappable stars: the figure's own and the real neighbours brighter than 4.5 in its field. */
-  stars: SkyStar[];
-  /** Rings on the figure's stars and dashed guide lines. */
-  showGuide: boolean;
-  /** Naming step: four constellation ids, one of them the answer. */
-  options?: string[];
-  correctAnswer: string;
-  /** The scene's moment, UTC milliseconds. */
+  /** The round's three. */
+  tasks: StarTask[];
+  /** The evening's moment, UTC milliseconds. */
   sceneUtc: number;
-  /** Where the camera starts, as azimuth and altitude in degrees. */
-  cameraStart: { yaw: number; pitch: number };
-  /** Angular radius of the figure around its centre, degrees. */
-  figureRadius: number;
-  /** Constellations this learner has traced, for Minu taevas. */
-  tracedIds: string[];
-  /** The hidden treasure near the target, if one is in its field (`treasures.ts`). */
-  treasureId?: string;
-  /** The level the problem was made for (the adaptive one); the night clock's budget comes from it. */
-  level: number;
+  /** A carried figure's stars are lit from the start and sparks lead to them, or they light up as it nears. */
+  lit: 'always' | 'near';
+  /** How little a finding task shows to begin with (`rungs.ts`). */
+  rung: number;
+  /** What else stands in the sky to be found, by constellation. */
+  others: Constellation[];
+  /** Constellations this learner has found before, for Minu taevas. */
+  foundIds: string[];
 }
 
 // Kujundaja: figures of blocks, four a round

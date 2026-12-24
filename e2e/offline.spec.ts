@@ -108,6 +108,11 @@ test('offline, the app reloads, opens a game by its address and plays a round', 
   await page.goto('/study/games/word-builder?seed=4');
   await expect(page.getByTestId('word-builder-emoji').locator('[data-picture]')).toBeVisible();
 
+  // The star game's sky is a chunk of its own, and its night a set of pictures.
+  await page.goto('/study/games/star-mapper?seed=4');
+  await expect(page.locator('.night-sky')).toHaveAttribute('data-webgl', 'ready');
+  await expect(page.getByTestId('star-sky')).toHaveAttribute('data-phase', 'seek');
+
   await page.goto('/study/games/letter-match?seed=4');
   await answerLetterMatch(page, LETTER_MATCH_ROUND);
   await expect(page.getByRole('heading', { name: 'Ring tehtud!' })).toBeVisible();

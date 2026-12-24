@@ -54,8 +54,7 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Every game takes the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, and the rest in the lit
+Every game takes the whole screen in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
 harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
@@ -64,23 +63,24 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
 snake bindings), Sõnakosk (`word_cascade`), Tehtesprint (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Kujundaja (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`). Those are pictures drawn by `art/`,
+(`src/components/oak/`), and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+the child turns. Those are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run is a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. The lit
-ones declare `barOver`, so the bar lies over their picture
+moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
+(`art/alive.py`, `Alive`), with one for each way it goes. They
+declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
-entry bundle; its colours sit in `.sky-stage` in `src/index.css` with their
-design-lint opt-outs. The sky data under `src/games/starMapper/sky/data/` is
+entry bundle; its colours sit in `SkyRenderer.ts`, `paint.ts` and under `.night-sky` in `src/index.css` with
+their design-lint opt-outs. The sky data under `src/games/starMapper/sky/data/` is
 cut from d3-celestial at a pinned commit by `node scripts/build-sky-data.mjs`;
 rerun it rather than editing the JSON. A constellation's folk names and story
 in the locales need a source in
 `src/curriculum/packs/astronomy/folkSources.ts`, which `packs.test.ts` checks.
-The play layer (creatures in `figures/`, the night clock, treasures, the owl,
-season moments) is described in `ARCHITECTURE.md`; a treasure's folk name
-needs its `folkSource` in `treasures.ts`.
+A treasure's folk name
+needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
+and their pictures anew (`stage.test.ts` compares them).
 The Estonian words of every word game are one list,
 `src/curriculum/packs/language/words_et.ts`: divided into syllables, one
 picture a word; a new one's picture gets a line in `art/more-words.json`.
@@ -162,8 +162,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   `mechanicPreference[mechanicId].difficulty`; skill mastery owns
   `factsKnown` for closed-set weakest-fact drilling
   (lifetime accuracy; `lastSeen` is stored but not read yet). A registry
-  entry's `factKey` names the fact an answer is recorded under; star_mapper
-  returns the constellation, so a traced one is `factsKnown[id].correct > 0`.
+  entry's `factKey`, or `asked.fact` from a view, names the fact an answer is recorded under;
+  in star_mapper it is the constellation, so a found one is `factsKnown[id].correct > 0`.
   What a learner has met in each game is `LearnerProfile.seen` (store v15); a
   new game names its items in `itemsOf` and deals by `context.rested`
   (ARCHITECTURE.md), or it repeats itself.
@@ -194,7 +194,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja nothing costs a life. Tehtesprint has no
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja and Tähistaevas nothing costs a life. Tehtesprint has no
   levels: the learner climbs its rivals (`meta.races`, store v14).
 
 ## Rules

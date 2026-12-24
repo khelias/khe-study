@@ -1,443 +1,316 @@
-import { useEffect } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import '../../../curriculum';
+import { getPackItems } from '../../../curriculum';
+import { ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK } from '../../../curriculum/packs/astronomy/visibleFromEstonia';
+import '../../registrations';
+import { playScaleNote } from '../../../engine/audio';
+import { usePlaySessionStore } from '../../../stores/playSessionStore';
+import type { Constellation, StarMapperProblem, StarTask } from '../../../types/game';
+import { isUp } from '../generator';
+import { estonianLocalToUtc, eveningHour } from '../sky/astro';
+import { onStage } from '../sky/stage';
+import * as paint from '../paint';
 import { StarMapperView } from '../View';
-import { setLocale } from '../../../i18n';
-import {
-  ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK,
-  getConstellationById,
-} from '../../../curriculum/packs/astronomy/visibleFromEstonia';
-import { generateStarMapper } from '../generator';
-import { metBefore } from '../../../test/metBefore';
-import { createRng } from '../../../engine/rng';
-import type { StarMapperProblem } from '../../../types/game';
 
 vi.mock('../../../engine/audio', () => ({
   playSound: vi.fn(),
   playMoment: vi.fn(),
-  playScaleNote: vi.fn(),
   playChord: vi.fn(),
+  playScaleNote: vi.fn(),
 }));
-
-type FrameFn = (t: number, s: { width: number; height: number }) => void;
-const sky = vi.hoisted(() => ({ onFrame: null as FrameFn | null }));
-
-// The WebGL sky is mocked: one frame positions the overlay on a 400×800 sky;
-// a test drives more frames through `sky.onFrame`.
-vi.mock('../sky/SkyCanvas', () => ({
-  SkyCanvas: ({ onFrame }: { onFrame: FrameFn }) => {
-    sky.onFrame = onFrame;
-    useEffect(() => {
-      // Like requestAnimationFrame: after every component's effects have run.
-      const id = setTimeout(() => onFrame(16, { width: 400, height: 800 }), 0);
-      return () => clearTimeout(id);
-    });
-    return <div data-testid="sky" />;
-  },
+vi.mock('../../../components/world/pictureSet', async (original) => ({
+  ...(await original<object>()),
+  pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
 }));
+vi.mock('../sky/SkyRenderer', () => ({ createSkyRenderer: () => null }));
 
-const problemFor = (id: string, mode: StarMapperProblem['mode'] = 'draw'): StarMapperProblem => {
-  const base = generateStarMapper(1, createRng(1));
-  const constellation = getConstellationById(ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items, id);
-  if (!constellation) throw new Error(`No constellation ${id}`);
-  const generated = generateStarMapper(1, createRng(1), {
-    rested: metBefore(
-      ...ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items.map((c) => c.id).filter((c) => c !== id),
-    ),
+const sceneUtc = eveningHour(estonianLocalToUtc(2026, 12, 24, 12));
+const PACK = getPackItems<Constellation>(ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.id);
+const one = (id: string) => PACK.find((item) => item.id === id)!;
+const task = (id: string, kind: StarTask['kind']): StarTask => ({
+  constellation: one(id),
+  kind,
+  turn: 50,
+});
+const problem = (tasks: StarTask[], more: Partial<StarMapperProblem> = {}): StarMapperProblem => ({
+  type: 'star_mapper',
+  uid: 'night',
+  tasks,
+  sceneUtc,
+  lit: 'always',
+  rung: 1,
+  others: PACK.filter((c) => c.difficulty === 'easy' && isUp(c, sceneUtc)),
+  foundIds: ['ursa_major', 'leo'],
+  ...more,
+});
+const CARRY = problem([task('cassiopeia', 'carry'), task('cygnus', 'carry')]);
+const FIND = problem([task('cassiopeia', 'find'), task('cygnus', 'find')]);
+
+const onAnswer = vi.fn();
+const show = (of: StarMapperProblem, more = {}) =>
+  render(<StarMapperView problem={of} onAnswer={onAnswer} soundEnabled {...more} />);
+const wait = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
   });
-  return {
-    ...base,
-    ...generated,
-    uid: `${id}-${mode}`,
-    mode,
-    showGuide: mode === 'draw' || mode === 'draw_name',
-    options:
-      mode === 'draw_name'
-        ? [id, 'orion', 'leo', 'lyra'].filter((x, i, a) => a.indexOf(x) === i)
-        : undefined,
-    tracedIds: ['orion'],
-  };
+const sky = () => screen.getByTestId('star-sky');
+const phase = () => sky().dataset.phase;
+const said = () => screen.getByRole('status').textContent;
+
+/** Turns the sky with the arrow keys until the figure is home. */
+const turnHome = () => {
+  for (let i = 0; i < 80 && phase() === 'seek'; i++) {
+    const way = document.querySelector<HTMLElement>('[data-qa-way]')!.dataset.qaWay!;
+    const { x, y } = JSON.parse(way) as { x: number; y: number };
+    const across = Math.abs(x) > Math.abs(y);
+    const key = across ? (x < 0 ? 'ArrowLeft' : 'ArrowRight') : y < 0 ? 'ArrowUp' : 'ArrowDown';
+    fireEvent.keyDown(sky(), { key });
+    wait(20);
+  }
 };
 
-const star = (hip: number) =>
-  document.querySelector<SVGGElement>(`[data-hip="${hip}"]`) ??
-  (() => {
-    throw new Error(`star ${hip}`);
-  })();
+beforeEach(() => {
+  vi.useFakeTimers({ now: sceneUtc });
+  vi.clearAllMocks();
+  usePlaySessionStore.getState().resetSessionState();
+  usePlaySessionStore.getState().startGame('star_mapper');
+});
+afterEach(() => vi.useRealTimers());
 
-const activate = (hip: number) => fireEvent.keyDown(star(hip), { key: 'Enter' });
-
-function drawAll(problem: StarMapperProblem) {
-  for (const [a, b] of problem.constellation.lines) {
-    activate(a);
-    activate(b);
-    // A line selects its end star; clear it so the next pair starts fresh.
-    if (document.querySelector(`[data-hip="${b}"][aria-pressed="true"]`)) activate(b);
-  }
-}
-
-describe('StarMapperView', () => {
-  beforeEach(() => {
-    setLocale('et');
-    vi.useRealTimers();
-  });
-
-  it('labels the stars in Estonian, by name where it has one', () => {
-    render(<StarMapperView problem={problemFor('lyra')} onAnswer={vi.fn()} soundEnabled={false} />);
-    expect(screen.getByRole('button', { name: 'Täht Vega', hidden: true })).toBeTruthy();
-    expect(
-      screen.getAllByRole('button', { name: /^Täht \d+$/, hidden: true }).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByText('Joonista Lüüra')).toBeTruthy();
-  });
-
-  it('draws a line star to star with two taps and marks the selected star', () => {
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    const [a, b] = p.constellation.lines[0]!;
-    activate(a);
-    expect(star(a).getAttribute('aria-label')).toMatch(/valitud$/);
-    activate(b);
-    expect(document.querySelectorAll('line.sky-line').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByLabelText(`Veel ${p.constellation.lines.length - 1} joont`)).toBeTruthy();
-  });
-
-  it('draws a line by dragging from star to star', async () => {
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    const [a, b] = p.constellation.lines[0]!;
-    const [, x, y] =
-      /translate\(([-\d.]+) ([-\d.]+)\)/.exec(star(b).getAttribute('transform') ?? '') ?? [];
-    fireEvent.pointerDown(star(a), { pointerId: 1, clientX: 0, clientY: 0 });
-    const svg = star(a).ownerSVGElement!;
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: Number(x), clientY: Number(y) });
-    fireEvent.pointerUp(svg, { pointerId: 1, clientX: Number(x), clientY: Number(y) });
-    expect(screen.getByLabelText(`Veel ${p.constellation.lines.length - 1} joont`)).toBeTruthy();
-  });
-
-  it('drops a drag let go over empty sky', async () => {
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    const [a, b] = p.constellation.lines[0]!;
-    activate(a);
-    activate(b);
-    const left = `Veel ${p.constellation.lines.length - 1} joont`;
-    const c = p.constellation.lines.flat().find((h) => h !== a && h !== b)!;
-    const [, x, y] =
-      /translate\(([-\d.]+) ([-\d.]+)\)/.exec(star(c).getAttribute('transform') ?? '') ?? [];
-    fireEvent.pointerDown(star(c), { pointerId: 2, clientX: Number(x), clientY: Number(y) });
-    const svg = star(c).ownerSVGElement!;
-    fireEvent.pointerUp(svg, { pointerId: 2, clientX: -500, clientY: -500 });
-    expect(screen.getByLabelText(left)).toBeTruthy();
-  });
-
-  it('counts a wrong line against the lines left and undoes it', () => {
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    const figure = new Set(p.constellation.lines.flat());
-    const decoy = p.stars.find((s) => !figure.has(s.hip))!.hip;
-    activate(p.constellation.lines[0]![0]);
-    activate(decoy);
-    expect(document.querySelectorAll('line.sky-wrong')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Võta tagasi' }));
-    expect(document.querySelectorAll('line.sky-wrong')).toHaveLength(0);
-  });
-
-  it('resets and answers wrong when the lines run out', () => {
-    const p = problemFor('cassiopeia');
-    const onAnswer = vi.fn();
-    render(<StarMapperView problem={p} onAnswer={onAnswer} soundEnabled={false} />);
-    const figure = new Set(p.constellation.lines.flat());
-    const decoys = p.stars.filter((s) => !figure.has(s.hip)).map((s) => s.hip);
-    for (let i = 0; i < p.constellation.lines.length; i++) {
-      activate(decoys[i]!);
-      activate(decoys[i + 1]!);
-      if (document.querySelector('[aria-pressed="true"]')) activate(decoys[i + 1]!);
-    }
-    expect(onAnswer).toHaveBeenCalledWith(false);
-    expect(document.querySelectorAll('line.sky-wrong')).toHaveLength(0);
-  });
-
-  it('shows the found card when the figure is done, and Edasi answers once', () => {
-    vi.useFakeTimers();
-    const p = problemFor('cassiopeia');
-    const onAnswer = vi.fn();
-    render(<StarMapperView problem={p} onAnswer={onAnswer} soundEnabled={false} />);
-    drawAll(p);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.getByText('Leitud')).toBeTruthy();
-    const edasi = screen.getByRole('button', { name: 'Edasi' });
-    fireEvent.click(edasi);
-    fireEvent.click(edasi);
-    expect(onAnswer).toHaveBeenCalledTimes(1);
-    expect(onAnswer).toHaveBeenCalledWith(true);
-  });
-
-  it('marks the stage while the found card is up, so the shell hides its tip', () => {
-    vi.useFakeTimers();
-    const p = problemFor('cassiopeia');
-    const { container } = render(
-      <StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />,
-    );
-    const stage = container.querySelector('.sky-stage')!;
-    expect(stage.hasAttribute('data-card-up')).toBe(false);
-    drawAll(p);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(stage.hasAttribute('data-card-up')).toBe(true);
-  });
-
-  it('asks for the name after drawing in Joonista ja nimeta', () => {
-    vi.useFakeTimers();
-    const p = problemFor('cassiopeia', 'draw_name');
-    const onAnswer = vi.fn();
-    render(<StarMapperView problem={p} onAnswer={onAnswer} soundEnabled={false} />);
-    expect(screen.queryByText(/Kassiopeia/)).toBeNull();
-    drawAll(p);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.getByText('Mis tähtkuju see on?')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Orion' }));
-    expect(onAnswer).toHaveBeenCalledWith(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Kassiopeia' }));
-    expect(screen.getByText('Leitud')).toBeTruthy();
-  });
-
-  it('the next-line hint clears wrong lines, so it never uses up the last line', () => {
-    const p = problemFor('cassiopeia');
-    const onAnswer = vi.fn();
-    const spendStars = vi.fn(() => true);
-    render(
-      <StarMapperView
-        problem={p}
-        onAnswer={onAnswer}
-        soundEnabled={false}
-        stars={9}
-        spendStars={spendStars}
-      />,
-    );
-    const figure = new Set(p.constellation.lines.flat());
-    const decoys = p.stars.filter((s) => !figure.has(s.hip)).map((s) => s.hip);
-    // Every line but one used up by wrong lines.
-    for (let i = 0; i < p.constellation.lines.length - 1; i++) {
-      activate(decoys[i]!);
-      activate(decoys[i + 1]!);
-      if (document.querySelector('[aria-pressed="true"]')) activate(decoys[i + 1]!);
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Vihje' }));
-    // The guides already show the shape in Joonista.
-    expect(screen.queryByRole('button', { name: /Näita kuju/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Järgmine joon/ }));
+describe('Tähistaevas', () => {
+  it('brings a figure home by turning the sky, and goes on from its card', () => {
+    show(CARRY);
+    wait(1700);
+    expect(phase()).toBe('seek');
+    expect(said()).toBe('Vii Kassiopeia koju');
+    turnHome();
+    expect(phase()).toBe('fit');
+    vi.mocked(playScaleNote).mockClear();
+    wait(2000);
+    expect(phase()).toBe('home');
+    // Each of its five stars has rung.
+    expect(vi.mocked(playScaleNote).mock.calls.map(([step]) => step)).toEqual([0, 1, 2, 3, 4]);
+    expect(screen.getByRole('heading')).toHaveTextContent('Kassiopeia');
     expect(onAnswer).not.toHaveBeenCalled();
-    expect(document.querySelectorAll('line.sky-wrong')).toHaveLength(0);
-  });
-
-  it('opens Minu taevas with the traced constellations only', () => {
-    render(
-      <StarMapperView problem={problemFor('cassiopeia')} onAnswer={vi.fn()} soundEnabled={false} />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Minu taevas' }));
-    expect(screen.getByRole('heading', { name: 'Minu taevas' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Orion', hidden: true })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Kassiopeia', hidden: true })).toBeNull();
-    expect(screen.getByRole('img', { name: 'Talvetaevas: 1/8' })).toBeTruthy();
-  });
-
-  /** Frames every 100 ms from `from` for `ms`. */
-  const runFrames = (from: number, ms: number) =>
-    act(() => {
-      for (let t = from; t <= from + ms; t += 100) sky.onFrame?.(t, { width: 400, height: 800 });
+    fireEvent.click(screen.getByTestId('star-next'));
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, {
+      asked: { label: 'Kassiopeia', fact: 'cassiopeia' },
+      item: 'cassiopeia',
     });
-
-  it('the owl reads the task, and a tap repeats its last line', () => {
-    vi.useFakeTimers();
-    render(<StarMapperView problem={problemFor('lyra')} onAnswer={vi.fn()} soundEnabled={false} />);
-    expect(screen.getByRole('status').textContent).toBe('Ühenda rõngaga tähed.');
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(screen.queryByRole('status')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Huu, ütle uuesti' }));
-    expect(screen.getByRole('status').textContent).toBe('Ühenda rõngaga tähed.');
+    expect(said()).toBe('Vii Luik koju');
   });
 
-  it('the owl speaks per event: memory, a hint, the name step', () => {
-    vi.useFakeTimers();
-    const { rerender } = render(
-      <StarMapperView
-        problem={problemFor('cassiopeia', 'memory')}
-        onAnswer={vi.fn()}
-        soundEnabled={false}
-        stars={9}
-        spendStars={() => true}
-      />,
-    );
-    expect(screen.getByRole('status').textContent).toBe('Nüüd ilma rõngasteta!');
-    fireEvent.click(screen.getByRole('button', { name: 'Vihje' }));
-    fireEvent.click(screen.getByRole('button', { name: /Näita kuju/ }));
-    expect(screen.getByRole('status').textContent).toBe('Vaata kuju hästi.');
-    expect(document.querySelector('[data-pose]')!.getAttribute('data-pose')).toBe('point');
-
-    const named = problemFor('cassiopeia', 'draw_name');
-    rerender(<StarMapperView problem={named} onAnswer={vi.fn()} soundEnabled={false} />);
-    expect(screen.getByText('Joonista tähtkuju')).toBeTruthy();
-    drawAll(named);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.getByRole('status').textContent).toBe('Kas tead, kes see on?');
+  it('plays higher notes as the figure nears its stars', () => {
+    show(CARRY);
+    wait(1700);
+    turnHome();
+    const steps = vi.mocked(playScaleNote).mock.calls.map(([step]) => step);
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
-  it('the dawn fails a level 5 task once, the owl sleeps, then the same night starts again', () => {
-    vi.useFakeTimers();
-    const p = { ...problemFor('cassiopeia'), level: 5 };
-    const onAnswer = vi.fn();
-    render(<StarMapperView problem={p} onAnswer={onAnswer} soundEnabled={false} />);
-    expect(screen.getByRole('progressbar', { name: 'Aeg koiduni' })).toBeTruthy();
-    activate(p.constellation.lines[0]![0]);
-    activate(p.constellation.lines[0]![1]);
-    runFrames(0, 70_000);
-    expect(screen.getByRole('status').textContent).toBe('Kiirusta, koit tuleb!');
-    runFrames(70_100, 25_000);
-    expect(onAnswer).toHaveBeenCalledTimes(1);
-    expect(onAnswer).toHaveBeenCalledWith(false);
-    expect(document.querySelector('[data-pose]')!.getAttribute('data-pose')).toBe('sleep');
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    expect(document.querySelectorAll('[data-k^="line-"]')).toHaveLength(0);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
-    runFrames(95_200, 500);
-    expect(Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeLessThan(5);
-    expect(onAnswer).toHaveBeenCalledTimes(1);
-  });
-
-  it('the dawn waits while the child reads the hints, which say how many stars there are', () => {
-    vi.useFakeTimers();
-    const p = { ...problemFor('cassiopeia'), level: 5 };
-    const onAnswer = vi.fn();
-    render(
-      <StarMapperView
-        problem={p}
-        onAnswer={onAnswer}
-        soundEnabled={false}
-        stars={7}
-        spendStars={() => true}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Vihje' }));
-    expect(screen.getByText('Sul on 7')).toBeTruthy();
-    runFrames(0, 100_000);
+  it('says the name of a wrong one, costs nothing, and counts the right one', () => {
+    show(FIND);
+    wait(1700);
+    expect(said()).toBe('Kus on Kassiopeia?');
+    const button = (id: string) => document.querySelector(`[data-pinned="${id}"]`)!;
+    fireEvent.click(button('ursa_major'));
+    expect(said()).toBe('See on Suur Vanker');
+    wait(2300);
+    expect(said()).toBe('Kus on Kassiopeia?');
     expect(onAnswer).not.toHaveBeenCalled();
-    fireEvent.pointerDown(document.querySelector('.sky-stage')!);
-    expect(screen.queryByText('Sul on 7')).toBeNull();
-    runFrames(100_100, 95_000);
-    expect(onAnswer).toHaveBeenCalledWith(false);
+    fireEvent.click(button('cassiopeia'));
+    expect(phase()).toBe('fit');
+    wait(2000);
+    fireEvent.click(screen.getByTestId('star-next'));
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, expect.objectContaining({}));
   });
 
-  it('no dawn failure after the last line until a new problem', () => {
-    vi.useFakeTimers();
-    const p = { ...problemFor('cassiopeia'), level: 9 };
-    const onAnswer = vi.fn();
-    render(<StarMapperView problem={p} onAnswer={onAnswer} soundEnabled={false} />);
-    // The last line lands one frame before the budget runs out.
-    runFrames(0, 59_800);
-    drawAll(p);
-    runFrames(59_900, 30_000);
-    expect(onAnswer).not.toHaveBeenCalledWith(false);
+  it('gives the lamp once, and has the lines back in the picture', () => {
+    show({ ...FIND, rung: 3 });
+    wait(1700);
+    const lines = () => document.querySelectorAll('.star-pattern line').length;
+    expect(lines()).toBe(0);
+    fireEvent.click(screen.getByTestId('star-lamp'));
+    expect(lines()).toBeGreaterThan(0);
+    expect(screen.getByTestId('star-lamp')).toBeDisabled();
   });
 
-  it('never fails at level 3', () => {
-    const onAnswer = vi.fn();
-    render(
-      <StarMapperView
-        problem={{ ...problemFor('cassiopeia'), level: 3 }}
-        onAnswer={onAnswer}
-        soundEnabled={false}
-      />,
-    );
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    runFrames(0, 200_000);
-    expect(onAnswer).not.toHaveBeenCalled();
+  it('opens a treasure while a figure is carried, never while one is looked for', () => {
+    const { unmount } = show(CARRY);
+    wait(1700);
+    const treasure = () => document.querySelector('[data-pinned="mizar_alcor"]');
+    fireEvent.click(treasure()!);
+    expect(screen.getByRole('heading')).toHaveTextContent('Miitsar ja Alkor');
+    fireEvent.click(screen.getByTestId('star-book'));
+    expect(screen.getByTestId('star-story')).toHaveTextContent('Härg ja Hunt');
+    expect(screen.getByTestId('star-story')).toHaveTextContent('Sandivanker');
+    fireEvent.click(screen.getByTestId('star-close'));
+    expect(phase()).toBe('seek');
+    unmount();
+    usePlaySessionStore.getState().keep('round', null, null);
+    show(FIND);
+    wait(1700);
+    expect(treasure()).toBeNull();
   });
 
-  it('a treasure opens only when zoomed in, and a second tap opens no second card', async () => {
-    const p = { ...problemFor('orion'), treasureId: 'orion_nebula' };
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    const button = () => screen.getByRole('button', { name: 'Peidetud aare', hidden: true });
-    act(() => {
-      fireEvent.wheel(screen.getByTestId('sky'), { deltaY: 1000 });
+  describe('as painted', () => {
+    /** What the last frame shows. */
+    let shown: () => paint.Shown;
+    beforeEach(() => {
+      const painted = vi.spyOn(paint, 'paintNight').mockReturnValue([]);
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        setTransform: () => undefined,
+      } as unknown as CanvasRenderingContext2D);
+      shown = () => painted.mock.lastCall![1];
     });
-    fireEvent.click(button());
-    expect(screen.queryByText('Orioni udukogu')).toBeNull();
+    afterEach(() => vi.restoreAllMocks());
 
-    act(() => {
-      fireEvent.wheel(screen.getByTestId('sky'), { deltaY: -3000 });
+    const untilMeteor = () => {
+      for (let i = 0; i < 400 && !shown().meteor; i++) wait(100);
+    };
+
+    it('opens a meteor that is tapped as it falls', () => {
+      show(CARRY);
+      wait(1700);
+      untilMeteor();
+      const { meteor, camera, stage } = shown();
+      const { x, y } = onStage(camera, stage)(meteor!.to);
+      const at = { pointerId: 1, isPrimary: true, clientX: x, clientY: y };
+      fireEvent.pointerDown(sky(), at);
+      fireEvent.pointerUp(sky(), at);
+      expect(screen.getByRole('heading')).toHaveTextContent('Meteoor');
     });
-    runFrames(100, 100);
-    expect(button().closest('[data-k="treasure-zoom"]')!.getAttribute('display')).toBe('inline');
-    const target = button();
-    fireEvent.click(target);
-    // Found: the treasure leaves the sky, so a second tap has nothing to open.
-    fireEvent.click(target);
-    expect(screen.getAllByText('Orioni udukogu')).toHaveLength(1);
-    expect(document.querySelector('.sky-stage')!.hasAttribute('data-card-up')).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Peidetud aare', hidden: true })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
-    expect(screen.queryByText('Orioni udukogu')).toBeNull();
+
+    it('lets a meteor go out also when Minu taevas opens over it', () => {
+      show(CARRY);
+      wait(1700);
+      untilMeteor();
+      expect(shown().meteor).not.toBeNull();
+      fireEvent.click(screen.getByTestId('star-my-sky'));
+      wait(2000);
+      expect(shown().meteor).toBeNull();
+    });
+
+    it('has no meteor while a figure is looked for', () => {
+      show(FIND);
+      wait(1700);
+      untilMeteor();
+      expect(phase()).toBe('seek');
+      expect(shown().meteor).toBeNull();
+    });
+
+    const away = () => {
+      const way = document.querySelector<HTMLElement>('[data-qa-way]')!.dataset.qaWay!;
+      return (JSON.parse(way) as { away: number }).away;
+    };
+
+    it('is not home by the way to Minu taevas and back', () => {
+      show({ ...CARRY, foundIds: ['cassiopeia'] });
+      wait(1700);
+      const from = away();
+      fireEvent.click(screen.getByTestId('star-my-sky'));
+      fireEvent.click(screen.getByRole('button', { name: 'Kassiopeia' }));
+      wait(2000);
+      expect(away()).toBeLessThan(5);
+      fireEvent.click(screen.getByTestId('star-close'));
+      fireEvent.click(screen.getByTestId('star-shelf-close'));
+      wait(6000);
+      expect(phase()).toBe('seek');
+      expect(away()).toBeCloseTo(from, 0);
+    });
+
+    it('sets out from its own place when it is touched as it comes up', () => {
+      show(CARRY);
+      wait(1700);
+      turnHome();
+      wait(3000);
+      fireEvent.click(screen.getByTestId('star-next'));
+      wait(100);
+      fireEvent.pointerDown(sky(), { pointerId: 1, isPrimary: true, clientX: 200, clientY: 200 });
+      wait(100);
+      const touched = shown().camera;
+      fireEvent.pointerUp(sky(), { pointerId: 1, isPrimary: true, clientX: 200, clientY: 200 });
+      wait(3000);
+      expect(phase()).toBe('seek');
+      expect(shown().camera).toEqual(touched);
+      expect(away()).toBeGreaterThan(20);
+    });
+
+    it('glides home though the finger that brought it is lifted', () => {
+      show(CARRY);
+      wait(1700);
+      const finger = { pointerId: 1, isPrimary: true, buttons: 1 };
+      fireEvent.pointerDown(sky(), { ...finger, clientX: 200, clientY: 200 });
+      turnHome();
+      expect(phase()).toBe('fit');
+      wait(100);
+      fireEvent.pointerUp(sky(), { ...finger, clientX: 200, clientY: 200 });
+      wait(1500);
+      expect(away()).toBeLessThan(2);
+    });
+
+    it('shows the hand until the sky is first turned', () => {
+      show(CARRY);
+      wait(6000);
+      expect(shown().hand).not.toBeNull();
+      fireEvent.keyDown(sky(), { key: 'ArrowLeft' });
+      wait(3000);
+      expect(shown().hand).toBeNull();
+    });
   });
 
-  it('shows the creature of a found easy constellation', () => {
-    vi.useFakeTimers();
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    expect(document.querySelector('[data-creature]')).toBeNull();
-    drawAll(p);
-    expect(document.querySelector('[data-creature="cassiopeia"]')).toBeTruthy();
+  it('draws its own stars when the phone drops the sky', () => {
+    show(CARRY);
+    wait(100);
+    const canvas = document.querySelector('.night-sky canvas')!;
+    fireEvent(canvas, new Event('webglcontextlost'));
+    expect(document.querySelector('.night-sky')).toHaveAttribute('data-webgl', 'failed');
+    wait(1700);
+    expect(phase()).toBe('seek');
   });
 
-  it('plays the season moment on the find that completes a season', () => {
-    vi.useFakeTimers();
-    const items = ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.items;
-    const target = items.find((c) => c.id === 'cassiopeia')!;
-    const rest = items.filter((c) => c.season === target.season && c.id !== target.id);
-    const p = { ...problemFor('cassiopeia'), tracedIds: rest.map((c) => c.id) };
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    drawAll(p);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.getByText(/tähtkujud leitud!$/)).toBeTruthy();
-    expect(document.querySelectorAll('.sky-season-moment').length).toBe(rest.length + 1);
+  it('keeps the story behind the book, with its source', () => {
+    show(problem([task('ursa_major', 'carry')]));
+    wait(1700);
+    turnHome();
+    wait(3000);
+    expect(screen.queryByTestId('star-story')).toBeNull();
+    fireEvent.click(screen.getByTestId('star-book'));
+    expect(screen.getByTestId('star-story')).toHaveTextContent('Peedu');
+    expect(screen.getByTestId('star-story')).toHaveTextContent('Allikas:');
   });
 
-  it('a meteor opens its card while drawing, not during the found card', () => {
-    vi.useFakeTimers();
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    const p = problemFor('cassiopeia');
-    render(<StarMapperView problem={p} onAnswer={vi.fn()} soundEnabled={false} />);
-    const meteor = () => document.querySelector('[data-k="meteor-btn"] circle')!;
-    // The first meteor is due 9 s into the task and crosses for 1.6 s.
-    runFrames(0, 9_200);
-    fireEvent.pointerDown(meteor());
-    expect(screen.getByText('Meteoor')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
+  it('shows what was found in Minu taevas, also what is not up tonight', () => {
+    show(CARRY);
+    wait(1700);
+    fireEvent.click(screen.getByTestId('star-my-sky'));
+    expect(screen.getByTestId('star-shelf')).toHaveTextContent('2/38');
+    fireEvent.click(screen.getByRole('button', { name: 'Lõvi' }));
+    expect(screen.getByRole('heading')).toHaveTextContent('Lõvi');
+    fireEvent.click(screen.getByTestId('star-close'));
+    fireEvent.click(screen.getByTestId('star-shelf-close'));
+    expect(phase()).toBe('seek');
+    expect(said()).toBe('Vii Kassiopeia koju');
+  });
 
-    runFrames(9_300, 10_000);
-    drawAll(p);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.getByText('Leitud')).toBeTruthy();
-    fireEvent.pointerDown(meteor());
-    expect(screen.queryByText('Meteoor')).toBeNull();
-    vi.restoreAllMocks();
+  it('goes on with the same figure when the child comes back', () => {
+    const { unmount } = show(CARRY);
+    wait(1700);
+    turnHome();
+    wait(3000);
+    fireEvent.click(screen.getByTestId('star-next'));
+    wait(300);
+    unmount();
+    show(CARRY);
+    expect(said()).toBe('Vii Luik koju');
+    expect(phase()).toBe('rise');
+  });
+
+  it('stands still while a sheet covers it', () => {
+    show(CARRY, { paused: true });
+    wait(5000);
+    expect(phase()).toBe('rise');
   });
 });

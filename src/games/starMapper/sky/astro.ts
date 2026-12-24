@@ -327,91 +327,16 @@ export function bestEveningUtc(evening: BestEvening, year: number = BEST_YEAR): 
 }
 
 /**
- * The first full hour from 18:00 tonight (Estonian time) with a dark sky;
- * tonight's date is the evening the given moment belongs to.
+ * 21:00 tonight in Estonia, or the first full hour after it with a dark sky, as in summer; tonight is
+ * the evening the given moment belongs to.
  */
-export function tonightsDarkHour(nowUtcMs: number): number | null {
+export function eveningHour(nowUtcMs: number): number {
   const local = estonianLocal(nowUtcMs);
   const eveningDay = local.hour < 12 ? local.day - 1 : local.day;
-  const start = estonianLocalToUtc(local.year, local.month, eveningDay, 18);
-  for (let h = 0; h <= 12; h++) {
-    const t = start + h * HOUR_MS;
-    if (sunAltitude(t) <= DARK_SUN_ALT) return t;
-  }
-  return null;
-}
-
-/** The angular room a figure of this radius takes, its creature and a margin included. */
-export function figureMargin(radius: number): number {
-  return Math.min(80, radius * 1.35 + 4);
-}
-
-/** The vertical field of view that shows a figure of this angular radius whole. */
-export function fovToFit(radius: number, aspect: number): number {
-  const half = figureMargin(radius) * RAD;
-  const vertical = (2 * Math.atan(Math.tan(half) / Math.min(1, Math.max(aspect, 0.3)))) / RAD;
-  return clamp(vertical, FOV_MIN, FOV_MAX);
-}
-
-/**
- * A camera that shows a figure of this angular radius whole inside a band of the
- * viewport (pixels from the top), centred in it: the sky left between two panels.
- * `points` (its stars) must land in the band too. When no allowed view fits it
- * there, the widest one is the closest it gets.
- */
-export function cameraInBand(
-  v: Vec3,
-  radius: number,
-  band: { top: number; bottom: number },
-  width: number,
-  height: number,
-  points: readonly Vec3[] = [],
-): Camera {
-  const { alt, az } = vectorToHorizontal(v);
-  const margin = figureMargin(radius);
-  const centreY = (band.top + band.bottom) / 2;
-  const at = (fov: number): Camera => {
-    const f = focalPx({ yaw: az, pitch: 0, fov }, height);
-    const pitch = clamp(alt + Math.atan((centreY - height / 2) / f) / RAD, PITCH_MIN, PITCH_MAX);
-    return { yaw: az, pitch, fov };
-  };
-  // Off the screen centre a figure stretches, so the closest view that still fits is searched for:
-  // the figure with its creature's margin, else its stars alone, else the widest view.
-  const pointsIn = (camera: Camera): boolean => {
-    const toScreen = projector(camera, width, height);
-    return points.every((p) => {
-      const s = toScreen(p);
-      return s.visible && s.y >= band.top && s.y <= band.bottom && s.x >= 0 && s.x <= width;
-    });
-  };
-  const marginIn = (camera: Camera): boolean => {
-    const top = project(horizontalToVector(alt + margin, az), camera, width, height);
-    const bottom = project(horizontalToVector(alt - margin, az), camera, width, height);
-    const halfWidth = Math.tan(margin * RAD) * focalPx(camera, height);
-    return (
-      top.visible &&
-      bottom.visible &&
-      top.y >= band.top &&
-      bottom.y <= band.bottom &&
-      halfWidth <= width / 2
-    );
-  };
-  const closest = (fits: (camera: Camera) => boolean): Camera | null => {
-    let [lo, hi] = [FOV_MIN, FOV_MAX];
-    if (!fits(at(hi))) return null;
-    if (fits(at(lo))) return at(lo);
-    for (let i = 0; i < 30; i++) {
-      const mid = (lo + hi) / 2;
-      if (fits(at(mid))) hi = mid;
-      else lo = mid;
-    }
-    return at(hi);
-  };
-  return (
-    closest((c) => pointsIn(c) && marginIn(c)) ??
-    (points.length > 0 ? closest(pointsIn) : null) ??
-    at(FOV_MAX)
-  );
+  const start = estonianLocalToUtc(local.year, local.month, eveningDay, 21);
+  let hour = start;
+  while (sunAltitude(hour) > DARK_SUN_ALT && hour < start + 5 * HOUR_MS) hour += HOUR_MS;
+  return hour;
 }
 
 /** Shortest signed turn from one azimuth to another, -180 to 180. */
@@ -420,13 +345,3 @@ export function yawDelta(from: number, to: number): number {
 }
 
 export const easeOut = (t: number): number => 1 - (1 - t) ** 3;
-
-const SIDEREAL_DAY_MS = 86_164_091;
-
-/**
- * The sky time to add to `toUtc` so the sky stands as it did at `fromUtc`,
- * turning the short way round: a time-lapse from one scene to the next runs
- * this offset down to 0.
- */
-export const siderealTurnMs = (fromUtc: number, toUtc: number): number =>
-  (yawDelta(localSiderealDeg(toUtc), localSiderealDeg(fromUtc)) / 360) * SIDEREAL_DAY_MS;

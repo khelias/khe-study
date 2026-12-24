@@ -186,13 +186,11 @@ describe('rounds through the answer handler', () => {
     expect(usePlaySessionStore.getState().gameState).toBe('round_over');
   });
 
-  it('Robo Path and Star Mapper: a failed attempt costs a life on the same task', () => {
-    for (const gameType of ['robo_path', 'star_mapper']) {
-      const { result, problem } = startWith(gameType);
-      act(() => result.current.answer.handleAnswer(false));
-      expect(round()?.lives).toBe(2);
-      expect(usePlaySessionStore.getState().problem?.uid).toBe(problem.uid);
-    }
+  it('Robo Path: a failed attempt costs a life on the same task', () => {
+    const { result, problem } = startWith('robo_path');
+    act(() => result.current.answer.handleAnswer(false));
+    expect(round()?.lives).toBe(2);
+    expect(usePlaySessionStore.getState().problem?.uid).toBe(problem.uid);
   });
 
   it('BattleLearn: a wrong question costs a life and the question stays', () => {

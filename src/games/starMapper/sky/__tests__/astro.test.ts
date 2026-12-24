@@ -5,13 +5,12 @@ import {
   bestEveningUtc,
   bvToRgb,
   cameraFacing,
-  cameraInBand,
-  figureMargin,
   equatorialToHorizontal,
   equatorialVector,
   estonianLocal,
   estonianLocalToUtc,
   estonianOffsetHours,
+  eveningHour,
   gmstHours,
   horizontalToVector,
   magToSize,
@@ -19,7 +18,6 @@ import {
   project,
   skyMatrix,
   sunAltitude,
-  tonightsDarkHour,
   unproject,
   vectorToHorizontal,
 } from '../astro';
@@ -128,35 +126,6 @@ describe('projection', () => {
     expect(angleBetween(a, b)).toBeLessThan(0.2);
   });
 
-  it('centres a figure in a band and fits it there', () => {
-    const v = horizontalToVector(40, 200);
-    const band = { top: 120, bottom: 420 };
-    const c = cameraInBand(v, 8, band, 390, 800);
-    const centre = project(v, c, 390, 800);
-    expect(centre.x).toBeCloseTo(195, 6);
-    expect(centre.y).toBeCloseTo(270, 6);
-    // The figure's edge, with its margin, stays inside the band.
-    const edge = project(horizontalToVector(40 + figureMargin(8), 200), c, 390, 800);
-    expect(edge.y).toBeGreaterThanOrEqual(band.top - 1e-6);
-  });
-
-  it('keeps the figure stars it is given inside the band', () => {
-    const v = horizontalToVector(40, 200);
-    const band = { top: 120, bottom: 420 };
-    const stars = [horizontalToVector(46, 188), horizontalToVector(34, 212)];
-    const c = cameraInBand(v, 8, band, 390, 800, stars);
-    for (const star of stars) {
-      const p = project(star, c, 390, 800);
-      expect(p.y).toBeGreaterThanOrEqual(band.top);
-      expect(p.y).toBeLessThanOrEqual(band.bottom);
-    }
-  });
-
-  it('takes the widest view when no view fits the band', () => {
-    const v = horizontalToVector(5, 200);
-    expect(cameraInBand(v, 25, { top: 100, bottom: 250 }, 390, 800).fov).toBe(100);
-  });
-
   it('faces a direction within the allowed pitch', () => {
     const c = cameraFacing(horizontalToVector(89.9, 10), 200);
     expect(c.pitch).toBeLessThanOrEqual(89);
@@ -186,21 +155,13 @@ describe('best evening of every pack item', () => {
     expect(equatorialToHorizontal(c.centre.ra, c.centre.dec, t).alt).toBeGreaterThan(20);
   });
 
-  it('puts Kassiopeia (never sets) and Lüüra and Luik (summer) in a dark sky', () => {
-    for (const id of ['cassiopeia', 'lyra', 'cygnus']) {
-      const c = items.find((i) => i.id === id);
-      expect(c).toBeDefined();
-    }
-    expect(items.find((i) => i.id === 'cassiopeia')?.circumpolar).toBe(true);
-    expect(items.find((i) => i.id === 'lyra')?.circumpolar).toBe(false);
-  });
-
-  it('finds tonight a dark hour all year, midsummer included', () => {
+  it('takes nine in the evening, or a dark hour after it, all year', () => {
     for (let month = 1; month <= 12; month++) {
-      const t = tonightsDarkHour(estonianLocalToUtc(2026, month, 21, 15));
-      expect(t).not.toBeNull();
-      expect(sunAltitude(t ?? 0)).toBeLessThanOrEqual(-6);
+      const t = eveningHour(estonianLocalToUtc(2026, month, 21, 15));
+      expect(sunAltitude(t)).toBeLessThanOrEqual(-6);
+      expect(eveningHour(t + 60 * 60 * 1000)).toBe(t);
     }
+    expect(estonianLocal(eveningHour(estonianLocalToUtc(2026, 12, 24, 15))).hour).toBe(21);
   });
 
   it('uses the observer at whole degrees', () => {

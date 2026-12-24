@@ -141,6 +141,20 @@ runners are the run's squirrel and the shared animals. `pack.py` writes to
     draw art/race.py -- /tmp/race 72 2
     uv run --with pillow python art/pack.py race /tmp/race
 
+## The night camp
+
+Tähistaevas' clearing with its owl, and the ten figures that go home to their stars. A figure is modelled on the
+plane of its own stars, whose places are in `art/stars.json` (tenths of a degree, as `tangentPoints` in
+`src/games/starMapper/sky/frame.ts` gives them); `REACH` says how far each goes from its middle. As glass a figure is
+small, being only a soft rim.
+
+    draw art/stars.py -- /tmp/stars 64 1 camp
+    draw art/stars.py -- /tmp/stars 64 1.5 owl
+    draw art/stars.py -- /tmp/stars 64 2.2 ursa_major ursa_minor cassiopeia orion cygnus lyra pegasus leo corona_borealis gemini
+    draw art/stars.py -- /tmp/stars 48 1.2 ursa_major-glass ursa_minor-glass cassiopeia-glass orion-glass cygnus-glass lyra-glass pegasus-glass leo-glass corona_borealis-glass gemini-glass
+    uv run --with pillow python art/pack.py stars /tmp/stars
+    npx prettier --write 'src/games/starMapper/art/*.json'
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

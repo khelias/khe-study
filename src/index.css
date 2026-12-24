@@ -160,11 +160,6 @@
     background-size: 100% auto;
   }
 
-  /* A game with a ground of its own has it behind the bar too. */
-  .app-bg:has(.sky-stage) {
-    background: #04060e; /* design-lint-allow palette: the night sky's own top, ADR-0007 */
-  }
-
   @media (min-width: 1024px) {
     .app-bg {
       background-size: min(100%, 1200px) auto;
@@ -320,7 +315,7 @@
   }
 
   .ui-float {
-    border-radius: 24px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+    border-radius: 16px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
     background: var(--surface);
     box-shadow: var(--float-shadow); /* design-lint-allow shadow: the one floating layer */
   }
@@ -1312,387 +1307,156 @@ html {
 }
 
 /*
- * Tähistaevas (star_mapper): the night sky is this play area's own look
- * (ADR-0007, estate ADR-035 point 13), set by the design board.
+ * Tähistaevas (star_mapper): the lit world by night (ADR-0007, ADR-0008). The night's colours are the
+ * sky's own; the cards and the signs over it are the lit world's.
  */
-.sky-stage {
-  --sky-gold: #e9c46a; /* design-lint-allow palette: the night sky's own gold, ADR-0007 */
-  --sky-gold-soft: #f0d283; /* design-lint-allow palette: the night sky's own gold, ADR-0007 */
-  --sky-ink: #f3f3ee; /* design-lint-allow palette: the night sky's own text, ADR-0007 */
-  --sky-sub: #b9bec3; /* design-lint-allow palette: the night sky's own text, ADR-0007 */
-  --sky-muted: #9da3a8; /* design-lint-allow palette: the night sky's own text, ADR-0007 */
-  --sky-card: #121416; /* design-lint-allow palette: the night sky's own card, ADR-0007 */
-  --sky-box: #1c1f23; /* design-lint-allow palette: the night sky's own card, ADR-0007 */
-  --sky-panel: rgba(
-    12,
-    15,
-    20,
-    0.62
-  ); /* design-lint-allow palette: the night sky's own panel, ADR-0007 */
-  --sky-bar: rgba(
-    12,
-    15,
-    20,
-    0.78
-  ); /* design-lint-allow palette: the night sky's own panel, ADR-0007 */
-  --sky-wrong: rgba(
-    240,
-    128,
-    112,
-    0.75
-  ); /* design-lint-allow palette: a wrong line on the night sky, ADR-0007 */
-  color: var(--sky-ink);
-  color-scheme: dark;
-  font-family: var(--sans);
+.world.night {
+  background: #0d1e4e; /* design-lint-allow palette: the night sky's top, ADR-0007 */
 }
-.sky-gradient {
+
+.night-sky {
   /* prettier-ignore */
-  background: linear-gradient(to top, #16223a, #091122 35%, #04060e); /* design-lint-allow gradient, palette: the night sky itself, ADR-0007 */
+  background: linear-gradient(to top, #4a86b2, #183e80 40%, #0d1e4e); /* design-lint-allow gradient, palette: the night sky itself, ADR-0007 */
 }
-.sky-panel,
-.sky-bar {
-  backdrop-filter: blur(10px); /* design-lint-allow blur: panels over the night sky, ADR-0007 */
+
+[data-testid='star-sky']:focus-visible {
+  outline-offset: -6px;
+  outline-color: var(--sun);
 }
-.sky-panel {
-  background: var(--sky-panel);
-  border-radius: 16px; /* design-lint-allow radius: the board's panel, ADR-0007 */
+
+.star-camp {
+  transform-origin: 0 0;
 }
-.sky-bar {
-  background: var(--sky-bar);
-  border-radius: 18px; /* design-lint-allow radius: the board's bar, ADR-0007 */
+
+/* Goes on from the picture's lower edge when the child looks down. */
+.star-ground {
+  height: 738px;
+  /* prettier-ignore */
+  background: linear-gradient(transparent, #3f6126 138px); /* design-lint-allow gradient, palette: the camp's grass at the picture's lower edge, ADR-0008 */
 }
-.sky-stage[data-webgl='failed'] .sky-panel,
-.sky-stage[data-webgl='failed'] .sky-bar {
-  backdrop-filter: none;
+
+/* The fire's light on the grass and the owl. */
+.star-fire {
+  width: 420px;
+  height: 260px;
+  margin: -130px 0 0 -210px;
+  /* prettier-ignore */
+  background: radial-gradient(closest-side, rgb(255 170 60 / 0.34), transparent); /* design-lint-allow gradient, palette: firelight, ADR-0008 */
+  animation: star-fire 1.7s ease-in-out infinite;
 }
-.sky-btn {
-  color: var(--sky-ink);
-  border-radius: 12px; /* design-lint-allow radius: the board's buttons, ADR-0007 */
+
+@keyframes star-fire {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  22% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.8;
+  }
+  63% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.7;
+  }
 }
-.sky-btn:disabled {
-  opacity: 0.4;
+
+.star-treasure {
+  fill: #ffe9a8; /* design-lint-allow palette: a glint in the night sky, ADR-0007 */
+  animation: star-glint 2.4s ease-in-out infinite;
 }
-.sky-btn:focus-visible,
-.sky-option:focus-visible,
-.sky-primary:focus-visible {
-  outline: 2px solid var(--sky-gold);
-  outline-offset: 2px;
+
+@keyframes star-glint {
+  0%,
+  100% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
 }
-.sky-option {
-  background: var(--sky-box);
-  color: var(--sky-ink);
-  border-radius: 14px; /* design-lint-allow radius: the board's answer buttons, ADR-0007 */
+
+/* The picture of what to look for is a piece of the same sky. */
+.star-pattern {
+  border-radius: 12px;
+  background: #183e80; /* design-lint-allow palette: the night sky, ADR-0007 */
+  stroke: #9fc4f0; /* design-lint-allow palette: a figure's lines, ADR-0007 */
+  stroke-width: 2.6;
 }
-.sky-option:disabled {
-  opacity: 0.35;
+
+.star-pattern circle {
+  fill: #ffdf80; /* design-lint-allow palette: a lit star, ADR-0007 */
+  stroke: none;
 }
-.sky-primary {
-  background: var(--sky-gold);
-  color: var(--sky-card);
-  border-radius: 14px; /* design-lint-allow radius: the board's primary button, ADR-0007 */
+
+.star-tile {
+  background: #183e80; /* design-lint-allow palette: the night sky, ADR-0007 */
 }
-.sky-card {
-  background: var(--sky-card);
-  border-radius: 24px 24px 0 0; /* design-lint-allow radius: the board's bottom sheet, ADR-0007 */
+
+.star-sign {
+  background: var(--sunken);
 }
-.sky-story {
-  background: var(--sky-box);
-  border-radius: 14px; /* design-lint-allow radius: the board's story box, ADR-0007 */
+
+.star-corner {
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
 }
+
+.star-card,
+.star-shelf {
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: min(100% - 24px, 640px);
+  translate: -50% 0;
+  border-radius: 12px;
+  color: var(--ink);
+  animation: star-up 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.star-shelf {
+  width: min(100% - 24px, 960px);
+}
+
+.star-card {
+  max-height: 52%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* On a phone on its side the card stands beside the figure. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .star-card {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    width: min(46%, 400px);
+    max-height: calc(100% - var(--bar, 0px) - 20px);
+    translate: none;
+  }
+}
+
 /* A game's own card owns the screen; the shell's tip button waits. */
 [data-stage]:has([data-card-up]) [data-tip] {
   display: none;
 }
-.sky-rise {
-  z-index: 2; /* above the shell's tip button */
-  animation: sky-rise 300ms ease-out;
-}
-@keyframes sky-rise {
+
+@keyframes star-up {
   from {
     transform: translateY(40px);
     opacity: 0;
   }
 }
-.sky-dim {
-  background: rgba(
-    0,
-    0,
-    0,
-    0.35
-  ); /* design-lint-allow palette: dims the sky under Minu taevas, ADR-0007 */
-}
-.sky-gold {
-  color: var(--sky-gold);
-}
-.sky-sub {
-  color: var(--sky-sub);
-}
-.sky-muted {
-  color: var(--sky-muted);
-}
-.sky-gold-stroke {
-  stroke: var(--sky-gold);
-}
-.sky-gold-fill {
-  fill: var(--sky-gold);
-}
-.sky-ring-track {
-  stroke: rgba(
-    243,
-    243,
-    238,
-    0.15
-  ); /* design-lint-allow palette: a season ring's track, ADR-0007 */
-}
-.sky-ring-text {
-  fill: var(--sky-ink);
-  font-size: 13px;
-  font-weight: 500;
-}
-.sky-line {
-  stroke: var(--sky-gold);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  /* prettier-ignore */
-  filter: drop-shadow(0 0 8px rgba(233, 196, 106, 0.25)); /* design-lint-allow shadow, palette: the drawn line's glow, ADR-0007 */
-}
-.sky-line-flare {
-  animation: sky-flare 400ms ease-out;
-}
-@keyframes sky-flare {
-  from {
-    stroke-width: 7;
-  }
-}
-.sky-guide {
-  stroke: rgba(
-    243,
-    243,
-    238,
-    0.5
-  ); /* design-lint-allow palette: guide lines on the night sky, ADR-0007 */
-  stroke-width: 1.4;
-  stroke-dasharray: 4 6;
-}
-.sky-wrong {
-  stroke: var(--sky-wrong);
-  stroke-width: 2;
-  stroke-dasharray: 3 4;
-  stroke-linecap: round;
-}
-.sky-hop {
-  stroke: var(--sky-gold-soft);
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
-}
-.sky-hop-head {
-  fill: var(--sky-gold-soft);
-}
-.sky-hit {
-  fill: transparent;
-}
-.sky-dot {
-  fill: var(--sky-ink);
-}
-.sky-ring {
-  fill: none;
-  stroke: rgba(
-    243,
-    243,
-    238,
-    0.5
-  ); /* design-lint-allow palette: star rings on the night sky, ADR-0007 */
-  stroke-width: 1.2;
-}
-.sky-ring-selected {
-  fill: rgba(
-    233,
-    196,
-    106,
-    0.12
-  ); /* design-lint-allow palette: the selected star's ring, ADR-0007 */
-  stroke: var(--sky-gold);
-  stroke-width: 1.8;
-}
-.sky-star:focus,
-.sky-star:focus-visible {
-  outline: none;
-}
-.sky-star:focus-visible .sky-hit {
-  stroke: var(--sky-gold);
-  stroke-width: 1.5;
-}
-.sky-direction {
-  fill: rgba(
-    255,
-    255,
-    255,
-    0.62
-  ); /* design-lint-allow palette: the four directions on the sky, ADR-0007 */
-  font-size: 13px;
-}
-.sky-atlas-found line {
-  stroke: var(--sky-gold);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.sky-atlas-dark line {
-  stroke: var(--sky-muted);
-  stroke-width: 1.2;
-  opacity: 0.35;
-}
-.sky-atlas-name {
-  fill: var(--sky-gold-soft);
-  font-size: 14px;
-  font-weight: 500;
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .sky-rise,
-  .sky-line-flare {
+  .star-card,
+  .star-shelf,
+  .star-fire,
+  .star-treasure {
     animation: none;
-  }
-}
-.sky-eyebrow {
-  text-transform: uppercase; /* design-lint-allow caps: the board's LEITUD label, ADR-0007 */
-  letter-spacing: 0.08em; /* design-lint-allow tracking: the board's LEITUD label, ADR-0007 */
-}
-.sky-creature {
-  fill: none;
-  stroke: var(--sky-gold);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.9;
-}
-.sky-owl-branch,
-.sky-owl-lid {
-  fill: none;
-  stroke: #3a2c20; /* design-lint-allow palette: the board's owl, ADR-0007 */
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-.sky-owl-lid {
-  stroke-width: 2.4;
-}
-.sky-owl-wing {
-  fill: #5a4535; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-body {
-  fill: #6b5442; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-belly {
-  fill: #a68c6c; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-feathers {
-  fill: none;
-  stroke: #7d6550; /* design-lint-allow palette: the board's owl, ADR-0007 */
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-.sky-owl-face {
-  fill: #cdb48e; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-eye {
-  fill: #f2cf6e; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-pupil {
-  fill: #16120e; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-glint {
-  fill: #ffffff; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-beak {
-  fill: #d9a03c; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-beak-low {
-  fill: #b5822c; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-feet {
-  fill: none;
-  stroke: #d99a3a; /* design-lint-allow palette: the board's owl, ADR-0007 */
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.sky-owl-z {
-  fill: #c8cdd2; /* design-lint-allow palette: the board's owl, ADR-0007 */
-}
-.sky-owl-z-far {
-  fill: var(--sky-muted);
-}
-.sky-owl button:focus-visible {
-  outline: 2px solid var(--sky-gold);
-  border-radius: 50%; /* design-lint-allow radius: the owl's focus ring, ADR-0007 */
-}
-.sky-bubble {
-  background: rgba(
-    243,
-    243,
-    238,
-    0.94
-  ); /* design-lint-allow palette: the owl's speech bubble, ADR-0007 */
-  color: var(--sky-card);
-  border-radius: 14px 14px 14px 4px; /* design-lint-allow radius: the owl's speech bubble, ADR-0007 */
-}
-.sky-clock {
-  background: #2c3136; /* design-lint-allow palette: the night clock's track, ADR-0007 */
-  border-radius: 3px; /* design-lint-allow radius: the night clock's bar, ADR-0007 */
-}
-.sky-clock-fill {
-  /* prettier-ignore */
-  background: linear-gradient(90deg, #6f87b8, #e7a463); /* design-lint-allow gradient, palette: the night clock, moon to sun, ADR-0007 */
-  border-radius: 3px; /* design-lint-allow radius: the night clock's bar, ADR-0007 */
-}
-.sky-moon {
-  fill: #c8cdd2; /* design-lint-allow palette: the night clock's moon, ADR-0007 */
-}
-.sky-sun {
-  fill: #e7a463; /* design-lint-allow palette: the night clock's sun, ADR-0007 */
-  stroke: #e7a463; /* design-lint-allow palette: the night clock's sun, ADR-0007 */
-}
-.sky-dawn {
-  /* prettier-ignore */
-  background: linear-gradient(to top, rgba(231, 164, 99, 0.55), rgba(111, 135, 184, 0.18) 45%, transparent); /* design-lint-allow gradient, palette: the dawn over the sky without WebGL, ADR-0007 */
-}
-.sky-sparkle {
-  fill: rgba(255, 248, 232, 0.85); /* design-lint-allow palette: a treasure's sparkle, ADR-0007 */
-  animation: sky-twinkle 1.8s ease-in-out infinite;
-}
-@keyframes sky-twinkle {
-  50% {
-    opacity: 0.35;
-  }
-}
-.sky-treasure-glow {
-  fill: rgba(
-    150,
-    180,
-    255,
-    0.16
-  ); /* design-lint-allow palette: a treasure's glow when zoomed in, ADR-0007 */
-}
-.sky-meteor {
-  stroke: #f3f3ee; /* design-lint-allow palette: a meteor, ADR-0007 */
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.sky-treasure-card {
-  background: var(--sky-card);
-  border: 1px solid #2c3136; /* design-lint-allow palette: the board's treasure card, ADR-0007 */
-  border-radius: 20px; /* design-lint-allow radius: the board's treasure card, ADR-0007 */
-}
-.sky-season-moment line {
-  stroke: var(--sky-gold);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sky-sparkle {
-    animation: none;
-  }
-}
-/* A landscape phone leaves no room under the task for the owl; the task line says it all. */
-@media (max-height: 520px) {
-  .sky-owl {
-    display: none;
   }
 }
 

@@ -203,11 +203,10 @@ describe('curriculum', () => {
       expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it('every constellation has a figure and a dark evening in a season', () => {
+    it('every constellation has a figure and a best evening', () => {
       for (const c of items) {
         expect(c.lines.length).toBeGreaterThan(0);
         expect(c.bestEvening.month).toBeGreaterThanOrEqual(1);
-        expect(['winter', 'spring', 'summer', 'autumn']).toContain(c.season);
       }
     });
 
