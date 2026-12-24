@@ -105,10 +105,21 @@ describe('CompareSizesView', () => {
     expect(onAnswer.mock.calls).toEqual([[false, { item: '1 | 5' }]]);
     expect(said()).toBe('1 < 5. Suurema sai harakas.');
     wait(NEXT_MS);
-    fireEvent.click(screen.getByRole('button', { name: 'Võrdsed' }));
+    const equal = screen.getByRole('button', { name: 'Võrdsed' });
+    expect(equal.querySelectorAll('img')).toHaveLength(4);
+    fireEvent.click(equal);
     expect(onAnswer).toHaveBeenLastCalledWith(true, { item: '3 | 3' });
     expect(said()).toBe('3 = 3. Mõlemad on sinu!');
     expect(score()).toContain('Sinu pähklid: 7');
+  });
+
+  it('starts each pair with nothing gone wrong on it', () => {
+    show(heaps(pair(1, 5), pair(3, 1)));
+    wait(UNCOVERED_MS);
+    act(() => usePlaySessionStore.getState().noteMiss());
+    fireEvent.click(heap('left'));
+    wait(NEXT_MS);
+    expect(usePlaySessionStore.getState().misses).toBe(0);
   });
 
   it('has no word for equal where no two heaps are', () => {

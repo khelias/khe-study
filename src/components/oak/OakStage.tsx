@@ -72,11 +72,12 @@ export const OakStage: React.FC<OakStageProps> = ({
   const climbed = Math.min(round?.progress ?? 0, climb);
 
   const { laying, stage, tried, open, loose, ...play } = useLaying(task, onAnswer, soundEnabled);
-  const extra = extraBlocks(laying);
-  const { eliminated, eliminate } = useEliminateWrongOption(extra, [task.uid], spendStars);
-
   const wrong = stage === 'wrong' ? wrongBlocks(laying) : [];
   const closed = single ? tried : [];
+  // One the child has tried is out already.
+  const extra = extraBlocks(laying).filter((id) => !closed.includes(id));
+  const { eliminated, eliminate } = useEliminateWrongOption(extra, [task.uid], spendStars);
+
   const markOf = (id: string) => {
     if (wrong.includes(id) || closed.includes(id)) return 'wrong';
     return (stage === 'right' || stage === 'wrong') && isLaid(laying, id) ? 'right' : null;

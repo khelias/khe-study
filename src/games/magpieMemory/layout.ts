@@ -26,6 +26,8 @@ export interface DuelLayout {
   heaps: Point[];
   clearing: { left: number; top: number; scale: number };
   players: Record<Player, Point & { size: number }>;
+  /** How tall the two are. */
+  figure: number;
   /** Side of a found one, its size, and where the n-th found by each stands. */
   mini: number;
   small: number;
@@ -97,6 +99,7 @@ export function layDuel(
     })),
     clearing: clearingFrom(screen, screen.height * (low ? 0.1 : 0.13)),
     players,
+    figure,
     mini,
     small: (mini / CELL) * 1.05,
     piles: {

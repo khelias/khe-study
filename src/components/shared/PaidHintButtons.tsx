@@ -2,7 +2,8 @@
  * PaidHintButtons - Global hint system for games with star-based hints
  *
  * One lamp for the hints in GameConfig.paidHints. It opens what each does and costs (`HintOffer`); the
- * star goes when the child takes one there.
+ * star goes when the child takes one there. The first of a round is free, so that a child without a
+ * star gets out too.
  */
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
@@ -10,6 +11,8 @@ import { Lightbulb } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Z_INDEX } from '../../utils/zIndex';
+import { hintPrice } from '../../engine/round';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { PaidHint } from '../../types/game';
 import { HintOffer } from './HintOffer';
 
@@ -33,6 +36,7 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
 }) => {
   const t = useTranslation();
   const [offered, setOffered] = useState<HTMLElement | null>(null);
+  const round = usePlaySessionStore((state) => state.round);
   const close = useCallback(() => setOffered(null), []);
   // The view gives a new handler on every render; a taken hint calls the one of the game going on.
   const onHintRef = useRef(onHintClick);
@@ -69,9 +73,11 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
   const open = hints.filter((hint) => !disabled && !(isOff?.(hint.id) ?? false));
   const offers = open.map((hint) => ({
     id: hint.id,
-    cost: hint.cost,
+    cost: hintPrice(round, hint.cost),
     title: getNestedValue(t, hint.labelKey) ?? '',
   }));
+  /** Only a lamp that has something to give calls a child who is stuck. */
+  const canTake = offers.some((offer) => offer.cost <= stars);
   return (
     <div className={containerClass} style={containerStyle}>
       <button
@@ -81,7 +87,7 @@ export const PaidHintButtons: React.FC<PaidHintButtonsProps> = ({
         aria-label={t.gameScreen.tipButton.show}
         onClick={(event) => setOffered(event.currentTarget)}
         disabled={open.length === 0}
-        className="ui-icon-btn"
+        className={`ui-icon-btn ${canTake ? 'lamp' : ''}`}
       >
         <Lightbulb size={26} strokeWidth={2.5} fill="var(--sun)" aria-hidden />
       </button>

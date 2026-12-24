@@ -10,7 +10,7 @@ import { Thing } from '../pictures/Thing';
 const EDGE = 10;
 
 interface HintOfferProps {
-  /** What each hint does and costs. */
+  /** What each hint does and costs; nothing when it is free. */
   hints: readonly { id: string; title: string; cost: number }[];
   stars: number;
   /** The hint's button, which the offer stands beside. */
@@ -84,10 +84,12 @@ export const HintOffer: React.FC<HintOfferProps> = ({ hints, stars, beside, onTa
                 >
                   <HintIcon id={id} size={24} strokeWidth={2.5} aria-hidden />
                   <span className="flex-1 leading-tight">{title}</span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-surface py-0.5 pl-2.5 pr-1.5 text-base tabular-nums">
-                    {cost}
-                    <Thing name="star-gold" size={20} />
-                  </span>
+                  {cost > 0 && (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-surface py-0.5 pl-2.5 pr-1.5 text-base tabular-nums">
+                      {cost}
+                      <Thing name="star-gold" size={20} />
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

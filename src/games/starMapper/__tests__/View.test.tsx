@@ -95,7 +95,7 @@ describe('Tähistaevas', () => {
     expect(onAnswer).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('star-next'));
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, {
-      asked: { label: 'Kassiopeia', fact: 'cassiopeia' },
+      asked: { fact: 'cassiopeia' },
       item: 'cassiopeia',
     });
     expect(said()).toBe('Vii Luik koju');

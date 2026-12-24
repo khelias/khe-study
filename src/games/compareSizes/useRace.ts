@@ -144,6 +144,7 @@ export function useRace(
       playSound('take', soundEnabled);
       // No answer, but the pair was shown.
       useGameStore.getState().noteAsked(problem.type, [pairName(pair)]);
+      usePlaySessionStore.getState().noteMiss();
     } else {
       playMoment(right ? 'right' : 'wrong', soundEnabled);
       onAnswer(right, { item: pairName(pair) });
@@ -168,6 +169,7 @@ export function useRace(
       grab: null,
       shared: null,
     });
+    usePlaySessionStore.getState().startTask();
   };
 
   useGameLoop(ready && !paused, (dt) => {

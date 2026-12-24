@@ -69,6 +69,21 @@ const Face = React.memo(() => (
 ));
 Face.displayName = 'Face';
 
+/** Where the running hands are to be when the child stops them. */
+const PaleHands: React.FC<{ minutes: number }> = ({ minutes }) => (
+  <svg
+    viewBox={`${-RIM} ${-RIM} ${2 * RIM} ${2 * RIM}`}
+    aria-hidden
+    data-testid="day-waits"
+    className="pointer-events-none absolute inset-0"
+  >
+    <g className="day-pale" strokeLinecap="round">
+      <line y2="-88" strokeWidth="10" transform={`rotate(${handAngle(minutes, 'minute')})`} />
+      <line y2="-46" strokeWidth="17" transform={`rotate(${handAngle(minutes, 'hour')})`} />
+    </g>
+  </svg>
+);
+
 interface DialProps {
   layout: DayLayout;
   /** The hands can be turned, or the running clock stopped. */
@@ -84,6 +99,8 @@ interface DialProps {
   onTurn: (minutes: number) => void;
   onRest: () => void;
   onStop: () => void;
+  /** The time to stop at, as pale hands to wait for. */
+  waitsFor: number | null;
   /** The time the hand of the first move turns the hour hand toward. */
   firstTo: number | null;
 }
@@ -113,6 +130,7 @@ export const Dial: React.FC<DialProps> = ({
   onTurn,
   onRest,
   onStop,
+  waitsFor,
   firstTo,
 }) => {
   const { x, y, r } = layout.dial;
@@ -154,6 +172,7 @@ export const Dial: React.FC<DialProps> = ({
   return (
     <div className="absolute z-30" style={place}>
       <Face />
+      {waitsFor !== null && <PaleHands minutes={waitsFor} />}
       {firstTo !== null && <FirstTurn from={time.current / 2} to={firstTo / 2} />}
       {use === 'turn' ? (
         <div

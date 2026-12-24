@@ -4,7 +4,13 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { ArrowUp, CornerUpLeft, CornerUpRight, Delete, Play } from 'lucide-react';
-import { endFirstMove, markAsked, markFirst, useFirstMove } from '../../components/markFirst';
+import {
+  endFirstMove,
+  markAsked,
+  markFirst,
+  markNudge,
+  useFirstMove,
+} from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { runCards } from '../../engine/roboRun';
@@ -18,7 +24,7 @@ import type { GameViewProps } from '../registry';
 import { Board } from './Board';
 import { CARD, cornerOf, layRobo, promptEnd, SLAB } from './layout';
 import { ROBO_PICTURES } from './pictures';
-import { isFor, nextKey, pressed, useRobo, type Robo, type RoboKey } from './useRobo';
+import { isFor, nextKey, pressed, useRobo, waitsForPlay, type Robo, type RoboKey } from './useRobo';
 
 const KEYS: Record<string, { go: RoboKey; turns: RoboKey | null }> = {
   ArrowRight: { go: { kind: 'go', way: 0 }, turns: { kind: 'turn', by: 1 } },
@@ -250,6 +256,7 @@ export const RoboPathView: React.FC<RoboPathViewProps> = ({
                       type="button"
                       data-testid="robo-go"
                       {...markFirst(shown === 'play')}
+                      {...markNudge(waitsForPlay(now, task))}
                       aria-label={text.go}
                       aria-disabled={!lays || cards.length === 0 || undefined}
                       onClick={go}

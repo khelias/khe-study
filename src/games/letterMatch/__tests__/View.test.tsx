@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { LANDING_MS, WRONG_MS } from '../../../components/oak/useLaying';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { LetterMatchView } from '../View';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -53,5 +54,34 @@ describe('LetterMatchView', () => {
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
     // One colour: a red vowel on the stump would name its pair.
     expect(document.querySelector('.oak-vowel, .oak-consonant')).toBeNull();
+  });
+
+  it('takes a wrong letter away for a hint', () => {
+    const spendStars = vi.fn(() => true);
+    render(
+      <LetterMatchView
+        problem={{
+          type: 'letter_match',
+          display: 'G',
+          parts: ['g'],
+          given: [],
+          options: ['d', 'g', 'b'],
+          uid: 'g',
+        }}
+        onAnswer={vi.fn()}
+        soundEnabled={false}
+        stars={2}
+        spendStars={spendStars}
+      />,
+    );
+    takeHint('eliminate');
+    expect(spendStars).toHaveBeenCalledWith(1);
+    expect(screen.getAllByTestId(/^standard-answer-/)).toHaveLength(2);
+    expect(screen.getByTestId('standard-answer-1')).toBeInTheDocument();
+
+    // One the child has tried is out already, and no hint goes for it.
+    fireEvent.click(screen.getAllByTestId(/^standard-answer-[02]$/)[0]!);
+    wait(LANDING_MS + WRONG_MS);
+    expect(hintsOffered()).toEqual([]);
   });
 });

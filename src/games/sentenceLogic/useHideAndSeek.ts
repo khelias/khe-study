@@ -98,7 +98,7 @@ export function useHideAndSeek(
   /** A clue is asked, or the fox says where it looks. */
   const askNow = (to: Partial<Play>) => {
     change({ heap: null, blown: [], ...to });
-    usePlaySessionStore.getState().restartProblemTimer();
+    usePlaySessionStore.getState().startTask();
   };
   const answer = (right: boolean, options?: AnswerOptions) => {
     playMoment(right ? 'right' : 'wrong', soundEnabled);

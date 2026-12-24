@@ -125,6 +125,14 @@ describe('PatternView', () => {
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true });
   });
 
+  it('marks the way off for the hand once every car is taken', () => {
+    show(fill);
+    tap('karu');
+    expect(document.querySelector('[data-nudge]')).toBeNull();
+    tap('karu');
+    expect(document.querySelector('[data-nudge]')).toHaveAccessibleName('Sõida!');
+  });
+
   it('stays where it halted when that was the last life', () => {
     show(fill);
     tap('part', 'part', 'Sõida!');

@@ -106,7 +106,7 @@ test('a child is asked once where they go to school, and the games begin there',
   await dialog.getByRole('button', { name: '2. klass' }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await page.goto('/study/games/balance-scale');
   await expectLevel(page, 9);

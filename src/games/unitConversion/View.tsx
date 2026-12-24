@@ -3,7 +3,7 @@
  * units, a trough is filled the same way, and a herd crosses a bridge that holds only so much.
  */
 import React, { useRef } from 'react';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import type { Point } from '../../components/oak/layout';
 import { Piece as OakPiece } from '../../components/oak/Piece';
 import { PaidHintButtons, SignButton } from '../../components/shared';
@@ -14,6 +14,7 @@ import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
 import {
   fitting,
+  isStuck,
   restOf,
   sumOf,
   type BridgeTask,
@@ -101,6 +102,8 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
   const picks = phase === 'pick';
   const toShow = useFirstMove() ? fitting(task)[0] : undefined;
   const sum = sumOf(task.pieces, taken);
+  /** The last piece laid, when nothing more would fit beside it. */
+  const back = picks && isStuck(task, taken) ? taken[taken.length - 1] : undefined;
 
   const speak = (mark: Mark) =>
     mark
@@ -151,7 +154,8 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
           const layout = layBridge(screen, safe);
           const { deck, lake, banks, shore, sign, squirrel, animal, pile } = layout;
           const { cells: places, go: button } = layPile(pile, task.pieces.length, load);
-          const cells = kind === 'log' ? layLogPile(layout, task) : places;
+          const cells =
+            kind === 'log' ? layLogPile(layout, task, ({ mark }) => write(mark)) : places;
           const deep = sagOf(task, taken, deck.thick);
           const breaks = phase === 'over' && load;
           const there = phase === 'drinks' || (still && !load && phase === 'walk');
@@ -205,6 +209,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                   logs={layLogs(layout, task, taken, ({ mark }) => write(mark))}
                   sinks={phase === 'over'}
                   off={!picks}
+                  back={back}
                   onTake={toggle}
                 />
               )}
@@ -301,6 +306,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                     taken={taken.includes(i)}
                     off={!picks}
                     first={picks && i === toShow}
+                    nudge={trough && i === back}
                     shore={shore.edge}
                     onPick={() => toggle(i)}
                   />
@@ -362,8 +368,10 @@ const Logs: React.FC<{
   logs: ReturnType<typeof layLogs>;
   sinks: boolean;
   off: boolean;
+  /** The one a child who has stopped is shown to take back. */
+  back: number | undefined;
   onTake: (i: number) => void;
-}> = ({ layout, logs, sinks, off, onTake }) => {
+}> = ({ layout, logs, sinks, off, back, onTake }) => {
   const { deck } = layout;
   return logs.map(({ i, x, width, text, row, name }, place) => (
     <div
@@ -388,6 +396,7 @@ const Logs: React.FC<{
         tabIndex={-1}
         aria-hidden
         data-testid="bridge-log"
+        {...markNudge(i === back)}
         disabled={off}
         onClick={() => onTake(i)}
         className="absolute"

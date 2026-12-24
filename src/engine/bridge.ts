@@ -289,6 +289,17 @@ export const sumOf = (pieces: readonly Piece[], taken: readonly number[]): numbe
 export const fitting = ({ kind, goal, pieces }: BridgeTask): number[] =>
   kind === 'load' ? [] : (waysTo(pieces, goal)[0] ?? []);
 
+/** Something is laid, it is not enough, and whatever is left is too much: one has to go back. */
+export const isStuck = ({ kind, goal, pieces }: BridgeTask, taken: readonly number[]): boolean => {
+  const left = goal - sumOf(pieces, taken);
+  return (
+    kind !== 'load' &&
+    taken.length > 0 &&
+    left > 0 &&
+    pieces.every(({ size }, i) => taken.includes(i) || size > left)
+  );
+};
+
 /** What the child has laid, poured or sent on the bridge, and who is over already. */
 export interface Laid {
   taken: number[];

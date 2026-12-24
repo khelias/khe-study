@@ -98,12 +98,12 @@ test('Peitus goes on with the animals found so far', async ({ page }) => {
     await heap(true).click({ timeout: 10_000 });
     await expect(status).toContainText('Siin ma olen!');
   }
-  await expect(status).toContainText('Peida orav mujale.', { timeout: 10_000 });
+  await expect(status).toContainText('Peida orav mujale!', { timeout: 10_000 });
   await heap(true).click();
   await expect(status).toHaveText('Rebane ei leidnud oravat!', { timeout: 15_000 });
   await leaveAndComeBack(page, 'Peitus');
   for (let hidden = 2; hidden <= 3; hidden++) {
-    await expect(status).toContainText('Peida orav mujale.', { timeout: 10_000 });
+    await expect(status).toContainText('Peida orav mujale!', { timeout: 10_000 });
     await heap(true).click();
     await expect(status).toHaveText('Rebane ei leidnud oravat!', { timeout: 15_000 });
   }

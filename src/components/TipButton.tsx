@@ -27,11 +27,11 @@ export const TipButton: React.FC<TipButtonProps> = ({ onTip, soundEnabled, disab
     <button
       onClick={handleClick}
       disabled={disabled}
-      className="ui-icon-btn bg-surface transition-colors enabled:active:bg-sunken"
+      className="ui-icon-btn lamp bg-surface transition-colors enabled:active:bg-sunken"
       aria-label={label}
       title={label}
     >
-      <Lightbulb size={22} aria-hidden />
+      <Lightbulb size={26} strokeWidth={2.5} fill="var(--sun)" aria-hidden />
     </button>
   );
 };

@@ -405,7 +405,12 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     disabled={!flying}
                     onClick={() => grab('equal')}
                   >
-                    <Equal size={34} strokeWidth={3.5} aria-hidden />
+                    {/* Two heaps alike say what the sign is for. */}
+                    <span aria-hidden className="flex items-center gap-1.5">
+                      <TwoNuts />
+                      <Equal size={34} strokeWidth={3.5} />
+                      <TwoNuts />
+                    </span>
                   </FootButton>
                 )
               )}
@@ -416,6 +421,14 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
     </div>
   );
 };
+
+const TwoNuts: React.FC = () => (
+  <span className="flex -space-x-2">
+    {[0, 1].map((i) => (
+      <img key={i} src={NUT_URL} alt="" draggable={false} className="h-7" />
+    ))}
+  </span>
+);
 
 const FootButton: React.FC<{
   x: number;

@@ -8,7 +8,7 @@ import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { BalanceScaleProblem } from '../../types/game';
 import { playMoment, playSound } from '../../engine/audio';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons } from '../../components/shared';
 import { Sprite } from '../../components/world/Sprite';
 import { WorldStage } from '../../components/world/WorldStage';
@@ -262,6 +262,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
               key={key}
               type="button"
               data-laid={weight}
+              {...markNudge(shut && !done && taken === load.length - 1)}
               disabled={done}
               onClick={() => change(load.filter((_, i) => i !== taken))}
               aria-label={text.takeWeight.replace('{weight}', String(weight))}

@@ -17,7 +17,8 @@ import { createLearnerProfileFromLegacyProgress } from '../../learner';
 import type { Problem } from '../../types/game';
 
 import '../../games/registrations';
-import { learnerMeta } from '../../test/utils';
+import { localDay } from '../../meta/path';
+import { learnerMeta, setLearnerMeta } from '../../test/utils';
 
 vi.mock('../../engine/audio', () => ({
   playSound: vi.fn(),
@@ -63,6 +64,27 @@ describe('rounds through the answer handler', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('a round begun from the picker fills the place where its game waits on the path', () => {
+    const slots = ['pattern', 'letter_match', 'robo_path'].map((gameId) => ({
+      gameId,
+      stickerId: null,
+    }));
+    setLearnerMeta({ path: { day: localDay(Date.now()), slots } });
+    const { result, rerender } = startWith('letter_match');
+    for (let i = round()!.spec.size; i > 0; i--) {
+      act(() => result.current.answer.handleAnswer(true));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      rerender();
+    }
+    expect(learnerMeta().path?.slots.map((slot) => slot.stickerId !== null)).toEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 
   it('quiz: a wrong answer costs a life and the same task stays', () => {

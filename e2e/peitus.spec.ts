@@ -40,7 +40,7 @@ test('a wrong heap costs a life, five are found, and the fox passes by three tim
     await expect(status).toContainText('Siin ma olen!');
   }
   for (let hidden = 1; hidden <= 3; hidden++) {
-    await expect(status).toContainText('Peida orav mujale.', { timeout: 10_000 });
+    await expect(status).toContainText('Peida orav mujale!', { timeout: 10_000 });
     await heap(page, true).click();
     await expect(status).toHaveText('Rebane ei leidnud oravat!', { timeout: 15_000 });
   }

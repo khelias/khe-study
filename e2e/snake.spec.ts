@@ -93,7 +93,6 @@ test('berries bring the big apple and it the task, a wrong apple costs a life, a
   await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
     timeout: 180_000,
   });
-  await expect(page.getByTestId('round-end')).toContainText('Pikim madu');
 });
 
 test('it waits for the child, goes by the keys, and waits again after the menu', async ({

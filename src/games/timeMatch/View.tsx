@@ -139,6 +139,7 @@ export const TimeMatchView: React.FC<TimeMatchViewProps> = ({
                   onTurn={turn}
                   onRest={rest}
                   onStop={stop}
+                  waitsFor={phase === 'run' && problem.showsGoal ? goal : null}
                   firstTo={first && phase === 'set' ? goal : null}
                 />
               </div>

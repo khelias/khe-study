@@ -9,4 +9,5 @@ export const LETTER_MATCH_CONFIG: GameConfig = {
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',
+  paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.letter_match.hintEliminateCost' }],
 };

@@ -42,7 +42,8 @@ parent's page.
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
 - A button a child presses carries a sign (`SignButton`), not a word
-  (ADR 0009 point 7); a new game shows its first move with `markFirst`
+  (ADR 0009 point 7); a new game shows its first move with `markFirst`, marks a safe step for a
+  stuck child with `markNudge` and has a hint for the lamp
   (ADR 0008 point 8) and its goal in the picture.
 - `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
   khe-ui `AGENTS.md`), against `khe-design-lint-baseline.json`, which only
@@ -176,7 +177,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   and ask when a change seems to fight them.
 - ADR-0005 (Accepted 2026-10-24): games play in rounds with three lives of
   their own, a level rises after three rounds that reach their goal or one
-  without a lost life, a game begins where the learner's school stage does
+  without a lost life and without a hint, a game begins where the learner's school stage does
   (`src/games/startLevels.ts`: levels 1-4 kindergarten, 5-8 grade 1, 9-12
   grade 2, 13 on grade 3, held by `schoolLadder.test.ts`), what a level brings is in the locales' `news`, and
   stars, achievements, records, stats and owned themes belong to the
@@ -195,7 +196,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu, Sõnakosk and Roborada, never a miss, a
   fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
-  either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
+  either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
+  Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja and Tähistaevas nothing costs a life. In Kaalud
   only too heavy a load costs a life. Tehtesprint has no

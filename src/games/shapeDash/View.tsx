@@ -131,6 +131,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
 }) => {
   const t = useTranslation();
   const first = useFirstMove();
+  /** Who has not run before is told how at any level, and nobody where to before the first stretch is over. */
+  const [isNew] = useState(first);
+  const hasPassed = usePlaySessionStore((state) => (state.round?.progress ?? 0) > 0);
   const { formatText } = useProfileText();
   const text = t.games.shape_dash;
   const ready = RUN.useReady();
@@ -362,8 +365,9 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     friendsAt(total) > friendsAt(before)
       ? text.newFriend
       : `${text.inNest.replace('{count}', String(total))}${next ? ` ${text.nextFriend.replace('{count}', String(next))}` : ''}`;
-  const told = where && level <= TOLD_TO_LEVEL ? text.how[where] : null;
-  const prompt = gate ? gate.prompt : brought === null ? told : atHome;
+  const told = where && (level <= TOLD_TO_LEVEL || isNew) ? text.how[where] : null;
+  const goal = where === null && !hasPassed ? text.goal : null;
+  const prompt = gate ? gate.prompt : brought === null ? (told ?? goal) : atHome;
   const atGate = gate !== undefined && right === null;
   return (
     <div className="absolute inset-0">

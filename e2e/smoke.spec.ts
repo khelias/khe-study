@@ -10,8 +10,8 @@ test.describe('smart games — smoke', () => {
   test("home shows today's path, and the picker lists the games", async ({ page }) => {
     await page.goto('/study/');
     await expect(page).toHaveTitle('Nupukas | KHE Games');
-    await expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Mängi: / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
     await page.getByRole('link', { name: 'Vali ise' }).click();
     await expect(page.getByRole('button', { name: /^Silbimeister - / })).toBeVisible();
   });

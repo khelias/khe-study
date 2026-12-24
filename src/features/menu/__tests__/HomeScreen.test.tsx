@@ -1,5 +1,5 @@
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { useGameStore } from '../../../stores/gameStore';
@@ -45,7 +45,8 @@ describe('HomeScreen', () => {
 
   it("stands each round's thing on its place, a done one's sticker instead", () => {
     renderHome();
-    expect(screen.getByRole('heading', { name: 'Tänane rada' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nupukas' })).toBeInTheDocument();
+    expect(screen.queryByTestId('path-done')).toBeNull();
     const slots = [0, 1, 2].map((slot) => screen.getByTestId(`path-slot-${slot}`));
     expect(slots.map((slot) => slot.dataset.state)).toEqual(['done', 'next', 'later']);
     expect(slots[0]!.querySelector('[data-thing]')).toBeNull();
@@ -61,8 +62,17 @@ describe('HomeScreen', () => {
 
   it('plays the next round from its thing in the scene', () => {
     renderHome();
-    fireEvent.click(screen.getByTestId('path-next'));
+    fireEvent.click(screen.getByTestId('path-play-1'));
     expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=1/);
+  });
+
+  it('plays a later one too, so a game that was lost does not stand in its way', () => {
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Mängi: Laulurong' }));
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=2/);
+    cleanup();
+    renderHome();
+    expect(screen.queryByTestId('path-play-0')).toBeNull();
   });
 
   it.each([
@@ -106,7 +116,7 @@ describe('HomeScreen', () => {
       },
     });
     renderHome();
-    expect(screen.getByRole('heading', { name: 'Tänane rada tehtud!' })).toBeInTheDocument();
+    expect(screen.getByTestId('path-done')).toHaveTextContent('Tänane rada tehtud!');
     expect(screen.queryByRole('button', { name: /^Mängi/ })).toBeNull();
     // The middle button is the album now, and there is no other one to it.
     expect(screen.getByRole('link', { name: 'Minu album' })).toHaveClass('ui-sign-main');

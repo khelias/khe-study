@@ -10,6 +10,7 @@ import {
   recordRoundAnswer,
   ROUND_LIVES,
   roundHasLives,
+  takeRoundHint,
   type RoundSpec,
   type RoundState,
 } from '../round';
@@ -96,6 +97,10 @@ describe('round', () => {
       expect(isRoundPastLevel(answerTimes(createRound(spec), 2))).toBe(true);
       // Where no life can be lost, a round without a lost one says nothing.
       expect(isRoundPastLevel(answerTimes(createRound({ ...spec, safe: true }), 2))).toBe(false);
+      // Nor does one the lamp helped with, though it is still a round without a lost life.
+      const helped = answerTimes(takeRoundHint(createRound(spec)), 2);
+      expect(isRoundPerfect(helped)).toBe(true);
+      expect(isRoundPastLevel(helped)).toBe(false);
     });
 
     it('moves the level, but not when nothing was answered or when it is timed', () => {

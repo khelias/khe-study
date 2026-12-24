@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PaidHintButtons } from '../PaidHintButtons';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
+import '../../../games/registrations';
 
 const HINTS = [
   { id: 'eliminate', cost: 1, labelKey: 'games.battlelearn.hintEliminateCost' },
@@ -32,6 +33,20 @@ describe('PaidHintButtons', () => {
     fireEvent.click(first!);
     expect(onHint.mock.calls).toEqual([['eliminate']]);
     expect(offer()).toBeNull();
+  });
+
+  it('gives the first of a round for nothing, and calls only with one the child can take', () => {
+    usePlaySessionStore.getState().startGame('battlelearn');
+    show(0);
+    expect(screen.getByTestId('hint-take-reveal')).toBeEnabled();
+    expect(offer()).not.toHaveTextContent('1');
+    expect(lamp()).toHaveClass('lamp');
+    cleanup();
+    usePlaySessionStore.getState().payForHint(1);
+    show(0);
+    expect(screen.getByTestId('hint-take-eliminate')).toBeDisabled();
+    expect(lamp()).not.toHaveClass('lamp');
+    usePlaySessionStore.getState().resetSessionState();
   });
 
   it('sells none that costs more than the child has', () => {

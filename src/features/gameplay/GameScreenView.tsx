@@ -5,6 +5,7 @@ import { TipButton } from '../../components/TipButton';
 import { GameHeader } from '../../components/GameHeader';
 import { StreakLine } from '../../components/StreakLine';
 import { GameRenderer } from './GameRenderer';
+import { GameStage } from './GameStage';
 import { gameRegistry } from '../../games/registry';
 import '../../games/registrations';
 import type { Problem } from '../../types/game';
@@ -103,8 +104,8 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
         onMenuClick={onMenuClick}
       />
 
-      <div
-        data-stage
+      <GameStage
+        paused={paused}
         className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
       >
         <StreakLine overPicture={barOver} />
@@ -128,7 +129,7 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
             )}
           </div>
         )}
-      </div>
+      </GameStage>
     </div>
   );
 };

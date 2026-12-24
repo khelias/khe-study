@@ -88,9 +88,13 @@ export function useBridge(
   const taskNow = () => tasks[playRef.current.turn]!;
 
   const wrong = (phase: 'over' | 'left') => {
+    const { missed } = playRef.current;
+    const task = taskNow();
     change({ phase, missed: true });
     playMoment('wrong', soundEnabled);
-    onAnswer(false, { item: bridgeName(taskNow()) });
+    // One gap or trough costs one life at most: a child who tries on is not sent home from it.
+    if (missed && task.kind !== 'load') return usePlaySessionStore.getState().noteMiss();
+    onAnswer(false, { item: bridgeName(task) });
   };
   const right = () => {
     playMoment('right', soundEnabled);

@@ -95,7 +95,6 @@ export function useStars(
     still,
     soundEnabled,
     onAnswer,
-    nameOf,
     pack,
     drawnStars,
   }: {
@@ -104,7 +103,6 @@ export function useStars(
     still: boolean;
     soundEnabled: boolean;
     onAnswer: GameViewProps['onAnswer'];
-    nameOf: (id: string) => string;
     /** Every constellation there is, for Minu taevas. */
     pack: readonly Constellation[];
     /** The sky has no stars of its own. */
@@ -516,7 +514,7 @@ export function useStars(
     if (phase !== 'home' || usePlaySessionStore.getState().round?.status !== 'playing') return;
     const { id } = task.constellation;
     if (turn + 1 < problem.tasks.length) change({ phase: 'rise', turn: turn + 1, ...FRESH });
-    onAnswer(true, { asked: { label: nameOf(id), fact: id }, item: id });
+    onAnswer(true, { asked: { fact: id }, item: id });
   };
 
   const help = () => {

@@ -1205,6 +1205,11 @@ html {
   transform: rotate(var(--minute));
 }
 
+.day-pale {
+  stroke: var(--sun);
+  opacity: 0.6;
+}
+
 .day-hour circle,
 .day-minute circle {
   stroke: none;
@@ -1327,6 +1332,28 @@ html {
     transform: translateY(9px) rotate(-3deg);
     opacity: 0.42;
     filter: saturate(0.55) brightness(0.8);
+  }
+}
+
+/* The ship goes on under one of the squares beside its fire. */
+.lake-beside {
+  position: absolute;
+  border: 5px solid var(--sun);
+  border-radius: 14px; /* design-lint-allow radius: as round as the lake's squares, ADR 0009 */
+}
+.lake-fires {
+  animation: lake-fires 1.6s ease-in-out infinite;
+}
+
+@keyframes lake-fires {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lake-fires {
+    animation: none;
   }
 }
 
@@ -1660,7 +1687,8 @@ html {
   }
 }
 .fall-done {
-  animation: fall-lands 0.5s cubic-bezier(0.3, 1.5, 0.6, 1);
+  /* A long word fills the row, so it hardly grows. */
+  animation: fall-done 0.5s cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 .fall-told::before {
   content: '';
@@ -1670,6 +1698,11 @@ html {
   height: 92px;
   border-radius: 50%;
   background: var(--surface);
+}
+@keyframes fall-done {
+  40% {
+    transform: scale(1.03);
+  }
 }
 @keyframes fall-lands {
   40% {
@@ -1763,6 +1796,48 @@ html {
   .first-move-goes,
   .first-move-taps .first-move-hand,
   .first-move-taps .first-move-ring {
+    animation: none;
+  }
+}
+
+/* The part of the way to the next level that this round brought (GameResultScreen). */
+.level-way-grows {
+  animation: level-way-grows 0.6s 0.9s ease-out backwards;
+}
+@keyframes level-way-grows {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-way-grows {
+    animation: none;
+  }
+}
+
+/* The lamp of a game whose child seems stuck. A ring goes out from it, and the button itself stays put. */
+.lamp {
+  position: relative;
+}
+[data-lamp-calls] .lamp:enabled {
+  background: var(--sun);
+}
+[data-lamp-calls] .lamp:enabled::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 5px solid var(--sun);
+  border-radius: inherit;
+  animation: lamp-calls 1.5s ease-out infinite;
+}
+@keyframes lamp-calls {
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lamp-calls] .lamp:enabled::before {
     animation: none;
   }
 }

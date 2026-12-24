@@ -70,7 +70,7 @@ describe('BalanceScaleView', () => {
     const { onAnswer } = show();
     lay(5 - 3);
     lay(5);
-    expect(screen.getByRole('status').textContent).toBe('Liiga raske');
+    expect(screen.getByRole('status').textContent).toBe('Liiga raske! Võta üks maha.');
     settle();
     settle();
     expect(onAnswer.mock.calls).toEqual([[false]]);
@@ -88,6 +88,16 @@ describe('BalanceScaleView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Võta maha 5' }));
     settle();
     expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('marks the last weight for the hand while the scale is too heavy', () => {
+    show();
+    lay(2);
+    expect(document.querySelector('[data-nudge]')).toBeNull();
+    lay(5);
+    settle();
+    settle();
+    expect(document.querySelector('[data-nudge]')).toHaveAccessibleName('Võta maha 5');
   });
 
   it('costs its life also when what is taken off at once does not help', () => {

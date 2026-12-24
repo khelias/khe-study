@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LANDING_MS } from '../../../components/oak/useLaying';
+import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { SyllableGameView } from '../View';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
@@ -35,5 +36,36 @@ describe('SyllableGameView', () => {
     for (const i of [1, 2, 0]) fireEvent.click(blocks[i]!);
     act(() => void vi.advanceTimersByTime(LANDING_MS));
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false }]]);
+  });
+
+  it('shows the next syllable for a hint, and offers to take one away only where one is too many', () => {
+    const show = (more: string[]) =>
+      render(
+        <SyllableGameView
+          problem={{
+            type: 'syllable_builder',
+            target: 'KALA',
+            emoji: '🐟',
+            syllables: ['KA', 'LA'],
+            shuffled: ['LA', 'KA', ...more].map((text, i) => ({ text, id: `${text}-${i}` })),
+            uid: 'kala',
+          }}
+          onAnswer={vi.fn()}
+          soundEnabled={false}
+          stars={5}
+          spendStars={() => true}
+        />,
+      );
+    show([]);
+    expect(hintsOffered()).toEqual(['reveal_next']);
+    cleanup();
+    show(['MU']);
+    expect(hintsOffered()).toEqual(['reveal_next', 'eliminate']);
+    takeHint('eliminate');
+    expect(screen.queryByText('MU')).toBeNull();
+    takeHint('reveal_next');
+    expect(hintsOffered()).toEqual(['reveal_next']);
+    takeHint('reveal_next');
+    expect(hintsOffered()).toEqual([]);
   });
 });

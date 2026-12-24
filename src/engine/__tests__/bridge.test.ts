@@ -9,6 +9,7 @@ import {
   fitting,
   dealBridges,
   GAPS,
+  isStuck,
   lay,
   LOADS,
   markIn,
@@ -35,6 +36,16 @@ const choices = (pieces: readonly Piece[]) =>
   );
 
 describe('the bridge', () => {
+  it('is stuck when what is laid leaves room for nothing that is left', () => {
+    const pieces = [3, 4, 2].map((size) => ({ size }) as Piece);
+    const task = { kind: 'gap', goal: 6, pieces } as unknown as FillTask;
+    expect(isStuck(task, [])).toBe(false);
+    expect(isStuck(task, [1])).toBe(false);
+    expect(isStuck(task, [0])).toBe(false);
+    expect(isStuck(task, [0, 2])).toBe(true);
+    expect(isStuck(task, [1, 2])).toBe(false);
+  });
+
   it('writes an amount in the largest units it fills', () => {
     expect(markIn(2500, ['cm', 'm'])).toEqual([
       { count: 2, unit: 'm' },

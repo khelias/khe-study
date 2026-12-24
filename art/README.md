@@ -172,7 +172,8 @@ size draws only that one.
     draw art/objects.py -- /tmp/things 96 320
     uv run --with pillow python art/pack.py objects /tmp/things
 
-The acorn is the app's mark, not a thing on a page, so it is drawn on its own:
+The acorn is the app's mark: it stands beside the name on home, and the icons are
+made from a larger one:
 
     draw art/objects.py -- /tmp/mark 128 1000 acorn
     uv run --with pillow python art/icon.py /tmp/mark/acorn.png

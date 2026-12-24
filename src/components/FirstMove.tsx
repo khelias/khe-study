@@ -10,6 +10,7 @@ import {
   FIRST_MOVE_ASKS,
   FIRST_MOVE_GOES_ON,
   FIRST_MOVE_MARK,
+  NUDGE_MARK,
   useFirstMove,
   type End,
 } from './markFirst';
@@ -41,34 +42,46 @@ const asked = (): Way['asks'] =>
     };
   });
 
-const middleOf = (end: End) => {
-  const box = document.querySelector(`[${FIRST_MOVE_MARK}="${end}"]`)?.getBoundingClientRect();
+const middleOf = (mark: string) => {
+  const box = document.querySelector(mark)?.getBoundingClientRect();
   return box && { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 };
 
+const endOf = (end: End) => middleOf(`[${FIRST_MOVE_MARK}="${end}"]`);
+
 const lookUp = (): Way | null => {
-  const from = middleOf('from');
-  const to = middleOf('to') ?? from;
+  const from = endOf('from');
+  const to = endOf('to') ?? from;
   return from && to ? { ...from, dx: to.x - from.x, dy: to.y - from.y, asks: asked() } : null;
 };
 
-const same = (a: Way | null, b: Way | null) => JSON.stringify(a) === JSON.stringify(b);
-
-export const FirstMove: React.FC<{ paused: boolean }> = ({ paused }) => {
-  const shows = useFirstMove();
-  const [way, setWay] = useState<Way | null>(null);
-  const isSeen = shows && way !== null && !paused;
-
+/** What `look` finds on the page, read again and again while it `runs`. */
+function useLooked<T>(look: () => T | null, runs: boolean): T | null {
+  const [found, setFound] = useState<T | null>(null);
   useEffect(() => {
-    if (!shows) return;
-    const look = () =>
-      setWay((before) => {
-        const now = lookUp();
-        return same(before, now) ? before : now;
-      });
-    const timer = setInterval(look, LOOK_MS);
+    if (!runs) return;
+    const timer = setInterval(
+      () =>
+        setFound((before) => {
+          const now = look();
+          return JSON.stringify(before) === JSON.stringify(now) ? before : now;
+        }),
+      LOOK_MS,
+    );
     return () => clearInterval(timer);
-  }, [shows]);
+  }, [look, runs]);
+  return found;
+}
+
+export const FirstMove: React.FC<{
+  paused: boolean;
+  /** Told when the hand comes and when it goes. */
+  onShows?: (shows: boolean) => void;
+}> = ({ paused, onShows }) => {
+  const shows = useFirstMove();
+  const way = useLooked(lookUp, shows);
+  const isSeen = shows && way !== null && !paused;
+  useEffect(() => onShows?.(isSeen), [isSeen, onShows]);
 
   // A touch before the hand has come, while the magpie shows a pair say, leaves it to come.
   useEffect(() => {
@@ -130,15 +143,38 @@ export const FirstMove: React.FC<{ paused: boolean }> = ({ paused }) => {
       >
         <div style={{ scale: size }}>
           {!goes && <span className="first-move-ring" />}
-          <img
-            src={HAND}
-            alt=""
-            width={SIZE.width}
-            className="first-move-hand absolute max-w-none"
-            style={{ left: -SIZE.width * SIZE.tipX, top: -SIZE.width * SIZE.tipY }}
-          />
+          <Hand />
         </div>
       </div>
+    </div>
+  );
+};
+
+const Hand: React.FC = () => (
+  <img
+    src={HAND}
+    alt=""
+    width={SIZE.width}
+    className="first-move-hand absolute max-w-none"
+    style={{ left: -SIZE.width * SIZE.tipX, top: -SIZE.width * SIZE.tipY }}
+  />
+);
+
+const nudged = () => middleOf(`[${NUDGE_MARK}]`) ?? null;
+
+/** The hand comes back for a child who has stopped, over what `markNudge` marks; nothing goes dim. */
+export const Nudge: React.FC = () => {
+  const at = useLooked(nudged, true);
+  if (!at) return null;
+  return (
+    <div
+      aria-hidden
+      data-testid="nudge"
+      className="first-move-taps pointer-events-none fixed"
+      style={{ left: at.x, top: at.y, scale: sizeOnScreen(), zIndex: Z_INDEX.HINTS }}
+    >
+      <span className="first-move-ring" />
+      <Hand />
     </div>
   );
 };

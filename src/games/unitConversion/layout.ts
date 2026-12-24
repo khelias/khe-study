@@ -34,6 +34,8 @@ export interface Cell extends Point {
   /** How high its place is, and how wide the thing in it. */
   d: number;
   width: number;
+  /** The size of a log's name, so that a row of them stays on the screen. */
+  font?: number;
 }
 
 export interface BridgeLayout {
@@ -153,7 +155,11 @@ export function layPile({ width, height, left, top }: Room, count: number, butto
 }
 
 /** The room of a log with its name under it, at most and at least, and the least a log is seen as. */
-const LOG = { most: 92, least: 28, gap: 14, twig: 22, name: 58 };
+const LOG = { most: 92, least: 28, gap: 8, twig: 22, name: 58 };
+/** The names under the logs, from the largest writing to the least, and a letter's width in it. */
+const NAMES = { sizes: [26, 23, 20, 17, 15], laid: 16, letter: 0.57, round: 18 };
+const nameWidth = (text: string, font: number): number =>
+  text.length * font * NAMES.letter + NAMES.round;
 
 /**
  * The logs on the shore as long as they would lie on the bridge, the longest first, in as few rows as
@@ -162,30 +168,36 @@ const LOG = { most: 92, least: 28, gap: 14, twig: 22, name: 58 };
 export function layLogPile(
   { deck, pile }: BridgeLayout,
   { goal, pieces }: { goal: number; pieces: readonly Piece[] },
+  textOf: (piece: Piece) => string,
 ): Cell[] {
   const span = deck.right - deck.left;
   const most = Math.min(span * 1.12, pile.width - 24);
-  const logs = pieces.map(({ size }, i) => ({
-    i,
-    width: clamp((size / goal) * span, LOG.twig, most),
-  }));
-  const rows: { logs: typeof logs; wide: number }[] = [];
-  const roomOf = (width: number) => Math.max(width, LOG.name) + LOG.gap;
-  for (const log of [...logs].sort((a, b) => b.width - a.width)) {
-    const row = rows.find(({ wide }) => wide + roomOf(log.width) <= pile.width - 10);
-    if (row) {
-      row.logs.push(log);
-      row.wide += roomOf(log.width);
-    } else rows.push({ logs: [log], wide: roomOf(log.width) });
-  }
-  const d = clamp(pile.height / rows.length, LOG.least, LOG.most);
+  const laid = (font: number) => {
+    const logs = pieces.map((piece, i) => {
+      const width = clamp((piece.size / goal) * span, LOG.twig, most);
+      const name = nameWidth(textOf(piece), font);
+      return { i, width, room: Math.max(width, name, LOG.name) + LOG.gap };
+    });
+    const rows: { logs: typeof logs; wide: number }[] = [];
+    for (const log of [...logs].sort((a, b) => b.width - a.width)) {
+      const row = rows.find(({ wide }) => wide + log.room <= pile.width - 10);
+      if (row) {
+        row.logs.push(log);
+        row.wide += log.room;
+      } else rows.push({ logs: [log], wide: log.room });
+    }
+    return { font, rows, d: clamp(pile.height / rows.length, LOG.least, LOG.most) };
+  };
+  // The largest names that leave the logs their height.
+  const all = NAMES.sizes.map(laid);
+  const { font, rows, d } = all.find((one) => one.font <= one.d * 0.3) ?? all[all.length - 1]!;
   const top = pile.top + (pile.height - d * rows.length) / 2 + d / 2;
   const cells: Cell[] = [];
   rows.forEach(({ logs: some, wide }, row) => {
     let x = pile.left + (pile.width - wide) / 2;
-    for (const { i, width } of some) {
-      cells[i] = { x: x + roomOf(width) / 2, y: top + row * d, d: d - 4, width };
-      x += roomOf(width);
+    for (const { i, width, room } of some) {
+      cells[i] = { x: x + room / 2, y: top + row * d, d: d - 4, width, font };
+      x += room;
     }
   });
   return cells;
@@ -214,9 +226,6 @@ export function planksOf(layout: BridgeLayout, deep: number) {
   });
 }
 
-/** A name under a log needs this much for each of its letters, and round them. */
-const LETTER = { each: 9, round: 16 };
-
 /** The laid pieces end to end, and under each its name, in the upper of two rows where it has room. */
 export function layLogs(
   { deck }: BridgeLayout,
@@ -225,14 +234,20 @@ export function layLogs(
   textOf: (piece: Piece) => string,
 ) {
   const span = deck.right - deck.left;
+  // One marked in much too small a unit is still seen; the longest gives it the room.
+  const real = taken.map((i) => (pieces[i]!.size / goal) * span);
+  const widths = real.map((width) => Math.max(LOG.twig, width));
+  const longest = widths.indexOf(Math.max(...widths.filter((width) => width <= span)));
+  const over = widths.reduce((sum, width, i) => sum + width - real[i]!, 0);
+  if ((widths[longest] ?? 0) - over >= LOG.twig) widths[longest]! -= over;
   let x = deck.left;
   /** How far right the names of each row reach. */
   const reach = [-Infinity, -Infinity];
-  return taken.map((i) => {
+  return taken.map((i, place) => {
     const piece = pieces[i]!;
     const text = textOf(piece);
-    const width = (piece.size / goal) * span;
-    const half = (text.length * LETTER.each + LETTER.round) / 2;
+    const width = widths[place]!;
+    const half = nameWidth(text, NAMES.laid) / 2;
     const free = reach.findIndex((right) => right <= x + width / 2 - half);
     const row = free >= 0 ? free : reach.indexOf(Math.min(...reach));
     const name = Math.max(x + width / 2, reach[row]! + half);

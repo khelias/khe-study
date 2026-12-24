@@ -1,5 +1,4 @@
 import React, { useCallback, useState } from 'react';
-import { FirstMove } from '../../components/FirstMove';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -19,7 +18,7 @@ export const GameScreen: React.FC = () => {
   // prettier-ignore
   const {
     getLevelForGame, stars, soundEnabled, toggleSound, setLevel,
-    spendStars, gameType, problem, round, notifications, addNotification,
+    gameType, problem, round, notifications, addNotification,
     removeNotification, startNextRound,
   } = useGameScreenStores();
 
@@ -37,6 +36,7 @@ export const GameScreen: React.FC = () => {
   );
   const hintOpen = usePlaySessionStore((state) => state.hintOpen);
   const paused = dialog !== null || hintOpen;
+  const payForHint = usePlaySessionStore((state) => state.payForHint);
 
   const { handleTipReplay, canReopenTip } = useGameTips(gameType, notifications, addNotification);
 
@@ -79,15 +79,13 @@ export const GameScreen: React.FC = () => {
         problem={problem}
         soundEnabled={soundEnabled}
         stars={stars}
-        spendStars={spendStars}
+        spendStars={payForHint}
         onTimeUp={timeUp}
         onAnswer={handleAnswer}
         paused={paused}
         onTipReplay={handleTipReplay}
         canReopenTip={canReopenTip}
       />
-
-      <FirstMove paused={paused} />
 
       {dialog === 'menu' && (
         <GameMenu

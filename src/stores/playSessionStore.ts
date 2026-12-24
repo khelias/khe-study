@@ -31,32 +31,10 @@ export interface RoundResult {
   path: { stickerId: string; dayStreak: number | null } | null;
 }
 
-/**
- * Session-scoped metrics for the snake family, rebuilt on every startGame.
- * Drives the end-of-session summary (max length, accuracy, hardest facts).
- * Weak facts surface in the summary so the kid sees what to practice next.
- */
-export interface SnakeSessionStats {
-  factsAttempted: number;
-  factsCorrect: number;
-  maxStreak: number;
-  maxSnakeLength: number;
-  /** Equation string → attempts + correct count for this session. */
-  factHistory: Record<string, { attempts: number; correct: number }>;
-}
-
 export interface RaceMet {
   rival: Rival;
   next: Rival;
 }
-
-const emptySnakeSessionStats = (): SnakeSessionStats => ({
-  factsAttempted: 0,
-  factsCorrect: 0,
-  maxStreak: 0,
-  maxSnakeLength: 0,
-  factHistory: {},
-});
 
 /**
  * What a view keeps for when the child is back: `round` is where a game that plays its whole round in
@@ -73,10 +51,8 @@ const heldByRound = (state: PlaySessionStore) => ({
   problem: state.problem,
   score: state.score,
   currentStreak: state.currentStreak,
-  bestStreak: state.bestStreak,
   round: state.round,
   roundAchievements: state.roundAchievements,
-  snakeSessionStats: state.snakeSessionStats,
   kept: state.kept,
 });
 
@@ -102,15 +78,12 @@ export interface PlaySessionStore {
   problem: Problem | null;
   score: number;
   currentStreak: number;
-  /** Longest run of right answers in this round. */
-  bestStreak: number;
   /** The round being played (ADR 0005 point 1). */
   round: RoundState | null;
   /** Set when a round ends; its end screen reads it. */
   roundResult: RoundResult | null;
   /** Achievements this round's answers unlocked, for its end screen. */
   roundAchievements: AchievementUnlock[];
-  snakeSessionStats: SnakeSessionStats;
   race: RaceMet | null;
 
   // New unified notification system
@@ -127,6 +100,8 @@ export interface PlaySessionStore {
   firstMove: boolean;
   /** A paid hint is offered over the game, which waits. */
   hintOpen: boolean;
+  /** What went wrong on the task on the stage, also where it cost no life. */
+  misses: number;
   /** The slot of today's path this round was started from, else null. */
   pathSlot: number | null;
   /** The question on the stage is answered right, and the next one is on its way. */
@@ -150,6 +125,10 @@ export interface PlaySessionStore {
   ) => boolean;
   endFirstMove: () => void;
   setHintOpen: (open: boolean) => void;
+  /** Takes a hint for its price, the first of a round for none; false when the stars do not reach. */
+  payForHint: (cost: number) => boolean;
+  /** For a miss that costs no life, and so is no answer. */
+  noteMiss: () => void;
   /** Keeps a view's state for `keptOf`, should the child leave the round and come back. */
   keep: (slot: KeptSlot, on: unknown, state: unknown) => void;
   /**
@@ -161,6 +140,8 @@ export interface PlaySessionStore {
   setProblem: (problem: Problem | null) => void;
   /** For a question shown later than its problem, e.g. BattleLearn's question modal. */
   restartProblemTimer: () => void;
+  /** The next task of a round that lies in one problem: timed anew, and nothing has gone wrong on it. */
+  startTask: () => void;
   submitAnswer: (isCorrect: boolean) => void;
   /** Counts an answer toward the round's goal; returns the round after it. */
   recordRoundAnswer: (isCorrect: boolean, options?: { confirmsWin?: boolean }) => RoundState | null;
@@ -184,9 +165,6 @@ export interface PlaySessionStore {
   setScore: (score: number) => void;
   addScore: (points: number) => void;
   resetSessionState: () => void;
-  recordSnakeFact: (equation: string, isCorrect: boolean) => void;
-  trackSnakeLength: (length: number) => void;
-  trackSnakeStreak: (streak: number) => void;
 }
 
 const initialState = {
@@ -195,11 +173,9 @@ const initialState = {
   problem: null,
   score: 0,
   currentStreak: 0,
-  bestStreak: 0,
   round: null as RoundState | null,
   roundResult: null as RoundResult | null,
   roundAchievements: [] as AchievementUnlock[],
-  snakeSessionStats: emptySnakeSessionStats(),
   race: null as RaceMet | null,
 
   // Notifications
@@ -211,6 +187,7 @@ const initialState = {
   autoShowGameDescription: false,
   firstMove: false,
   hintOpen: false,
+  misses: 0,
   pathSlot: null as number | null,
   taskDone: false,
   kept: {} as PlaySessionStore['kept'],
@@ -227,14 +204,13 @@ const freshRound = (gameType: string) => {
     score: 0,
     notifications: [] as Notification[],
     currentStreak: 0,
-    bestStreak: 0,
     gameStartTime: Date.now(),
     playedBeforeMs: 0,
     round: spec ? rounds.createRound(spec) : null,
     roundResult: null,
     roundAchievements: [] as AchievementUnlock[],
-    snakeSessionStats: emptySnakeSessionStats(),
     race: null,
+    misses: 0,
     taskDone: false,
     kept: {},
     roundKey: roundKeyOf(gameType),
@@ -256,7 +232,8 @@ const leaveRound = (state: PlaySessionStore): LeftRound | null => {
   if (!gameType || !round || round.status !== 'playing' || !problem) return null;
   const viewKept = kept.round?.on === problem.uid;
   // A round of one answer has none until its end, so there what the view kept says it is begun.
-  const begun = round.answered > 0 || round.lostLife || (round.spec.size === 1 && viewKept);
+  const begun =
+    round.answered > 0 || round.lostLife || round.hinted || (round.spec.size === 1 && viewKept);
   if (rounds.isTimedRound(round.spec) || !begun) return null;
   const entry = gameRegistry.get(gameType);
   // A game that plays its whole round in one problem goes on only from what its view kept.
@@ -308,6 +285,17 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       set({ hintOpen: open });
     },
 
+    payForHint: (cost) => {
+      const price = rounds.hintPrice(get().round, cost);
+      if (price > 0 && !useGameStore.getState().spendStars(price)) return false;
+      updateRound(rounds.takeRoundHint);
+      return true;
+    },
+
+    noteMiss: () => {
+      set({ misses: get().misses + 1 });
+    },
+
     keep: (slot, on, state) => {
       if (get().round) set({ kept: { ...get().kept, [slot]: { on, state } } });
     },
@@ -342,6 +330,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         set({
           problem: clonedProblem,
           taskDone: isSameQuestion && get().taskDone,
+          misses: isSameQuestion ? get().misses : 0,
           problemStartedAt: isSameQuestion ? get().problemStartedAt : Date.now(),
         });
       } else {
@@ -353,15 +342,23 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       if (get().problem) set({ problemStartedAt: Date.now() });
     },
 
+    startTask: () => {
+      set({ misses: 0 });
+      get().restartProblemTimer();
+    },
+
     submitAnswer: (isCorrect: boolean) => {
       const state = get();
       const newStreak = isCorrect ? state.currentStreak + 1 : 0;
 
-      set({ currentStreak: newStreak, bestStreak: Math.max(state.bestStreak, newStreak) });
+      set({
+        currentStreak: newStreak,
+      });
     },
 
     recordRoundAnswer: (isCorrect, options) => {
-      if (isCorrect) set({ taskDone: true });
+      if (isCorrect) set({ taskDone: true, misses: 0 });
+      else get().noteMiss();
       return updateRound((round) => rounds.recordRoundAnswer(round, isCorrect, options));
     },
 
@@ -402,53 +399,6 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         notifications: [],
         round: null,
         roundResult: null,
-      });
-    },
-
-    recordSnakeFact: (equation: string, isCorrect: boolean) => {
-      set((state) => {
-        const prev = state.snakeSessionStats.factHistory[equation] ?? {
-          attempts: 0,
-          correct: 0,
-        };
-        return {
-          snakeSessionStats: {
-            ...state.snakeSessionStats,
-            factsAttempted: state.snakeSessionStats.factsAttempted + 1,
-            factsCorrect: state.snakeSessionStats.factsCorrect + (isCorrect ? 1 : 0),
-            factHistory: {
-              ...state.snakeSessionStats.factHistory,
-              [equation]: {
-                attempts: prev.attempts + 1,
-                correct: prev.correct + (isCorrect ? 1 : 0),
-              },
-            },
-          },
-        };
-      });
-    },
-
-    trackSnakeLength: (length: number) => {
-      set((state) => {
-        if (length <= state.snakeSessionStats.maxSnakeLength) return state;
-        return {
-          snakeSessionStats: {
-            ...state.snakeSessionStats,
-            maxSnakeLength: length,
-          },
-        };
-      });
-    },
-
-    trackSnakeStreak: (streak: number) => {
-      set((state) => {
-        if (streak <= state.snakeSessionStats.maxStreak) return state;
-        return {
-          snakeSessionStats: {
-            ...state.snakeSessionStats,
-            maxStreak: streak,
-          },
-        };
       });
     },
 

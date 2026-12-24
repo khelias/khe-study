@@ -4,6 +4,7 @@ import { Thing } from '../../components/pictures/Thing';
 import { GAME_CONFIG } from '../../games/data';
 import { StatsDashboard, GameTypeStats } from '../../components/StatsDashboard';
 import { useTranslation } from '../../i18n/useTranslation';
+import { weakestSums } from '../../learner/weakSums';
 import { useGameStore } from '../../stores/gameStore';
 import { useProfileText } from '../../hooks/useProfileText';
 import { Stats } from '../../types/stats';
@@ -43,8 +44,9 @@ const GameValueRow: React.FC<{ gameType: string; value: number }> = ({ gameType,
 export const StatsModal: React.FC<StatsModalProps> = ({ stats, unlockedAchievements, onClose }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const highScores = useGameStore((state) => state.activeLearnerProfile.meta.highScores);
-  const spendableStars = useGameStore((state) => state.activeLearnerProfile.meta.stars);
+  const learner = useGameStore((state) => state.activeLearnerProfile);
+  const { highScores, stars: spendableStars } = learner.meta;
+  const weak = weakestSums(learner);
 
   return (
     <AppModal labelledBy="stats-modal-title" onClose={onClose} size="2xl">
@@ -86,6 +88,22 @@ export const StatsModal: React.FC<StatsModalProps> = ({ stats, unlockedAchieveme
         <section className="border-t border-rule-strong pt-5">
           <GameTypeStats stats={stats} />
         </section>
+
+        {weak.length > 0 && (
+          <section data-testid="weak-sums" className="border-t border-rule-strong pt-5">
+            <h3 className="ui-heading mb-2">{formatText(t.stats.weakSums)}</h3>
+            <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">
+              {weak.map(({ sum, attempts, correct }) => (
+                <div key={sum} className="ui-row flex items-center justify-between gap-3 px-2 py-3">
+                  <span className="text-lg font-semibold tabular-nums text-ink">{sum}</span>
+                  <span className="text-sm tabular-nums text-muted">
+                    {correct} / {attempts}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {stats.maxLevels && Object.keys(stats.maxLevels).length > 0 && (
           <section className="border-t border-rule-strong pt-5">

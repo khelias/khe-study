@@ -1,9 +1,8 @@
 /** One thing the child picks from the near shore: a tap or a drag to the bridge takes it there. */
 import React from 'react';
-import { markFirst } from '../../components/markFirst';
+import { markFirst, markNudge } from '../../components/markFirst';
 import { useDrag } from '../../components/oak/useDrag';
 import type { HerdAnimal, Piece } from '../../engine/bridge';
-import { clamp } from '../../utils/clamp';
 import { ANIMAL, CART, type Cell } from './layout';
 import { Beam, BridgePiece, Goer } from './Laid';
 
@@ -20,6 +19,8 @@ interface PickProps {
   off: boolean;
   /** The hand shows a new child to pick this one. */
   first: boolean;
+  /** Nothing more fits, so this one is to be taken back. */
+  nudge: boolean;
   /** Above this it is dropped on the bridge. */
   shore: number;
   onPick: () => void;
@@ -34,10 +35,11 @@ export const Pick: React.FC<PickProps> = ({
   taken,
   off,
   first,
+  nudge,
   shore,
   onPick,
 }) => {
-  const { x, y, d, width } = cell;
+  const { x, y, d, width, font } = cell;
   /** A finger finds a twig too. */
   const wide = Math.max(width, 56);
   const { drag, handlers, wasDrag } = useDrag(!off && !taken, (_dx, dy) => {
@@ -56,6 +58,7 @@ export const Pick: React.FC<PickProps> = ({
       }}
       {...handlers}
       {...markFirst(first)}
+      {...markNudge(nudge)}
       className="absolute touch-none rounded-lg"
       style={{
         left: x - wide / 2,
@@ -77,10 +80,7 @@ export const Pick: React.FC<PickProps> = ({
         aria-hidden
         className={`absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-white px-2 font-bold leading-snug text-ink ${taken ? 'opacity-50' : ''}`}
         style={{
-          fontSize:
-            kind === 'log'
-              ? clamp(d * 0.3, 15, 26)
-              : Math.min(20, Math.max(15, d * 0.17), (d * 1.75) / text.length),
+          fontSize: font ?? Math.min(20, Math.max(15, d * 0.17), (d * 1.75) / text.length),
         }}
       >
         {text}

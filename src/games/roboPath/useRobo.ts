@@ -5,6 +5,7 @@ import {
   helpOn,
   MOST_STEPS,
   runCards,
+  sameCard,
   sameCell,
   startOf,
   type RoboRun,
@@ -38,6 +39,8 @@ export interface Robo {
   shown: number;
   /** Not right the first time. */
   helped: boolean;
+  /** The row the robot did last, or the one laid for the child: playing it again changes nothing. */
+  known: RoboCard[];
 }
 
 /** Seconds a move takes, and how long the end of a run is seen. */
@@ -57,6 +60,7 @@ const fresh = (tasks: readonly RoboTask[], turn: number): Robo => ({
   tapped: null,
   shown: 0,
   helped: false,
+  known: tasks[turn]!.cards,
 });
 
 /** Back to laying cards; where the child says where they lead, the robot stays where it has shown them. */
@@ -74,6 +78,10 @@ const goOn = (kept: Robo, tasks: readonly RoboTask[]): Robo =>
   kept.phase === 'joy' && kept.turn < tasks.length - 1
     ? fresh(tasks, kept.turn + 1)
     : layAgain(kept, tasks[kept.turn]!);
+
+/** All places are filled with a row the robot has not done, so the next thing to press is play. */
+export const waitsForPlay = ({ phase, cards, known }: Robo, { slots }: RoboTask): boolean =>
+  phase === 'lay' && cards.length === slots && cards.some((card, i) => !sameCard(card, known[i]));
 
 export type RoboKey =
   { kind: 'go'; way: RoboWay } | { kind: 'ahead' } | { kind: 'turn'; by: 1 | -1 };
@@ -153,7 +161,14 @@ export function useRobo(
   };
   const start = () => {
     runRef.current = { run: runCards(taskNow(), nowRef.current.cards), wait: 0.15 };
-    change({ phase: 'run', robot: startOf(taskNow()), picked: null, counts: null, moves: 0 });
+    change({
+      phase: 'run',
+      robot: startOf(taskNow()),
+      picked: null,
+      counts: null,
+      moves: 0,
+      known: nowRef.current.cards,
+    });
     playSound('take', soundEnabled);
   };
 
@@ -174,6 +189,7 @@ export function useRobo(
       // Out of cards, or a nut left behind: nothing is lost, the cards wait to be mended.
       change({ helped: true });
       playSound('tilt', soundEnabled);
+      usePlaySessionStore.getState().noteMiss();
     }
   };
 

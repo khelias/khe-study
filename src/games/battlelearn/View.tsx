@@ -12,6 +12,7 @@ import { isLow } from '../../components/world/fit';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import {
   CONES_PER_ANSWER,
+  besideFire,
   hiddenSquare,
   isRevealed,
   isShipSunk,
@@ -129,6 +130,23 @@ const Lake = React.memo(function Lake({ board }: { board: BattleLearnProblem }) 
           })}
         </React.Fragment>
       ))}
+      {board.cones > 0 && (
+        <div aria-hidden className="lake-fires pointer-events-none absolute inset-0">
+          {besideFire(board).map(([row, col]) => (
+            <span
+              key={`${row} ${col}`}
+              data-testid="beside-fire"
+              className="lake-beside"
+              style={{
+                left: col * SQUARE + 5,
+                top: row * ROW + 4,
+                width: SQUARE - 10,
+                height: ROW - 8,
+              }}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
 });
@@ -434,8 +452,11 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
   };
 
   const length = question.prompt.length;
+  const burns = problem.ships.some((ship) => ship.hits > 0 && !isShipSunk(ship));
   const promptSize = !answering
-    ? 'whitespace-nowrap'
+    ? burns
+      ? ''
+      : 'whitespace-nowrap'
     : length > 45
       ? `world-prompt-long max-[767px]:text-[14.5px] ${length > 60 ? 'max-[359px]:text-[12.5px]' : 'max-[359px]:text-[14px]'}`
       : length > SHORT
@@ -468,7 +489,9 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
               data-testid="battlelearn-prompt"
               className={`text-balance font-bold leading-tight text-ink ${promptSize}`}
             >
-              {formatText(gameWon ? text.won : answering ? question.prompt : text.aim)}
+              {formatText(
+                gameWon ? text.won : answering ? question.prompt : burns ? text.beside : text.aim,
+              )}
             </p>
             {/* What a right answer brings, where the question and the screen leave room for it: the cones that were just used up. */}
             {answering && length <= SHORT && (

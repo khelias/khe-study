@@ -11,11 +11,10 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { playMoment } from '../../engine/audio';
-import { roundLevelLine } from '../../engine/progression';
-import { isTimedRound, ROUND_LIVES, roundAccuracy } from '../../engine/round';
+import { roundLevelLine, ROUNDS_PER_LEVEL } from '../../engine/progression';
+import { isTimedRound, ROUND_LIVES } from '../../engine/round';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
-import { SnakeSessionSummary } from './SnakeSessionSummary';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
 import { Flame } from '../../components/pictures/Picture';
@@ -42,9 +41,7 @@ export const GameResultScreen: React.FC = () => {
   const gameType = usePlaySessionStore((state) => state.gameType);
   const round = usePlaySessionStore((state) => state.round);
   const result = usePlaySessionStore((state) => state.roundResult);
-  const bestStreak = usePlaySessionStore((state) => state.bestStreak);
   const startNextRound = usePlaySessionStore((state) => state.startNextRound);
-  const snakeSessionStats = usePlaySessionStore((state) => state.snakeSessionStats);
   const met = usePlaySessionStore((state) => state.race);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
@@ -226,23 +223,26 @@ export const GameResultScreen: React.FC = () => {
               </p>
             )}
             {reached && !isTimed && (
-              <p
-                data-testid="round-end-level"
-                className={`${cardClass} ${line.kind === 'leveledUp' ? 'level-up-moment text-xl' : ''}`}
-              >
-                <Thing name="star-gold" size={line.kind === 'leveledUp' ? 56 : 40} />
-                <span>
-                  {formatText(levelLine)}
-                  {newsLine && (
-                    <span
-                      data-testid="round-end-news"
-                      className="block text-[17px] font-normal text-ink-2"
-                    >
-                      {formatText(newsLine)}
-                    </span>
-                  )}
-                </span>
-              </p>
+              <div data-testid="round-end-level" className="ui-card px-4 py-3">
+                {line.kind === 'toNext' ? (
+                  <>
+                    <LevelWay reached={result.roundsReached} next={line.nextLevel} />
+                    <p className="sr-only">{formatText(levelLine)}</p>
+                  </>
+                ) : (
+                  <p
+                    className={`flex items-center gap-3 font-bold leading-snug ${line.kind === 'leveledUp' ? 'level-up-moment text-xl' : 'text-lg'}`}
+                  >
+                    <Thing name="star-gold" size={line.kind === 'leveledUp' ? 56 : 40} />
+                    {formatText(levelLine)}
+                  </p>
+                )}
+                {newsLine && (
+                  <p data-testid="round-end-news" className="mt-1.5 text-[17px] leading-snug">
+                    {formatText(newsLine)}
+                  </p>
+                )}
+              </div>
             )}
             {race && <RaceCard race={race} won={reached} />}
             {result.achievements.map((achievement) => (
@@ -256,21 +256,6 @@ export const GameResultScreen: React.FC = () => {
                 </span>
               </p>
             ))}
-            {snakeSessionStats.maxSnakeLength > 0 && (
-              <SnakeSessionSummary stats={snakeSessionStats} />
-            )}
-            {isTimed && (
-              <dl className="ui-card grid grid-cols-2 gap-x-3 px-4 py-2">
-                <Figure
-                  label={formatText(t.gameScreen.factDrill.bestStreakLabel)}
-                  value={bestStreak}
-                />
-                <Figure
-                  label={formatText(t.gameScreen.factDrill.finalAccuracyLabel)}
-                  value={`${roundAccuracy(round)}%`}
-                />
-              </dl>
-            )}
           </div>
 
           {easier !== null && (
@@ -352,9 +337,20 @@ const RaceCard: React.FC<{ race: RaceMet; won: boolean }> = ({ race: { rival, ne
   );
 };
 
-const Figure: React.FC<{ label: string; value: string | number }> = ({ label, value }) => (
-  <div className="flex flex-wrap items-baseline justify-center gap-x-2">
-    <dt className="ui-label">{label}</dt>
-    <dd className="text-xl font-bold tabular-nums">{value}</dd>
-  </div>
+/** How far the next level is: a part for each round it takes, and its number at the end. */
+const LevelWay: React.FC<{ reached: number; next: number }> = ({ reached, next }) => (
+  <span aria-hidden data-testid="level-way" data-reached={reached} className="flex items-center">
+    {Array.from({ length: ROUNDS_PER_LEVEL }, (_, i) => (
+      <span key={i} className="mr-1.5 h-4 flex-1 overflow-hidden rounded-full bg-rule">
+        {i < reached && (
+          <span
+            className={`block h-full rounded-full bg-study ${i === reached - 1 ? 'level-way-grows' : ''}`}
+          />
+        )}
+      </span>
+    ))}
+    <span className="font-display grid size-11 shrink-0 place-items-center rounded-full bg-sun text-2xl leading-none text-ink">
+      {next}
+    </span>
+  </span>
 );

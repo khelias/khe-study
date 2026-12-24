@@ -95,11 +95,9 @@ export function useRace(
   const answer = (value: number) => {
     const { race, steps } = nowRef.current;
     const right = value === race.fact.answer;
-    const { factorA, opSymbol, factorB } = race.fact;
-    const asked = { label: `${factorA} ${opSymbol} ${factorB}`, fact: factName(race.fact) };
     const next = answerFact(race, value, rng, factsKnown);
     playMoment(right ? 'right' : 'wrong', soundEnabled);
-    onAnswer(right, { asked });
+    onAnswer(right, { asked: { fact: factName(race.fact) } });
     usePlaySessionStore.getState().restartProblemTimer();
     const at = race.stones.indexOf(value);
     show(right ? { race: next, steps: [...steps, at] } : { race: next, tried: at });

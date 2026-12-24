@@ -52,7 +52,7 @@ export interface AnswerOptions {
    */
   revealed?: boolean;
   /** Which of the round's tasks was answered, for a game that holds them all in one problem and sums them up at its end. */
-  asked?: { label: string; fact?: string };
+  asked?: { fact?: string };
   /** Which of the problem's `itemsOf` this answers, when it has several and `asked` does not say. */
   item?: string;
   /** What the child has met of them, where no single one was right or wrong. */
@@ -67,7 +67,7 @@ function answeredItem(
 ): { item: string; askedNow: boolean } | null {
   const items = gameRegistry.get(gameType)?.itemsOf?.(problem) ?? [];
   if (items.length === 1) return { item: items[0]!, askedNow: false };
-  const item = items.length > 0 ? (options?.item ?? options?.asked?.label) : undefined;
+  const item = items.length > 0 ? options?.item : undefined;
   return item === undefined ? null : { item, askedNow: true };
 }
 
@@ -103,8 +103,6 @@ export function useAnswerHandler({
   const setProblem = usePlaySessionStore((state) => state.setProblem);
   const addScore = usePlaySessionStore((state) => state.addScore);
   const submitAnswer = usePlaySessionStore((state) => state.submitAnswer);
-  const recordSnakeFact = usePlaySessionStore((state) => state.recordSnakeFact);
-  const trackSnakeStreak = usePlaySessionStore((state) => state.trackSnakeStreak);
   const recordRoundAnswer = usePlaySessionStore((state) => state.recordRoundAnswer);
   const noteRoundAchievements = usePlaySessionStore((state) => state.noteRoundAchievements);
 
@@ -138,11 +136,6 @@ export function useAnswerHandler({
         noteAnswer(gameType, item, isAttempt ? isCorrect : null, askedNow);
       }
       const newStreak = !isAttempt ? currentStreak : isCorrect ? currentStreak + 1 : 0;
-
-      if (isAttempt && options?.asked) {
-        recordSnakeFact(options.asked.label, isCorrect);
-        trackSnakeStreak(newStreak);
-      }
 
       const { newAchievements } = isAttempt
         ? recordAnswer(isCorrect, points)
@@ -221,8 +214,6 @@ export function useAnswerHandler({
       getRng,
       generateProblemForGame,
       updateHighScore,
-      recordSnakeFact,
-      trackSnakeStreak,
     ],
   );
 

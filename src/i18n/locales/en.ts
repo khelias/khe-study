@@ -145,16 +145,6 @@ export const en = {
     wrong: 'Wrong',
     raceOver: 'The race is over!',
     highScore: 'High score',
-    snakeSummary: {
-      title: 'Round summary',
-      maxLength: 'Longest snake',
-      accuracy: 'Accuracy',
-      bestStreak: 'Best streak',
-      factsAttempted: 'Facts',
-      hardestFacts: 'Practice these next time',
-      noMistakes: 'No mistakes, well done!',
-      noFactsAttempted: "You didn't reach any facts this run. Try again!",
-    },
   },
 
   // Stats
@@ -172,6 +162,7 @@ export const en = {
     streakSuffix: 'correct in a row',
     perGame: 'per game',
     noGamesPlayed: 'No game types played yet',
+    weakSums: 'These sums need practice',
     mostPlayedGames: 'Most played games',
     gamesLabel: 'games',
   },
@@ -457,8 +448,6 @@ export const en = {
       stumble: 'You stumbled! Look at the right answer.',
       won: 'You won the race!',
       lost: 'This time the {rival} was faster.',
-      bestStreakLabel: 'Best streak',
-      finalAccuracyLabel: 'Accuracy',
       rivals: {
         snail: 'snail',
         duck: 'duck',
@@ -1086,6 +1075,8 @@ export const en = {
       desc: 'Put syllables together into a word',
       gameDescription:
         'Lay the syllables on the log so they name what is in the picture. Tap a syllable or drag it into place. If the word is not right, the right syllables stay and you try the others again. The squirrel climbs closer to its nest with each right word.',
+      hintRevealNextCost: 'Reveal next syllable',
+      hintEliminateCost: 'Remove one wrong syllable',
     },
     pattern: {
       title: 'Song Train',
@@ -1131,7 +1122,7 @@ export const en = {
       yourTurn: 'Now you hide the squirrel!',
       again: 'Hide the squirrel again!',
       foxLooks: 'The fox looks {where}.',
-      hideElsewhere: 'Hide the squirrel somewhere else.',
+      hideElsewhere: 'Hide the squirrel somewhere else!',
       caught: 'The fox found the squirrel!',
       foxLooked: 'It looked {where}.',
       safe: 'The fox did not find the squirrel!',
@@ -1192,6 +1183,7 @@ export const en = {
       desc: 'Find the correct letter',
       gameDescription:
         'A capital letter stands on the stump. Lay the same small letter on the log. Later a piece of the alphabet lies on the log and you put the missing letter in its place. The squirrel climbs closer to its nest with each right answer.',
+      hintEliminateCost: 'Remove one wrong letter',
     },
     unit_conversion: {
       title: 'The Bridge',
@@ -1229,8 +1221,8 @@ export const en = {
       prompt: 'Make both sides equal',
       inPairs: 'Each weight goes on twice',
       inThrees: 'Each weight goes on three times',
-      tooLight: 'Too light',
-      tooHeavy: 'Too heavy',
+      tooLight: 'Too light! Take one off.',
+      tooHeavy: 'Too heavy! Take one off.',
       level: 'Balanced!',
       layWeight: 'Put {weight} on the pan',
       takeWeight: 'Take {weight} off',
@@ -1461,6 +1453,7 @@ export const en = {
     shape_dash: {
       title: 'Shape Dash',
       desc: 'Jump, and pick the right shape at the gate',
+      goal: 'Bring the squirrel home to its nest!',
       gameDescription:
         'The squirrel is going home to its nest, and there are five stretches on the way: stumps, lily pads, ropes, a slide and a glide. Tap the screen or press Space. On the slide and the glide, hold your finger down. At a gate it waits until you pick the right shape. If you fall, you try again from the same place and lose no life. The nuts stay in the nest and bring new squirrels.',
       how: {
@@ -1681,6 +1674,7 @@ export const en = {
   // BattleLearn game
   battlelearn: {
     aim: 'Where do you shoot?',
+    beside: 'Look for the ship beside the fire!',
     shipsSunk: 'Ships sunk',
     board: 'A lake. Ships in the mist: {count}',
     cell: '{cell}, mist',

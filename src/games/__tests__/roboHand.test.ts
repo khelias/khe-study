@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../../engine/rng';
 import type { RoboTask } from '../../types/game';
 import { generateRoboPath } from '../roboPath/generator';
-import { nextKey, pressed, type Robo } from '../roboPath/useRobo';
+import { nextKey, pressed, waitsForPlay, type Robo } from '../roboPath/useRobo';
 
 const START = { cards: [], picked: null, counts: null } as unknown as Robo;
 
@@ -36,5 +36,25 @@ describe('the hand on Roborada’s cards', () => {
     expect(nextKey(task!, [other])).toBeNull();
     // Nor once a card counts more steps than there are to go.
     expect(nextKey(task!, [{ ...first, steps: first.steps + 1 }])).toBeNull();
+  });
+});
+
+describe('the hand that comes back over play', () => {
+  const row = (known: RoboTask['cards'], cards: RoboTask['cards'], phase = 'lay') =>
+    ({ phase, cards, known }) as unknown as Robo;
+  const task = (kind: RoboTask['kind']) => ({ kind, slots: 2 }) as RoboTask;
+  const right = { kind: 'go', way: 0, steps: 1 } as const;
+  const down = { kind: 'go', way: 1, steps: 1 } as const;
+
+  it('waits for a full row that is the child’s own', () => {
+    expect(waitsForPlay(row([], [right]), task('go'))).toBe(false);
+    expect(waitsForPlay(row([], [right, down]), task('go'))).toBe(true);
+    expect(waitsForPlay(row([], [right, down], 'run'), task('go'))).toBe(false);
+    expect(waitsForPlay(row([right, down], [right, down]), task('where'))).toBe(false);
+  });
+
+  it('does not send the robot to do again what has just gone wrong, or what was laid wrong for it', () => {
+    expect(waitsForPlay(row([right, right], [right, right]), task('mend'))).toBe(false);
+    expect(waitsForPlay(row([right, right], [right, down]), task('mend'))).toBe(true);
   });
 });

@@ -36,7 +36,9 @@ export function sayApart(
   t: Translations,
 ): string {
   const { hours, minutes } = way === 'later' ? timeBetween(before, at) : timeBetween(at, before);
-  const time = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
+  const time = [hours && `${hours}\u00a0h`, minutes && `${minutes}\u00a0min`]
+    .filter(Boolean)
+    .join(' ');
   return t.games.time_match[way]
     .replace('{before}', sayTime(before, 'day', t))
     .replace('{event}', event)

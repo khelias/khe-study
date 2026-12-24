@@ -112,8 +112,9 @@ describe('SentenceLogicView', () => {
     findAll();
     expect(prompt().textContent).toBe('Nüüd peida sina orav!');
     wait(1500);
-    expect(prompt().textContent).toBe('');
+    expect(prompt().textContent).toBe('Peida orav mujale!');
     expect(drawn()).toBe(2);
+    expect(prompt().querySelectorAll('img[src*="magnifier"]')).toHaveLength(2);
   });
 
   it('puts the sentence by the picture, and then leaves only whom to find', () => {
@@ -171,7 +172,7 @@ describe('SentenceLogicView', () => {
     findAll();
     expect(said()).toBe('Nüüd peida sina orav!');
     wait(1500);
-    expect(said()).toBe('Rebane vaatab kivi taha ja puu alla. Peida orav mujale.');
+    expect(said()).toBe('Rebane vaatab kivi taha ja puu alla. Peida orav mujale!');
     fireEvent.click(heap('Maja ees'));
     expect(onAnswer).toHaveBeenCalledTimes(5);
     wait(4600);

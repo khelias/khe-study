@@ -48,7 +48,7 @@ test.describe('phone', () => {
       true,
     );
     await page.goto('/study/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Tänane rada' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nupukas' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
 
     await pressMain(page, 'Mängi: Tähedetektiiv');
@@ -75,9 +75,7 @@ test.describe('phone', () => {
     ]);
 
     await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Tänane rada tehtud!' }),
-    ).toBeVisible();
+    await expect(page.getByTestId('path-done')).toHaveText('Tänane rada tehtud!');
     await expect(page.getByTestId('path-streak')).toContainText('1 päev järjest');
   });
 });

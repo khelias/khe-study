@@ -35,7 +35,7 @@ test.describe('Kaalud in the lit world', () => {
     await overload(page);
     const count = await laid(page).count();
     await expect(lives).toHaveAccessibleName('Elusid alles: 2', { timeout: 5_000 });
-    await expect(stage(page).getByRole('status')).toHaveText('Liiga raske');
+    await expect(stage(page).getByRole('status')).toContainText('Liiga raske!');
     await expect(laid(page)).toHaveCount(count);
 
     for (let left = count; left > 0; left--) await laid(page).first().click();

@@ -6,6 +6,7 @@ import {
   localDay,
   nextAfterRound,
   nextSlot,
+  openSlotOf,
   parsePathSlot,
   pathAfterFocus,
   pathForDay,
@@ -352,5 +353,21 @@ describe('nextAfterRound', () => {
     expect(parsePathSlot('3')).toBeNull();
     expect(parsePathSlot('x')).toBeNull();
     expect(parsePathSlot(null)).toBeNull();
+  });
+});
+
+describe('openSlotOf', () => {
+  it('finds where a game still waits, and nothing for one that is done or not on the path', () => {
+    const slots = [
+      { gameId: 'pattern', stickerId: 'fox' },
+      { gameId: 'robo_path', stickerId: null },
+      { gameId: 'pattern', stickerId: null },
+      { gameId: 'battlelearn', stickerId: 'owl' },
+    ];
+    const path = { day: '2026-12-25', slots };
+    expect(openSlotOf(path, 'pattern')).toBe(2);
+    expect(openSlotOf(path, 'battlelearn')).toBeNull();
+    expect(openSlotOf(path, 'time_match')).toBeNull();
+    expect(openSlotOf(null, 'pattern')).toBeNull();
   });
 });

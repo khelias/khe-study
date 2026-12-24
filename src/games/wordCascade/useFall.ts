@@ -53,7 +53,7 @@ export function useFall(
   paint: (world: Fall, seconds: number) => void,
 ) {
   const tell = (world: Fall, happening: FallHappening) => {
-    const asked = { label: problem.words[world.word]!.word };
+    const item = problem.words[world.word]!.word;
     switch (happening.what) {
       case 'catch':
         playSound('tap', soundEnabled);
@@ -61,11 +61,11 @@ export function useFall(
       case 'done':
         playMoment('right', soundEnabled);
         show({ note: null, caught: world.ids++ });
-        return onAnswer(true, { asked, revealed: world.missed });
+        return onAnswer(true, { item, revealed: world.missed });
       case 'wrong':
         playMoment('wrong', soundEnabled);
         show({ note: { what: 'wrong', letter: happening.letter, left: NOTE_S } });
-        return onAnswer(false, { asked });
+        return onAnswer(false, { item });
       case 'prick':
         playSound('wrong', soundEnabled);
         return show({ note: { what: 'prick', letter: '', left: NOTE_S } });

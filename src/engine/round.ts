@@ -31,6 +31,8 @@ export interface RoundState {
   lives: number;
   /** A life was lost, even if a BattleLearn heart gave it back. */
   lostLife: boolean;
+  /** A hint was taken; the round's first is free. */
+  hinted: boolean;
   answered: number;
   correct: number;
   status: RoundStatus;
@@ -47,6 +49,7 @@ export const createRound = (spec: RoundSpec): RoundState => ({
   progress: 0,
   lives: roundHasLives(spec) ? ROUND_LIVES : 0,
   lostLife: false,
+  hinted: false,
   answered: 0,
   correct: 0,
   status: 'playing',
@@ -82,15 +85,18 @@ export const gainRoundLife = (state: RoundState): RoundState => {
   return { ...state, lives: state.lives + 1 };
 };
 
+/** What a hint of the lamp costs now: the first of a round is free. */
+export const hintPrice = (state: RoundState | null, cost: number): number =>
+  state?.hinted === false ? 0 : cost;
+
+/** The child took a hint from the lamp. */
+export const takeRoundHint = (state: RoundState): RoundState => ({ ...state, hinted: true });
+
 /** A timed round ended: the game says whether the child was faster than the clock. */
 export const finishTimedRound = (state: RoundState, won: boolean): RoundState => {
   if (state.status !== 'playing' || !isTimedRound(state.spec)) return state;
   return { ...state, status: won ? 'reached' : 'lost' };
 };
-
-/** Right answers as a whole percentage of the round's answers. */
-export const roundAccuracy = (state: RoundState): number =>
-  state.answered === 0 ? 0 : Math.round((state.correct / state.answered) * 100);
 
 /** A round reached without losing a life (a timed one without a wrong answer). */
 export const isRoundPerfect = (state: RoundState): boolean =>
@@ -104,6 +110,6 @@ export const isRoundPerfect = (state: RoundState): boolean =>
 export const roundMovesLevel = ({ spec, status, correct }: RoundState): boolean =>
   !isTimedRound(spec) && !(status === 'reached' && correct === 0);
 
-/** A round that shows the child is past the level: it could have lost a life and did not. */
+/** A round that shows the child is past the level: it could have lost a life and did not, unhelped. */
 export const isRoundPastLevel = (state: RoundState): boolean =>
-  !state.spec.safe && isRoundPerfect(state);
+  !state.spec.safe && !state.hinted && isRoundPerfect(state);

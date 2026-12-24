@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  besideFire,
   hiddenSquare,
   isRevealed,
   isShipSunk,
@@ -17,6 +18,54 @@ import {
 import { createRng } from '../rng';
 import { generateBattleLearn } from '../../games/battlelearn/generator';
 import type { BattleLearnProblem, Ship } from '../../types/game';
+
+describe('besideFire', () => {
+  const ship = (hits: number): Ship[] => [
+    {
+      id: 0,
+      hits,
+      length: 2,
+      positions: [
+        [1, 1],
+        [1, 2],
+      ],
+    } as unknown as Ship,
+  ];
+  const board = (ships: Ship[], revealed: [number, number][]) =>
+    ({
+      ships,
+      revealed,
+      cellGrid: Array.from({ length: 3 }, () => Array(3).fill('empty')),
+    }) as unknown as BattleLearnProblem;
+
+  it('is under the mist next to a ship that burns, straight on and not across', () => {
+    const burning = board(ship(1), [
+      [1, 1],
+      [0, 1],
+    ]);
+    expect(besideFire(burning)).toEqual([
+      [2, 1],
+      [1, 0],
+      [1, 2],
+    ]);
+  });
+
+  it('is nowhere beside a ship that is sunk', () => {
+    const all: [number, number][] = [
+      [1, 1],
+      [1, 2],
+    ];
+    expect(besideFire(board(ship(2), all))).toEqual([]);
+  });
+
+  it('stays on the water at its edge', () => {
+    expect(besideFire(board(ship(1), [[1, 2]]))).toEqual([
+      [0, 2],
+      [2, 2],
+      [1, 1],
+    ]);
+  });
+});
 
 describe('placeShips', () => {
   it('should place ships without overlaps', () => {

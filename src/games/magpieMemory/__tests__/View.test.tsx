@@ -110,6 +110,9 @@ describe('MagpieMemoryView', () => {
     expect(said()).toBe('Käi veel!');
     expect(shut()).toBe(6);
     expect(pile('child')).toBe(1);
+    expect(screen.getByTestId('pairs-child')).toHaveTextContent('1');
+    expect(screen.getByTestId('pairs-child')).toHaveClass('bg-sun');
+    expect(screen.getByTestId('pairs-magpie')).toHaveTextContent('0');
     for (const pair of [2, 3, 4]) {
       look(2 * pair - 1, 2 * pair);
       wait(TAKEN);

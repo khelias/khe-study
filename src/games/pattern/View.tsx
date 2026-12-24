@@ -6,7 +6,7 @@
 import React, { useRef } from 'react';
 import { Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
-import { markAsked, useFirstMove } from '../../components/markFirst';
+import { markAsked, markNudge, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons, SignButton } from '../../components/shared';
 import { isLow, promptExtra } from '../../components/world/fit';
 import { HandOver } from '../../components/world/HandOver';
@@ -222,6 +222,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
                       label={text.go}
                       data-testid="train-go"
                       disabled={phase !== 'seat' || !isFull(song)}
+                      {...markNudge(phase === 'seat' && isFull(song))}
                       onClick={go}
                       className={`world-go pointer-events-auto ${low ? 'order-last' : ''}`}
                     />

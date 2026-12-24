@@ -209,6 +209,19 @@ describe('TimeMatchView', () => {
     expect(goal()).toBeNull();
   });
 
+  it('shows on the running clock where to stop it, at the first levels alone', () => {
+    const waits = () => screen.queryByTestId('day-waits');
+    for (const showsGoal of [true, false]) {
+      show({ ...problem, showsGoal });
+      setDay();
+      expect(waits()).toBeNull();
+      fireEvent.click(screen.getByTestId('day-skip'));
+      wait(1700);
+      expect(waits() !== null).toBe(showsGoal);
+      cleanup();
+    }
+  });
+
   it('sets the hour for a star, and the minutes stay the child’s', () => {
     show();
     takeHint('set_hour');

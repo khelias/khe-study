@@ -109,16 +109,6 @@ describe('playSessionStore', () => {
       expect(store.finishTimedRound(true)?.status).toBe('reached');
     });
 
-    it('keeps the best streak of the round', () => {
-      const store = usePlaySessionStore.getState();
-      store.startGame('word_builder');
-      store.submitAnswer(true);
-      store.submitAnswer(true);
-      store.submitAnswer(false);
-      store.submitAnswer(true);
-      expect(usePlaySessionStore.getState().bestStreak).toBe(2);
-    });
-
     it('returning to the menu drops the round', () => {
       usePlaySessionStore.getState().startGame('word_builder');
       usePlaySessionStore.getState().returnToMenu();
@@ -400,6 +390,49 @@ describe('playSessionStore', () => {
 
       expect(usePlaySessionStore.getState().score).toBe(30);
     });
+  });
+
+  describe('what goes wrong on a task', () => {
+    const misses = () => usePlaySessionStore.getState().misses;
+
+    it('is counted, a miss that costs no life too, until a right answer or another task', () => {
+      const { startGame, setProblem, recordRoundAnswer, noteMiss } = usePlaySessionStore.getState();
+      startGame('battlelearn');
+      const board = generateBattleLearn(1, createRng(3));
+      setProblem(board);
+      recordRoundAnswer(false);
+      noteMiss();
+      expect(misses()).toBe(2);
+      setProblem({ ...board, cones: 2 });
+      expect(misses()).toBe(2);
+      recordRoundAnswer(true);
+      expect(misses()).toBe(0);
+      noteMiss();
+      setProblem({ ...board, uid: 'next' });
+      expect(misses()).toBe(0);
+    });
+  });
+
+  it('keeps a round whose free hint is taken when the child leaves it, so none is given twice', () => {
+    const { startGame, setProblem, payForHint, returnToMenu } = usePlaySessionStore.getState();
+    startGame('word_builder');
+    setProblem({ type: 'word_builder', uid: 'one', shuffled: [] } as unknown as Problem);
+    payForHint(1);
+    returnToMenu();
+    expect(startGame('word_builder')).toBe(true);
+    expect(usePlaySessionStore.getState().round?.hinted).toBe(true);
+  });
+
+  it('gives the first hint of a round free, and leaves it free after one it could not sell', () => {
+    const { startGame, payForHint } = usePlaySessionStore.getState();
+    const stars = () => useGameStore.getState().activeLearnerProfile.meta.stars;
+    startGame('word_builder');
+    const before = stars();
+    expect(payForHint(before + 1)).toBe(true);
+    expect(stars()).toBe(before);
+    expect(payForHint(before + 1)).toBe(false);
+    expect(stars()).toBe(before);
+    expect(usePlaySessionStore.getState().round?.hinted).toBe(true);
   });
 
   describe('Problem timing', () => {

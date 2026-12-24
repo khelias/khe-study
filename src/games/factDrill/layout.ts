@@ -5,7 +5,7 @@ import { clamp } from '../../utils/clamp';
 
 /** The prompt under the bar, and the line of the race with whoever runs on it. */
 const PROMPT = 62;
-const LINE = 64;
+const LINE = 62;
 /** A stone's picture is as wide as this in its own units, and stands so far from the next one. */
 const STONE = 61;
 const APART = 1.12;
@@ -35,7 +35,7 @@ export function layRace(safe: Room): RaceLayout {
   const right = safe.left + safe.width;
   const bottom = safe.top + safe.height;
   const under = safe.top + PROMPT + promptExtra(safe);
-  const big = isLarge(safe) ? 1.5 : 1;
+  const big = isLarge(safe) ? 1.5 : 1.25;
   const half = Math.min(safe.width / 2 - 34, 360);
   const line = low
     ? { y: safe.top + 46, from: right - safe.width * 0.4, to: right - 96, size: 1 }

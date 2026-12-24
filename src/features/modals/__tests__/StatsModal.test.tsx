@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../../../i18n';
 import type { Stats } from '../../../types/stats';
 import { StatsModal } from '../StatsModal';
+import { useGameStore } from '../../../stores/gameStore';
 import { setLearnerMeta } from '../../../test/utils';
 
 const stats: Stats = {
@@ -46,5 +47,30 @@ describe('StatsModal', () => {
 
     expect(balanceCard).toHaveTextContent('2');
     expect(lifetimeCard).toHaveTextContent('6');
+  });
+
+  it('tells the parent which sums go wrong, and nothing while none does', () => {
+    const show = () =>
+      render(<StatsModal stats={stats} unlockedAchievements={[]} onClose={vi.fn()} />);
+    show();
+    expect(screen.queryByTestId('weak-sums')).toBeNull();
+    cleanup();
+    const { activeLearnerProfile } = useGameStore.getState();
+    const [skill, mastery] = Object.entries(activeLearnerProfile.skillMastery)[0] ?? ['times', {}];
+    act(() => {
+      useGameStore.setState({
+        activeLearnerProfile: {
+          ...activeLearnerProfile,
+          skillMastery: {
+            [skill]: {
+              ...mastery,
+              factsKnown: { '7x8': { attempts: 4, correct: 1, lastSeen: 0 } },
+            } as never,
+          },
+        },
+      });
+    });
+    show();
+    expect(screen.getByTestId('weak-sums')).toHaveTextContent('7 × 81 / 4');
   });
 });

@@ -56,7 +56,6 @@ export function useCrawl(
   const { tasks } = problem;
 
   const keepLength = ({ longest }: Meadow) => {
-    usePlaySessionStore.getState().trackSnakeLength(longest);
     useGameStore
       .getState()
       .updateStats((stats) =>
@@ -66,7 +65,10 @@ export function useCrawl(
 
   const tell = (world: Meadow, happening: Happening) => {
     const task = tasks[world.task]!;
-    const asked = { label: labelOf(task), fact: task.kind === 'answer' ? task.fact : undefined };
+    const about = {
+      asked: { fact: task.kind === 'answer' ? task.fact : undefined },
+      item: labelOf(task),
+    };
     switch (happening.what) {
       case 'bite':
       case 'done': {
@@ -75,7 +77,7 @@ export function useCrawl(
         if (happening.what === 'bite') return;
         playMoment('right', soundEnabled, AFTER_BITE_S);
         keepLength(world);
-        return onAnswer(true, { asked, revealed: world.missed });
+        return onAnswer(true, { ...about, revealed: world.missed });
       }
       case 'burst':
         playMoment('munch', soundEnabled);
@@ -86,7 +88,7 @@ export function useCrawl(
         playMoment('munch', soundEnabled);
         playMoment('wrong', soundEnabled, AFTER_BITE_S);
         show({ note: { what: 'wrong', value: happening.value, left: NOTE_S } });
-        return onAnswer(false, { asked });
+        return onAnswer(false, about);
       case 'prick':
         playSound('wrong', soundEnabled);
         return show({ note: { what: 'prick', value: 0, left: NOTE_S } });

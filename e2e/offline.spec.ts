@@ -21,7 +21,7 @@ const buildMark = (page: Page) => page.locator('meta[name="e2e-build"]').getAttr
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 const shellCaches = async (page: Page) => (await cacheNames(page)).filter(isShellCache);
 const menuShown = (page: Page) =>
-  expect(page.getByRole('heading', { name: 'Tänane rada' })).toBeVisible();
+  expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
 
 async function openControlled(page: Page): Promise<void> {
   await page.goto('/study/');

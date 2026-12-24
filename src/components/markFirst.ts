@@ -14,6 +14,14 @@ export function endFirstMove(): void {
   if (gameType) useGameStore.getState().noteMoveShown(gameType);
 }
 
+export const NUDGE_MARK = 'data-nudge';
+/**
+ * Marks what a child who has stopped may tap to go on. Never the answer: a thing to take back, or play
+ * once all is laid.
+ */
+export const markNudge = (is: boolean): { [NUDGE_MARK]?: true } =>
+  is ? { [NUDGE_MARK]: true } : {};
+
 /** Stays bright by the hand: what is asked. */
 export const FIRST_MOVE_ASKS = 'data-first-move-asks';
 export const markAsked = { [FIRST_MOVE_ASKS]: true } as const;

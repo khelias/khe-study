@@ -201,6 +201,12 @@ export function nextSlot(path: TodayPath): number | null {
   return index === -1 ? null : index;
 }
 
+/** Where a game still waits on the path, for a round of it begun from the picker; null when nowhere. */
+export function openSlotOf(path: TodayPath | null, gameId: string): number | null {
+  const index = path?.slots.findIndex((s) => s.stickerId === null && s.gameId === gameId) ?? -1;
+  return index === -1 ? null : index;
+}
+
 export const isPathDone = (path: TodayPath): boolean =>
   path.slots.length > 0 && nextSlot(path) === null;
 
@@ -218,7 +224,7 @@ export interface SlotResult {
 }
 
 /**
- * A round started from slot `slot` of the path for `day` reached its goal: the
+ * A round of the game in slot `slot` of the path for `day` reached its goal: the
  * slot gets the next sticker of the set, which goes into the album; the last
  * slot finishes the day and grows the streak. Null when the slot is not open
  * (another day's path, a slot already done, another game).

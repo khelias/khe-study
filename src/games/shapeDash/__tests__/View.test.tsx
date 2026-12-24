@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ShapeDashView } from '../View';
 import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { playMoment, playSound } from '../../../engine/audio';
+import { createRound } from '../../../engine/round';
 import { NUT_POINTS } from '../../../engine/shapeDash';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -100,6 +101,14 @@ describe('ShapeDashView', () => {
     expect(area()).toBeTruthy();
     wait(4000);
     expect(plate('Ring')).toBeEnabled();
+  });
+
+  it('says where the squirrel goes until its first gate is passed', () => {
+    usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 8 }) });
+    show(track({ gates: [gate(2000), gate(4000)] }), { level: 3 });
+    expect(prompt()).toBe('Vii orav koju pessa!');
+    act(() => void usePlaySessionStore.getState().recordRoundAnswer(true));
+    expect(prompt()).toBeUndefined();
   });
 
   it('shuts a wrong shape, and the right one after it counts as shown', () => {

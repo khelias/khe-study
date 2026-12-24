@@ -15,6 +15,7 @@ import {
   type RoundState,
 } from '../engine/round';
 import { gameRegistry } from '../games/registry';
+import { openSlotOf } from '../meta/path';
 import type { AchievementUnlock } from '../types/achievement';
 
 /** Time for the last answer's feedback before the end screen covers the game. */
@@ -61,9 +62,12 @@ export function useRoundFlow(): UseRoundFlowResult {
     const standing = game.getLevelProgress(gameType);
     if (record) addAchievements(record.newAchievements);
 
+    const { path } = game.activeLearnerProfile.meta;
+    // From home or from the picker: what counts is that the game waits on the path.
+    const slot = openSlotOf(path, gameType);
     const pathResult =
-      reached && session.pathSlot !== null
-        ? game.completePathSlot(session.pathSlot, gameType, session.gameStartTime ?? undefined)
+      reached && slot !== null
+        ? game.completePathSlot(slot, gameType, session.gameStartTime ?? undefined)
         : null;
 
     if (session.gameStartTime) {

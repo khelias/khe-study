@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { FirstMove } from '../FirstMove';
-import { markAsked, markFirst } from '../markFirst';
+import { FirstMove, Nudge } from '../FirstMove';
+import { markAsked, markFirst, markNudge } from '../markFirst';
 import { learnerMeta } from '../../test/utils';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 
@@ -90,5 +90,29 @@ describe('FirstMove', () => {
     cleanup();
     show(<span {...markFirst(true)} />, true);
     expect(hand()).toBeNull();
+  });
+});
+
+describe('Nudge', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('is there only while something is marked', () => {
+    const at = (is: boolean) => (
+      <>
+        <span {...markNudge(is)} />
+        <Nudge />
+      </>
+    );
+    const { rerender } = render(at(false));
+    expect(screen.queryByTestId('nudge')).toBeNull();
+    rerender(at(true));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.queryByTestId('nudge')).not.toBeNull();
   });
 });

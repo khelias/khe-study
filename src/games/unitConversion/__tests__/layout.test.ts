@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LoadTask } from '../../../engine/bridge';
+import type { LoadTask, Piece } from '../../../engine/bridge';
 import { createRng } from '../../../engine/rng';
 import { generateUnitConversion } from '../generator';
 import {
@@ -116,6 +116,12 @@ describe('the bridge on the screen', () => {
     expect(logs[3]!.width).toBeLessThan(1.3 * (deck.right - deck.left));
   });
 
+  it('draws a log of a few centimetres so that it is seen, and the last one still ends at the far bank', () => {
+    const logs = inMillimetres([40, 3960], 4000);
+    expect(logs[0]!.width).toBeGreaterThanOrEqual(20);
+    expect(logs[1]!.x + logs[1]!.width).toBeCloseTo(deck.right);
+  });
+
   it.each([[[3900, 50, 50]], [[50, 50, 100, 3800]], [[2000, 1000, 1000]], [[100, 100, 100, 100]]])(
     'keeps the names of %j clear of each other',
     (sizes) => {
@@ -152,6 +158,8 @@ describe('the bridge on the screen', () => {
 });
 
 describe('layLogPile', () => {
+  const nameOf = ({ mark }: Piece) => mark.map(({ count, unit }) => `${count} ${unit}`).join(' ');
+
   it.each([...SCREENS, [667, 375]] as const)(
     'lays the logs in scale with the gap, each clear of the others, on a %i by %i screen',
     (w, h) => {
@@ -161,8 +169,8 @@ describe('layLogPile', () => {
         for (let seed = 1; seed <= 12; seed++) {
           for (const task of generateUnitConversion(level, createRng(seed)).tasks) {
             if (task.kind !== 'gap') continue;
-            const cells = layLogPile(layout, task);
-            cells.forEach(({ x, y, d, width }, i) => {
+            const cells = layLogPile(layout, task, nameOf);
+            cells.forEach(({ x, y, d, width, font }, i) => {
               const what = `level ${level}, seed ${seed}, log ${i}`;
               const real = (task.pieces[i]!.size / task.goal) * span;
               if (real >= 22 && real <= span) expect(width, what).toBeCloseTo(real);
@@ -170,6 +178,10 @@ describe('layLogPile', () => {
               expect(x - width / 2, what).toBeGreaterThanOrEqual(0);
               expect(x + width / 2, what).toBeLessThanOrEqual(w);
               expect(y + d / 2, what).toBeLessThanOrEqual(h);
+              // A letter is hardly over half as wide as it is high, and there is air at both ends.
+              const half = (nameOf(task.pieces[i]!).length * font! * 0.55 + 16) / 2;
+              expect(x - half, what).toBeGreaterThanOrEqual(0);
+              expect(x + half, what).toBeLessThanOrEqual(w);
               for (const other of cells.slice(0, i)) {
                 const apart =
                   Math.abs(y - other.y) >= Math.max(d, other.d) ||

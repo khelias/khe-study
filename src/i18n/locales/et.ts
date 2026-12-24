@@ -143,16 +143,6 @@ export const et = {
     wrong: 'Vale',
     raceOver: 'Jooks läbi!',
     highScore: 'Parim tulemus',
-    snakeSummary: {
-      title: 'Selle ringi kokkuvõte',
-      maxLength: 'Pikim madu',
-      accuracy: 'Täpsus',
-      bestStreak: 'Parim seeria',
-      factsAttempted: 'Tehteid',
-      hardestFacts: 'Need tehted vajavad veel harjutamist',
-      noMistakes: 'Mitte ühtegi viga, tubli!',
-      noFactsAttempted: 'Sa ei jõudnud ühegi tehteni. Proovi uuesti!',
-    },
   },
 
   // Stats
@@ -170,6 +160,7 @@ export const et = {
     streakSuffix: 'järjestikust õiget',
     perGame: 'mängu kohta',
     noGamesPlayed: 'Ühtegi mängu pole veel mängitud',
+    weakSums: 'Need tehted vajavad harjutamist',
     mostPlayedGames: 'Kõige rohkem mängitud mängud',
     gamesLabel: 'mängu',
   },
@@ -455,8 +446,6 @@ export const et = {
       stumble: 'Komistasid! Vaata õiget vastust.',
       won: 'Sina võitsid!',
       lost: 'Seekord oli kiirem {rival}.',
-      bestStreakLabel: 'Parim seeria',
-      finalAccuracyLabel: 'Täpsus',
       rivals: {
         snail: 'tigu',
         duck: 'part',
@@ -1089,6 +1078,8 @@ export const et = {
       desc: 'Pane silbid sõnaks kokku',
       gameDescription:
         'Pane silbid palgile nii, et neist saab pildil oleva asja nimi. Puuduta silpi või lohista see kohale. Kui sõna ei klapi, jäävad õiged silbid alles ja sa proovid teistega uuesti. Iga õige sõnaga ronib orav pesale lähemale.',
+      hintRevealNextCost: 'Näita järgmist silpi',
+      hintEliminateCost: 'Eemalda üks vale silp',
     },
     pattern: {
       title: 'Laulurong',
@@ -1133,7 +1124,7 @@ export const et = {
       yourTurn: 'Nüüd peida sina orav!',
       again: 'Peida orav uuesti!',
       foxLooks: 'Rebane vaatab {where}.',
-      hideElsewhere: 'Peida orav mujale.',
+      hideElsewhere: 'Peida orav mujale!',
       caught: 'Rebane leidis orava üles!',
       foxLooked: 'Ta vaatas {where}.',
       safe: 'Rebane ei leidnud oravat!',
@@ -1194,6 +1185,7 @@ export const et = {
       desc: 'Leia õige täht',
       gameDescription:
         'Kännul on suur täht. Pane palgile sama väike täht. Hiljem on palgil jupp tähestikku ja sina paned puuduva tähe oma kohale. Iga õige vastusega ronib orav pesale lähemale.',
+      hintEliminateCost: 'Eemalda üks vale täht',
     },
     unit_conversion: {
       title: 'Sild',
@@ -1231,8 +1223,8 @@ export const et = {
       prompt: 'Tee mõlemad pooled võrdseks',
       inPairs: 'Iga raskust läheb kausile kaks',
       inThrees: 'Iga raskust läheb kausile kolm',
-      tooLight: 'Liiga kerge',
-      tooHeavy: 'Liiga raske',
+      tooLight: 'Liiga kerge! Võta üks maha.',
+      tooHeavy: 'Liiga raske! Võta üks maha.',
       level: 'Tasakaalus!',
       layWeight: 'Pane kausile {weight}',
       takeWeight: 'Võta maha {weight}',
@@ -1458,6 +1450,7 @@ export const et = {
     shape_dash: {
       title: 'Kujundite jooks',
       desc: 'Hüppa ja vali väravas õige kujund',
+      goal: 'Vii orav koju pessa!',
       gameDescription:
         'Orav läheb koju pessa ja teel on viis lõiku: kännud, vesiroosid, köied, liumägi ja lend. Puuduta ekraani või vajuta tühikut. Liumäel ja lennul hoia sõrme all. Väravas orav ootab, kuni valid õige vastuse. Kui kukud, proovid samast kohast uuesti ja elu ei kao. Pähklid jäävad pessa ja toovad sinna uusi oravaid.',
       how: {
@@ -1663,6 +1656,7 @@ export const et = {
   // BattleLearn game
   battlelearn: {
     aim: 'Kuhu lased?',
+    beside: 'Otsi laeva tule kõrvalt!',
     shipsSunk: 'Uputatud',
     board: 'Järv. Laevu udu sees: {count}',
     cell: '{cell}, udu',

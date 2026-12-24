@@ -8,6 +8,7 @@ import { markFirst, useFirstMove } from '../../components/markFirst';
 import { Leaves } from '../../components/animals/Leaves';
 import { OnClearing } from '../../components/oak/Clearing';
 import { Piece } from '../../components/oak/Piece';
+import { Thing } from '../../components/pictures/Thing';
 import { PaidHintButtons } from '../../components/shared';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { WorldFrame } from '../../components/world/WorldFrame';
@@ -140,9 +141,14 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
     return (
       <>
         <Portrait name="fox-right" height={PICTURE.many} />
-        <span className="flex flex-wrap gap-2">
+        <span
+          className={`grid gap-2 md:grid-flow-col low:grid-flow-col ${looks.length > 2 ? 'portrait:grid-cols-[repeat(2,auto)] md:portrait:grid-cols-none' : ''}`}
+        >
           {looks.map((i) => (
-            <PlacePicture key={i} place={heaps[i]!} who="heap" height={PICTURE.many} />
+            <span key={i} className="relative w-fit">
+              <PlacePicture place={heaps[i]!} who="heap" height={PICTURE.many} />
+              <Thing name="magnifier" size={58} className="absolute -bottom-4 -right-4 z-10" />
+            </span>
           ))}
         </span>
       </>
@@ -197,7 +203,10 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                 {drawn}
               </div>
             )}
-            {!(drawn && told === 'picture') && (
+            {drawn && told === 'picture' ? (
+              // The first time the pictures alone do not say that it is the child who hides now.
+              hiding && turn === 0 && more && <p className="world-prompt-sub">{more}</p>
+            ) : (
               <div>
                 <p
                   className={`text-balance ${say.length > LONG_SAYING ? 'world-prompt-long' : ''}`}

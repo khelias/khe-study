@@ -220,7 +220,7 @@ export function useDuel(
   const afterLost = () => {
     if (usePlaySessionStore.getState().round?.status === 'lost') return;
     change(fresh(boards, playRef.current.board + 1));
-    usePlaySessionStore.getState().restartProblemTimer();
+    usePlaySessionStore.getState().startTask();
   };
 
   useGameLoop(ready && !paused, (dt) => {

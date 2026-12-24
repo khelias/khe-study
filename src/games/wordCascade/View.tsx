@@ -124,13 +124,12 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
   const world = shown?.world;
   const { word, emoji } = words[world?.word ?? 0]!;
   const needed = world && nextLetter(problem, world);
-  const line = formatText(
+  const line = world ? formatText(sayingOf(problem, world, shown.note, text)) : '';
+  /** How to move the squirrel, until the child has. */
+  const how =
     !world || !world.led || (!shown.started && world.rest <= 0)
-      ? byMouse
-        ? text.byMouse
-        : text.byFinger
-      : sayingOf(problem, world, shown.note, text),
-  );
+      ? formatText(byMouse ? text.byMouse : text.byFinger)
+      : null;
   // The hand takes the squirrel under a leaf the word needs, to where it will come down. Who leads it
   // already is not stopped by a hand.
   const comes =
@@ -150,7 +149,7 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
       <WorldFrame
         taskKey={`${problem.uid} ${world?.word ?? 0}`}
         ready={ready}
-        status={wordSeen ? `${word}. ${line}` : line}
+        status={[wordSeen && `${word}.`, line, how].filter(Boolean).join(' ')}
         taskFoot={(room) => (low ? undefined : layFall(room, room).at.y - room.top)}
         prompt={
           low && world ? (
@@ -159,10 +158,14 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
               {/* On the smallest phones the word needs all the room there is. */}
               <p className="max-w-48 max-[700px]:sr-only text-balance text-left font-bold leading-tight text-ink">
                 {line}
+                {how && <span className="world-prompt-sub block">{how}</span>}
               </p>
             </div>
           ) : (
-            <p className="text-balance font-bold leading-tight text-ink">{line}</p>
+            <>
+              <p className="text-balance font-bold leading-tight text-ink">{line}</p>
+              {how && <p className="world-prompt-sub text-balance">{how}</p>}
+            </>
           )
         }
         hint={

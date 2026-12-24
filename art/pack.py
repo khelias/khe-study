@@ -105,8 +105,6 @@ def scenes():
 def objects():
     to = folder("pictures/objects")
     for path in sorted(drawn.glob("*.png")):
-        if path.stem == "acorn":  # the app's mark, for icon.py
-            continue
         picture = Image.open(path)
         picture.putalpha(solid(picture.getchannel("A")))
         picture.save(to / f"{path.stem}.webp", quality=84, method=6)

@@ -125,6 +125,36 @@ describe('UnitConversionView', () => {
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'gap 2 m 50 cm' });
   });
 
+  it('costs one life for one gap, however many logs were too long for it', () => {
+    show();
+    tap('2 meetrit', '1 meeter');
+    wait(2200);
+    tap('1 meeter');
+    wait(2200);
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect(usePlaySessionStore.getState().misses).toBe(1);
+  });
+
+  it('costs a life each time a load breaks the bridge', () => {
+    herd();
+    for (const times of [1, 2]) {
+      tap('rebane, 3 kilogrammi', 'öökull, 2000 grammi');
+      expect(onAnswer).toHaveBeenCalledTimes(times);
+      wait(2200);
+    }
+  });
+
+  it('marks the log to take back where nothing that is left goes with those laid', () => {
+    show();
+    const marked = () => document.querySelectorAll('[data-nudge]').length;
+    tap('2 sentimeetrit');
+    expect(marked()).toBe(0);
+    tap('2 meetrit');
+    expect(marked()).toBeGreaterThan(0);
+    tap('2 sentimeetrit');
+    expect(marked()).toBe(0);
+  });
+
   it('fills the trough and gives who waited a drink', () => {
     show(problem.tasks.slice(1));
     tap('1 liiter', '1000 milliliitrit');

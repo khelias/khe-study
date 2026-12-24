@@ -83,6 +83,27 @@ export const isRevealed = (board: BattleLearnProblem, row: number, col: number):
 export const shipAt = (board: BattleLearnProblem, row: number, col: number): Ship | undefined =>
   board.ships.find((ship) => ship.positions.some(isAt(row, col)));
 
+/** The squares under the mist beside one that burns: the ship is not sunk yet and goes on under one of these. */
+export function besideFire(board: BattleLearnProblem): [row: number, col: number][] {
+  const found = new Map<string, [number, number]>();
+  for (const ship of board.ships) {
+    if (isShipSunk(ship)) continue;
+    for (const [r, c] of ship.positions) {
+      if (!isRevealed(board, r, c)) continue;
+      for (const [row, col] of [
+        [r - 1, c],
+        [r + 1, c],
+        [r, c - 1],
+        [r, c + 1],
+      ] as const) {
+        const isThere = board.cellGrid[row]?.[col] !== undefined;
+        if (isThere && !isRevealed(board, row, col)) found.set(`${row} ${col}`, [row, col]);
+      }
+    }
+  }
+  return [...found.values()];
+}
+
 /** A square still under the mist with `wanted` in it, any of them. */
 export function hiddenSquare(
   board: BattleLearnProblem,

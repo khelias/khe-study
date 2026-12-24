@@ -1,6 +1,7 @@
 /**
  * Home: today's path as three places in the lit world, each with its game's thing on it, and the
- * ways to everything else (ADR 0009). A done round leaves its sticker on its place.
+ * ways to everything else (ADR 0009). They are played in any order, and the big button takes them from
+ * the first. A done round leaves its sticker on its place.
  */
 import React, { useEffect, useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
@@ -59,6 +60,8 @@ export const HomeScreen: React.FC = () => {
   const next = path ? nextSlot(path) : null;
   const streak = path ? streakOn(meta, path.day) : 0;
   const titleOf = (gameId: string) => formatText(gameTitle(t, gameId));
+  const playLabel = (gameId: string) =>
+    formatText(t.path.playGame.replace('{game}', titleOf(gameId)));
   const play = (slot: number, gameId: string) => {
     playClick();
     void navigate(pathRoundUrl(gameId, slot));
@@ -70,6 +73,9 @@ export const HomeScreen: React.FC = () => {
 
   const pill =
     'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg font-bold tabular-nums';
+
+  const line =
+    'squat:ml-auto mt-2 w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (
     <div className="relative h-full overflow-hidden">
@@ -111,13 +117,14 @@ export const HomeScreen: React.FC = () => {
                   >
                     <PathPin n={index + 1} state={state} />
                   </span>
-                  {/* The thing and its number for a finger; everyone else has the button below. */}
-                  {state === 'next' && (
+                  {/* The next one's button for everyone else is the big one below. */}
+                  {state !== 'done' && (
                     <button
                       type="button"
-                      tabIndex={-1}
-                      aria-hidden
-                      data-testid="path-next"
+                      data-testid={`path-play-${index}`}
+                      {...(state === 'next'
+                        ? { tabIndex: -1, 'aria-hidden': true }
+                        : { 'aria-label': playLabel(slot.gameId) })}
                       onClick={() => play(index, slot.gameId)}
                       className="absolute"
                       style={{
@@ -163,14 +170,17 @@ export const HomeScreen: React.FC = () => {
               <span className="truncate">{learnerName(t, name)}</span>
             </button>
           </div>
-          <h1 className="ui-title ui-title-cut squat:sr-only mt-3 max-w-[60%]">
-            {formatText(path && next === null ? t.path.dayDone : t.path.title)}
+          <h1 className="ui-title ui-title-cut squat:sr-only mt-3 flex w-fit items-center md:-mt-12">
+            <Thing name="acorn" size={104} className="-my-7 -ml-7 -mr-5" />
+            {t.menu.title}
           </h1>
+          {path && next === null && (
+            <p data-testid="path-done" className={line}>
+              {formatText(t.path.dayDone)}
+            </p>
+          )}
           {meta.focus && (
-            <p
-              data-testid="path-focus"
-              className="squat:ml-auto mt-2 w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug"
-            >
+            <p data-testid="path-focus" className={line}>
               {formatText(t.path.focusLine.replace('{topic}', focusTopic(t, meta.focus)))}
             </p>
           )}
@@ -186,9 +196,7 @@ export const HomeScreen: React.FC = () => {
               main
               size={116}
               onClick={() => play(next, path.slots[next]!.gameId)}
-              label={formatText(
-                t.path.playGame.replace('{game}', titleOf(path.slots[next]!.gameId)),
-              )}
+              label={playLabel(path.slots[next]!.gameId)}
               className="ui-sign-calls"
             />
           ) : (

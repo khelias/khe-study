@@ -53,7 +53,6 @@ export const StarMapperView: React.FC<StarMapperViewProps> = ({
     still,
     soundEnabled,
     onAnswer,
-    nameOf,
     pack,
     drawnStars: webgl !== 'ready',
   });

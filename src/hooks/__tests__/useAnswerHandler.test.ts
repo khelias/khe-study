@@ -163,10 +163,7 @@ describe('useAnswerHandler shown answer', () => {
     rerender();
 
     const fact = '3x4';
-    act(() => result.current.answer.handleAnswer(false, { asked: { label: '3 × 4 = ?', fact } }));
-    expect(usePlaySessionStore.getState().snakeSessionStats.factHistory).toHaveProperty([
-      '3 × 4 = ?',
-    ]);
+    act(() => result.current.answer.handleAnswer(false, { asked: { fact } }));
     expect(mastery()?.factsKnown?.[fact]).toBeDefined();
     const attempts = mastery()?.rollingStats.attempts ?? 0;
 

@@ -11,4 +11,8 @@ export const SYLLABLE_BUILDER_CONFIG: GameConfig = {
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',
+  paidHints: [
+    { id: 'reveal_next', cost: 1, labelKey: 'games.syllable_builder.hintRevealNextCost' },
+    { id: 'eliminate', cost: 1, labelKey: 'games.syllable_builder.hintEliminateCost' },
+  ],
 };

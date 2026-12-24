@@ -140,6 +140,7 @@ export function useDayClock(
       // The right hands in the wrong half of the day are on their way, and no wrong try.
       change({ at, reading, rests: reading === 'half' ? rests : rests + 1 });
       playSound('tap', soundEnabled);
+      if (reading !== 'half') usePlaySessionStore.getState().noteMiss();
       return;
     }
     change({ phase: 'came', at, reading: null, shown: problem.events[turn]!.id });
@@ -157,7 +158,7 @@ export function useDayClock(
       shown: null,
       goal: problem.events[turn]!.at,
     });
-    usePlaySessionStore.getState().restartProblemTimer();
+    usePlaySessionStore.getState().startTask();
   };
   const getReady = () => {
     glideRef.current = null;
@@ -181,7 +182,7 @@ export function useDayClock(
   const runTo = (turn: number) => {
     timeRef.current = dayTime(timeRef.current);
     change({ phase: 'run', turn, goal: stopGoal(problem, turn, timeRef.current), result: null });
-    usePlaySessionStore.getState().restartProblemTimer();
+    usePlaySessionStore.getState().startTask();
   };
 
   const tick = (dt: number) => {

@@ -189,6 +189,22 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
                     className={mood || undefined}
                   />
                 </span>
+                {PLAYERS.map((who) => {
+                  const mine = countOf(play, who);
+                  const leads = mine > countOf(play, who === 'child' ? 'magpie' : 'child');
+                  const { x, y } = players[who];
+                  return (
+                    <span
+                      key={who}
+                      aria-hidden
+                      data-testid={`pairs-${who}`}
+                      className={`pointer-events-none absolute z-[950] min-w-9 -translate-x-1/2 -translate-y-full rounded-full px-2.5 text-center text-2xl font-bold leading-8 tabular-nums text-ink ${leads ? 'bg-sun' : 'bg-surface'}`}
+                      style={{ left: x, top: y - layout.figure + 2 }}
+                    >
+                      {mine}
+                    </span>
+                  );
+                })}
                 <div data-bird aria-hidden className="absolute left-0 top-0 z-[900]">
                   <Magpie size={1} />
                 </div>

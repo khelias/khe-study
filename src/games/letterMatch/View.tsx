@@ -6,6 +6,7 @@ import React from 'react';
 import { OakStage, type OakGameProps } from '../../components/oak/OakStage';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { LetterMatchProblem } from '../../types/game';
+import { LETTER_MATCH_CONFIG } from './config';
 
 const SEARCHED = { picture: '🔍' }; // design-lint-allow emoji: a picture's name, drawn from the sheet
 
@@ -34,6 +35,7 @@ export const LetterMatchView: React.FC<OakGameProps<LetterMatchProblem>> = ({
       asked={problem.display ? { letter: problem.display } : SEARCHED}
       askedTestId="letter-match-prompt"
       blockTestId="standard-answer"
+      paidHints={LETTER_MATCH_CONFIG.paidHints}
     />
   );
 };

@@ -66,6 +66,21 @@ describe('GameResultScreen', () => {
     expect(screen.getByRole('heading', { name: 'Ring tehtud!' })).toBeInTheDocument();
     expect(screen.getByText('Said 2 tähte')).toBeInTheDocument();
     expect(screen.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeInTheDocument();
+    expect(screen.getByTestId('level-way')).toHaveAttribute('data-reached', '1');
+    expect(screen.getByTestId('level-way')).toHaveTextContent('2');
+  });
+
+  it('draws no way to a level that has just come, is passed, or after a lost round', () => {
+    for (const [made, state] of [
+      [result({ leveledUp: true, highestLevel: 2, roundsReached: 0 }), {}],
+      [result({ highestLevel: 5 }), {}],
+      [result({ starsEarned: 0 }), { status: 'lost' }],
+    ] as const) {
+      endRoundOf('word_builder', made, state);
+      const { unmount } = renderResultScreen();
+      expect(screen.queryByTestId('level-way')).toBeNull();
+      unmount();
+    }
   });
 
   it('has as many golden stars as lives left', () => {
@@ -153,38 +168,6 @@ describe('GameResultScreen', () => {
     expect(state.score).toBe(0);
   });
 
-  it('shows the snake round summary on a snake round', () => {
-    endRoundOf('addition_snake', result());
-    usePlaySessionStore.setState({
-      snakeSessionStats: {
-        factsAttempted: 4,
-        factsCorrect: 3,
-        maxStreak: 3,
-        maxSnakeLength: 9,
-        factHistory: {
-          '8 - 3': { attempts: 2, correct: 1 },
-          '2 + 2': { attempts: 2, correct: 2 },
-        },
-      },
-    });
-
-    renderResultScreen();
-
-    expect(screen.getByText('Selle ringi kokkuvõte')).toBeInTheDocument();
-    expect(screen.getByText('Pikim madu')).toBeInTheDocument();
-    expect(screen.getByText('75%')).toBeInTheDocument();
-    expect(screen.getByText('8 - 3')).toBeInTheDocument();
-    expect(screen.queryByText('2 + 2')).not.toBeInTheDocument();
-  });
-
-  it('does not show the snake summary for another game', () => {
-    endRoundOf('word_builder', result());
-
-    renderResultScreen();
-
-    expect(screen.queryByText('Selle ringi kokkuvõte')).not.toBeInTheDocument();
-  });
-
   it('says who won a lost race, and who runs next', () => {
     endRoundOf('multiplication_fact_drill_1_5', result({ starsEarned: 0 }), {
       status: 'lost',
@@ -199,7 +182,6 @@ describe('GameResultScreen', () => {
     expect(screen.getByTestId('round-end-race')).toHaveTextContent(
       'Seekord oli kiirem siil.Järgmisena jookseb sinuga part.',
     );
-    expect(screen.getByText('75%')).toBeInTheDocument();
   });
 
   it('brings a faster rival after a won race', () => {

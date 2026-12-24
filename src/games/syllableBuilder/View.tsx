@@ -3,6 +3,7 @@ import React from 'react';
 import { OakStage, type OakGameProps } from '../../components/oak/OakStage';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { SyllableBuilderProblem } from '../../types/game';
+import { SYLLABLE_BUILDER_CONFIG } from './config';
 
 export const SyllableGameView: React.FC<OakGameProps<SyllableBuilderProblem>> = ({
   problem,
@@ -17,6 +18,7 @@ export const SyllableGameView: React.FC<OakGameProps<SyllableBuilderProblem>> = 
       prompt={t.gameScreen.syllableBuilder.instruction}
       asked={{ picture: problem.emoji }}
       askedTestId="syllable-builder-picture"
+      paidHints={SYLLABLE_BUILDER_CONFIG.paidHints}
     />
   );
 };
