@@ -85,7 +85,7 @@ test('a tap turns a block, and one laid on the board comes back', async ({ page 
   await expect(blocks(page)).toHaveCount(tasks[0]!.tray.length);
 });
 
-// A finger that comes down beside a block still on its way sends the block a click alone.
+// A long press sends no click, and a finger that comes down beside a block on its way a click alone.
 for (const tapped of [true, false]) {
   test(`a block laid by a finger comes back at the first ${tapped ? 'tap' : 'click'}`, async ({
     page,
@@ -128,6 +128,10 @@ for (const tapped of [true, false]) {
       })
       .toBeLessThan(2);
     if (tapped) {
+      // As a long press is on a phone: no click comes after it.
+      await page.evaluate(() =>
+        addEventListener('click', (event) => event.stopImmediatePropagation(), true),
+      );
       await touch('touchStart', end);
       await touch('touchEnd');
     } else await block.dispatchEvent('click');

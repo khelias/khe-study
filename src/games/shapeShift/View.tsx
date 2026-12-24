@@ -28,8 +28,8 @@ import { isMuddled, useBlocks, type Blocks, type MyBlock } from './useBlocks';
 
 /** A finger that moves less than this has tapped. */
 const DRAGS = 8;
-/** A click this soon after a drag is the end of it, not a tap. */
-const SAME_MOVE_MS = 80;
+/** A click this soon after a drag, or after a tap, is the end of it and nothing new. */
+const ENDS_MS = { drag: 80, tap: 500 };
 
 interface ShapeShiftViewProps extends Omit<GameViewProps, 'problem'> {
   problem: ShapeShiftProblem;
@@ -66,7 +66,8 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
   const { now, tap, drop, help } = useBlocks(problem, { ready, paused, soundEnabled, onAnswer });
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
-  const dropped = useRef({ id: -1, at: 0 });
+  /** The block let go last, and how. */
+  const lifted = useRef<{ id: number; how: 'drag' | 'tap'; at: number } | null>(null);
   const moveTo = (next: Drag | null) => {
     dragRef.current = next;
     setDrag(next);
@@ -310,17 +311,26 @@ export const ShapeShiftView: React.FC<ShapeShiftViewProps> = ({
                         }}
                         onPointerUp={(event) => {
                           if (dragRef.current?.pointer !== event.pointerId) return;
-                          if (dragRef.current.moved)
-                            dropped.current = { id: block.id, at: event.timeStamp };
+                          const pressed = dragRef.current;
+                          if (pressed.id !== block.id || pressed.turn !== turn) return moveTo(null);
+                          const how = pressed.moved ? 'drag' : 'tap';
+                          lifted.current = { id: block.id, how, at: event.timeStamp };
                           letGo(block, layout);
+                          // Not left to the click, which a long press does not send.
+                          if (how === 'tap') tap(block.id);
                         }}
                         onPointerCancel={(event) => {
                           if (dragRef.current?.pointer === event.pointerId) moveTo(null);
                         }}
                         onClick={(event) => {
-                          // A mouse ends a drag with a click, a finger with none.
-                          const { id, at } = dropped.current;
-                          if (id !== block.id || event.timeStamp - at > SAME_MOVE_MS) tap(block.id);
+                          // By keys, or by a finger that came down beside a block still on its way.
+                          const last = lifted.current;
+                          lifted.current = null;
+                          const isEnd =
+                            last !== null &&
+                            event.timeStamp - last.at <= ENDS_MS[last.how] &&
+                            (last.how === 'tap' || last.id === block.id);
+                          if (!isEnd) tap(block.id);
                         }}
                       >
                         <BlockPicture block={block} paint={block.paint} size={cell} />

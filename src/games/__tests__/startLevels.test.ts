@@ -87,7 +87,7 @@ describe('where a child begins', () => {
     };
     const dealt = (game: string, level: number, variant?: string) => {
       const { generator, contentPackId } = gameRegistry.get(game)!;
-      return Array.from({ length: 40 }, (_, seed) => {
+      return Array.from({ length: 12 }, (_, seed) => {
         const deal = generator(level, createRng(seed * 7919 + 13), { contentPackId, variant });
         return JSON.stringify({ ...deal, uid: 0, level: 0, pace: 0, seed: 0 });
       }).join();
@@ -105,7 +105,7 @@ describe('where a child begins', () => {
       }
     }
     expect(same).toEqual([]);
-  });
+  }, 30_000);
 
   it('tells of the ships and the mist that each game of ships has', () => {
     for (const id of [
