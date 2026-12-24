@@ -57,16 +57,19 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Fifteen games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, and fourteen in the lit
+Sixteen games take the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, and fifteen in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
 harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
 (`time_match`), Sild (`unit_conversion`), Laulurong (`pattern`), Haraka mälumäng and Haraka summad (`picture_pairs` and
-`memory_math`, one view in `src/games/magpieMemory/`), and Sõnameister, Silbimeister and Tähedetektiiv, which share one place, the squirrel's oak (`src/components/oak/`), and Numbrimadu (the six snake bindings). Those fourteen are pictures drawn by `art/`,
+`memory_math`, one view in `src/games/magpieMemory/`), Numbrimadu (the six
+snake bindings), Sõnakosk (`word_cascade`), and Sõnameister, Silbimeister and
+Tähedetektiiv, which share one place, the squirrel's oak
+(`src/components/oak/`). Those fifteen are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run is a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. All fifteen declare `GameConfig.stage: 'immersive'`
+(`art/alive.py`, `Alive`), with one for each way it goes. All sixteen declare `GameConfig.stage: 'immersive'`
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
 ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -183,7 +186,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   device-level salted hash. Run 7's math quizzes have since
   moved to the lit world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
-  Laevade uputamine, Kujundite jooks, Kiirem kui harakas and Numbrimadu, never a miss, a
+  Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu and Sõnakosk, never a miss, a
   fall, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's

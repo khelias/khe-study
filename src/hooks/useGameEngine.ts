@@ -64,8 +64,8 @@ export function useGameEngine() {
       const keyOf = (problem: Problem): string =>
         gameEntry.problemKey?.(problem) ?? `${problem.type}:${problem.uid}`;
       // Words compare case-insensitively since applyLetterCase changes case by level.
-      const wordOf = (problem: Problem): string =>
-        gameEntry.dedupeWord?.(problem).toLowerCase() ?? '';
+      const wordsOf = (problem: Problem): string[] =>
+        [gameEntry.dedupeWord?.(problem) ?? []].flat().map((word) => word.toLowerCase());
 
       do {
         prob = generator(level, rng, {
@@ -74,11 +74,12 @@ export function useGameEngine() {
           variant,
           ageHint,
           skillChallenge,
+          recentWords: wordBuffer,
         });
         key = keyOf(prob);
         attempt++;
-        const word = wordOf(prob);
-        const isDuplicateWord = word !== '' && wordBuffer.includes(word);
+        const words = wordsOf(prob);
+        const isDuplicateWord = words.length === 1 && wordBuffer.includes(words[0]!);
         if (!isDuplicateWord && !buffer.includes(key)) break;
       } while (attempt < 50);
 
@@ -90,10 +91,10 @@ export function useGameEngine() {
 
       sharedLastKeys[type] = [key, ...buffer].slice(0, 50);
 
-      const word = wordOf(prob);
-      if (word) {
-        const filtered = wordBuffer.filter((w) => w !== word);
-        sharedLastWords[type] = [word, ...filtered].slice(0, 25);
+      const words = wordsOf(prob);
+      if (words.length > 0) {
+        const filtered = wordBuffer.filter((word) => !words.includes(word));
+        sharedLastWords[type] = [...words, ...filtered].slice(0, 25);
       }
 
       const contentItemIds = gameEntry.contentItemIds?.(prob) ?? [];

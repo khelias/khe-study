@@ -10,38 +10,39 @@ import {
   LANGUAGE_LONG_VOCABULARY_SKILL,
   LANGUAGE_VOCABULARY_SKILL,
 } from '../../curriculum/skills/language';
-import { gameRegistry } from '../registry';
+import { FALL_WORDS } from '../../engine/leafFall';
+import { gameRegistry, type GameRegistryEntry } from '../registry';
 import { WORD_CASCADE_CONFIG, WORD_CASCADE_LONG_CONFIG } from './config';
 import { generateWordCascade, generateWordCascadeLong } from './generator';
 import { validateWordCascade } from './validator';
 import { WordCascadeView } from './View';
 import type { WordCascadeProblem } from '../../types/game';
 
-const dedupeWord = (p: WordCascadeProblem) => p.target;
-// A new uid remounts the view, which starts the same word over.
-const restartTask = (p: WordCascadeProblem): WordCascadeProblem => ({ ...p, uid: `${p.uid}+` });
+const wordCascadeHooks = {
+  round: { kind: 'tasks', size: FALL_WORDS },
+  // All the words lie in one problem.
+  nextProblem: () => null,
+  problemKey: ({ words }: WordCascadeProblem) => words.map(({ word }) => word).join(' '),
+  dedupeWord: ({ words }: WordCascadeProblem) => words.map(({ word }) => word),
+} satisfies Partial<GameRegistryEntry<WordCascadeProblem>>;
 
 gameRegistry.register({
   id: 'word_cascade',
-  round: { kind: 'tasks', size: 5 },
   component: WordCascadeView,
   generator: generateWordCascade,
   config: WORD_CASCADE_CONFIG,
   validator: validateWordCascade,
   skillIds: [LANGUAGE_VOCABULARY_SKILL.id],
-  dedupeWord,
-  restartTask,
+  ...wordCascadeHooks,
 });
 
 // Long-word pack binding (same mechanic/view as Sõnakosk).
 gameRegistry.register({
   id: 'word_cascade_long',
-  round: { kind: 'tasks', size: 5 },
   component: WordCascadeView,
   generator: generateWordCascadeLong,
   config: WORD_CASCADE_LONG_CONFIG,
   validator: validateWordCascade,
   skillIds: [LANGUAGE_LONG_VOCABULARY_SKILL.id],
-  dedupeWord,
-  restartTask,
+  ...wordCascadeHooks,
 });

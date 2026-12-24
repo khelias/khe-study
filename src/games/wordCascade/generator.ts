@@ -1,88 +1,114 @@
 import { getPackItemsForLocale } from '../../curriculum';
+import type { VocabularyWord } from '../../curriculum/packs/language/types';
 import {
   LANGUAGE_LONG_VOCABULARY_SKILL,
   LANGUAGE_VOCABULARY_SKILL,
 } from '../../curriculum/skills/language';
-import type { VocabularyWord } from '../../curriculum/packs/language/types';
-import { getVocabularyWordsForLength } from '../../curriculum/packs/language/vocabulary';
-import { getRandom, uid } from '../../engine/rng';
+import { COUNT_LEVEL, FALL_WORDS } from '../../engine/leafFall';
+import { shuffle, uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
-import type { RngFunction, WordCascadeProblem } from '../../types/game';
+import type {
+  FallingWord,
+  GeneratorContext,
+  RngFunction,
+  WordCascadeProblem,
+} from '../../types/game';
 import { applyLetterCase } from '../letterCase';
 
-/**
- * word_cascade generator (core binding). Mechanic: catch falling letters to
- * build short, familiar words. Content: LANGUAGE_VOCABULARY_SKILL locale packs.
- */
-export function generateWordCascade(
-  level: number,
-  rng: RngFunction = Math.random,
-): WordCascadeProblem {
-  const locale = getLocale();
-  const words = getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, locale);
+/** How many letters the words of a level have; the round's last two words have one more. */
+const LENGTHS = [3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 7] as const;
+/** The shortest of the long words. */
+const LONG = 8;
 
-  // Levels map to word lengths (start short, grow gradually)
-  // Allow longer words at earlier levels to increase variety
-  // Level 1-2: allow 3-4 letter words (was: only 3)
-  // Level 3-4: allow 4-5 letter words (was: only 4)
-  // Level 5+: normal progression
-  let desiredLen: number;
-  if (level <= 2) {
-    // Level 1-2: prefer 3, but allow 4
-    desiredLen = rng() < 0.7 ? 3 : 4;
-  } else if (level <= 4) {
-    // Level 3-4: prefer 4, but allow 5
-    desiredLen = rng() < 0.7 ? 4 : 5;
-  } else {
-    // Level 5+: normal progression
-    desiredLen = Math.max(3, Math.min(7, 3 + Math.floor(level / 2)));
+/** The letters at least a few of the words have, so that no leaf carries one hardly ever met. */
+function commonLetters(words: readonly VocabularyWord[]): string {
+  const met = new Map<string, number>();
+  for (const { w } of words) {
+    for (const letter of new Set(w)) met.set(letter, (met.get(letter) ?? 0) + 1);
   }
+  return [...met]
+    .filter(([, times]) => times > words.length / 40)
+    .map(([letter]) => letter)
+    .sort()
+    .join('');
+}
 
-  const bucket = getVocabularyWordsForLength(words, desiredLen, level, {
-    fallbackLengths: [desiredLen - 1, desiredLen + 1, 3, 4, 5, 6, 7],
-  });
-  const chosen = (bucket.length > 0 ? getRandom(bucket, rng) : null) ?? {
-    w: 'KASS',
-    e: '🐱',
+interface Dealing {
+  level: number;
+  rng: RngFunction;
+  recent: readonly string[];
+}
+
+/** Five different words, those the child has not met lately first. */
+function deal(
+  words: readonly VocabularyWord[],
+  { level, rng, recent }: Dealing,
+  fits: (word: string, at: number) => boolean,
+  givenIn: (word: string) => number,
+): WordCascadeProblem {
+  const dealt: FallingWord[] = [];
+  const left = shuffle([...words], rng);
+  /** 0 for a word not met lately, and the more the later it was. */
+  const met = ({ w }: VocabularyWord) => {
+    const at = recent.indexOf(w.toLowerCase());
+    return at === -1 ? 0 : recent.length - at;
   };
-
-  // Keep casing aligned with the existing word builder logic
-  const target = applyLetterCase(chosen.w, level);
-
+  for (let i = 0; i < FALL_WORDS; i++) {
+    const fitting = left.filter(({ w }) => fits(w, i));
+    const chosen = (fitting.length > 0 ? fitting : left).reduce((best, one) =>
+      met(one) < met(best) ? one : best,
+    );
+    left.splice(left.indexOf(chosen), 1);
+    const places = Array.from(chosen.w, (_, at) => at);
+    dealt.push({
+      word: applyLetterCase(chosen.w, level),
+      emoji: chosen.e,
+      given: shuffle(places, rng)
+        .slice(0, givenIn(chosen.w))
+        .sort((a, b) => a - b),
+    });
+  }
   return {
     type: 'word_cascade',
     uid: uid(rng),
-    target,
-    emoji: chosen.e,
+    level,
+    seed: Math.floor(rng() * 2 ** 31),
+    words: dealt,
+    letters: commonLetters(words),
   };
 }
 
-/**
- * word_cascade_long generator. Same mechanic / view as the core binding, bound
- * to the long-word pack for a harder challenge.
- */
+/** word_cascade: catch the falling letters of short, familiar words in their order. */
+export function generateWordCascade(
+  level: number,
+  rng: RngFunction = Math.random,
+  context?: GeneratorContext,
+): WordCascadeProblem {
+  const length = LENGTHS[Math.min(level, LENGTHS.length) - 1]!;
+  return deal(
+    getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, getLocale()),
+    { level, rng, recent: context?.recentWords ?? [] },
+    (word, at) => word.length === length + (at > 2 ? 1 : 0),
+    () => 0,
+  );
+}
+
+/** word_cascade_long: words of 8 to 11 letters, fewer of which stand there already as the level rises. */
 export function generateWordCascadeLong(
   level: number,
   rng: RngFunction = Math.random,
+  context?: GeneratorContext,
 ): WordCascadeProblem {
   const locale = getLocale();
-  const words = getPackItemsForLocale<VocabularyWord>(LANGUAGE_LONG_VOCABULARY_SKILL.id, locale);
-
-  const desiredLen = level <= 3 ? 9 : 10;
-  const bucket = getVocabularyWordsForLength(words, desiredLen, level, {
-    fallbackLengths: [desiredLen + 1, desiredLen - 1, 11, 10, 9, 8],
-  });
-  const chosen = (bucket.length > 0 ? getRandom(bucket, rng) : null) ?? {
-    w: locale === 'en' ? 'TELESCOPE' : 'TELESKOOP',
-    e: '🔭',
-  };
-
-  const target = applyLetterCase(chosen.w, level);
-
-  return {
-    type: 'word_cascade',
-    uid: uid(rng),
-    target,
-    emoji: chosen.e,
-  };
+  const long = getPackItemsForLocale<VocabularyWord>(LANGUAGE_LONG_VOCABULARY_SKILL.id, locale);
+  const others = getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, locale).filter(
+    ({ w }) => w.length >= LONG && long.every((one) => one.w !== w),
+  );
+  return deal(
+    [...long, ...others],
+    { level, rng, recent: context?.recentWords ?? [] },
+    (word) => (level <= 4 ? word.length <= LONG + 1 : word.length > LONG),
+    // Where the places are not shown, none can be filled.
+    (word) => (level >= COUNT_LEVEL ? 0 : Math.max(0, word.length - 4 - Math.floor(level / 2))),
+  );
 }

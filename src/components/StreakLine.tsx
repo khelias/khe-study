@@ -15,6 +15,9 @@ const UNDER = 'top-[calc(var(--bar,0px)+4.75rem)]';
 /** As `isLow` in `world/fit.ts`, with the bar. */
 const FREE_SIDEWAYS =
   '[@media(orientation:landscape)_and_(max-height:519px)]:top-[calc(var(--bar,0px)+0.25rem)]';
+/** Under a prompt with a second row, which stand side by side on a low screen. */
+const UNDER_TWO =
+  'top-[calc(var(--bar,0px)+8.5rem)] [@media(orientation:landscape)_and_(max-height:519px)]:top-[calc(var(--bar,0px)+4.75rem)]';
 
 interface StreakLineProps {
   /** Over a game's picture the line has a ground of its own. */
@@ -35,7 +38,7 @@ export const StreakLine: React.FC<StreakLineProps> = ({
   return (
     <div
       role="status"
-      className={`pointer-events-none absolute inset-x-0 z-10 text-center text-sm font-semibold text-star ${promptLow === true ? FREE : UNDER} ${promptLow === 'sideways' ? FREE_SIDEWAYS : ''}`}
+      className={`pointer-events-none absolute inset-x-0 z-10 text-center text-sm font-semibold text-star ${promptLow === true ? FREE : promptLow === 'two-rows' ? UNDER_TWO : UNDER} ${promptLow === 'sideways' ? FREE_SIDEWAYS : ''}`}
     >
       {playing && streak >= STREAK_LINE_FROM && (
         <p

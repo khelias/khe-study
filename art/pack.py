@@ -271,6 +271,31 @@ def railway():
     write_places(to, places)
 
 
+def fall():
+    """The squirrel stands on the ground, a leaf hangs round its middle; heights as `target` in fall.py."""
+    to, places = folder("wordCascade/art", source / "games"), {}
+    for name, pictures in drawings():
+        living = name.startswith("catcher")
+        side = pictures[0].width
+        scale = side / (190 if living else 100)
+        for picture in pictures:
+            alpha = solid(picture.getchannel("A"), 10)
+            picture.putalpha(alpha.point(lambda a: a if a > 235 else round(a * 0.6)))
+            if living:  # its long shadow fades before the drawing's edge
+                fade = Image.new("L", (side, 1), 255)
+                for x in range(side):
+                    fade.putpixel((x, 0), max(0, min(255, round((side * 0.97 - x) * 255 / (side * 0.22)))))
+                shown = picture.getchannel("A")
+                light = ImageChops.multiply(shown, fade.resize((side, side)))
+                picture.putalpha(ImageChops.lighter(light, shown.point(lambda a: a if a > 235 else 0)))
+        box = union(p.getchannel("A").getbbox() for p in pictures)
+        strip, (left, top, wide, high) = cut_strip(pictures, box)
+        strip.save(to / f"{name}.webp", quality=78, method=6)
+        foot = side / 2 + (0.27 * 230 * math.cos(math.radians(15)) * scale if living else 0)
+        places[name] = place_of((left - side / 2, top - foot, wide, high), scale, len(pictures))
+    write_places(to, places)
+
+
 def snake():
     """Each round the point it stands on; the head's ways and faces in rows of COLUMNS."""
     to, places = folder("mathSnake/art", source / "games"), {}
@@ -301,5 +326,5 @@ def snake():
 
 
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
-SETS = (animals, bridge, objects, oak, pieces, railway, run, scenes, ships, snake)
+SETS = (animals, bridge, fall, objects, oak, pieces, railway, run, scenes, ships, snake)
 {make.__name__: make for make in SETS}[WHAT]()

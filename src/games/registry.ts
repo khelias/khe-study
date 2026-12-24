@@ -88,12 +88,6 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
    */
   nextProblem?(problem: P, context: NextProblemContext): P | null;
 
-  /**
-   * The same task from its start, after a failure that costs a life, for a
-   * view that does not reset itself (Word Cascade). Default: the task stays.
-   */
-  restartTask?(problem: P): P;
-
   /** Curriculum skills this binding practices, when its content lives in `src/curriculum/`. */
   skillIds?: SkillId[];
 
@@ -103,8 +97,11 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
   /** Key the engine uses to avoid repeating a problem. Default: `${type}:${uid}`. */
   problemKey?(problem: P): string;
 
-  /** Word the engine also avoids repeating, compared case-insensitively. */
-  dedupeWord?(problem: P): string;
+  /**
+   * Word the engine also avoids repeating, compared case-insensitively. A game that deals several at
+   * once gives them all, and its generator keeps clear of the last ones itself (`recentWords`).
+   */
+  dedupeWord?(problem: P): string | string[];
 
   /**
    * The fact a closed-set skill records this problem's answer under

@@ -1691,6 +1691,73 @@ html {
   }
 }
 
+/* Sõnakosk: a letter on its leaf, the word's places, and the leaf a paid hint tells. */
+.fall-letter {
+  position: absolute;
+  left: -30px;
+  top: 1px;
+  width: 60px;
+  transform: translateY(-50%);
+  color: var(--ink);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+/* The room for the letters beside the prompt, between the hint and the tip buttons. */
+:root {
+  --fall-row: 100vw - 430px;
+}
+@media (max-width: 700px) {
+  :root {
+    --fall-row: 100vw - 236px;
+  }
+}
+.fall-place {
+  display: flex;
+  width: 1.35em;
+  height: 1.55em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1;
+}
+.fall-there {
+  background: var(--sun);
+  color: var(--ink);
+  animation: fall-lands 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.fall-next {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.fall-done {
+  animation: fall-lands 0.5s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.fall-told::before {
+  content: '';
+  position: absolute;
+  inset: -46px auto auto -46px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+@keyframes fall-lands {
+  40% {
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fall-there,
+  .fall-done {
+    animation: none;
+  }
+}
+
 /* The hand that shows a game's first move (FirstMove). */
 .first-move-way,
 .first-move-edge {

@@ -153,20 +153,6 @@ describe('rounds through the answer handler', () => {
     expect(learnerMeta().stars).toBe(0);
   });
 
-  it('Word Cascade: three wrong taps cost a life and the same word starts again', () => {
-    const { result, problem } = startWith('word_cascade');
-
-    act(() => result.current.answer.handleAnswer(false));
-
-    const after = usePlaySessionStore.getState().problem;
-    expect(round()?.lives).toBe(2);
-    expect(after?.uid).not.toBe(problem.uid);
-    expect(after?.type === 'word_cascade' && problem.type === 'word_cascade').toBe(true);
-    if (after?.type === 'word_cascade' && problem.type === 'word_cascade') {
-      expect(after.target).toBe(problem.target);
-    }
-  });
-
   it('Kujundite jooks: one run lasts the round, a wrong shape costs a life, the fifth gate ends it', () => {
     const { result, rerender, problem } = startWith('shape_dash');
     const pass = (revealed = false) => {

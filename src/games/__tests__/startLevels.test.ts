@@ -68,7 +68,8 @@ describe('where a child begins', () => {
     const shape = (news: object) =>
       Object.entries(news).map(([id, byLevel]) => [id, Object.keys(byLevel as object)]);
     expect(shape(en.news)).toEqual(shape(et.news));
-    const mechanics = new Set(Object.keys(GAME_CONFIG).map(getMechanicIdForGame));
-    for (const [id] of shape(et.news)) expect(mechanics).toContain(id);
+    const games = Object.keys(GAME_CONFIG);
+    const known = new Set([...games, ...games.map(getMechanicIdForGame)]);
+    for (const [id] of shape(et.news)) expect(known).toContain(id);
   });
 });

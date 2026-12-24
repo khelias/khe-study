@@ -111,9 +111,9 @@ export interface GameConfig {
   barOver?: boolean;
   /**
    * The prompt lies low in the picture, so its top is free under the bar: always (Päev kellaga), or
-   * on a phone on its side only (Laulurong).
+   * on a phone on its side only (Laulurong). `two-rows` has a row of the task under the prompt (Sõnakosk).
    */
-  promptLow?: boolean | 'sideways';
+  promptLow?: boolean | 'sideways' | 'two-rows';
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -318,10 +318,20 @@ export interface CompareSizesProblem extends BaseProblem {
 }
 
 // Word cascade problem (arcade word builder)
+export interface FallingWord {
+  word: string;
+  emoji: string;
+  /** The places whose letters stand there from the start, in a long word. */
+  given: number[];
+}
 export interface WordCascadeProblem extends BaseProblem {
   type: 'word_cascade';
-  target: string; // curated dictionary word (Estonian by default)
-  emoji: string;
+  level: number;
+  seed: number;
+  /** All the words of a round. */
+  words: FallingWord[];
+  /** The letters of the language, for the leaves that are not needed. */
+  letters: string;
 }
 
 // Star Mapper (Tähistaevas) types
@@ -584,6 +594,8 @@ export type RngFunction = () => number;
 
 // Generator function type
 export interface GeneratorContext {
+  /** The words of the last rounds, in lower case, the newest first; for a game that deals several at once. */
+  recentWords?: readonly string[];
   avoidContentIds?: string[];
   contentPackId?: string;
   /**

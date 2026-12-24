@@ -433,33 +433,15 @@ describe('Generators', () => {
   });
 
   describe('word_cascade', () => {
-    it('should source target words from the vocabulary pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_cascade;
-      if (!generator) throw new Error('word_cascade generator not found');
-      const problem = generator(1, rng) as WordCascadeProblem;
-      const source = LANGUAGE_VOCABULARY_ET_PACK.items.find(
-        (item) => item.w === problem.target.toUpperCase(),
-      );
-
-      expect(problem.type).toBe('word_cascade');
-      expect(source).toBeDefined();
-      expect(problem.emoji).toBe(source?.e);
-    });
-
-    it('should source long target words from the long vocabulary pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.word_cascade_long;
-      if (!generator) throw new Error('word_cascade_long generator not found');
-      const problem = generator(1, rng) as WordCascadeProblem;
-      const source = LANGUAGE_LONG_VOCABULARY_ET_PACK.items.find(
-        (item) => item.w === problem.target.toUpperCase(),
-      );
-
-      expect(problem.type).toBe('word_cascade');
-      expect(source).toBeDefined();
-      expect(problem.target.length).toBeGreaterThanOrEqual(8);
-      expect(problem.emoji).toBe(source?.e);
+    it.each([
+      ['word_cascade', LANGUAGE_VOCABULARY_ET_PACK, 3],
+      ['word_cascade_long', LANGUAGE_LONG_VOCABULARY_ET_PACK, 8],
+    ] as const)('takes the words of %s from its pack', (id, pack, shortest) => {
+      const problem = Generators[id]!(1, createRng(12345)) as WordCascadeProblem;
+      for (const { word, emoji } of problem.words) {
+        expect(pack.items.find(({ w }) => w === word.toUpperCase())?.e).toBe(emoji);
+        expect(word.length).toBeGreaterThanOrEqual(shortest);
+      }
     });
   });
 

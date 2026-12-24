@@ -1,432 +1,350 @@
 /**
- * WordCascadeView – One cascade per letter
- *
- * One downward cascade (column) per letter. Constant stream of letters; tap the
- * correct one to lock it. Stream starts pre-filled (no blank), loops seamlessly.
- * Level scales speed and difficulty.
+ * Sõnakosk (ADR 0008): leaves with letters fall from the oak, and a squirrel that runs after the
+ * child's finger catches in its basket the letters of the pictured word, in their order.
  */
-import React, { useCallback, useMemo, useState } from 'react';
-import { playSound } from '../../engine/audio';
-import { useTranslation } from '../../i18n/useTranslation';
-import { useWrongStrikes } from '../../hooks/useWrongStrikes';
-import { GAME_CONFIG } from '../data';
-import { ALPHABET } from '../../curriculum/packs/language/vocabulary';
-import { PaidHintButtons } from '../../components/shared';
-import type { WordCascadeProblem } from '../../types/game';
+import React, { useRef } from 'react';
+import { Leaves } from '../../components/animals/Leaves';
+import { Magpie } from '../../components/animals/Magpie';
+import { markFirst, useFirstMove } from '../../components/markFirst';
+import { Clearing } from '../../components/oak/Clearing';
+import { Piece } from '../../components/oak/Piece';
 import { Picture } from '../../components/pictures/Picture';
+import { PaidHintButtons } from '../../components/shared';
+import { FlatPiece } from '../../components/world/FlatPiece';
+import { HandOver } from '../../components/world/HandOver';
+import { WorldFrame } from '../../components/world/WorldFrame';
+import {
+  hidesLength,
+  isBackwards,
+  leafX,
+  lettersIn,
+  MOUTH,
+  nextLetter,
+  sameLetter,
+  seesNext,
+  seesWord,
+  showsWord,
+  swingAt,
+  type Fall,
+  type Leaf,
+} from '../../engine/leafFall';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import type { WordCascadeProblem } from '../../types/game';
+import { GAME_CONFIG } from '../data';
+import type { GameViewProps } from '../registry';
+import { layFall, type FallLayout } from './layout';
+import { FALL_PICTURES, LEAVES, pieceBox, pieceUrl, type FallPiece } from './pictures';
+import { useFall, type Note } from './useFall';
 
-// -----------------------------------------------------------------------------
-// Constants (scalable by level where noted)
-// -----------------------------------------------------------------------------
-const CASCADE_VIEW_HEIGHT_PX = 220;
-const LETTER_TILE_PX = 44;
-const LETTERS_PER_CYCLE = 16;
-const CYCLE_COPIES = 3;
-const CYCLE_PX = LETTERS_PER_CYCLE * LETTER_TILE_PX;
+/** The squirrel's own size, at which its basket is as high as the engine's MOUTH. */
+const SQUIRREL = 1.2;
+const FEET = 6;
+/** On a phone on its side the word stands beside the prompt; as `isLow`, with the bar. */
+const LOW_SCREEN = 520;
+/** Leaves that missed the basket fade on their way to the grass. */
+const FADES = 74;
 
-const FALL_DURATION_BASE_S = 5;
-const FALL_DURATION_MIN_S = 3.5;
-const FALL_DURATION_VARIANCE = 0.6;
-const TARGET_LETTER_PROB_BASE = 0.4;
-const TARGET_LETTER_PROB_MIN = 0.25;
+const Thing: React.FC<{
+  name: FallPiece;
+  size?: number;
+  act?: 'idle' | 'sing';
+  className?: string;
+}> = ({ name, ...more }) => (
+  <FlatPiece url={pieceUrl(name)} box={pieceBox(name)} x={0} y={0} {...more} />
+);
 
-const WRONG_FEEDBACK_MS = 500;
-const GAME_OVER_DELAY_MS = 900;
+/** Moves everything that is on its way to where it is by now. */
+function paintFall(root: HTMLElement, world: Fall, level: number, still: boolean): void {
+  const mouth = world.field.height - MOUTH;
+  const lean = still ? 0 : swingAt(level);
+  const leaves = new Map(world.leaves.map((leaf) => [String(leaf.id), leaf]));
+  root.querySelectorAll<HTMLElement>('[data-leaf]').forEach((one) => {
+    const leaf = leaves.get(one.dataset.leaf ?? '');
+    if (!leaf) return;
+    const turn = lean * Math.sin(world.time * 1.7 + leaf.id * 2.1);
+    one.style.transform = `translate(${leafX(level, world, leaf)}px, ${leaf.y}px) rotate(${turn}deg)`;
+    one.style.opacity = String(Math.min(1, Math.max(0, 1 - (leaf.y - mouth - 14) / FADES)));
+  });
+  const squirrel = root.querySelector<HTMLElement>('[data-squirrel]');
+  if (squirrel) {
+    squirrel.style.transform = `translate(${world.x}px, ${world.field.height - FEET}px)`;
+  }
+  const bird = root.querySelector<HTMLElement>('[data-bird]');
+  if (bird && world.bird) {
+    const { x, y, way } = world.bird;
+    bird.style.transform = `translate(${x}px, ${y - 24}px) scale(${way * 0.8}, 0.8)`;
+  }
+}
 
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-interface WordCascadeViewProps {
+interface WordCascadeViewProps extends Omit<GameViewProps, 'problem'> {
   problem: WordCascadeProblem;
-  onAnswer: (isCorrect: boolean) => void;
-  soundEnabled: boolean;
-  level?: number;
-  gameType?: string;
   stars?: number;
   spendStars?: (count: number) => boolean;
 }
 
-// -----------------------------------------------------------------------------
-// Distractor helpers (Estonian-aware)
-// -----------------------------------------------------------------------------
-const SIMILAR_LETTERS: Record<string, string[]> = {
-  A: ['Ä', 'E', 'O'],
-  Ä: ['A', 'E', 'Ö'],
-  E: ['A', 'Ä', 'I'],
-  I: ['E', 'L', 'J'],
-  O: ['Ö', 'A', 'Q'],
-  Ö: ['O', 'Ü', 'Õ'],
-  U: ['Ü', 'V', 'Y'],
-  Ü: ['U', 'Ö', 'Y'],
-  Õ: ['O', 'Ö', 'A'],
-  K: ['G', 'H', 'R'],
-  G: ['K', 'Q', 'C'],
-  P: ['B', 'R', 'D'],
-  B: ['P', 'D', 'R'],
-  T: ['D', 'L', 'F'],
-  D: ['T', 'B', 'P'],
-  S: ['Z', 'Š', 'C'],
-  Š: ['S', 'Z', 'Ž'],
-  Z: ['S', 'Ž', 'Š'],
-  Ž: ['Z', 'Š', 'S'],
-  L: ['I', 'T', 'J'],
-  R: ['K', 'P', 'N'],
-  M: ['N', 'W', 'H'],
-  N: ['M', 'R', 'H'],
-};
-
-function getDistractorLetter(targetWord: string, neededLetter: string | null): string {
-  const targetChars = targetWord.split('');
-  const hasUpper = targetChars.some((c) => c !== c.toLowerCase());
-  const hasLower = targetChars.some((c) => c !== c.toUpperCase());
-  const isTitleCase =
-    targetChars.length > 0 &&
-    targetChars[0]! === targetChars[0]!.toUpperCase() &&
-    targetChars.slice(1).every((c) => c === c.toLowerCase());
-  const caseStyle: 'upper' | 'lower' | 'title' | 'mixed' = !hasLower
-    ? 'upper'
-    : !hasUpper
-      ? 'lower'
-      : isTitleCase
-        ? 'title'
-        : 'mixed';
-  const targetCharsUpper = targetWord.toUpperCase().split('');
-  const availableLetters = ALPHABET.filter((letter) => !targetCharsUpper.includes(letter));
-  if (availableLetters.length === 0) {
-    const fallback = ALPHABET[Math.floor(Math.random() * ALPHABET.length)] ?? 'A';
-    return caseStyle === 'upper' ? fallback : fallback.toLowerCase();
-  }
-  const referenceLetter =
-    neededLetter?.toUpperCase() ??
-    targetCharsUpper[Math.floor(Math.random() * targetCharsUpper.length)] ??
-    'A';
-  const similar = SIMILAR_LETTERS[referenceLetter];
-  const distractor = similar?.length
-    ? (() => {
-        const valid = similar.filter((l) => availableLetters.includes(l));
-        return valid.length > 0
-          ? (valid[Math.floor(Math.random() * valid.length)] ?? availableLetters[0] ?? 'A')
-          : (availableLetters[Math.floor(Math.random() * availableLetters.length)] ?? 'A');
-      })()
-    : (availableLetters[Math.floor(Math.random() * availableLetters.length)] ?? 'A');
-  if (caseStyle === 'upper') return distractor;
-  if (caseStyle === 'lower' || caseStyle === 'title') return distractor.toLowerCase();
-  return Math.random() > 0.5 ? distractor : distractor.toLowerCase();
-}
-
-/** Target-letter probability in stream; decreases with level (harder). */
-function targetProbForLevel(level: number): number {
-  const t = Math.min(level, 15) / 15;
-  return TARGET_LETTER_PROB_BASE - (TARGET_LETTER_PROB_BASE - TARGET_LETTER_PROB_MIN) * t;
-}
-
-/** Fall duration in seconds; decreases with level (faster) and varies by column. */
-function fallDurationForColumn(colIndex: number, level: number): number {
-  const levelFactor = Math.max(0, 1 - (level - 1) * 0.04);
-  const base = FALL_DURATION_MIN_S + (FALL_DURATION_BASE_S - FALL_DURATION_MIN_S) * levelFactor;
-  const variance = (colIndex % 5) * FALL_DURATION_VARIANCE * 0.5 + (colIndex % 2) * 0.2;
-  return Math.max(FALL_DURATION_MIN_S, base + variance);
-}
-
-function buildStreamLetters(target: string, colIndex: number, level: number): string[] {
-  const need = target[colIndex];
-  if (!need) return [];
-  const prob = targetProbForLevel(level);
-  return Array.from({ length: LETTERS_PER_CYCLE }, () =>
-    Math.random() < prob ? need : getDistractorLetter(target, need),
-  );
-}
-
-// -----------------------------------------------------------------------------
-// Component
-// -----------------------------------------------------------------------------
 export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
-  level = 1,
-  gameType,
+  gameType = '',
   stars = 0,
   spendStars,
+  paused = false,
 }) => {
+  const { level, words } = problem;
   const t = useTranslation();
-  const gameId = gameType ?? 'word_cascade';
-  const paidHints = GAME_CONFIG[gameId]?.paidHints ?? [];
-  const target = problem.target;
-  const isLongWord = target.length >= 9;
-  const isVeryLongWord = target.length >= 10;
+  const { formatText } = useProfileText();
+  const text = t.gameScreen.wordCascade;
+  const ready = FALL_PICTURES.useReady();
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const byMouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const low = useMediaQuery(`(max-height: ${LOW_SCREEN}px) and (orientation: landscape)`);
+  const toShow = useFirstMove();
+  const hints = GAME_CONFIG[gameType]?.paidHints ?? [];
 
-  const [progress, setProgress] = useState('');
-  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
-  const {
-    strikes,
-    addStrike,
-    resetStrikes,
-    isAtMax: strikesAtMax,
-    triesLeft,
-  } = useWrongStrikes({
-    maxStrikes: 3,
-    resetDeps: `${problem.uid}-${problem.target}`,
-  });
-  const [revealedNextLetter, setRevealedNextLetter] = useState(false);
-  const [gameEnded, setGameEnded] = useState(false);
-
-  const nextIdx = progress.length;
-  const need = target[nextIdx] ?? null;
-
-  const streamPerColumn = useMemo(
-    () => target.split('').map((_, i) => buildStreamLetters(target, i, level)),
-    [target, level],
+  const layoutRef = useRef<FallLayout | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const paint = (world: Fall) => {
+    if (rootRef.current) paintFall(rootRef.current, world, level, still);
+  };
+  const { shown, meet, lead, worldRef, tellNext } = useFall(
+    problem,
+    { ready, paused, soundEnabled, onAnswer },
+    paint,
   );
+  const laid = () => {
+    if (layoutRef.current) meet(layoutRef.current.field);
+    if (worldRef.current) paint(worldRef.current);
+  };
 
-  // Reset state when problem changes (render-time prop comparison).
-  const [lastSyncedUid, setLastSyncedUid] = useState<string>(problem.uid);
-  if (lastSyncedUid !== problem.uid) {
-    setLastSyncedUid(problem.uid);
-    setProgress('');
-    setStatus('idle');
-    resetStrikes();
-    setRevealedNextLetter(false);
-    setGameEnded(false);
-  }
-
-  const handlePaidHint = useCallback(
-    (hintId: string) => {
-      if (hintId !== 'reveal_next' || !spendStars) return;
-      if (nextIdx >= target.length) return;
-      if (revealedNextLetter) return;
-      if (!spendStars(1)) return;
-      setRevealedNextLetter(true);
-    },
-    [spendStars, nextIdx, target.length, revealedNextLetter],
+  const world = shown?.world;
+  const { word, emoji } = words[world?.word ?? 0]!;
+  const needed = world && nextLetter(problem, world);
+  const line = formatText(
+    !world || (!shown.started && world.rest <= 0)
+      ? byMouse
+        ? text.byMouse
+        : text.byFinger
+      : sayingOf(problem, world, shown.note, text),
   );
-
-  const handleLetterTap = useCallback(
-    (colIndex: number, char: string) => {
-      if (gameEnded || status === 'correct') return;
-      if (colIndex !== nextIdx || !need) return;
-      if (char.toLowerCase() !== need.toLowerCase()) {
-        const willBeAtMax = strikes + 1 >= 3;
-        addStrike();
-        setStatus('wrong');
-        playSound('wrong', soundEnabled);
-        if (willBeAtMax) {
-          setGameEnded(true);
-          window.setTimeout(() => onAnswer(false), GAME_OVER_DELAY_MS);
-        } else {
-          window.setTimeout(() => setStatus('idle'), WRONG_FEEDBACK_MS);
-        }
-        return;
-      }
-      resetStrikes();
-      playSound('correct', soundEnabled);
-      setRevealedNextLetter(false);
-      const nextProgress = progress + char;
-      setProgress(nextProgress);
-      if (nextProgress.toLowerCase() === target.toLowerCase()) {
-        setStatus('correct');
-        setGameEnded(true);
-        window.setTimeout(() => onAnswer(true), 400);
-      }
-    },
-    [
-      need,
-      progress,
-      target,
-      status,
-      gameEnded,
-      soundEnabled,
-      onAnswer,
-      nextIdx,
-      strikes,
-      addStrike,
-      resetStrikes,
-    ],
-  );
-
-  const gameTitle = (t.games[gameId as keyof typeof t.games]?.title ??
-    t.games['word_cascade' as keyof typeof t.games]?.title ??
-    'Word Cascade') as string;
-  const stripHeightPx = LETTERS_PER_CYCLE * LETTER_TILE_PX * CYCLE_COPIES;
-  const cascadeGapClass = isLongWord ? 'gap-0.5 sm:gap-1' : 'gap-1 sm:gap-2';
-  const cascadePaddingClass = isLongWord ? 'p-1.5 sm:p-2' : 'p-2 sm:p-3';
-  const columnMaxWidth = isVeryLongWord ? 54 : isLongWord ? 60 : 72;
-  const lockedLetterClass = isVeryLongWord
-    ? 'text-3xl sm:text-4xl'
-    : isLongWord
-      ? 'text-4xl sm:text-5xl'
-      : 'text-5xl sm:text-6xl';
-  const streamLetterClass = isVeryLongWord ? 'text-base sm:text-lg' : 'text-xl';
-
-  const triesLeftText = (
-    triesLeft === 1
-      ? t.gameScreen.wordCascade.triesLeft_one
-      : t.gameScreen.wordCascade.triesLeft_other
-  ).replace('{count}', String(triesLeft));
-  const feedbackMessage =
-    status === 'wrong'
-      ? strikesAtMax
-        ? t.gameScreen.wordCascade.outOfTries
-        : triesLeftText
-      : null;
+  const wordSeen = world && (world.rest > 0 || seesWord(problem, world));
+  const buyHint = () => {
+    const cost = hints[0]?.cost;
+    if (cost) tellNext(() => spendStars?.(cost) ?? false);
+  };
 
   return (
-    <div className="w-full flex flex-col items-center px-4 sm:px-6 max-w-2xl mx-auto pt-4 sm:pt-6 animate-in fade-in duration-300">
-      <div
-        data-testid="word-cascade-emoji"
-        className="text-6xl sm:text-8xl mb-2 sm:mb-3 filter drop-shadow-xl"
-        aria-hidden="true"
-      >
-        <Picture of={problem.emoji} />
-      </div>
-
-      {!gameEnded && (
-        <div className="flex items-center gap-1 mb-2" aria-label={triesLeftText}>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <span
-              key={i}
-              className={[
-                'w-3 h-3 rounded-full border border-red-200 transition-colors',
-                i < strikes ? 'bg-red-500' : 'bg-white',
-              ].join(' ')}
-              aria-hidden="true"
-            />
-          ))}
-        </div>
-      )}
-
-      <div
-        className={`w-full flex justify-center ${cascadeGapClass} rounded-3xl border-2 border-slate-200 bg-slate-50/50 ${cascadePaddingClass} shadow-lg`}
-        aria-label={gameTitle}
-      >
-        {target.split('').map((_, colIndex) => {
-          const isActive = colIndex === nextIdx;
-          const isDone = colIndex < nextIdx;
-          const lockedLetter = progress[colIndex];
-          const letters = streamPerColumn[colIndex] ?? [];
-          const fallDuration = fallDurationForColumn(colIndex, level);
-
-          return (
-            <div
-              key={colIndex}
-              className={[
-                'wc-col flex-1 min-w-0 flex flex-col items-center rounded-xl border-2 transition-all overflow-hidden',
-                isActive
-                  ? status === 'wrong'
-                    ? 'border-red-400 bg-red-50 shadow-md wc-col-wrong'
-                    : 'border-purple-400 bg-white shadow-md'
-                  : isDone
-                    ? 'border-pink-300 bg-pink-50'
-                    : 'border-slate-200 bg-slate-100/80 opacity-60',
-              ].join(' ')}
-              style={{ maxWidth: columnMaxWidth }}
-            >
-              {isDone ? (
-                <div
-                  key={`locked-${colIndex}-${lockedLetter}`}
-                  className={`w-full flex-1 flex items-center justify-center min-h-[200px] bg-pink-100 text-pink-800 font-black ${lockedLetterClass} rounded-b-xl`}
-                  aria-hidden="true"
-                >
-                  {lockedLetter}
-                </div>
-              ) : (
-                <div
-                  key={`stream-${colIndex}`}
-                  className="wc-cascade-shaft relative w-full overflow-hidden"
-                  style={{ height: CASCADE_VIEW_HEIGHT_PX }}
-                >
-                  <div
-                    className="wc-cascade-strip flex flex-col absolute left-0 right-0"
-                    style={{
-                      height: stripHeightPx,
-                      animation: `wc-fall ${fallDuration}s linear infinite`,
-                      animationDelay: `-${fallDuration * 0.3}s`,
-                    }}
-                  >
-                    {Array.from({ length: CYCLE_COPIES }, () => letters)
-                      .flat()
-                      .map((letter, i) => {
-                        const isTarget = need && letter.toLowerCase() === need.toLowerCase();
-                        const highlight = revealedNextLetter && isActive && isTarget;
-                        return (
-                          <button
-                            key={i}
-                            type="button"
-                            disabled={!isActive || status === 'correct'}
-                            onClick={() => handleLetterTap(colIndex, letter)}
-                            className={[
-                              `wc-stream-letter w-full min-w-0 shrink-0 flex items-center justify-center rounded-lg border-2 ${streamLetterClass} font-black touch-manipulation`,
-                              highlight
-                                ? 'bg-amber-200 border-amber-500 text-amber-900 ring-2 ring-amber-400 z-10'
-                                : 'bg-white/95 border-purple-200 text-purple-800 shadow-sm',
-                            ].join(' ')}
-                            style={{ height: LETTER_TILE_PX, minHeight: LETTER_TILE_PX }}
-                            aria-label={(highlight
-                              ? t.gameScreen.wordCascade.tapThisLetter
-                              : t.gameScreen.wordCascade.letterLabel
-                            ).replace('{letter}', letter)}
-                          >
-                            {letter}
-                          </button>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
+    <div className="absolute inset-0 isolate">
+      <WorldFrame
+        taskKey={`${problem.uid} ${world?.word ?? 0}`}
+        ready={ready}
+        status={wordSeen ? `${word}. ${line}` : line}
+        prompt={
+          low && world ? (
+            <div className="flex items-center gap-3">
+              <Word problem={problem} world={world} emoji={emoji} seen={wordSeen!} beside />
+              {/* On the smallest phones the word needs all the room there is. */}
+              <p className="max-w-48 max-[700px]:sr-only text-balance text-left font-bold leading-tight text-ink">
+                {line}
+              </p>
             </div>
-          );
-        })}
-      </div>
-
-      <style>{`
-        .wc-cascade-shaft {
-          contain: layout style paint;
+          ) : (
+            <p className="text-balance font-bold leading-tight text-ink">{line}</p>
+          )
         }
-        @keyframes wc-fall {
-          0% { transform: translateY(-${CYCLE_PX}px); }
-          100% { transform: translateY(0); }
+        hint={
+          <PaidHintButtons
+            hints={hints}
+            stars={stars}
+            isOff={() => !world || needed === undefined || seesNext(problem, world) || wordSeen!}
+            onHintClick={buyHint}
+            placement="inline"
+          />
         }
-        .wc-cascade-strip {
-          will-change: transform;
-          top: 0;
-        }
-        @keyframes wc-wrong-shake {
-          0%, 100% { transform: translateX(0); }
-          25% { transform: translateX(-4px); }
-          75% { transform: translateX(4px); }
-        }
-        .wc-col-wrong {
-          animation: wc-wrong-shake 0.25s ease-in-out;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .wc-cascade-strip {
-            animation: none !important;
-            transform: translateY(0);
-          }
-          .wc-col-wrong {
-            animation: none;
-          }
-        }
-      `}</style>
-
-      <div
-        className="mt-3 min-h-[2rem] flex items-center justify-center text-sm font-bold text-slate-600"
-        role="status"
-        aria-live="polite"
       >
-        {feedbackMessage && (
-          <span className="text-red-600 animate-in fade-in duration-150">{feedbackMessage}</span>
-        )}
-      </div>
-
-      {paidHints.length > 0 && (
-        <PaidHintButtons
-          hints={paidHints}
-          stars={stars}
-          onHintClick={handlePaidHint}
-          disabled={gameEnded || status === 'correct'}
-        />
-      )}
+        {(screen, safe) => {
+          const layout = layFall(screen, safe);
+          const { size, at, field } = layout;
+          const leadTo = (event: React.PointerEvent) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            lead({ to: (event.clientX - box.left - at.x) / size });
+          };
+          return (
+            <HandOver layout={layout} layoutRef={layoutRef} paint={laid}>
+              <div
+                data-testid="fall-field"
+                className="absolute inset-0 isolate touch-none select-none overflow-clip"
+                onPointerDown={leadTo}
+                onPointerMove={(event) =>
+                  (event.pointerType === 'mouse' ? shown?.started : event.buttons > 0) &&
+                  leadTo(event)
+                }
+              >
+                <Clearing {...layout.clearing} />
+                <Piece name="trunk" {...layout.trunk} size={layout.trunk.scale} />
+                {world && (
+                  <div
+                    ref={rootRef}
+                    className="absolute left-0 top-0"
+                    style={{ transform: `translate(${at.x}px, ${at.y}px) scale(${size})` }}
+                  >
+                    {world.leaves.map((leaf) => (
+                      <FallingLeaf
+                        key={leaf.id}
+                        leaf={leaf}
+                        fits={needed !== undefined && sameLetter(leaf.letter, needed)}
+                        told={world.told}
+                      />
+                    ))}
+                    <div
+                      data-squirrel
+                      data-testid="fall-squirrel"
+                      className="absolute left-0 top-0"
+                    >
+                      <span {...markFirst(toShow)} className="absolute -top-20 h-20 w-px" />
+                      <div
+                        key={`caught ${shown.caught}`}
+                        className={shown.caught ? 'world-hop' : ''}
+                      >
+                        <Squirrel world={world} />
+                      </div>
+                    </div>
+                    {world.rest > 0 && <Leaves x={world.x} y={field.height - MOUTH} size={1.1} />}
+                    {world.bird && (
+                      <div data-bird aria-hidden className="absolute left-0 top-0 z-10">
+                        <Magpie size={1} />
+                        {world.bird.has && (
+                          <div
+                            className="absolute left-0 top-10 scale-75"
+                            style={{ transform: `scaleX(${world.bird.way})` }}
+                          >
+                            <LeafWithLetter leaf={world.bird.has} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <Piece name="leaves" {...layout.crown} size={layout.crown.scale} />
+                {world && !low && (
+                  <div
+                    className="pointer-events-none absolute flex justify-center"
+                    style={{ top: layout.word.top, left: safe.left, width: safe.width }}
+                  >
+                    <div className="world-say rounded-lg px-2 py-1">
+                      <Word problem={problem} world={world} emoji={emoji} seen={wordSeen!} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </HandOver>
+          );
+        }}
+      </WorldFrame>
     </div>
   );
 };
+
+const LeafWithLetter: React.FC<{ leaf: Leaf }> = ({ leaf }) => (
+  <>
+    <Thing name={LEAVES[leaf.tint] ?? 'leaf-gold'} />
+    <span className="fall-letter">{leaf.letter}</span>
+  </>
+);
+
+const FallingLeaf: React.FC<{ leaf: Leaf; fits: boolean; told: boolean }> = ({
+  leaf,
+  fits,
+  told,
+}) => (
+  <div
+    data-leaf={leaf.id}
+    data-testid={leaf.letter ? 'fall-leaf' : 'fall-chestnut'}
+    data-qa-correct={fits}
+    aria-hidden
+    className={`absolute left-0 top-0 ${fits && told ? 'fall-told' : ''}`}
+  >
+    {leaf.letter ? <LeafWithLetter leaf={leaf} /> : <Thing name="chestnut" />}
+  </div>
+);
+
+const Squirrel: React.FC<{ world: Fall }> = ({ world }) => {
+  const name: FallPiece =
+    world.stun > 0
+      ? 'catcher-oops'
+      : Math.abs(world.speed) > 40 && world.rest <= 0
+        ? world.way > 0
+          ? 'catcher-walk-right'
+          : 'catcher-walk'
+        : 'catcher';
+  return <Thing key={name} name={name} size={SQUIRREL} act={world.rest > 0 ? 'sing' : 'idle'} />;
+};
+
+/** The picture and a place for every letter of its name. */
+const Word: React.FC<{
+  problem: WordCascadeProblem;
+  world: Fall;
+  emoji: string;
+  seen: boolean;
+  /** On a low screen the prompt stands beside it. */
+  beside?: boolean;
+}> = ({ problem, world, emoji, seen, beside = false }) => {
+  const names = useTranslation().gameScreen.wordCascade;
+  const letters = lettersIn(problem, world);
+  const all = Array.from(problem.words[world.word]!.word);
+  const order = all.map((_, i) => i).filter((i) => letters[i] === null);
+  const next = isBackwards(problem.level, world.word) ? order[order.length - 1] : order[0];
+  // Not told how many letters there are, the child sees the caught ones and one more place.
+  const places = all
+    .map((_, i) => i)
+    .filter((i) => !hidesLength(problem.level) || seen || letters[i] !== null || i === next);
+  // A place is 1.35 times its letter wide; all of them, the picture and the gaps fit the row.
+  const room = beside ? 'var(--fall-row)' : 'min(100vw, 640px) - 100px';
+  const letterSize = `min(34px, calc(((${room}) / ${all.length} - 4px) / 1.35))`;
+  return (
+    <div
+      key={world.word}
+      data-testid="fall-word"
+      className={`flex items-center gap-1 ${world.rest > 0 ? 'fall-done' : ''}`}
+    >
+      <span data-testid="word-cascade-emoji" className="mr-1 flex">
+        <Picture of={emoji} size={50} />
+      </span>
+      {places.map((i) => {
+        const letter = letters[i];
+        const faint = letter === null && (seen || (i === next && seesNext(problem, world)));
+        return (
+          <span
+            key={i}
+            data-testid="fall-place"
+            data-there={letter !== null}
+            aria-label={letter ?? names.place.replace('{n}', String(i + 1))}
+            role="img"
+            className={`fall-place ${letter !== null ? 'fall-there' : i === next ? 'fall-next' : ''}`}
+            style={{ fontSize: letterSize }}
+          >
+            {letter ?? (faint ? all[i] : '')}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+/** What to do, or what just happened. */
+function sayingOf(
+  { level, words }: WordCascadeProblem,
+  world: Fall,
+  note: Note | null,
+  text: ReturnType<typeof useTranslation>['gameScreen']['wordCascade'],
+): string {
+  if (world.rest > 0) return text.done.replace('{word}', words[world.word]!.word);
+  if (note?.what === 'wrong') return text.wrong.replace('{letter}', note.letter);
+  if (note?.what === 'prick') return text.prick;
+  if (note?.what === 'steal') return text.steal;
+  if (world.look > 0 && showsWord(level) === 'first') return text.look;
+  if (isBackwards(level, world.word)) return text.backwards;
+  return showsWord(level) === 'never' ? text.byPicture : text.inOrder;
+}

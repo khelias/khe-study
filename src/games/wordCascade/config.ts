@@ -8,6 +8,12 @@ export const WORD_CASCADE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'language',
   mechanic: 'word_cascade',
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  promptLow: 'two-rows',
+  showsFirstMove: true,
+  arrivalMs: 1800,
   paidHints: [{ id: 'reveal_next', cost: 1, labelKey: 'games.word_cascade.hintRevealNextCost' }],
 };
 
@@ -19,5 +25,11 @@ export const WORD_CASCADE_LONG_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'language',
   mechanic: 'word_cascade',
+  stage: 'immersive',
+  barOver: true,
+  tipSlot: 'top',
+  promptLow: 'two-rows',
+  showsFirstMove: true,
+  arrivalMs: 1800,
   paidHints: [{ id: 'reveal_next', cost: 1, labelKey: 'games.word_cascade.hintRevealNextCost' }],
 };

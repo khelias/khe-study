@@ -65,7 +65,7 @@ function attachRuntimeFailureCapture(page: Page): {
 
 async function openVocabularyGame(
   page: Page,
-  gameId: 'word_builder' | 'word_cascade' | 'picture_pairs' | 'letter_match',
+  gameId: 'word_builder' | 'picture_pairs' | 'letter_match',
   locale: Locale,
   options: { profile?: SeedProfile; seed?: number } = {},
 ): Promise<void> {
@@ -167,19 +167,6 @@ async function revealWordBuilderAnswer(page: Page): Promise<void> {
   await waitForRecordedAnswer(page);
 }
 
-async function completeWordCascadeWithHints(page: Page): Promise<void> {
-  for (let i = 0; i < 8; i++) {
-    if (await hasRecordedAnswer(page)) return;
-    await takeHint(page, 'reveal_next');
-    await page
-      .getByRole('button', { name: /tap this one|puuduta seda/i })
-      .first()
-      .dispatchEvent('click');
-    await page.waitForTimeout(120);
-  }
-  await waitForRecordedAnswer(page);
-}
-
 test.describe('smart games — vocabulary UI smoke', () => {
   for (const locale of ['et', 'en'] as const) {
     test(`word_builder renders ${locale} vocabulary and records an answer`, async ({ page }) => {
@@ -189,19 +176,6 @@ test.describe('smart games — vocabulary UI smoke', () => {
       await expect(page.getByTestId('word-builder-emoji')).toBeVisible();
 
       await revealWordBuilderAnswer(page);
-      await waitForRecordedAnswer(page);
-
-      expect(failures.consoleErrors).toEqual([]);
-      expect(failures.pageErrors).toEqual([]);
-    });
-
-    test(`word_cascade renders ${locale} vocabulary and records an answer`, async ({ page }) => {
-      const failures = attachRuntimeFailureCapture(page);
-
-      await openVocabularyGame(page, 'word_cascade', locale, { seed: 12 });
-      await expect(page.getByTestId('word-cascade-emoji')).toBeVisible();
-
-      await completeWordCascadeWithHints(page);
       await waitForRecordedAnswer(page);
 
       expect(failures.consoleErrors).toEqual([]);

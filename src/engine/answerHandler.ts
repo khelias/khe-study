@@ -63,31 +63,18 @@ export function processFactDrillAnswer(context: AnswerHandlerContext): AnswerRes
   };
 }
 
-/**
- * Processes an answer for word cascade (arcade) game type
- * Points scale with word length (stronger high-score chase).
- */
+/** What a letter of Sõnakosk's words is worth. */
+const LETTER_POINTS = 15;
+
+/** Processes a word of Sõnakosk: the longer the round's words, the more each one brings. */
 export function processWordCascadeAnswer(context: AnswerHandlerContext): AnswerResult {
   const { isCorrect, problem } = context;
-
   if (problem.type !== 'word_cascade') {
     throw new Error('processWordCascadeAnswer called for non-word-cascade game');
   }
-
-  const len = problem.target.length;
-  const points = isCorrect ? Math.max(10, len * 15) : 0;
-
-  if (isCorrect) {
-    return {
-      shouldIncrementScore: true,
-      points,
-    };
-  }
-
-  return {
-    shouldIncrementScore: false,
-    points: 0,
-  };
+  const letters = problem.words.reduce((sum, { word }) => sum + word.length, 0);
+  const points = isCorrect ? Math.round((LETTER_POINTS * letters) / problem.words.length) : 0;
+  return { ...processStandardAnswer(context), points };
 }
 
 /** Processes a gate of Kujundite jooks, which earns more than a plain answer. */

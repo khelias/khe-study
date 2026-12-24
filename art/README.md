@@ -112,6 +112,16 @@ The body and the head are drawn without a shadow, since the game lays one
     uv run --with pillow python art/pack.py snake /tmp/snake
     npx prettier --write src/games/mathSnake/art/places.json
 
+## The falling leaves
+
+Sõnakosk's squirrel with its basket (standing, running each way and dizzy), the
+leaves that carry the letters and the chestnut; `pack.py` writes to
+`src/games/wordCascade/art/`.
+
+    draw art/fall.py -- /tmp/fall 72 3
+    uv run --with pillow python art/pack.py fall /tmp/fall
+    npx prettier --write src/games/wordCascade/art/places.json
+
 ## The home and arrival scenes
 
 Drawn wide, so one picture serves a phone and a desktop. Each also writes where

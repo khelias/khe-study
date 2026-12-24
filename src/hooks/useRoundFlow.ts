@@ -8,13 +8,7 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlaySessionStore } from '../stores/playSessionStore';
 import { calculateStarReward } from '../engine/progression';
 import { playMoment } from '../engine/audio';
-import {
-  isRoundPastLevel,
-  isRoundPerfect,
-  isTimedRound,
-  roundHasLives,
-  type RoundState,
-} from '../engine/round';
+import { isRoundPastLevel, isRoundPerfect, isTimedRound, type RoundState } from '../engine/round';
 import { gameRegistry } from '../games/registry';
 import type { AchievementUnlock } from '../types/achievement';
 
@@ -107,12 +101,7 @@ export function useRoundFlow(): UseRoundFlowResult {
       // After the wrong answer's own tone, so the two do not blur.
       playMoment('lifeLost', useGameStore.getState().soundEnabled, LIFE_LOST_SOUND_DELAY_S);
     }
-    if (round && round.status !== 'playing') {
-      finishRound(round);
-    } else if (round && roundHasLives(round.spec) && session.gameType && session.problem) {
-      const entry = gameRegistry.get(session.gameType);
-      if (entry?.restartTask) session.setProblem(entry.restartTask(session.problem));
-    }
+    if (round && round.status !== 'playing') finishRound(round);
     return round;
   }, [finishRound]);
 
