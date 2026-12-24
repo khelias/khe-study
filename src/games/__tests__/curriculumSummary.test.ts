@@ -7,12 +7,12 @@ describe('game curriculum summaries', () => {
 
     expect(summary).toMatchObject({
       packId: 'math.geometry_shapes.shape_shift_puzzles',
-      packTitle: 'Kujundite ladumise pusled',
-      itemCount: 25,
+      packTitle: 'Kujundipildid',
+      itemCount: 26,
       difficultyLabels: ['lihtne', 'keskmine', 'raske'],
       focusLabels: [],
     });
-    expect(summary?.label).toBe('Kujundite ladumise pusled · lihtne / keskmine / raske');
+    expect(summary?.label).toBe('Kujundipildid · lihtne / keskmine / raske');
   });
 
   it('chooses locale-specific packs for skill-only vocabulary bindings', () => {

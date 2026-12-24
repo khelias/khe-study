@@ -252,7 +252,7 @@ describe('rounds through the answer handler', () => {
     expect(round()).toMatchObject({ lives: 3, status: 'reached' });
   });
 
-  it('Shape Shift: solved boards count toward the goal; a wrong board is free', () => {
+  it('Shape Shift: figures count toward the goal', () => {
     const { result, rerender } = startWith('shape_shift');
 
     act(() => result.current.answer.handleAnswer(true));

@@ -3,21 +3,14 @@ import { Lightbulb } from 'lucide-react';
 import { playSound } from '../engine/audio';
 import { useTranslation } from '../i18n/useTranslation';
 import { useProfileText } from '../hooks/useProfileText';
-import { Z_INDEX } from '../utils/zIndex';
 
 interface TipButtonProps {
   onTip?: () => void;
   soundEnabled: boolean;
   disabled?: boolean;
-  placement?: 'fixed' | 'inline';
 }
 
-export const TipButton: React.FC<TipButtonProps> = ({
-  onTip,
-  soundEnabled,
-  disabled = false,
-  placement = 'fixed',
-}) => {
+export const TipButton: React.FC<TipButtonProps> = ({ onTip, soundEnabled, disabled = false }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const label = formatText(
@@ -30,17 +23,11 @@ export const TipButton: React.FC<TipButtonProps> = ({
     if (onTip) onTip();
   };
 
-  const placementClass =
-    placement === 'inline'
-      ? 'bg-surface'
-      : 'fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 bg-surface';
-
   return (
     <button
       onClick={handleClick}
       disabled={disabled}
-      className={`ui-icon-btn ${placementClass} transition-colors enabled:active:bg-sunken`}
-      style={placement === 'fixed' ? { zIndex: Z_INDEX.HINTS } : undefined}
+      className="ui-icon-btn bg-surface transition-colors enabled:active:bg-sunken"
       aria-label={label}
       title={label}
     >

@@ -2,7 +2,6 @@ import type { GameConfig } from '../../types/game';
 
 const DUEL = {
   category: 'memory',
-  stage: 'immersive',
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,

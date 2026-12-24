@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { useGameEngine } from '../useGameEngine';
 import { renderHook } from '@testing-library/react';
-import { SHAPE_SHIFT_PUZZLES_PACK } from '../../curriculum/packs/geometry/shapeShiftPuzzles';
+import { GEOMETRY_FIGURES_PACK } from '../../curriculum/packs/geometry/figures';
 import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
 import { useGameStore } from '../../stores/gameStore';
 
@@ -9,10 +9,7 @@ import { useGameStore } from '../../stores/gameStore';
 import '../../games/registrations';
 
 describe('useGameEngine - Problem UID Uniqueness', () => {
-  beforeEach(() => {
-    // @ts-expect-error -- Shape Shift keeps a session-level repeat buffer on globalThis
-    delete globalThis._shapeShiftHistory;
-  });
+  beforeEach(() => {});
 
   it('generates unique problem UIDs on consecutive calls', () => {
     const { result } = renderHook(() => useGameEngine());
@@ -105,9 +102,8 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
 
     expect(problem?.type).toBe('shape_shift');
     if (problem?.type === 'shape_shift') {
-      expect(useGameStore.getState().getPlayedContent(SHAPE_SHIFT_PUZZLES_PACK.id)).toContain(
-        problem.puzzle.id,
-      );
+      const played = useGameStore.getState().getPlayedContent(GEOMETRY_FIGURES_PACK.id);
+      for (const { figure } of problem.tasks) expect(played).toContain(figure);
     }
   });
 
@@ -126,22 +122,20 @@ describe('useGameEngine - Problem UID Uniqueness', () => {
     }
   });
 
-  it('avoids persisted Shape Shift puzzle ids while the difficulty tier has fresh content', () => {
-    const easyPuzzleIds = SHAPE_SHIFT_PUZZLES_PACK.items
-      .filter((puzzle) => puzzle.difficulty === 'easy')
-      .map((puzzle) => puzzle.id);
-    const allowedPuzzleId = easyPuzzleIds[0]!;
+  it('asks for block figures the learner has not met lately first', () => {
+    const small = GEOMETRY_FIGURES_PACK.items.filter(
+      ({ blocks, halved }) => blocks.length === 3 && !halved,
+    );
+    const fresh = small.slice(0, 4).map(({ id }) => id);
     useGameStore.setState({
       playedContentByPack: {
-        [SHAPE_SHIFT_PUZZLES_PACK.id]: easyPuzzleIds.filter((id) => id !== allowedPuzzleId),
+        [GEOMETRY_FIGURES_PACK.id]: small.slice(4).map(({ id }) => id),
       },
     });
     const { result } = renderHook(() => useGameEngine());
     const problem = result.current.generateUniqueProblemForGame('shape_shift', 1);
 
-    expect(problem?.type).toBe('shape_shift');
-    if (problem?.type === 'shape_shift') {
-      expect(problem.puzzle.id).toBe(allowedPuzzleId);
-    }
+    if (problem?.type !== 'shape_shift') throw new Error('no block figures');
+    expect(problem.tasks.map(({ figure }) => figure).sort()).toEqual([...fresh].sort());
   });
 });

@@ -41,9 +41,6 @@ parent's page.
   `src/components/pictures/objects/`, and one sheet of small pictures. An emoji
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
-- The games' play areas that still name Tailwind's palette take the lit
-  world's paints from `src/games/paints.css`, written by
-  `node scripts/build-paints.mjs`. Do not edit that file.
 - `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
   khe-ui `AGENTS.md`), against `khe-design-lint-baseline.json`, which only
   shrinks; a departure decided on takes an opt-out on its line with the reason.
@@ -57,22 +54,22 @@ parent's page.
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
 
-Eighteen games take the whole screen: star_mapper (Tähistaevas) with its own
-night-sky look, and seventeen in the lit
+Every game takes the whole screen: star_mapper (Tähistaevas) with its own
+night-sky look, and the rest in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
 harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
 (`time_match`), Sild (`unit_conversion`), Laulurong (`pattern`), Haraka mälumäng and Haraka summad (`picture_pairs` and
 `memory_math`, one view in `src/games/magpieMemory/`), Numbrimadu (the six
 snake bindings), Sõnakosk (`word_cascade`), Tehtesprint (the eight
-`fact_drill` bindings), Roborada (`robo_path`), and Sõnameister, Silbimeister and
+`fact_drill` bindings), Roborada (`robo_path`), Kujundaja (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`). Those seventeen are pictures drawn by `art/`,
+(`src/components/oak/`). Those are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run is a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. All eighteen declare `GameConfig.stage: 'immersive'`
-([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)); the lit
-ones also `barOver`, so the bar lies over their picture. The star game's WebGL sky is
+(`art/alive.py`, `Alive`), with one for each way it goes. The lit
+ones declare `barOver`, so the bar lies over their picture
+([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
 `three` or the full star catalogue, loaded by `import()` so neither is in the
 entry bundle; its colours sit in `.sky-stage` in `src/index.css` with their
@@ -140,8 +137,7 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0009 the shell in it
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes the app's sounds, all by hand (art/README.md)
-scripts/        build-sky-data.mjs cuts the star game's sky data,
-                build-paints.mjs writes src/games/paints.css
+scripts/        build-sky-data.mjs cuts the star game's sky data
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
 
@@ -191,7 +187,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). Tehtesprint has no
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja nothing costs a life. Tehtesprint has no
   levels: the learner climbs its rivals (`meta.races`, store v14).
 
 ## Rules

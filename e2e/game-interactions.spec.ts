@@ -110,39 +110,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('smart games — focused interaction QA', () => {
-  test('shape_shift: dragging a tray piece places it on the board', async ({ page }) => {
-    const failures = attachRuntimeFailureCapture(page);
-
-    await page.goto('/study/games/shape-shift?seed=1');
-    await waitForGameReady(page);
-
-    const trayPiece = page.locator('[data-testid^="shape-shift-tray-piece-"]').first();
-    const board = page.getByTestId('shape-shift-board');
-    await expect(trayPiece).toBeVisible();
-    await expect(board).toBeVisible();
-    await expect(page.getByTestId('shape-shift-puzzle-name')).toBeVisible();
-    await expect(page.getByTestId('shape-shift-board-prompt')).toBeVisible();
-    expect(await page.locator('[data-testid^="shape-shift-target-"]').count()).toBeGreaterThan(0);
-
-    const boardBox = await board.boundingBox();
-    expect(boardBox).not.toBeNull();
-    if (!boardBox) return;
-
-    await trayPiece.hover();
-    await page.mouse.down();
-    await expect(page.getByTestId('shape-shift-drag-ghost')).toBeVisible();
-    await page.mouse.move(boardBox.x + boardBox.width / 2, boardBox.y + boardBox.height / 2, {
-      steps: 12,
-    });
-    await page.mouse.up();
-
-    await expect(page.locator('[data-testid^="shape-shift-board-piece-"]')).toHaveCount(1, {
-      timeout: 5_000,
-    });
-    expect(failures.consoleErrors).toEqual([]);
-    expect(failures.pageErrors).toEqual([]);
-  });
-
   test('letter_match: answer button records an attempt', async ({ page }) => {
     const failures = attachRuntimeFailureCapture(page);
 

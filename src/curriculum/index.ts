@@ -64,7 +64,7 @@ import {
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
   MATH_BATTLELEARN_PACK,
 } from './packs/math/battlelearn';
-import { SHAPE_SHIFT_PUZZLES_PACK } from './packs/geometry/shapeShiftPuzzles';
+import { GEOMETRY_FIGURES_PACK } from './packs/geometry/figures';
 import { MATH_DIVISION_FACTS_1_5_PACK } from './packs/math/division_facts_1_5';
 import { MATH_DIVISION_FACTS_1_10_PACK } from './packs/math/division_facts_1_10';
 
@@ -125,7 +125,7 @@ export function registerAll(): void {
   contentPackRegistry.register(MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK);
   contentPackRegistry.register(MATH_DIVISION_FACTS_1_5_PACK);
   contentPackRegistry.register(MATH_DIVISION_FACTS_1_10_PACK);
-  contentPackRegistry.register(SHAPE_SHIFT_PUZZLES_PACK);
+  contentPackRegistry.register(GEOMETRY_FIGURES_PACK);
   registered = true;
 }
 

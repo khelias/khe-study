@@ -32,9 +32,7 @@ describe('StatsModal', () => {
   it('shows curriculum metadata in progress surfaces', () => {
     render(<StatsModal stats={stats} unlockedAchievements={[]} onClose={vi.fn()} />);
 
-    const metadataRows = screen.getAllByText(
-      'Kujundite ladumise pusled · lihtne / keskmine / raske',
-    );
+    const metadataRows = screen.getAllByText('Kujundipildid · lihtne / keskmine / raske');
 
     expect(metadataRows.length).toBeGreaterThanOrEqual(2);
   });

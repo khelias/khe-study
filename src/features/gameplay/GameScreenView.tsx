@@ -61,7 +61,6 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
   const t = useTranslation();
   const { formatText } = useProfileText();
   const entry = gameRegistry.get(gameType);
-  const immersive = entry?.config.stage === 'immersive';
   const barOver = entry?.config.barOver === true;
   // A crossing stays mounted from task to task, so it can glide between its marks.
   const problemRenderKey = !problem
@@ -87,18 +86,9 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
       paused={paused}
     />
   ) : null;
-  const tip = (placement: 'fixed' | 'inline') => (
-    <TipButton
-      onTip={onTipReplay}
-      soundEnabled={soundEnabled}
-      disabled={!canReopenTip}
-      placement={placement}
-    />
-  );
-
   return (
     <div
-      className={`app-bg flex h-full min-h-0 flex-col ${barOver ? 'relative ' : ''}${immersive ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden overscroll-contain font-sans select-none`}
+      className={`app-bg flex h-full min-h-0 flex-col ${barOver ? 'relative ' : ''}overflow-hidden overscroll-contain font-sans select-none`}
     >
       <NotificationSystem
         notifications={notifications}
@@ -115,42 +105,25 @@ export const GameScreenView: React.FC<GameScreenViewProps> = ({
         onMenuClick={onMenuClick}
       />
 
-      {immersive ? (
-        <div
-          data-stage="immersive"
-          className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
-        >
-          <StreakLine overPicture={barOver} promptLow={!barOver || entry?.config.promptLow} />
-          {!problem ? (
-            <Loader2 className="animate-spin mx-auto mt-20 text-muted" size={48} />
-          ) : (
-            <div key={problemRenderKey} className="absolute inset-0">
-              {renderer}
-              <div
-                data-tip
-                className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}
-              >
-                {tip('inline')}
-              </div>
+      <div
+        data-stage
+        className={`min-h-0 w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${barOver ? 'under-bar absolute inset-0' : 'relative flex-1'}`}
+      >
+        <StreakLine overPicture={barOver} promptLow={!barOver || entry?.config.promptLow} />
+        {!problem ? (
+          <Loader2 className="animate-spin mx-auto mt-20 text-muted" size={48} />
+        ) : (
+          <div key={problemRenderKey} className="absolute inset-0">
+            {renderer}
+            <div
+              data-tip
+              className={`absolute right-[calc(0.75rem+env(safe-area-inset-right))] z-10 ${barOver ? 'top-[calc(var(--bar)+0.5rem)]' : 'top-6'}`}
+            >
+              <TipButton onTip={onTipReplay} soundEnabled={soundEnabled} disabled={!canReopenTip} />
             </div>
-          )}
-        </div>
-      ) : (
-        <div
-          data-stage="boxed"
-          className="flex-1 flex flex-col items-center justify-center p-3 max-w-2xl mx-auto w-full relative pb-24 pt-3 transition-colors duration-500 sm:p-4 sm:pb-24"
-        >
-          <StreakLine />
-          {!problem ? (
-            <Loader2 className="animate-spin mt-20 text-muted" size={48} />
-          ) : (
-            <div key={problemRenderKey} className="w-full flex justify-center pb-8">
-              {renderer}
-              {tip('fixed')}
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

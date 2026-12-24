@@ -16,7 +16,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 3. **One home scene with three standing places.** Today's path is a path in the picture: the games stand on it as drawn things (`src/components/scenes/`, `src/components/pictures/objects/`) with their numbers, and a tap on the next one plays it, as the button below does. The places come from Blender with the scene, so any game can stand on any of them and the path rules (ADR-0005 point 6) need not know the picture. Every round ends in one arrival scene, with the game's thing in it.
 4. **A child's menu and a parent's page.** Inside a game the menu holds what a child needs: sound, how to play, the level. Learners, today's focus, statistics, language, demo stars and deleting progress are on `/parent`. Only the focus asks for the PIN, as before.
 5. **Small pictures are one sheet in the build.** Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until the sheet has loaded.
-6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it.
+6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it. The last one did on 2026-12-24, and the file is gone.
 
 ## Alternatives considered
 
@@ -40,4 +40,4 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 
 - `src/index.css`, `src/__tests__/designTokens.test.ts`
 - `src/components/scenes/`, `src/components/pictures/`, `src/features/menu/HomeScreen.tsx`, `src/features/parent/ParentScreen.tsx`
-- `art/README.md`, `scripts/build-paints.mjs`
+- `art/README.md`

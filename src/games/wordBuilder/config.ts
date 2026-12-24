@@ -7,7 +7,6 @@ export const WORD_BUILDER_CONFIG: GameConfig = {
   desc: 'Build a word from letters',
   difficulty: 'easy',
   category: 'language',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',

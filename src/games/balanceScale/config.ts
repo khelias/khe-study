@@ -6,7 +6,6 @@ export const BALANCE_SCALE_CONFIG: GameConfig = {
   desc: 'Balance the scales',
   difficulty: 'hard',
   category: 'math',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   crossing: true,

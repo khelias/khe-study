@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import './games/paints.css';
 
 /* Self-hosted so no visitor request reaches Google; Estonian needs latin-ext for š and ž. */
 @font-face {
@@ -1926,6 +1925,232 @@ html {
   }
   .robo-bumps,
   .robo-joy {
+    animation: none;
+  }
+}
+
+/* Kujundaja: painted blocks seen from above, their shadow, and how each figure comes alive. */
+.paint-red {
+  fill: #e4573d;
+}
+.paint-orange {
+  fill: #f28c28;
+}
+.paint-yellow {
+  fill: #f6c033;
+}
+.paint-green {
+  fill: #58a845;
+}
+.paint-teal {
+  fill: #2f9c95;
+}
+.paint-blue {
+  fill: #3f7fd0;
+}
+.paint-purple {
+  fill: #8f63c4;
+}
+.paint-pink {
+  fill: #f08aa5;
+}
+.paint-brown {
+  fill: #a86b3c;
+}
+.paint-white {
+  fill: #f3ead7;
+}
+.paint-grey {
+  fill: #8fa3ad;
+}
+.block-lit {
+  fill: white;
+}
+.block-dark {
+  fill: var(--ink);
+}
+.block-shade {
+  fill: color-mix(in srgb, var(--ink) 34%, var(--surface));
+  stroke: color-mix(in srgb, var(--ink) 34%, var(--surface));
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+.block-lines {
+  stroke: var(--surface);
+  stroke-width: 0.05;
+}
+.blocks-board,
+.blocks-tray {
+  position: absolute;
+  border-radius: 16px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+}
+.blocks-board {
+  background: var(--surface);
+}
+.blocks-tray {
+  background: rgb(255 255 255 / 45%);
+}
+.blocks-model {
+  border-radius: 14px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+  background: var(--surface);
+}
+.blocks-dot {
+  fill: color-mix(in srgb, var(--ink) 30%, var(--surface));
+}
+.blocks-mirror {
+  position: absolute;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--sun);
+}
+.blocks-block {
+  position: absolute;
+  box-sizing: border-box;
+  touch-action: none;
+  transition: transform 0.18s ease-out;
+}
+.blocks-held {
+  z-index: 10;
+  transition: none;
+}
+.blocks-alive {
+  position: absolute;
+  animation: 1.2s ease-in-out infinite;
+}
+.blocks-marks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  animation: robo-comes 0.3s ease-out;
+}
+.blocks-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.08;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.blocks-ink {
+  fill: var(--ink);
+}
+.blocks-white {
+  fill: white;
+}
+.blocks-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blocks-blinks 1.3s 0.6s 2;
+}
+.blocks-hops {
+  transform-origin: 50% 100%;
+  animation-name: blocks-hops;
+  animation-duration: 0.7s;
+}
+.blocks-sways {
+  transform-origin: 50% 100%;
+  animation-name: blocks-sways;
+}
+.blocks-swims {
+  animation-name: blocks-swims;
+}
+.blocks-beats {
+  animation-name: blocks-beats;
+  animation-duration: 0.8s;
+}
+.blocks-turns {
+  animation: blocks-turns 2.4s ease-in-out;
+}
+.blocks-grows {
+  transform-origin: 50% 100%;
+  animation: blocks-grows 1s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.blocks-drives {
+  animation: blocks-drives 2.6s ease-in-out;
+}
+.blocks-flies {
+  animation: blocks-flies 2.6s ease-in-out;
+}
+@keyframes blocks-blinks {
+  0%,
+  12%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes blocks-hops {
+  0%,
+  100% {
+    transform: scale(1.05, 0.94);
+  }
+  45% {
+    transform: translateY(-9%) scale(0.98, 1.03);
+  }
+}
+@keyframes blocks-sways {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes blocks-swims {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(3%);
+  }
+  50% {
+    transform: rotate(4deg) translate(-4%, -4%);
+  }
+}
+@keyframes blocks-beats {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: scale(1.1);
+  }
+}
+@keyframes blocks-turns {
+  to {
+    transform: rotate(720deg);
+  }
+}
+@keyframes blocks-grows {
+  0% {
+    transform: scaleY(0.6);
+  }
+}
+@keyframes blocks-drives {
+  30% {
+    transform: translateX(-10%);
+  }
+  70% {
+    transform: translateX(12%);
+  }
+}
+@keyframes blocks-flies {
+  20% {
+    transform: translateY(4%) rotate(-3deg);
+  }
+  60% {
+    transform: translateY(-20%) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blocks-block {
+    transition: none;
+  }
+  .blocks-alive,
+  .blocks-eye {
     animation: none;
   }
 }

@@ -2,6 +2,8 @@
  * Core game type definitions
  */
 
+import type { PaintedBlock } from '../curriculum/packs/geometry/figures';
+import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
 import type { SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
@@ -77,12 +79,6 @@ export interface GameConfig {
    */
   sessionMode?: SessionMode;
   /**
-   * `'immersive'` gives the play area the whole height under the header, edge
-   * to edge, and the game paints its own look (ADR-0007). Defaults to
-   * `'boxed'`, a column on the themed ground.
-   */
-  stage?: 'boxed' | 'immersive';
-  /**
    * The round crosses water (`useCrossing`): the view stays mounted
    * from task to task, and a reached round docks before its end screen.
    */
@@ -96,7 +92,7 @@ export interface GameConfig {
    * how to play.
    */
   showsFirstMove?: boolean;
-  /** The immersive stage goes to the screen's top edge and the game bar floats over it (Kaalud). */
+  /** The play area goes to the screen's top edge and the game bar floats over it (ADR-0007). */
   barOver?: boolean;
   /**
    * The prompt lies low in the picture, so its top is free under the bar: always (Päev kellaga), or
@@ -415,43 +411,29 @@ export interface StarMapperProblem extends BaseProblem {
   level: number;
 }
 
-// Shape shift problem (geometric puzzle game)
-export type ShapeType =
-  'triangle' | 'half_square' | 'square' | 'rectangle' | 'hexagon' | 'diamond' | 'circle';
-
-export interface ShapePiece {
-  id: string;
-  type: ShapeType;
-  color: string; // Tailwind color: 'red' | 'blue' | 'green' | 'yellow' | 'purple' | 'orange' | 'pink' | 'cyan'
-  size: number; // Legacy square size in grid units; used when width/height are omitted
-  width?: number; // Optional rectangular footprint in grid units
-  height?: number; // Optional rectangular footprint in grid units
-  correctPosition: { x: number; y: number }; // Target grid position
-  correctRotation: number; // Target rotation (0, 90, 180, 270)
-  isDecoy?: boolean; // For expert mode - piece doesn't belong
-}
-
-export interface Puzzle {
-  id: string;
-  nameEt: string;
-  nameEn: string;
-  category: 'shapes' | 'animals' | 'objects' | 'letters' | 'abstract';
-  difficulty: 'easy' | 'medium' | 'hard';
-  gridSize: number; // e.g., 6 = 6x6 grid
-  pieces: ShapePiece[];
+// Kujundaja: figures of blocks, four a round
+export interface BlockTask {
+  /** Blocks into a shadow, the other half of a figure, or a figure after a model. */
+  kind: 'fill' | 'mirror' | 'copy';
+  figure: string;
+  /** How the model shows it, against the one to be built. */
+  look: 'same' | 'mirror' | 'side';
+  grid: Grid;
+  target: PaintedBlock[];
+  /** Blocks that lie there from the start. */
+  given: PaintedBlock[];
+  tray: Pick<PaintedBlock, 'shape' | 'turn' | 'paint'>[];
+  /** The shadow shows where one block ends and the next begins. */
+  lines: boolean;
+  /** Blocks may need to be turned. */
+  turned: boolean;
+  /** How many of them belong nowhere. */
+  extra: number;
 }
 
 export interface ShapeShiftProblem extends BaseProblem {
   type: 'shape_shift';
-  mode: 'match' | 'rotate' | 'build' | 'expert';
-  puzzle: Puzzle;
-  pieces: PieceState[]; // Pieces with current position/rotation state
-  showHints: boolean; // Match mode shows placement hints
-}
-
-export interface PieceState extends ShapePiece {
-  currentPosition: { x: number; y: number } | null; // null = in tray
-  currentRotation: number;
+  tasks: BlockTask[];
 }
 
 // BattleLearn problem (Battleship-inspired educational game)

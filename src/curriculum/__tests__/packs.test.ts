@@ -44,7 +44,6 @@ import {
   MATH_SUBTRACTION_WITHIN_100_SKILL,
   MATH_MULTIPLICATION_1_TO_5_SKILL,
   MATH_MULTIPLICATION_1_TO_10_SKILL,
-  MATH_GEOMETRY_SHAPES_SPATIAL_SKILL,
   MATH_GEOMETRY_SHAPES_VERBAL_SKILL,
   MATH_PATTERN_SEQUENCES_SKILL,
   MATH_UNIT_CONVERSIONS_SKILL,
@@ -96,8 +95,9 @@ import {
   getBattleLearnQuestionStage,
   getBattleLearnSequencePatterns,
 } from '../packs/math/battlelearn';
-import { SHAPE_SHIFT_PUZZLES_PACK } from '../packs/geometry/shapeShiftPuzzles';
-import { getPieceGridDimensions, pieceInBounds } from '../../engine/shapeShiftGrid';
+import { GEOMETRY_FIGURES_PACK } from '../packs/geometry/figures';
+import { drawingOf, fits } from '../../engine/blocks';
+import { sizeOf, wholeOf } from '../../engine/blockTasks';
 import type { Constellation } from '../../types/game';
 
 describe('curriculum', () => {
@@ -779,87 +779,38 @@ describe('curriculum', () => {
     });
   });
 
-  describe('shape shift puzzle pack shape', () => {
-    it('binds to the spatial-geometry skill and registers on import', () => {
-      expect(SHAPE_SHIFT_PUZZLES_PACK.skillId).toBe(MATH_GEOMETRY_SHAPES_SPATIAL_SKILL.id);
-      expect(skillRegistry.has(MATH_GEOMETRY_SHAPES_SPATIAL_SKILL.id)).toBe(true);
-      expect(contentPackRegistry.has(SHAPE_SHIFT_PUZZLES_PACK.id)).toBe(true);
+  describe('block figures', () => {
+    it('are of blocks that do not lie over each other, with an eye each but the pinwheel', () => {
+      expect(contentPackRegistry.has(GEOMETRY_FIGURES_PACK.id)).toBe(true);
+      expect(skillRegistry.has(GEOMETRY_FIGURES_PACK.skillId)).toBe(true);
+      for (const figure of GEOMETRY_FIGURES_PACK.items) {
+        const blocks = wholeOf(figure);
+        blocks.forEach((block, i) => {
+          expect(fits(block, blocks.slice(0, i), sizeOf(blocks)), `${figure.id} ${i}`).toBe(true);
+        });
+        // From the grid's corner, or the marks would miss the mirror image.
+        expect(Math.min(...blocks.map(({ x }) => x)), figure.id).toBe(0);
+        expect(Math.min(...blocks.map(({ y }) => y)), figure.id).toBe(0);
+        const eyes = figure.marks.filter((mark) => mark.kind === 'eye');
+        if (figure.id !== 'pinwheel') expect(eyes, figure.id).not.toHaveLength(0);
+        // The butterfly's are on the body that is drawn with them.
+        for (const eye of figure.id === 'butterfly' ? [] : eyes) {
+          const under = blocks.some((block) => {
+            const { points } = drawingOf(block);
+            return points.every(([ax, ay], i) => {
+              const [bx, by] = points[(i + 1) % points.length]!;
+              const [x, y] = [eye.x - block.x, eye.y - block.y];
+              return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= -1e-9;
+            });
+          });
+          expect(under, `${figure.id}'s eye is on a block`).toBe(true);
+        }
+      }
     });
 
-    it('covers every Shape Shift difficulty tier', () => {
-      const difficulties = new Set(
-        SHAPE_SHIFT_PUZZLES_PACK.items.map((puzzle) => puzzle.difficulty),
-      );
-      expect(difficulties.has('easy')).toBe(true);
-      expect(difficulties.has('medium')).toBe(true);
-      expect(difficulties.has('hard')).toBe(true);
-    });
-
-    it('keeps every puzzle id unique and every puzzle non-empty', () => {
-      const ids = SHAPE_SHIFT_PUZZLES_PACK.items.map((puzzle) => puzzle.id);
+    it('have ids of their own', () => {
+      const ids = GEOMETRY_FIGURES_PACK.items.map(({ id }) => id);
       expect(new Set(ids).size).toBe(ids.length);
-
-      for (const puzzle of SHAPE_SHIFT_PUZZLES_PACK.items) {
-        expect(puzzle.pieces.length).toBeGreaterThan(0);
-      }
-    });
-
-    it('keeps Shape Shift puzzles readable and broad enough per tier', () => {
-      const allowedShapeTypes = new Set([
-        'circle',
-        'diamond',
-        'half_square',
-        'hexagon',
-        'rectangle',
-        'square',
-        'triangle',
-      ]);
-      const countsByDifficulty = new Map<string, number>();
-
-      expect(SHAPE_SHIFT_PUZZLES_PACK.items.length).toBeGreaterThanOrEqual(20);
-
-      for (const puzzle of SHAPE_SHIFT_PUZZLES_PACK.items) {
-        countsByDifficulty.set(
-          puzzle.difficulty,
-          (countsByDifficulty.get(puzzle.difficulty) ?? 0) + 1,
-        );
-        expect(puzzle.nameEt).not.toBe('');
-        expect(puzzle.nameEn).not.toBe('');
-        expect(puzzle.category).toMatch(/^[a-z_]+$/);
-        expect(puzzle.gridSize).toBe(100);
-
-        const pieceIds = puzzle.pieces.map((piece) => piece.id);
-        expect(new Set(pieceIds).size).toBe(pieceIds.length);
-
-        for (const piece of puzzle.pieces) {
-          expect(allowedShapeTypes.has(piece.type)).toBe(true);
-          expect(piece.color).not.toBe('');
-          expect(piece.size).toBeGreaterThan(0);
-          expect(piece.width ?? piece.size).toBeGreaterThan(0);
-          expect(piece.height ?? piece.size).toBeGreaterThan(0);
-        }
-      }
-
-      expect(countsByDifficulty.get('easy')).toBeGreaterThanOrEqual(6);
-      expect(countsByDifficulty.get('medium')).toBeGreaterThanOrEqual(6);
-      expect(countsByDifficulty.get('hard')).toBeGreaterThanOrEqual(5);
-    });
-
-    it('keeps every target piece inside the board', () => {
-      for (const puzzle of SHAPE_SHIFT_PUZZLES_PACK.items) {
-        for (const piece of puzzle.pieces) {
-          const { width, height } = getPieceGridDimensions(piece);
-          expect(
-            pieceInBounds(
-              piece.correctPosition.x,
-              piece.correctPosition.y,
-              width,
-              puzzle.gridSize,
-              height,
-            ),
-          ).toBe(true);
-        }
-      }
     });
   });
 });

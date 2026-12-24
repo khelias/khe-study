@@ -6,7 +6,6 @@ export const PATTERN_CONFIG: GameConfig = {
   desc: 'Put the singers in order',
   difficulty: 'easy',
   category: 'logic',
-  stage: 'immersive',
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,

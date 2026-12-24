@@ -7,7 +7,6 @@ export const SENTENCE_LOGIC_CONFIG: GameConfig = {
   desc: 'Find who is where, then hide from the fox',
   difficulty: 'medium',
   category: 'language',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',

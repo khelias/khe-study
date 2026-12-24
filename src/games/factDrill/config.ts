@@ -7,7 +7,6 @@ import type { GameConfig } from '../../types/game';
  * auto-generating the next problem: the race deals its own facts.
  */
 const RACE_STAGE = {
-  stage: 'immersive',
   barOver: true,
   tipSlot: 'top',
   showsFirstMove: true,

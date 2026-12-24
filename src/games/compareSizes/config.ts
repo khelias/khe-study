@@ -6,7 +6,6 @@ export const COMPARE_SIZES_CONFIG: GameConfig = {
   desc: 'Take the bigger heap before the magpie',
   difficulty: 'easy',
   category: 'math',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',

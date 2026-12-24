@@ -29,20 +29,14 @@ const view = (gameType: string) => {
 describe('the play area', () => {
   const stageOf = (gameType: string) => view(gameType).container.querySelector('[data-stage]');
 
-  it('is a column under the bar for a boxed game', () => {
-    expect(stageOf('shape_shift')).toHaveAttribute('data-stage', 'boxed');
-  });
-
-  it('is all the height under the bar for an immersive game', () => {
+  it('is all the height under the bar for the star game', () => {
     const stage = stageOf('star_mapper');
-    expect(stage).toHaveAttribute('data-stage', 'immersive');
     expect(stage).toHaveClass('flex-1');
     expect(stage).not.toHaveClass('under-bar');
   });
 
   it('goes under the bar for Kaalud, in the lit world', () => {
     const stage = stageOf('balance_scale');
-    expect(stage).toHaveAttribute('data-stage', 'immersive');
     expect(stage).toHaveClass('under-bar', 'inset-0');
   });
 });

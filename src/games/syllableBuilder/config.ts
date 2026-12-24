@@ -7,7 +7,6 @@ export const SYLLABLE_BUILDER_CONFIG: GameConfig = {
   desc: 'Put syllables together into a word',
   difficulty: 'easy',
   category: 'language',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   tipSlot: 'top',

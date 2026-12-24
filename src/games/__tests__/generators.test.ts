@@ -45,14 +45,13 @@ import type {
   PatternProblem,
   CompareSizesProblem,
   StarMapperProblem,
-  ShapeShiftProblem,
   ShapeDashProblem,
   BattleLearnProblem,
   UnitConversionProblem,
   SyllableBuilderProblem,
 } from '../../types/game';
 import { MATH_GEOMETRY_SHAPES_PACK } from '../../curriculum/packs/math/geometry_shapes';
-import { SHAPE_SHIFT_PUZZLES_PACK } from '../../curriculum/packs/geometry/shapeShiftPuzzles';
+import { GEOMETRY_FIGURES_PACK } from '../../curriculum/packs/geometry/figures';
 import { LANGUAGE_SYLLABIFICATION_ET_PACK } from '../../curriculum/packs/language/syllables_et';
 import { getSyllableWordsForLevel } from '../../curriculum/packs/language/types';
 import {
@@ -123,8 +122,6 @@ const Generators: Record<string, GeneratorFunction> = {
 
 beforeEach(() => {
   setLocale('et');
-  // @ts-expect-error -- Shape Shift keeps a session-level repeat buffer on globalThis
-  delete globalThis._shapeShiftHistory;
 });
 
 describe('Generators', () => {
@@ -683,134 +680,11 @@ describe('Generators', () => {
   });
 
   describe('shape_shift', () => {
-    it('should generate valid shape shift problem', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-      const problem = generator(1, rng) as ShapeShiftProblem;
-
-      expect(problem.type).toBe('shape_shift');
-      expect(problem.mode).toBeDefined();
-      expect(problem.puzzle).toBeDefined();
-      expect(problem.pieces).toBeInstanceOf(Array);
-      expect(problem.pieces.length).toBeGreaterThan(0);
-      expect(problem.showHints).toBeDefined();
-    });
-
-    it('should select puzzles from the geometry curriculum pack', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-      const problem = generator(1, rng) as ShapeShiftProblem;
-      const packPuzzleIds = new Set(SHAPE_SHIFT_PUZZLES_PACK.items.map((puzzle) => puzzle.id));
-
-      expect(packPuzzleIds.has(problem.puzzle.id)).toBe(true);
-    });
-
-    it('should use match mode for levels 1-3', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem1 = generator(1, rng) as ShapeShiftProblem;
-      const problem2 = generator(2, rng) as ShapeShiftProblem;
-      const problem3 = generator(3, rng) as ShapeShiftProblem;
-
-      expect(problem1.mode).toBe('match');
-      expect(problem2.mode).toBe('match');
-      expect(problem3.mode).toBe('match');
-    });
-
-    it('should use rotate mode for levels 4-6', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem4 = generator(4, rng) as ShapeShiftProblem;
-      const problem5 = generator(5, rng) as ShapeShiftProblem;
-      const problem6 = generator(6, rng) as ShapeShiftProblem;
-
-      expect(problem4.mode).toBe('rotate');
-      expect(problem5.mode).toBe('rotate');
-      expect(problem6.mode).toBe('rotate');
-    });
-
-    it('should use build mode for levels 7-10', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem7 = generator(7, rng) as ShapeShiftProblem;
-      const problem10 = generator(10, rng) as ShapeShiftProblem;
-
-      expect(problem7.mode).toBe('build');
-      expect(problem10.mode).toBe('build');
-    });
-
-    it('should use expert mode for levels 11+', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem11 = generator(11, rng) as ShapeShiftProblem;
-
-      expect(problem11.mode).toBe('expert');
-    });
-
-    it('should include decoy piece in expert mode', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem = generator(11, rng) as ShapeShiftProblem;
-      const decoyPieces = problem.pieces.filter((p) => p.isDecoy);
-
-      expect(decoyPieces.length).toBeGreaterThan(0);
-    });
-
-    it('should have pieces in tray initially', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem = generator(1, rng) as ShapeShiftProblem;
-
-      problem.pieces.forEach((piece) => {
-        expect(piece.currentPosition).toBeNull();
-      });
-    });
-
-    it('should have correct rotation in match mode', () => {
-      const rng = createRng(12345);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const problem = generator(1, rng) as ShapeShiftProblem;
-
-      expect(problem.mode).toBe('match');
-      problem.pieces.forEach((piece) => {
-        if (!piece.isDecoy) {
-          expect(piece.currentRotation).toBe(piece.correctRotation);
-        }
-      });
-    });
-
-    it('should avoid immediate repeats when persisted Shape Shift history is exhausted', () => {
-      const easyPuzzleIds = SHAPE_SHIFT_PUZZLES_PACK.items
-        .filter((puzzle) => puzzle.difficulty === 'easy')
-        .map((puzzle) => puzzle.id);
-      const rng = createRng(1);
-      const generator = Generators.shape_shift;
-      if (!generator) throw new Error('shape_shift generator not found');
-
-      const firstProblem = generator(1, rng, {
-        avoidContentIds: easyPuzzleIds,
-      }) as ShapeShiftProblem;
-      const secondProblem = generator(1, rng, {
-        avoidContentIds: easyPuzzleIds,
-      }) as ShapeShiftProblem;
-
-      expect(secondProblem.puzzle.id).not.toBe(firstProblem.puzzle.id);
+    it('should deal four figures of the geometry pack', () => {
+      const { tasks } = generateShapeShift(9, createRng(12345));
+      const ids = GEOMETRY_FIGURES_PACK.items.map(({ id }) => id);
+      expect(tasks).toHaveLength(4);
+      for (const { figure } of tasks) expect(ids).toContain(figure);
     });
   });
 

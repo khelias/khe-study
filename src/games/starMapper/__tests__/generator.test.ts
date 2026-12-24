@@ -216,7 +216,6 @@ describe('star_mapper registry entry', () => {
     const a = generateStarMapper(1, createRng(9));
     const b = generateStarMapper(1, createRng(10));
     expect(entry?.renderKey?.(a)).toBe(entry?.renderKey?.(b));
-    expect(entry?.config.stage).toBe('immersive');
   });
 });
 

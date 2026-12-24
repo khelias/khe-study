@@ -40,7 +40,7 @@ import {
   MATH_BATTLELEARN_MULTIPLICATION_PACK,
   MATH_BATTLELEARN_PACK,
 } from '../../curriculum/packs/math/battlelearn';
-import { SHAPE_SHIFT_PUZZLES_PACK } from '../../curriculum/packs/geometry/shapeShiftPuzzles';
+import { GEOMETRY_FIGURES_PACK } from '../../curriculum/packs/geometry/figures';
 
 // Import registrations to ensure games are registered
 import '../registrations';
@@ -148,7 +148,7 @@ describe('GameRegistry', () => {
     const game = gameRegistry.get('shape_shift');
     expect(game).toBeDefined();
     expect(game?.skillIds).toEqual([MATH_GEOMETRY_SHAPES_SPATIAL_SKILL.id]);
-    expect(game?.contentPackId).toBe(SHAPE_SHIFT_PUZZLES_PACK.id);
+    expect(game?.contentPackId).toBe(GEOMETRY_FIGURES_PACK.id);
   });
 
   it('should bind sentence_logic to the spatial sentence curriculum pack', () => {

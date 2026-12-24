@@ -7,7 +7,6 @@ export const TIME_MATCH_CONFIG: GameConfig = {
   desc: 'Set the hands, and the day comes to life',
   difficulty: 'hard',
   category: 'math',
-  stage: 'immersive',
   showsFirstMove: true,
   barOver: true,
   promptLow: true,
