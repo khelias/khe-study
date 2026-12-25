@@ -1,5 +1,5 @@
 /**
- * The games today's path may pick (src/meta/path.ts), read from the game
+ * The games the path may pick (src/meta/path.ts), read from the game
  * configs and the skills each binding records.
  */
 

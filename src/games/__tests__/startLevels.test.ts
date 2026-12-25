@@ -86,9 +86,17 @@ describe('where a child begins', () => {
     expect(levels('unit_conversion')).toMatchObject({ level: 3, highestLevel: 5 });
   });
 
-  it("leaves outgrown games out of today's path, unless a parent asks for them", () => {
+  it('leaves outgrown games out of the path, unless a parent asks for them', () => {
     const days = Array.from({ length: 60 }, (_, i) => `2026-01-${i}`);
-    const learner = { id: 'x', stage: STAGE.grade3, skills: {}, focus: null, lastDays: {} };
+    const learner = {
+      id: 'x',
+      stage: STAGE.grade3,
+      skills: {},
+      focus: null,
+      recent: [],
+      sets: 0,
+      lastDays: {},
+    };
     const picked = (more: object) =>
       new Set(days.flatMap((day) => pickPath({ ...learner, ...more }, PATH_CANDIDATES, day)));
     expect(picked({ stage: 3 })).toContain('addition_snake');

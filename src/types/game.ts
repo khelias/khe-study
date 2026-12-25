@@ -78,9 +78,9 @@ export interface GameConfig {
   mechanic?: string;
   /** The card (`MECHANICS`) a game of its own mechanic shares in the picker; levels and records stay apart. */
   card?: string;
-  /** The game asks the child to read words or sentences, so today's path leaves it out under 7. */
+  /** The game asks the child to read words or sentences, so the path leaves it out under 7. */
   needsReading?: boolean;
-  /** It is played by working out sums, of which today's path has at most one in three. */
+  /** It is played by working out sums, of which the path has at most one in three. */
   sums?: boolean;
   /** How many of its items a learner's memory holds (`src/learner/seen.ts`), for a game with a large pool. */
   remembers?: number;

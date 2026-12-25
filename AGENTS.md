@@ -33,11 +33,13 @@ parent's page.
   contrast. The shell is built from the `ui-*` classes there:
   `docs/shared-components.md`. `ok`, `bad`, `star` and `heart` each name a
   state, never an accent; `--sun` is the one thing to press next.
-- Pages: `/` the home scene with today's three games standing in it, `/choose`
-  every game, `/album`, `/parent`. A child's screens hold only what a child
+- Pages: `/` the child's camp with the path's three games in a tray, `/choose`
+  every game, `/map` the river with the camps (`/map/<place>` a full one),
+  `/album`, `/parent`. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
 - Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
-  scenes in `src/components/scenes/`, a thing per game in
+  scenes in `src/components/scenes/`, the camps and the map in
+  `src/components/camp/`, a thing per game in
   `src/components/pictures/objects/`, and two sheets of small pictures. An emoji
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
@@ -128,11 +130,12 @@ src/
                 answer handling, achievements, error boundary. No UI.
   curriculum/   skill packs by domain + skill definitions (ADR-0002)
   learner/      LearnerProfile, SkillMastery, MechanicPreference, FactStats
-  meta/         meta-progression: theme catalog, purchase/apply rules (pure),
+  meta/         meta-progression: the path, the camps, theme catalog,
+                purchase/apply rules (pure),
                 themes/<id>/ theme data
   games/        per-game data, generators and the registry
-  features/     pages and workflows (menu, gameplay, album, parent, modals, routing, theme)
-  components/   shared UI atoms, pictures/, scenes/, world/, oak/, animals/
+  features/     pages and workflows (menu, gameplay, map, album, parent, modals, routing, theme)
+  components/   shared UI atoms, pictures/, scenes/, camp/, world/, oak/, animals/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
@@ -189,9 +192,12 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   `playMoment` (ARCHITECTURE.md "Rounds"). Run 4 moved stars, stats,
   achievements, high scores and owned themes into `LearnerProfile.meta`
   (store v11) and put the shop's free stars behind a settings switch, off by
-  default. Run 6 added today's path, the streak, the album and the parent's
+  default. Run 6 added the path, the album and the parent's
   focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
-  device-level salted hash. Run 7's math quizzes have since
+  device-level salted hash. A finished path of three brings a pick for the
+  learner's `camps` (store v17, `src/meta/camps.ts`), which lie beside `meta`
+  because an older build drops what it does not know inside it; a new thing
+  needs its picture from `art/camp.py` (`src/components/camp/__tests__/`). Run 7's math quizzes have since
   moved to the lit world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu, Sõnakosk and Roborada, never a miss, a

@@ -155,10 +155,30 @@ small, being only a soft rim.
     uv run --with pillow python art/pack.py stars /tmp/stars
     npx prettier --write 'src/games/starMapper/art/*.json'
 
-## The home and arrival scenes
+## The camps and the map
 
-Drawn wide, so one picture serves a phone and a desktop. Each also writes where
-things stand in it, which `pack.py` gathers into `scenes/places.json`.
+Home is one of four camps, drawn wide, so one picture serves a phone and a desktop.
+`bank.py` has their land by the river, `camp.py` the four seasons on it and each
+thing a child can put there, one picture a thing with its shadow. A thing is drawn
+over a bare ground that only catches the shadow, and `PLACE-nothing.png` is that
+ground alone, which `pack.py` takes away from the others. It writes the layers, `places.json`
+with where each lies and where the animals stand, and the pictures of the
+things by themselves for the sheet they are picked from. `map.py` draws the river
+from above, a full camp of each place as a layer, and the raft; its way is in
+`map.json`. All of it takes about twenty minutes. Names after the scale draw only those things, and
+the place's own name its scene; `PLACE.json` is written anew each time.
+
+    for place in summer autumn winter sea; do draw art/camp.py -- $place /tmp/camps 64 2; done
+    draw art/map.py -- map /tmp/map 64 2
+    uv run --with pillow python art/pack.py camps /tmp/camps
+    uv run --with pillow python art/pack.py river /tmp/map
+    npx prettier --write 'src/components/camp/art/*.json'
+
+## The arrival scene and Päev kellaga's
+
+Drawn as wide, on the same land. Each also writes where
+things stand in it, which `pack.py` gathers into `scenes/places.json`. `home` was
+the home page before the camps and is the place of Päev kellaga.
 
     draw art/home.py -- home /tmp/scenes/home.png 128 2
     draw art/home.py -- arrival /tmp/scenes/arrival.png 128 2

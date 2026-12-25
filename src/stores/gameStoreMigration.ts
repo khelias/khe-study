@@ -12,9 +12,11 @@ import {
   readMechanicLevelProgress,
 } from './gameStoreHelpers';
 import { normalizeSeen } from '../learner/seen';
+import { afterSet, campsFromStickers, normalizeCamps } from '../meta/camps';
+import { isPathDone } from '../meta/path';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 16;
+export const GAME_STORE_VERSION = 17;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -84,6 +86,26 @@ function seedRoundProgress(learner: LearnerProfile): LearnerProfile {
     mechanicPreference[id] = { ...pref, ...readMechanicLevelProgress(pref) };
   }
   return { ...learner, mechanicPreference };
+}
+
+/**
+ * v16 -> v17: three stickers make a pick for the camp, but for those of a path still open, which
+ * brings its own. The games of a finished path count as played on its day. A learner that has camps (a
+ * store written back by an older build) keeps them, and the last path finished in that build brings its pick.
+ */
+function withCamps(learner: LearnerProfile): LearnerProfile {
+  const { path, album, pathDays } = learner.meta;
+  const finished = path !== null && isPathDone(path);
+  const games = finished ? path.slots.map((slot) => slot.gameId) : [];
+  const days = Object.fromEntries(games.map((gameId) => [gameId, path!.day]));
+  const meta = { ...learner.meta, pathDays: { ...pathDays, ...days } };
+  if (learner.camps) {
+    const camps = normalizeCamps(learner.camps);
+    const counted = games.length === 0 || camps.recent.slice(-games.length).join() === games.join();
+    return { ...learner, meta, camps: counted ? camps : afterSet(camps, games).camps };
+  }
+  const open = path && !finished ? path.slots.filter((slot) => slot.done).length : 0;
+  return { ...learner, meta, camps: campsFromStickers(album.length - open) };
 }
 
 /**
@@ -277,11 +299,10 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   };
 
   // v9 -> v10: levels rise by rounds; seed each mechanic's highest level.
-  stateObj.activeLearnerProfile = attachMeta(seedRoundProgress(activeLearner));
+  const upToDate = (learner: LearnerProfile) => withCamps(attachMeta(seedRoundProgress(learner)));
+  stateObj.activeLearnerProfile = upToDate(activeLearner);
   stateObj.learners = (stateObj.learners as LearnerProfile[]).map((l) =>
-    l.id === activeLearner.id
-      ? (stateObj.activeLearnerProfile as LearnerProfile)
-      : attachMeta(seedRoundProgress(l)),
+    l.id === activeLearner.id ? (stateObj.activeLearnerProfile as LearnerProfile) : upToDate(l),
   );
   if (
     typeof stateObj.activeLearnerId !== 'string' ||
@@ -292,7 +313,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
 
   if (typeof stateObj.demoStarsEnabled !== 'boolean') delete stateObj.demoStarsEnabled;
   // v12 -> v13: the nest of Kujundite jooks starts empty the same way.
-  // v11 -> v12: today's path, the streak, the album and the focus start empty
+  // v11 -> v12: the path, the streak, the album and the focus start empty
   // through normalizeLearnerMeta; an achievement already unlocked has its
   // sticker, as the album draws one for each unlocked achievement.
   const pin = stateObj.parentPin as { salt?: unknown; hash?: unknown } | null | undefined;

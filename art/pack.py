@@ -6,7 +6,7 @@ import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageMath
 
 FAINT = 10
 WHAT, drawn = sys.argv[1], Path(sys.argv[2])
@@ -380,6 +380,82 @@ def stars():
         write_json(to / "camp.json", json.loads((drawn / "marks.json").read_text()))
 
 
+def lay_over(name, scenes):
+    """The layers drawn over each of `scenes` as `left, top, width, height` in its units, the `foot` that says what
+    stands before what; the scene itself goes with them, and of each layer a small picture without its shadow."""
+    to, places = folder("camp/art"), {}
+    quality = 66 if name == "map" else 78  # its small trees weigh the most
+    for scene in scenes:
+        Image.open(drawn / f"{scene}.png").convert("RGB").save(to / f"{scene}.webp", quality=quality, method=6)
+        nothing = Image.open(drawn / f"{scene}-nothing.png").getchannel("A")
+        for one in sorted(drawn.glob(f"{scene}-*.png")):
+            if one.stem.endswith(("-nothing", "-full", "-all")):
+                continue
+            picture = Image.open(one)
+            alpha = picture.getchannel("A")
+            # what is left once the land's own shade is taken off
+            own = ImageMath.lambda_eval(
+                lambda a: 255 - (255 - a["all"]) * 255 / a["max"](255 - a["land"], 1), all=alpha, land=nothing
+            )
+            picture.putalpha(solid(own.convert("L"), 14))
+            scale = picture.width / 1860
+            left, top, right, bottom = picture.getchannel("A").getbbox()
+            # A shadow is all black and never quite solid.
+            red, green, blue, alpha = picture.split()
+            lit = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda v: 255 if v > 12 else 0)
+            thing = ImageChops.lighter(lit, alpha.point(lambda a: 255 if a > 245 else 0))
+            thing = ImageChops.multiply(thing, alpha.point(lambda a: 255 if a > 40 else 0))
+            body = thing.filter(ImageFilter.MinFilter(3)).getbbox()
+            body = (body[0] - 2, body[1] - 2, body[2] + 2, body[3] + 2)
+            # The sun stands in front, so no shadow falls lower than this: what does is noise on the water.
+            lowest = body[3] + round(16 * scale)
+            picture.paste((0, 0, 0, 0), (0, lowest, picture.width, picture.height))
+            alpha, bottom = picture.getchannel("A"), min(bottom, lowest)
+            if scene == "map":  # from so high the long shadows would lie as dark holes among the trees
+                picture.putalpha(Image.composite(alpha, alpha.point(lambda a: a * 2 // 5), thing))
+            else:
+                card = picture.crop(body)
+                card.putalpha(ImageChops.multiply(alpha, thing).crop(body))
+                card.thumbnail((288, 288), Image.LANCZOS)
+                card.save(folder("camp/cards") / f"{one.stem}.webp", quality=84, method=6)
+            picture.crop((left, top, right, bottom)).save(to / f"{one.stem}.webp", quality=82, method=6)
+            box = [left - 735 * scale, top, right - left, bottom - top, body[3]]
+            places[one.stem] = place_of(box, scale, 1)
+    path = to / f"{name}.json"
+    before = json.loads(path.read_text()).get("things", {}) if path.exists() else {}
+    return path, merged(to, before, places)
+
+
+def camps():
+    """The four places of the child's camp, their things and the animals' spots."""
+    scenes = sorted(path.stem.removesuffix("-nothing") for path in drawn.glob("*-nothing.png"))
+    path, things = lay_over("places", scenes)
+    write_json(path, {"spots": json.loads((drawn / f"{scenes[0]}.json").read_text()), "things": things})
+
+
+def river():
+    """The map, a full camp of each place over it, the raft and its way."""
+    path, things = lay_over("map", ["map"])
+    write_json(path, {**json.loads((drawn / "map.json").read_text()), "things": things})
+
+
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
-SETS = (animals, bridge, fall, objects, oak, pieces, race, railway, robo, run, scenes, ships, snake, stars)
+SETS = (
+    animals,
+    bridge,
+    camps,
+    fall,
+    objects,
+    oak,
+    pieces,
+    race,
+    railway,
+    river,
+    robo,
+    run,
+    scenes,
+    ships,
+    snake,
+    stars,
+)
 {make.__name__: make for make in SETS}[WHAT]()

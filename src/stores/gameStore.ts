@@ -16,8 +16,9 @@ import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
-import type { LearnerMeta, ParentFocus, ParentPin, TodayPath } from '../meta/types';
-import { completeSlot, localDay, pathForDay, pathAfterFocus, type SlotResult } from '../meta/path';
+import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
+import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
+import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
 import { PATH_CANDIDATES } from '../games/pathCandidates';
 import type { Stats } from '../types/stats';
 import {
@@ -112,16 +113,15 @@ export interface GameStore {
   noteMoveShown: (gameType: string) => void;
   /** Whom the active learner races next in a game of Tehtesprint. */
   setRace: (gameType: string, rung: number) => void;
-  /** The active learner's path for today, picked and stored on a new day. */
-  ensureTodayPath: (now?: number) => TodayPath;
-  /** A round from slot `slot` of today's path reached its goal: its sticker, and the day's end. */
-  completePathSlot: (
-    slot: number,
-    gameId: string,
-    startedAt?: number,
-    now?: number,
-  ) => SlotResult | null;
-  /** The active learner's focus; today's open rounds follow it at once. */
+  /** The active learner's path, dealt anew when there is none or the last one is done. */
+  ensurePath: (now?: number) => GamePath;
+  /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
+  completePathSlot: (slot: number, gameId: string, now?: number) => SlotResult | null;
+  /** Puts a thing on offer into the active learner's camp; false when it was not on offer. */
+  pickCampThing: (thing: CampThing) => boolean;
+  /** The map has shown the raft sail on from a full camp. */
+  sailOn: () => void;
+  /** The active learner's focus; the path's open rounds follow it at once. */
   setParentFocus: (focus: ParentFocus | null, now?: number) => void;
   setParentPin: (pin: ParentPin) => void;
   /** A forgotten PIN: the PIN and every learner's focus go, progress stays. */
@@ -149,6 +149,9 @@ const initialActiveLearner = createActiveLearnerProfile();
 type LearnerState = Pick<GameStore, 'learners' | 'activeLearnerId' | 'activeLearnerProfile'>;
 
 const withMeta = withLearnerMeta;
+
+const withCamps = (state: LearnerState, camps: Camps) =>
+  commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes the active learner's memory of one game; nothing is written when it stays the same. */
 function changeSeen(
@@ -394,31 +397,43 @@ export const useGameStore = create<GameStore>()(
         set(withMeta(state, { races: { ...races, [gameType]: rung } }));
       },
 
-      ensureTodayPath: (now = Date.now()) => {
+      ensurePath: (now = Date.now()) => {
         const state = get();
         const learner = state.activeLearnerProfile;
-        const day = localDay(now);
-        if (learner.meta.path?.day === day) return learner.meta.path;
-        const who = pathLearnerOf(learner, day);
-        const path = pathForDay(learner.meta, who, PATH_CANDIDATES, day);
-        set(withMeta(state, { path, pathDays: who.lastDays }));
+        const { meta } = learner;
+        const path = waitingPath(meta, pathLearnerOf(learner), PATH_CANDIDATES, localDay(now));
+        if (path !== meta.path) set(withMeta(state, { path }));
         return path;
       },
 
-      completePathSlot: (slot, gameId, startedAt, now = Date.now()) => {
+      completePathSlot: (slot, gameId, now = Date.now()) => {
         const state = get();
-        const { meta } = state.activeLearnerProfile;
-        if (!meta.path) return null;
-        const result = completeSlot(meta, meta.path, slot, gameId, now, startedAt ?? now);
-        if (result) set(withMeta(state, result.meta));
+        const { meta, camps } = state.activeLearnerProfile;
+        const result = completeSlot(meta, camps, slot, gameId, localDay(now));
+        if (!result) return null;
+        set(withMeta(state, result.meta, { ...state.activeLearnerProfile, camps: result.camps }));
         return result;
+      },
+
+      pickCampThing: (thing) => {
+        const learner = get().activeLearnerProfile;
+        const camps = pickThing(learner.camps, learner.id, thing);
+        if (camps) set(withCamps(get(), camps));
+        return camps !== null;
+      },
+
+      sailOn: () => {
+        const state = get();
+        const { camps } = state.activeLearnerProfile;
+        const next = sailOn(camps);
+        if (next !== camps) set(withCamps(state, next));
       },
 
       setParentFocus: (focus, now = Date.now()) => {
         const state = get();
         const learner = state.activeLearnerProfile;
         const day = localDay(now);
-        const who = { ...pathLearnerOf(learner, day), focus };
+        const who = { ...pathLearnerOf(learner), focus };
         const path = pathAfterFocus(learner.meta, who, PATH_CANDIDATES, day);
         set(withMeta(state, { focus, path }));
       },
@@ -440,7 +455,7 @@ export const useGameStore = create<GameStore>()(
                   focus: null,
                   path: pathAfterFocus(
                     l.meta,
-                    { ...pathLearnerOf(l, day), focus: null },
+                    { ...pathLearnerOf(l), focus: null },
                     PATH_CANDIDATES,
                     day,
                   ),
@@ -532,9 +547,9 @@ export const useGameStore = create<GameStore>()(
         set(commitActiveLearner(state, learner));
         const { meta } = learner;
         if (!meta.path) return;
-        // Today's open rounds are picked anew, for a child of this stage.
+        // The path's open rounds are picked anew, for a child of this stage.
         const { day } = meta.path;
-        const path = pathAfterFocus(meta, pathLearnerOf(learner, day), PATH_CANDIDATES, day);
+        const path = pathAfterFocus(meta, pathLearnerOf(learner), PATH_CANDIDATES, day);
         set(withMeta(get(), { path }));
       },
 

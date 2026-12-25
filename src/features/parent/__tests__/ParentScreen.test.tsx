@@ -48,7 +48,7 @@ describe('ParentScreen', () => {
 
   it('opens the focus behind the PIN, and the statistics', () => {
     renderParent();
-    fireEvent.click(screen.getByRole('button', { name: /^Mida rada harjutab/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mida laps harjutab/ }));
     expect(screen.getByTestId('parent-modal')).toHaveTextContent('Vali uus PIN');
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
     fireEvent.click(screen.getByRole('button', { name: 'Statistika' }));

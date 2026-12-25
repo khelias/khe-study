@@ -1,4 +1,4 @@
-import { pathDaysBefore, type PathLearner } from '../meta/path';
+import type { PathLearner } from '../meta/path';
 import { checkAchievements } from '../engine/achievements';
 import type { MechanicLevelProgress } from '../engine/progression';
 import { getMechanicIdForGame } from '../games/data';
@@ -65,19 +65,21 @@ export function withLearnerMeta(
   return commitActiveLearner(state, { ...learner, meta: { ...learner.meta, ...patch } });
 }
 
-/** What today's path picker reads of a learner (src/meta/path.ts). */
-export function pathLearnerOf(learner: LearnerProfile, day: string): PathLearner {
+/** What the path's picker reads of a learner (src/meta/path.ts). */
+export function pathLearnerOf(learner: LearnerProfile): PathLearner {
   const skills: Record<string, { attempts: number; correct: number }> = {};
   for (const [id, mastery] of Object.entries(learner.skillMastery)) {
     skills[id] = { attempts: mastery.rollingStats.attempts, correct: mastery.rollingStats.correct };
   }
-  const { id, meta } = learner;
+  const { id, meta, camps } = learner;
   return {
     id,
     stage: stageOf(learner),
     skills,
     focus: meta.focus,
-    lastDays: pathDaysBefore(meta, day),
+    lastDays: meta.pathDays,
+    recent: camps.recent,
+    sets: camps.sets,
   };
 }
 

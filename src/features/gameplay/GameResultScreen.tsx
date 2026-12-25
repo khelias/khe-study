@@ -1,9 +1,9 @@
 /**
  * The round's end, one screen for every game (ADR 0005 point 1): the far shore with the game's thing
- * on its stump, what the round brought (stars, a sticker, a level, achievements), and the next round.
+ * on its stump, what the round brought (stars, a place on the path, a level, achievements), and the next round.
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore, type RaceMet } from '../../stores/playSessionStore';
@@ -17,14 +17,15 @@ import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
-import { Flame } from '../../components/pictures/Picture';
 import { Thing } from '../../components/pictures/Thing';
 import { PLACES } from '../../components/scenes/fit';
 import { Scene, Standing } from '../../components/scenes/Scene';
-import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
+import { useHeight } from '../../components/scenes/useHeight';
+import { AchievementSticker } from '../../components/stickers/Sticker';
+import { FULL_CAMPS_STARS } from '../../meta/camps';
 import { nextAfterRound } from '../../meta/path';
 import { pathRoundUrl } from '../../utils/gameSlug';
-import { stickerName, streakText } from '../menu/gameTitle';
+import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
 
 /** The delay of `.level-up-moment` in index.css, so the tone and the pop land together. */
@@ -45,7 +46,7 @@ export const GameResultScreen: React.FC = () => {
   const met = usePlaySessionStore((state) => state.race);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
-  const todayPath = useGameStore((state) => state.activeLearnerProfile.meta.path);
+  const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
   const variant = useGameStore((state) =>
     gameType
       ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
@@ -63,19 +64,17 @@ export const GameResultScreen: React.FC = () => {
     else playMoment('roundEnd', sound);
   }, [result]);
 
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [below, setBelow] = useState(0);
-  useLayoutEffect(() => setBelow(panelRef.current?.offsetHeight ?? 0), [result]);
+  const [panelRef, below] = useHeight();
 
   if (!result || !gameType || !round) return null;
 
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
   const race = isTimed ? met : null;
-  const dayDone = result.path !== null && result.path.dayStreak !== null;
+  const pathDone = !!result.path?.brings;
 
-  const title = dayDone
-    ? t.path.dayDone
+  const title = pathDone
+    ? t.path.done
     : reached
       ? t.roundEnd.reachedTitle
       : isTimed
@@ -113,17 +112,17 @@ export const GameResultScreen: React.FC = () => {
       : null;
 
   const after = nextAfterRound({
-    path: todayPath,
+    path,
     pathSlot,
     reached,
     filled: result.path !== null,
-    dayDone,
+    pathDone,
   });
   const nextLabel =
-    after.kind === 'album'
-      ? t.path.showAlbum
+    after.kind === 'home'
+      ? t.camp.toCamp
       : after.kind === 'slot'
-        ? t.path.nextRound.replace('{n}', String(after.slot + 1))
+        ? t.path.nextRound
         : reached
           ? t.roundEnd.nextRound
           : t.roundEnd.again;
@@ -135,8 +134,8 @@ export const GameResultScreen: React.FC = () => {
 
   const handleNextRound = () => {
     playClick();
-    if (after.kind === 'album') {
-      void navigate('/album', { replace: true });
+    if (after.kind === 'home') {
+      void navigate('/', { replace: true });
     } else if (after.kind === 'slot') {
       // GameRoute starts the round, the same game included.
       void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true });
@@ -191,36 +190,30 @@ export const GameResultScreen: React.FC = () => {
           className="mt-auto flex min-h-0 flex-col pt-3 low:ml-auto low:w-[284px]"
         >
           <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain [&>*]:shrink-0">
-            {dayDone && todayPath && (
-              <div className="ui-card flex flex-col items-center gap-2 px-4 py-4 text-center">
-                <div data-testid="path-day-stickers" className="flex items-center gap-3">
-                  {todayPath.slots.map((slot, i) => (
-                    <span key={i} className="rounded-full bg-sunken p-1">
-                      <Sticker id={slot.stickerId} size={68} tilt={[-5, 4, -3][i]} />
-                    </span>
-                  ))}
-                </div>
-                {result.path?.dayStreak && (
-                  <p
-                    data-testid="path-day-streak"
-                    className="flex items-center gap-2 text-xl font-bold"
-                  >
-                    <Flame />
-                    {formatText(streakText(t, result.path.dayStreak))}
+            {result.path && path && (
+              <div
+                data-testid="path-progress"
+                className="ui-card flex flex-col items-center gap-1 py-2 text-center"
+              >
+                <PathTray
+                  path={path}
+                  title={formatText(
+                    t.path.progress.replace(
+                      '{count}',
+                      String(path.slots.filter((slot) => slot.done).length),
+                    ),
+                  )}
+                />
+                {result.path.brings && (
+                  <p className="px-4 pb-1 text-lg font-bold">
+                    {formatText(
+                      result.path.brings === 'pick'
+                        ? t.path.pick
+                        : t.path.stars.replace('{count}', String(FULL_CAMPS_STARS)),
+                    )}
                   </p>
                 )}
-                <p className="text-ink-2">{formatText(t.path.tomorrow)}</p>
               </div>
-            )}
-            {result.path && !dayDone && (
-              <p data-testid="path-sticker" className={cardClass}>
-                <Sticker id={result.path.stickerId} size={64} tilt={-6} />
-                <span>
-                  {formatText(
-                    t.path.newSticker.replace('{sticker}', stickerName(t, result.path.stickerId)),
-                  )}
-                </span>
-              </p>
             )}
             {reached && !isTimed && (
               <div data-testid="round-end-level" className="ui-card px-4 py-3">

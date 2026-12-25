@@ -1,6 +1,7 @@
 import type { LocaleCode, SkillId } from '../curriculum/types';
 import type { SchoolStage } from './schoolStage';
 import type { Seen } from './seen';
+import type { Camps } from '../meta/camps';
 import type { LearnerMeta } from '../meta/types';
 
 export type Persona = 'kid' | 'adult';
@@ -72,6 +73,8 @@ export interface LearnerProfile {
   seen: Seen;
   /** Stars, stats, achievements, high scores and owned themes (ADR 0005 point 4). */
   meta: LearnerMeta;
+  /** Beside `meta`, where a build that does not know them would drop them (store v17). */
+  camps: Camps;
   createdAt: number;
   updatedAt: number;
 }

@@ -27,8 +27,8 @@ export interface RoundResult {
   /** Rounds reached toward the next level, after this one. */
   roundsReached: number;
   achievements: AchievementUnlock[];
-  /** A path round that reached its goal: its sticker, and the streak when it finished the day. */
-  path: { stickerId: string; dayStreak: number | null } | null;
+  /** A path round that reached its goal, and what the path brings when it was the last. */
+  path: { brings: 'pick' | 'stars' | null } | null;
 }
 
 export interface RaceMet {
@@ -102,7 +102,7 @@ export interface PlaySessionStore {
   hintOpen: boolean;
   /** What went wrong on the task on the stage, also where it cost no life. */
   misses: number;
-  /** The slot of today's path this round was started from, else null. */
+  /** The slot of the path this round was started from, else null. */
   pathSlot: number | null;
   /** The question on the stage is answered right, and the next one is on its way. */
   taskDone: boolean;

@@ -187,6 +187,25 @@
     }
   }
 
+  /* The app's name in home's top row, beside the stars and the learner. */
+  .home-name img {
+    width: 2.6em;
+    height: 2.6em;
+    margin: -0.7em -0.5em -0.7em -0.7em;
+  }
+
+  @media (max-width: 479px) {
+    .home-name {
+      font-size: 30px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .home-name {
+      font-size: 24px;
+    }
+  }
+
   /* A title over a scene, cut out like a sticker. */
   .ui-title-cut {
     paint-order: stroke;
@@ -410,7 +429,7 @@
 /*
  * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
  * app has its buttons. Here it is asked on home only, in one row at the top, and where the bar would lie
- * under it the bar waits for the answer: lower down it would cover a place on the path.
+ * under it the bar waits for the answer: lower down it would cover the camp.
  * `data-theme` on <html> keeps it light.
  */
 body .khe-analytics-consent {
@@ -424,6 +443,12 @@ body:has([role='dialog']) .khe-analytics-consent {
 }
 
 @media (max-width: 899px) {
+  body:has(.khe-analytics-consent) [data-home-bar] > :last-child {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 767px) {
   body:has(.khe-analytics-consent) [data-home-bar] {
     visibility: hidden;
   }
@@ -515,9 +540,53 @@ body .khe-analytics-consent a {
   outline: 3px solid var(--heart);
 }
 
-/* The next place on today's path asks to be tapped. */
-.path-pin-next {
-  animation: path-pin-next 1.6s ease-in-out infinite;
+/* A picked thing drops into its place in the camp, and then who comes with it is there. */
+.camp-drops {
+  animation: camp-drops 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+
+@keyframes camp-drops {
+  from {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+
+  55% {
+    opacity: 1;
+  }
+}
+
+.camp-moves-in {
+  animation: camp-moves-in 0.5s 0.75s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes camp-moves-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.4);
+  }
+}
+
+.camp-choice {
+  transition: transform 100ms ease-out;
+}
+
+.camp-choice:active {
+  transform: scale(0.96);
+}
+
+/* Over the part of the river the raft has not been to; it draws back as the raft sails on. */
+.map-mist {
+  position: absolute;
+  top: 0;
+  left: -735px;
+  width: 1860px;
+  height: 844px;
+  pointer-events: none;
+  --mist: rgb(207 220 226 / 0.86);
+
+  background: linear-gradient(var(--mist) 80%, transparent); /* design-lint-allow gradient: mist */
+  transition: transform 4s ease-in-out;
 }
 
 @keyframes sign-calls {
@@ -535,12 +604,6 @@ body .khe-analytics-consent a {
   from {
     transform: scale(0.2);
     opacity: 0;
-  }
-}
-
-@keyframes path-pin-next {
-  50% {
-    transform: translateY(-9px);
   }
 }
 
@@ -597,19 +660,11 @@ body .khe-analytics-consent a {
   }
 }
 
-/* Modal positioning fix - ensure modals are centered. In the base layer, so a layer's own
-   overflow-y-auto or padding utility still wins. */
+/* In the base layer, so a layer's own overflow-y-auto still wins. */
 @layer base {
   .fixed.inset-0 {
     margin: 0 !important;
     overflow: hidden;
-  }
-
-  .fixed.inset-0 > div,
-  .fixed.inset-0 > * > div:first-child {
-    margin-left: auto !important;
-    margin-right: auto !important;
-    transform: none;
   }
 }
 

@@ -1,11 +1,13 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { Link, NavigationType, useLocation, useNavigationType } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { NavigationType, useLocation, useNavigationType } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation';
 import { SiteLinks } from '../SiteLinks';
+import { BackLink } from './BackLink';
 
 interface PageProps {
   title: string;
+  /** Where its arrow leads, when that is not home. */
+  back?: { to: string; label: string };
   /** Beside the title. */
   action?: React.ReactNode;
   /** The links at the foot, for the pages a parent reads. */
@@ -22,6 +24,7 @@ const places = new Map<string, number>();
 /** A page of cards on the ground colour, with the way home at its top. */
 export const Page: React.FC<PageProps> = ({
   title,
+  back,
   action,
   links,
   wide = false,
@@ -46,9 +49,7 @@ export const Page: React.FC<PageProps> = ({
         className={`mx-auto w-full px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}
       >
         <header className="mb-6 flex items-center gap-3">
-          <Link to="/" aria-label={t.gameScreen.returnToMenu} className="ui-icon-btn shrink-0">
-            <ArrowLeft size={24} strokeWidth={3} aria-hidden />
-          </Link>
+          <BackLink to={back?.to} label={back?.label ?? t.gameScreen.returnToMenu} />
           <h1 className="ui-title min-w-0 flex-1 truncate pb-1">{title}</h1>
           {action}
         </header>

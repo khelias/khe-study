@@ -37,7 +37,7 @@ export const GameRoute: React.FC = () => {
   }, [tabTitle, t]);
 
   // Start once per visit, so reaching round_over does not restart the game; a new game or another
-  // round of today's path starts again.
+  // round of the path starts again.
   const startedRef = useRef<string | null>(null);
 
   useEffect(() => {

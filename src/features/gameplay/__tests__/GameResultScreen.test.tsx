@@ -195,34 +195,45 @@ describe('GameResultScreen', () => {
     );
   });
 
-  it("gives a path round's sticker and leads to the path's next round", () => {
+  const pathWith = (done: number) =>
     setLearnerMeta({
       path: {
         day: '2026-11-28',
-        slots: [
-          { gameId: 'word_builder', stickerId: 'fox' },
-          { gameId: 'pattern', stickerId: null },
-          { gameId: 'memory_math', stickerId: null },
-        ],
+        slots: ['word_builder', 'pattern', 'memory_math'].map((gameId, i) => ({
+          gameId,
+          done: i < done,
+        })),
       },
     });
-    endRoundOf('word_builder', result({ path: { stickerId: 'fox', dayStreak: null } }));
+  const states = () =>
+    [0, 1, 2].map((slot) => screen.getByTestId(`path-slot-${slot}`).dataset.state);
+
+  it("ticks a path round's place and leads to the path's next round", () => {
+    pathWith(1);
+    endRoundOf('word_builder', result({ path: { brings: null } }));
     renderResultScreen();
-    expect(screen.getByTestId('path-sticker')).toHaveTextContent('Uus kleeps albumisse: Rebane');
-    expect(screen.getByRole('button', { name: 'Raja 2. ring' })).toBeInTheDocument();
+    expect(states()).toEqual(['done', 'later', 'later']);
+    expect(screen.getByRole('list', { name: 'Tehtud 1 mängu kolmest' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Järgmine mäng' })).toBeInTheDocument();
   });
 
-  it('finishes the day with its three stickers, the streak and the album', () => {
-    setLearnerMeta({
-      path: {
-        day: '2026-11-28',
-        slots: ['fox', 'owl', 'bear'].map((stickerId) => ({ gameId: 'word_builder', stickerId })),
-      },
-    });
-    endRoundOf('word_builder', result({ path: { stickerId: 'bear', dayStreak: 4 } }));
+  it.each([
+    ['pick', 'Vali laagrisse midagi'],
+    ['stars', 'Laagrid on valmis: veel 5 tähte'],
+  ] as const)('ends the path with all three and leads home to its %s', (brings, says) => {
+    pathWith(3);
+    endRoundOf('word_builder', result({ path: { brings } }));
     renderResultScreen();
-    expect(screen.getByRole('heading', { name: 'Tänane rada tehtud!' })).toBeInTheDocument();
-    expect(screen.getByTestId('path-day-streak')).toHaveTextContent('4 päeva järjest');
-    expect(screen.getByRole('button', { name: 'Vaata albumit' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kolm mängu tehtud!' })).toBeInTheDocument();
+    expect(states()).toEqual(['done', 'done', 'done']);
+    expect(screen.getByTestId('path-progress')).toHaveTextContent(says);
+    expect(screen.getByRole('button', { name: 'Mine laagrisse' })).toBeInTheDocument();
+  });
+
+  it('shows no path after a round of another game', () => {
+    pathWith(1);
+    endRoundOf('letter_match', result());
+    renderResultScreen();
+    expect(screen.queryByTestId('path-progress')).toBeNull();
   });
 });

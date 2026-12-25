@@ -21,7 +21,7 @@ const OWN: Readonly<Record<string, Starts>> = {
   word_cascade: [1, 2, 4, 6, 8],
 };
 
-/** Today's path brings a game from this stage on, by when the curriculum teaches what it asks. */
+/** The path brings a game from this stage on, by when the curriculum teaches what it asks. */
 export const SUITS_FROM: Readonly<Record<string, SchoolStage>> = {
   unit_conversion: STAGE.grade1,
   addition_big_snake: STAGE.grade2,
@@ -39,7 +39,7 @@ export const SUITS_FROM: Readonly<Record<string, SchoolStage>> = {
   division_fact_drill_1_10: STAGE.grade3,
 };
 
-/** From this stage on a game has nothing new for the child, so today's path leaves it out. */
+/** From this stage on a game has nothing new for the child, so the path leaves it out. */
 export const OUTGROWN: Readonly<Record<string, SchoolStage>> = {
   addition_snake: STAGE.grade3,
   subtraction_snake: STAGE.grade3,

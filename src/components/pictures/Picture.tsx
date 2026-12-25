@@ -35,13 +35,6 @@ export const Picture: React.FC<PictureProps> = ({ of, size, className = '' }) =>
   );
 };
 
-/** The streak's flame, beside its number. */
-export const Flame: React.FC = () => (
-  <span aria-hidden className="flex">
-    <Picture of="🔥" size={26} /> {/* design-lint-allow emoji: names the picture */}
-  </span>
-);
-
 /** A text whose emoji are shown as their pictures. */
 export const PictureText: React.FC<{ children: string }> = ({ children }) => (
   <>

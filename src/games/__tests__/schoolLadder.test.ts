@@ -43,7 +43,7 @@ describe.each(SCHOOL)('the ladder of %s', (id) => {
     const told = [news[id] ?? news[getMechanicIdForGame(id)], numbers[id]]
       .flatMap((one) => Object.keys(one ?? {}))
       .map(Number);
-    // The numbers of these have nothing new for grade 3, and today's path leaves the first two out.
+    // The numbers of these have nothing new for grade 3, and the path leaves the first two out.
     const nothingNew: Record<string, number[]> = {
       addition_snake: [13],
       subtraction_snake: [13],

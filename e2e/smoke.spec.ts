@@ -7,7 +7,7 @@ const GAME_STORE_KEY = 'smart_adv_v45_pro';
 test.beforeEach(({ page }) => seedStore(page));
 
 test.describe('smart games — smoke', () => {
-  test("home shows today's path, and the picker lists the games", async ({ page }) => {
+  test("home shows the path's games, and the picker lists the games", async ({ page }) => {
     await page.goto('/study/');
     await expect(page).toHaveTitle('Nupukas | KHE Games');
     await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();

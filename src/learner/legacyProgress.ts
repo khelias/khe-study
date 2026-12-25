@@ -1,3 +1,4 @@
+import { createCamps } from '../meta/camps';
 import { createLearnerMeta } from '../meta/learnerMeta';
 import { ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL } from '../curriculum/skills/astronomy';
 import {
@@ -238,6 +239,7 @@ export function createLearnerProfileFromLegacyProgress({
     mechanicPreference: {},
     seen: {},
     meta: createLearnerMeta(),
+    camps: createCamps(),
     createdAt: now,
     updatedAt: now,
   };

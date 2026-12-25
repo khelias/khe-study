@@ -1,7 +1,6 @@
 /**
- * The album: the path stickers in the order they were earned, each saying where and when it came
- * from, with the rest of the current set as empty places, then every achievement, faint until it is
- * earned; a tap on one says what it takes.
+ * The album, opened from the map: every achievement, faint until it is earned, where a tap says what
+ * it takes; then the stickers that games gave before the camps, each saying where and when it came from.
  */
 
 import React, { useState } from 'react';
@@ -12,7 +11,6 @@ import { getLocale } from '../../i18n';
 import { ACHIEVEMENTS } from '../../engine/achievements';
 import { getAchievementCopy } from '../../utils/achievementCopy';
 import { localDay, previousDay } from '../../meta/path';
-import { PATH_STICKER_IDS } from '../../meta/stickers';
 import { AppModal, AppModalHeader, Page } from '../../components/shared';
 import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
 import { breakable, gameTitle, stickerName } from '../menu/gameTitle';
@@ -35,8 +33,6 @@ export const AlbumScreen: React.FC = () => {
     return new Date(earnedAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
   };
 
-  const set = PATH_STICKER_IDS.length;
-  const pathPlaces = Math.max(set, Math.ceil((meta.album.length + 1) / set) * set);
   const earned = new Set(meta.achievements);
   // Earned ones first, each group in the order the achievements are listed.
   const achievements = Object.values(ACHIEVEMENTS).sort(
@@ -44,50 +40,21 @@ export const AlbumScreen: React.FC = () => {
   );
   const open = openId ? ACHIEVEMENTS[openId] : undefined;
 
-  const heading = (title: string, count: number, places: number, id: string) => (
+  const heading = (title: string, count: string, id: string) => (
     <div className="mb-3 flex items-baseline justify-between gap-4">
       <h2 id={id} className="ui-heading">
         {formatText(title)}
       </h2>
-      <span className="font-bold tabular-nums">
-        {count} / {places}
-      </span>
+      <span className="font-bold tabular-nums">{count}</span>
     </div>
   );
 
   return (
-    <Page title={formatText(t.album.title)}>
-      <section aria-labelledby="album-path" className="mb-9">
-        {heading(t.album.pathStickers, meta.album.length, pathPlaces, 'album-path')}
-        <ol className={gridClass}>
-          {meta.album.map((sticker, index) => (
-            <li
-              key={`${sticker.earnedAt}-${index}`}
-              data-testid="album-sticker"
-              className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-            >
-              <Sticker id={sticker.stickerId} size={92} tilt={TILTS[index % TILTS.length]} />
-              <span className="font-bold leading-tight">
-                {formatText(stickerName(t, sticker.stickerId))}
-              </span>
-              <span className="-mt-1 text-sm leading-tight text-ink-2">
-                {formatText(`${gameTitle(t, sticker.gameId)}, ${when(sticker.earnedAt)}`)}
-              </span>
-            </li>
-          ))}
-          {Array.from({ length: pathPlaces - meta.album.length }, (_, i) => (
-            <li key={`empty-${i}`} className="flex justify-center">
-              <Sticker id={null} size={92} />
-            </li>
-          ))}
-        </ol>
-      </section>
-
+    <Page title={formatText(t.album.title)} back={{ to: '/map', label: formatText(t.album.back) }}>
       <section aria-labelledby="album-achievements">
         {heading(
           t.album.achievementStickers,
-          achievements.filter(({ id }) => earned.has(id)).length,
-          achievements.length,
+          `${achievements.filter(({ id }) => earned.has(id)).length} / ${achievements.length}`,
           'album-achievements',
         )}
         <ul className={gridClass}>
@@ -111,6 +78,29 @@ export const AlbumScreen: React.FC = () => {
           ))}
         </ul>
       </section>
+
+      {meta.album.length > 0 && (
+        <section aria-labelledby="album-path" className="mt-9">
+          {heading(t.album.pathStickers, String(meta.album.length), 'album-path')}
+          <ol className={gridClass}>
+            {meta.album.map((sticker, index) => (
+              <li
+                key={`${sticker.earnedAt}-${index}`}
+                data-testid="album-sticker"
+                className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+              >
+                <Sticker id={sticker.stickerId} size={92} tilt={TILTS[index % TILTS.length]} />
+                <span className="font-bold leading-tight">
+                  {formatText(stickerName(t, sticker.stickerId))}
+                </span>
+                <span className="-mt-1 text-sm leading-tight text-ink-2">
+                  {formatText(`${gameTitle(t, sticker.gameId)}, ${when(sticker.earnedAt)}`)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {open && (
         <AppModal labelledBy="achievement-title" onClose={() => setOpenId(null)} size="sm">

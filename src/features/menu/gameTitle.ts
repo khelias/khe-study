@@ -14,10 +14,10 @@ export const breakable = (t: Translations, name: string): string =>
 export const learnerName = (t: Translations, name: string): string =>
   name === DEFAULT_LEARNER_NAME ? t.menuSpecific.learnersHeading : name;
 
-/** A path sticker's name. */
+/** A sticker's name. */
 export const stickerName = (t: Translations, id: string): string =>
   t.album.stickers[id as keyof typeof t.album.stickers] ?? id;
 
-/** Days in a row with a finished path, as a line. */
-export const streakText = (t: Translations, days: number): string =>
-  (days === 1 ? t.path.streak_one : t.path.streak_other).replace('{count}', String(days));
+/** What the button that plays a game says. */
+export const playLabel = (t: Translations, gameId: string): string =>
+  t.path.playGame.replace('{game}', gameTitle(t, gameId));

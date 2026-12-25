@@ -190,13 +190,13 @@ export const ParentModal: React.FC<ParentModalProps> = ({ onClose }) => {
   const parentPin = useGameStore((state) => state.parentPin);
   const setParentPin = useGameStore((state) => state.setParentPin);
   const clearParentPin = useGameStore((state) => state.clearParentPin);
-  const ensureTodayPath = useGameStore((state) => state.ensureTodayPath);
+  const ensurePath = useGameStore((state) => state.ensurePath);
 
   const [view, go] = useState<View>({ stage: parentPin ? 'enter' : 'set' });
   const { stage } = view;
 
   const open = () => {
-    ensureTodayPath();
+    ensurePath();
     go({ stage: 'focus' });
   };
 

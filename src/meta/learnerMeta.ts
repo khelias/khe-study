@@ -1,6 +1,6 @@
 import { createStats } from '../engine/stats';
 import type { Stats } from '../types/stats';
-import type { AlbumSticker, LearnerMeta, ParentFocus, TodayPath } from './types';
+import type { AlbumSticker, LearnerMeta, ParentFocus, GamePath } from './types';
 
 export function createLearnerMeta(): LearnerMeta {
   return {
@@ -20,13 +20,13 @@ export function createLearnerMeta(): LearnerMeta {
   };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-const nonNegative = (value: unknown): number =>
+export const nonNegative = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
 
-const stringIds = (value: unknown): string[] =>
+export const stringIds = (value: unknown): string[] =>
   Array.isArray(value)
     ? [...new Set(value.filter((id): id is string => typeof id === 'string'))]
     : [];
@@ -68,14 +68,15 @@ const sameSticker = (a: AlbumSticker, b: AlbumSticker): boolean =>
 const isDay = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-function normalizePath(value: unknown): TodayPath | null {
+function normalizePath(value: unknown): GamePath | null {
   if (!isRecord(value) || !isDay(value.day) || !Array.isArray(value.slots)) return null;
   const slots = value.slots.filter(isRecord).flatMap((slot) =>
     typeof slot.gameId === 'string'
       ? [
           {
             gameId: slot.gameId,
-            stickerId: typeof slot.stickerId === 'string' ? slot.stickerId : null,
+            // Before the camps a done round had its sticker here.
+            done: slot.done === true || typeof slot.stickerId === 'string',
           },
         ]
       : [],

@@ -8,7 +8,7 @@
 math, logic and memory, in Estonian and English, for children practising at
 home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
 
-[![Nupukas at games.khe.ee/study: today's three games standing in a lit wood by a river](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Nupukas at games.khe.ee/study: a child's camp by a river with a squirrel, a bear and a hare round the fire](docs/screenshot.png)](https://games.khe.ee/study/)
 
 ## How it works
 
@@ -27,9 +27,10 @@ next ([ROADMAP.md](ROADMAP.md)).
   a wrong answer costs a life and the next round starts full. A round that
   reaches its goal gives stars, and enough of them raise the level. **Levels are earned, never bought.** Stars buy background themes
   and hints. Achievements are cosmetic.
-- **Three games a day** stand on the home page, picked from what a learner
-  finds hardest or from what a parent chose, and each finished one gives a
-  sticker for the album.
+- **Three games at a time** wait on the home page, picked from what a learner
+  finds hardest or from what a parent chose. When they are done the child picks
+  a thing for its camp, animals move in, and a full camp sends the raft down
+  the river to the next place.
 - **Several learners share one device**, each with their own progress,
   stars, themes and achievements.
 - **It looks like one place.** The scenes and things are drawn in Blender and

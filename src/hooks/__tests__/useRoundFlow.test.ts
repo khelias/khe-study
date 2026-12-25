@@ -69,7 +69,7 @@ describe('rounds through the answer handler', () => {
   it('a round begun from the picker fills the place where its game waits on the path', () => {
     const slots = ['pattern', 'letter_match', 'robo_path'].map((gameId) => ({
       gameId,
-      stickerId: null,
+      done: false,
     }));
     setLearnerMeta({ path: { day: localDay(Date.now()), slots } });
     const { result, rerender } = startWith('letter_match');
@@ -80,11 +80,7 @@ describe('rounds through the answer handler', () => {
       });
       rerender();
     }
-    expect(learnerMeta().path?.slots.map((slot) => slot.stickerId !== null)).toEqual([
-      false,
-      true,
-      false,
-    ]);
+    expect(learnerMeta().path?.slots.map((slot) => slot.done)).toEqual([false, true, false]);
   });
 
   it('quiz: a wrong answer costs a life and the same task stays', () => {

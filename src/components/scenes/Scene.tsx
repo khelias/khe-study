@@ -1,27 +1,35 @@
 /** A drawn scene behind the whole screen, with things standing on its places (ADR 0009). */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import arrivalUrl from './arrival.webp';
-import homeUrl from './home.webp';
-import { ARRIVAL_KEEP, fitScene, HOME_KEEP, SCENE } from './fit';
+import { CAMP_PLACES, type CampPlace } from '../../meta/camps';
+import { sceneUrl } from '../camp/pictures';
+import { ARRIVAL_KEEP, CAMP_KEEP, fitScene, MAP_KEEP, SCENE, type Keep } from './fit';
 import { Thing } from '../pictures/Thing';
 
+type SceneName = CampPlace | 'map' | 'arrival';
+
 const SCENES = {
-  home: { url: homeUrl, keep: HOME_KEEP },
   arrival: { url: arrivalUrl, keep: ARRIVAL_KEEP },
-};
+  map: { url: sceneUrl('map'), keep: MAP_KEEP },
+  ...Object.fromEntries(
+    CAMP_PLACES.map((place) => [place, { url: sceneUrl(place), keep: CAMP_KEEP }]),
+  ),
+} as Record<SceneName, { url: string; keep: Keep }>;
 
 /** Past this part of the height what lies over the bottom covers the scene anyway. */
 const MOST_BELOW = 0.56;
 
 interface SceneProps {
-  name: keyof typeof SCENES;
+  name: SceneName;
   /** Pixels that lie over the bottom of the screen now, when they vary. */
   below?: number;
+  /** Nothing does: the scene is there to be looked at. */
+  clear?: boolean;
   /** Placed in the scene's own units. */
   children?: React.ReactNode;
 }
 
-export const Scene: React.FC<SceneProps> = ({ name, below = 0, children }) => {
+export const Scene: React.FC<SceneProps> = ({ name, below = 0, clear = false, children }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: window.innerWidth, height: window.innerHeight });
   useLayoutEffect(() => {
@@ -39,7 +47,9 @@ export const Scene: React.FC<SceneProps> = ({ name, below = 0, children }) => {
   const { url, keep } = SCENES[name];
   const fit = fitScene(box, {
     ...keep,
-    below: below <= box.height * MOST_BELOW ? Math.max(keep.below, below) : keep.below,
+    ...(clear
+      ? { below: 0, beside: 0 }
+      : { below: below <= box.height * MOST_BELOW ? Math.max(keep.below, below) : keep.below }),
   });
   return (
     <div ref={ref} data-scene={name} className="scene absolute inset-0 overflow-clip">

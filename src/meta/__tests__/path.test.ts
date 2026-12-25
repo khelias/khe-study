@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGE } from '../../learner';
 import {
   completeSlot,
+  dealPath,
   isPathDone,
   localDay,
   nextAfterRound,
@@ -9,18 +10,16 @@ import {
   openSlotOf,
   parsePathSlot,
   pathAfterFocus,
-  pathForDay,
   pickPath,
   previousDay,
   refocusPath,
-  streakOn,
   type PathCandidate,
+  waitingPath,
   type PathLearner,
-  type SlotResult,
 } from '../path';
 import { createLearnerMeta } from '../learnerMeta';
-import { PATH_STICKER_IDS } from '../stickers';
-import type { LearnerMeta, TodayPath } from '../types';
+import { createCamps } from '../camps';
+import type { GamePath, LearnerMeta } from '../types';
 
 const candidates: PathCandidate[] = [
   {
@@ -83,14 +82,10 @@ const learner = (overrides: Partial<PathLearner> = {}): PathLearner => ({
   skills: {},
   focus: null,
   lastDays: {},
+  recent: [],
+  sets: 0,
   ...overrides,
 });
-
-/** Noon on a local day, so a time zone never moves it to another date. */
-const at = (day: string, hour = 12) => {
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-  return new Date(y, m - 1, d, hour).getTime();
-};
 
 describe('localDay', () => {
   it('turns at local midnight', () => {
@@ -109,7 +104,7 @@ describe('pickPath', () => {
     expect(new Set(path.map(subjectOf)).size).toBe(3);
   });
 
-  it('has at most one game of sums a day, and never first', () => {
+  it('has at most one game of sums, and never first', () => {
     const sums = (path: string[]) =>
       path.map((id) => !!candidates.find((c) => c.gameId === id)!.sums);
     const weak = { add20: { attempts: 10, correct: 1 }, equations: { attempts: 10, correct: 2 } };
@@ -133,7 +128,7 @@ describe('pickPath', () => {
     expect(pickPath(learner(), onlySums, '2026-11-28')).toHaveLength(3);
   });
 
-  it('is the same all day and differs between learners and days', () => {
+  it('stays the same until one more is finished, and differs between learners and days', () => {
     const day = pickPath(learner(), candidates, '2026-11-28');
     expect(pickPath(learner(), candidates, '2026-11-28')).toEqual(day);
     const days = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((d) =>
@@ -142,6 +137,10 @@ describe('pickPath', () => {
     const others = ['ott', 'eva', 'uku', 'liis'].map((id) =>
       pickPath(learner({ id }), candidates, '2026-11-28').join(),
     );
+    const later = [1, 2, 3, 4].map((sets) =>
+      pickPath(learner({ sets }), candidates, '2026-11-28').join(),
+    );
+    expect(new Set([day.join(), ...later]).size).toBeGreaterThan(1);
     expect(new Set([day.join(), ...days]).size).toBeGreaterThan(1);
     expect(new Set([day.join(), ...others]).size).toBeGreaterThan(1);
   });
@@ -167,7 +166,8 @@ describe('pickPath', () => {
     );
     const on = (more: Partial<PathLearner>) => pickPath(learner(more), hard, '2026-11-28');
     expect(on({ stage: 2 }).map(subjectOf)).not.toContain('math');
-    expect(on({ stage: 3 }).map(subjectOf)).toContain('math');
+    const older = [0, 1, 2, 3, 4].flatMap((sets) => on({ stage: 3, sets }));
+    expect(older.map(subjectOf)).toContain('math');
     const focus = { kind: 'subject', subject: 'math' } as const;
     expect(on({ stage: 2, focus }).slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
     // Of a child whose age is not known nothing is held back.
@@ -194,6 +194,27 @@ describe('pickPath', () => {
     expect(skill.slice(0, 2).sort()).toEqual(['letter_match', 'word_builder']);
   });
 
+  it('takes one round from a focus once a path has been finished that day', () => {
+    const focus = { kind: 'subject', subject: 'math' } as const;
+    const lastDays = { addition_snake: '2026-11-28' };
+    const later = pickPath(learner({ focus, lastDays }), candidates, '2026-11-28');
+    expect(later.map(subjectOf).filter((subject) => subject === 'math')).toEqual(['math']);
+    expect(later[0]).toBe('balance_scale');
+    const nextDay = pickPath(learner({ focus, lastDays }), candidates, '2026-11-29');
+    expect(nextDay.slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
+  });
+
+  it('goes by the order within a day when every game was played in it', () => {
+    const day = '2026-11-28';
+    const free = candidates.filter((c) => !c.sums);
+    const recent = ['robo_path', 'letter_match', 'pattern', 'word_builder'];
+    const lastDays = Object.fromEntries(recent.map((id) => [id, day]));
+    expect(pickPath(learner({ lastDays, recent }), free, day).slice(0, 2)).toEqual([
+      'robo_path',
+      'letter_match',
+    ]);
+  });
+
   it('takes the two of a focus from different families, if it has them', () => {
     const snakes = ['a', 'b', 'c'].map((id) => ({
       ...candidates[2]!,
@@ -215,87 +236,48 @@ describe('pickPath', () => {
   });
 });
 
-describe('the path through a day', () => {
+describe('completeSlot', () => {
   const day = '2026-11-28';
-  const start = (
-    meta: LearnerMeta = createLearnerMeta(),
-  ): { meta: LearnerMeta; path: TodayPath } => {
-    const path = pathForDay(meta, learner(), candidates, day);
-    return { meta: { ...meta, path }, path };
+  const start = () => {
+    const path = dealPath(learner(), candidates, day);
+    return { meta: { ...createLearnerMeta(), path }, path };
   };
 
-  it('keeps today’s path and picks a new one the next day', () => {
-    const { meta, path } = start();
-    expect(pathForDay(meta, learner(), candidates, day)).toBe(path);
-    expect(pathForDay(meta, learner(), candidates, '2026-11-29').day).toBe('2026-11-29');
-  });
-
-  it('fills a slot with the next sticker only for its own game on its day', () => {
+  it('fills a slot only for its own game, once', () => {
     const { meta, path } = start();
     const game = path.slots[0]!.gameId;
-    expect(completeSlot(meta, path, 0, 'other_game', at(day))).toBeNull();
-    expect(completeSlot(meta, path, 0, game, at('2026-11-29'))).toBeNull();
+    expect(completeSlot(meta, createCamps(), 0, 'other_game', day)).toBeNull();
+    expect(completeSlot(createLearnerMeta(), createCamps(), 0, game, day)).toBeNull();
 
-    const first = completeSlot(meta, path, 0, game, at(day))!;
-    expect(first.sticker).toMatchObject({ stickerId: PATH_STICKER_IDS[0], gameId: game });
-    expect(first.meta.album).toHaveLength(1);
-    expect(first.dayDone).toBeNull();
+    const first = completeSlot(meta, createCamps(), 0, game, day)!;
+    expect(first.brings).toBeNull();
+    expect(first.camps).toEqual(createCamps());
     expect(nextSlot(first.meta.path!)).toBe(1);
-    expect(completeSlot(first.meta, first.meta.path!, 0, game, at(day))).toBeNull();
+    expect(completeSlot(first.meta, first.camps, 0, game, day)).toBeNull();
   });
 
-  it('finishes the day on the last slot and counts the streak once', () => {
-    let { meta } = start();
-    for (let slot = 0; slot < 3; slot++) {
-      const result = completeSlot(meta, meta.path!, slot, meta.path!.slots[slot]!.gameId, at(day));
-      meta = result!.meta;
-      if (slot === 2) expect(result!.dayDone).toEqual({ streak: 1 });
+  it('finishes the path on the last slot, over midnight too, and brings a pick', () => {
+    const { path, ...from } = start();
+    let meta: LearnerMeta = from.meta;
+    let camps = createCamps();
+    for (const [slot, { gameId }] of path.slots.entries()) {
+      const result = completeSlot(meta, camps, slot, gameId, '2026-11-29')!;
+      ({ meta, camps } = result);
+      expect(result.brings).toBe(slot === 2 ? 'pick' : null);
     }
     expect(isPathDone(meta.path!)).toBe(true);
-    expect(meta.album.map((s) => s.stickerId)).toEqual(PATH_STICKER_IDS.slice(0, 3));
-    expect(streakOn(meta, day)).toBe(1);
-    expect(streakOn(meta, '2026-11-29')).toBe(1);
-  });
-
-  it('grows the streak on the next day and ends it after a missed day', () => {
-    const meta: LearnerMeta = {
-      ...createLearnerMeta(),
-      streak: { days: 4, lastDay: '2026-11-27' },
-    };
-    expect(streakOn(meta, day)).toBe(4);
-    expect(streakOn(meta, '2026-11-29')).toBe(0);
-
-    const playDay = (from: LearnerMeta): SlotResult => {
-      let current = start(from).meta;
-      let last: SlotResult | null = null;
-      for (let slot = 0; slot < 3; slot++) {
-        last = completeSlot(
-          current,
-          current.path!,
-          slot,
-          current.path!.slots[slot]!.gameId,
-          at(day),
-        );
-        if (!last) throw new Error(`slot ${slot} did not fill`);
-        current = last.meta;
-      }
-      return last!;
-    };
-    expect(playDay(meta).dayDone).toEqual({ streak: 5 });
-
-    const missed: LearnerMeta = {
-      ...createLearnerMeta(),
-      streak: { days: 4, lastDay: '2026-11-25' },
-    };
-    expect(playDay(missed).dayDone).toEqual({ streak: 1 });
+    const games = path.slots.map(({ gameId }) => gameId);
+    expect(camps).toMatchObject({ owed: 1, sets: 1, recent: games });
+    expect(meta.pathDays).toEqual(Object.fromEntries(games.map((id) => [id, '2026-11-29'])));
+    expect(meta.album).toEqual([]);
   });
 
   it('keeps the rounds done when the focus changes and refills the open ones', () => {
     const { meta, path } = start();
-    const done = completeSlot(meta, path, 0, path.slots[0]!.gameId, at(day))!.meta.path!;
+    const done = completeSlot(meta, createCamps(), 0, path.slots[0]!.gameId, day)!.meta.path!;
     const refocused = refocusPath(done, ['balance_scale', 'addition_snake', 'pattern']);
     expect(refocused.slots[0]).toEqual(done.slots[0]);
-    expect(refocused.slots.slice(1).every((s) => s.stickerId === null)).toBe(true);
+    expect(refocused.slots.slice(1).some((s) => s.done)).toBe(false);
     expect(refocused.slots.slice(1).map((s) => s.gameId)).not.toContain(done.slots[0]!.gameId);
   });
 });
@@ -304,12 +286,12 @@ describe('pathAfterFocus', () => {
   it('counts a finished game of sums when it picks the open rounds again', () => {
     for (let i = 1; i <= 28; i++) {
       const day = `2026-12-${String(i).padStart(2, '0')}`;
-      const path: TodayPath = {
+      const path: GamePath = {
         day,
         slots: [
-          { gameId: 'addition_snake', stickerId: 'fox' },
-          { gameId: 'balance_scale', stickerId: null },
-          { gameId: 'memory_math', stickerId: null },
+          { gameId: 'addition_snake', done: true },
+          { gameId: 'balance_scale', done: false },
+          { gameId: 'memory_math', done: false },
         ],
       };
       const after = pathAfterFocus({ ...createLearnerMeta(), path }, learner(), candidates, day)!;
@@ -321,20 +303,43 @@ describe('pathAfterFocus', () => {
   });
 });
 
+describe('pathAfterFocus on another day', () => {
+  const focus = { kind: 'subject', subject: 'math' } as const;
+  const path = (done: boolean): GamePath => ({
+    day: '2026-11-28',
+    slots: ['pattern', 'letter_match', 'robo_path'].map((gameId, i) => ({
+      gameId,
+      done: done || i === 0,
+    })),
+  });
+
+  it('changes the open rounds of a path dealt yesterday, and never a finished one', () => {
+    const meta = { ...createLearnerMeta(), path: path(false) };
+    const after = pathAfterFocus(meta, learner({ focus }), candidates, '2026-11-29')!;
+    expect(after.slots[0]).toEqual({ gameId: 'pattern', done: true });
+    expect(after.slots.slice(1).map((s) => subjectOf(s.gameId))).toEqual(['math', 'math']);
+
+    const finished = { ...createLearnerMeta(), path: path(true) };
+    expect(pathAfterFocus(finished, learner({ focus }), candidates, '2026-11-29')).toBe(
+      finished.path,
+    );
+  });
+});
+
 describe('nextAfterRound', () => {
-  const path: TodayPath = {
+  const path: GamePath = {
     day: '2026-11-28',
     slots: [
-      { gameId: 'pattern', stickerId: 'fox' },
-      { gameId: 'robo_path', stickerId: null },
-      { gameId: 'memory_math', stickerId: null },
+      { gameId: 'pattern', done: true },
+      { gameId: 'robo_path', done: false },
+      { gameId: 'memory_math', done: false },
     ],
   };
-  const round = { path, pathSlot: 0, reached: true, filled: true, dayDone: false };
+  const round = { path, pathSlot: 0, reached: true, filled: true, pathDone: false };
 
-  it("leads a filled slot to the path's next round and a finished day to the album", () => {
+  it("leads a filled slot to the path's next round and a finished path home", () => {
     expect(nextAfterRound(round)).toEqual({ kind: 'slot', slot: 1, gameId: 'robo_path' });
-    expect(nextAfterRound({ ...round, dayDone: true })).toEqual({ kind: 'album' });
+    expect(nextAfterRound({ ...round, pathDone: true })).toEqual({ kind: 'home' });
   });
 
   it('plays a lost path round again on its slot, and a picker round with none', () => {
@@ -359,15 +364,58 @@ describe('nextAfterRound', () => {
 describe('openSlotOf', () => {
   it('finds where a game still waits, and nothing for one that is done or not on the path', () => {
     const slots = [
-      { gameId: 'pattern', stickerId: 'fox' },
-      { gameId: 'robo_path', stickerId: null },
-      { gameId: 'pattern', stickerId: null },
-      { gameId: 'battlelearn', stickerId: 'owl' },
+      { gameId: 'pattern', done: true },
+      { gameId: 'robo_path', done: false },
+      { gameId: 'pattern', done: false },
+      { gameId: 'battlelearn', done: true },
     ];
     const path = { day: '2026-12-25', slots };
     expect(openSlotOf(path, 'pattern')).toBe(2);
     expect(openSlotOf(path, 'battlelearn')).toBeNull();
     expect(openSlotOf(path, 'time_match')).toBeNull();
     expect(openSlotOf(null, 'pattern')).toBeNull();
+  });
+});
+
+describe('waitingPath', () => {
+  const [before, today] = ['2026-11-27', '2026-11-28'];
+  const focus = { kind: 'subject', subject: 'math' } as const;
+  const meta = (path: GamePath | null): LearnerMeta => ({ ...createLearnerMeta(), path });
+  const math = (path: GamePath) =>
+    path.slots.filter(
+      ({ gameId }) => candidates.find((c) => c.gameId === gameId)?.subject === 'math',
+    );
+
+  it('keeps an open path over midnight', () => {
+    const path = dealPath(learner(), candidates, before);
+    expect(waitingPath(meta(path), learner(), candidates, today)).toBe(path);
+  });
+
+  it('gives the first path of every day two games of the focus, also when it was dealt the day before', () => {
+    const lastDays = { word_builder: before };
+    const dealt = dealPath(learner({ focus, lastDays }), candidates, before);
+    expect(math(dealt)).toHaveLength(1);
+    const morning = waitingPath(meta(dealt), learner({ focus, lastDays }), candidates, today);
+    expect(math(morning)).toHaveLength(2);
+    expect(waitingPath(meta(morning), learner({ focus, lastDays }), candidates, today)).toBe(
+      morning,
+    );
+  });
+
+  it('leaves a path that is begun as it is', () => {
+    const { slots } = dealPath(learner({ focus }), candidates, before);
+    const path = { day: before, slots: slots.map((s, i) => ({ ...s, done: i === 0 })) };
+    expect(waitingPath(meta(path), learner({ focus }), candidates, today)).toBe(path);
+  });
+
+  it('gives the place of a game that is gone to another', () => {
+    const { slots } = dealPath(learner(), candidates, today);
+    const path = {
+      day: today,
+      slots: [{ ...slots[0]!, done: true }, slots[1]!, { gameId: 'gone', done: false }],
+    };
+    const mended = waitingPath(meta(path), learner(), candidates, today);
+    expect(mended.slots[0]).toEqual(path.slots[0]);
+    expect(mended.slots.map((s) => s.gameId)).not.toContain('gone');
   });
 });

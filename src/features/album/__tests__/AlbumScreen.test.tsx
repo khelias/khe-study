@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 describe('AlbumScreen', () => {
   beforeEach(() => setLocale('et'));
 
-  it('shows each path sticker with its game and day, then the empty places of the set', () => {
+  it('shows each path sticker with its game and day, after the achievements', () => {
     const now = Date.now();
     setLearnerMeta({
       album: [
@@ -32,14 +32,14 @@ describe('AlbumScreen', () => {
       expect.stringMatching(/Siil.*Tähedetektiiv, eile$/),
     ]);
 
-    const path = screen.getByRole('region', { name: 'Raja kleepsud' });
-    expect(path).toHaveTextContent('2 / 9');
-    expect(within(path).getAllByRole('listitem')).toHaveLength(9);
+    const path = screen.getByRole('region', { name: 'Mängude kleepsud' });
+    expect(path).toHaveTextContent('Mängude kleepsud2');
+    expect(within(path).getAllByRole('listitem')).toHaveLength(2);
 
     const achievements = screen.getByRole('region', { name: 'Saavutuste kleepsud' });
     expect(achievements).toHaveTextContent(`1 / ${Object.keys(ACHIEVEMENTS).length}`);
     expect(screen.getByTestId('album-achievement')).toHaveTextContent('Esimene samm');
-    expect(screen.getByRole('link', { name: 'Tagasi menüüsse' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Tagasi kaardile' })).toHaveAttribute('href', '/map');
   });
 
   it('says what an achievement still ahead takes', () => {
@@ -49,6 +49,7 @@ describe('AlbumScreen', () => {
         <AlbumScreen />
       </MemoryRouter>,
     );
+    expect(screen.queryByRole('region', { name: 'Mängude kleepsud' })).toBeNull();
     expect(screen.queryByTestId('album-achievement')).toBeNull();
     const ahead = screen.getAllByTestId('album-achievement-ahead');
     expect(ahead).toHaveLength(Object.keys(ACHIEVEMENTS).length);

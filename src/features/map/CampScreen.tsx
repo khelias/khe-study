@@ -1,0 +1,30 @@
+/** A full camp from the map, to look at. */
+import React from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { Camp } from '../../components/camp/Camp';
+import { Scene } from '../../components/scenes/Scene';
+import { BackLink } from '../../components/shared';
+import { useProfileText } from '../../hooks/useProfileText';
+import { useTranslation } from '../../i18n/useTranslation';
+import { CAMP_PLACES, isFull } from '../../meta/camps';
+import { useGameStore } from '../../stores/gameStore';
+
+export const CampScreen: React.FC = () => {
+  const params = useParams<{ place: string }>();
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const camps = useGameStore((state) => state.activeLearnerProfile.camps);
+  const place = CAMP_PLACES.find((one) => one === params.place);
+  if (!place || !isFull(camps, place)) return <Navigate to="/map" replace />;
+  return (
+    <div className="relative h-full overflow-hidden">
+      <Scene name={place} clear>
+        <Camp camps={camps} place={place} />
+      </Scene>
+      <div className="absolute left-0 top-0 flex items-center gap-3 pl-[max(1rem,env(safe-area-inset-left))] pt-[max(0.875rem,env(safe-area-inset-top))]">
+        <BackLink to="/map" label={formatText(t.album.back)} />
+        <h1 className="ui-heading ui-title-cut">{formatText(t.camp.places[place])}</h1>
+      </div>
+    </div>
+  );
+};

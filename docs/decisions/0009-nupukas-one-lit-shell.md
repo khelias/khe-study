@@ -13,7 +13,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 
 1. **The app is Nupukas**, with its own mark (an acorn), type (Lilita One for titles, Andika for the rest, whose letters are the shapes a child learns to write) and values, all in `src/index.css`. It carries no KHE header; the links to khe.ee are at the foot of the picker and the parent's page.
 2. **Light only.** The world is lit by one sun (Tähistaevas' night camp by a fire, since a starry sky needs the dark; its cards and signs stay light), and a play area lies on the same values as the shell, so `light-stage`, `theme-shell`, the dark blocks, the toggle and the shop themes' dark ground are gone.
-3. **One home scene with three standing places.** Today's path is a path in the picture: the games stand on it as drawn things (`src/components/scenes/`, `src/components/pictures/objects/`) with their numbers, and a tap on any that is not done plays it; the button below plays the first of them. The mark and the name stand over them (2026-12-25). The places come from Blender with the scene, so any game can stand on any of them and the path rules (ADR-0005 point 6) need not know the picture. Every round ends in one arrival scene, with the game's thing in it.
+3. **Home is the child's camp** (2026-12-25; before that three stumps with the day's games stood in one scene). Each of the four places is one wide scene (`src/components/camp/`), and everything a child can put there is a picture of its own with its shadow, laid over it in the scene's units, so that any set of things gives a whole picture and the rules (ADR-0005 point 6) need not know it. The animals who live there are the living strips the games have. The path's three games lie in a tray below, where a tap on any that is not done plays it, and the button plays the first of them; the map is one more scene, with the full camps as layers. The mark, the name, the stars and the learner stand in one row at the top. Every round ends in one arrival scene, with the game's thing in it.
 4. **A child's menu and a parent's page.** Inside a game the menu holds what a child needs: sound, how to play, the level. Learners, today's focus, statistics, language, demo stars and deleting progress are on `/parent`. Only the focus asks for the PIN, as before.
 5. **Small pictures are two sheets in the build** (one until 2026-12-24). Words, badges and stickers show Microsoft's Fluent Emoji (MIT) cut from `sheet.webp`, and the pictures only words use from `more.webp`, never the phone's own emoji, so they look alike everywhere and work offline. The data keeps the emoji character as the picture's name, which is also what shows until its sheet has loaded.
 6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it. The last one did on 2026-12-24, and the file is gone.
@@ -25,7 +25,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 
 **Keep the dark theme.** Rejected: a second set of pictures lit for night, or day pictures in a dark frame.
 
-**A scene per game on the home page.** Rejected: 19 games in any order would need a scene for every combination, or a map that hides today's three among the rest.
+**A scene per game on the home page.** Rejected: 19 games in any order would need a scene for every combination, or a map that hides the path's three among the rest.
 
 **Emoji drawn as SVG, or each picture as a file.** Rejected: SVG emoji are flat among lit things, and some 330 files are 330 requests for the offline worker to save.
 
@@ -34,7 +34,7 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 - The app looks like one place from the home page to the end of a round; the play areas outside the lit world are recoloured but keep their old layout until each moves in.
 - A person who follows a dark system sees a light app.
 - A new game needs its thing drawn in `art/objects.py`; `menuObject.test.ts` fails without it. A new emoji in a pack needs a line in `art/words.json` or `art/more-words.json` and that sheet rebuilt; `pictures.test.ts` fails without it.
-- The first visit loads about 3.5 MB of pictures, kept offline afterwards: 1.5 MB for the shell, the rest a set per game in the world (ADR-0008).
+- The build holds about 14 MB, nearly all of it pictures: 2 MB are the camps and the map, the rest mostly a set per game in the world (ADR-0008). Home loads its own camp's scene, some 200 KB, and what stands in it; the service worker saves the rest behind it for offline play.
 - An installed copy keeps the old name and icon until the phone refreshes its manifest or the app is added again. Its address and stored progress stay.
 
 ## References

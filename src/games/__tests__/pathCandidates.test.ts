@@ -22,7 +22,7 @@ describe('pathCandidates', () => {
       const met = new Set<string>();
       for (let i = 1; i <= 31; i++) {
         const day = `2026-12-${String(i).padStart(2, '0')}`;
-        const child = { id: 'mia', stage, skills: {}, focus: null, lastDays };
+        const child = { id: 'mia', stage, skills: {}, focus: null, recent: [], sets: 0, lastDays };
         const path = pickPath(child, PATH_CANDIDATES, day);
         expect(new Set(path).size, `${stage} ${day}`).toBe(3);
         expect(sums.has(path[0]!), `${stage} ${day}`).toBe(false);
@@ -42,7 +42,15 @@ describe('pathCandidates', () => {
     const lastDays: Record<string, string> = {};
     for (let i = 1; i <= 31; i++) {
       const day = `2026-12-${String(i).padStart(2, '0')}`;
-      const child = { id: 'mia', stage: STAGE.kindergarten, skills: {}, focus: null, lastDays };
+      const child = {
+        id: 'mia',
+        stage: STAGE.kindergarten,
+        skills: {},
+        focus: null,
+        recent: [],
+        sets: 0,
+        lastDays,
+      };
       for (const id of pickPath(child, PATH_CANDIDATES, day)) {
         met.add(id);
         lastDays[id] = day;

@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameEngine } from '../../hooks/useGameEngine';
 import { pairsIn } from '../../engine/magpieMemory';
 import { createRng } from '../../engine/rng';
-import { localDay, suitsStage } from '../../meta/path';
+import { localDay, readableFor, suitsStage } from '../../meta/path';
+import type { ParentFocus } from '../../meta/types';
 import { LANGUAGE_VOCABULARY_ET_PACK } from '../../curriculum/packs/language/vocabulary';
 import type { SchoolStage } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
@@ -131,16 +132,85 @@ describe('every game that names what it asks', () => {
   });
 });
 
-describe("today's path over 30 days", () => {
-  /** A path picked anew each day for 30 days, for a child who gets every fifth answer wrong. */
+/** Deals the next path and wins its rounds. */
+function finishPath(now: number): string[] {
+  const { ensurePath, completePathSlot } = useGameStore.getState();
+  const games = ensurePath(now).slots.map(({ gameId }) => gameId);
+  games.forEach((gameId, slot) => completePathSlot(slot, gameId, now));
+  return games;
+}
+
+describe('fifteen paths in one day', () => {
+  const day = (stage: SchoolStage, focus: ParentFocus | null): string[][] => {
+    const { resetGame, setParentFocus, setSchoolStage } = useGameStore.getState();
+    resetGame();
+    setSchoolStage(stage);
+    setParentFocus(focus, start);
+    return Array.from({ length: 15 }, () => finishPath(start));
+  };
+  const candidate = (id: string) => PATH_CANDIDATES.find((c) => c.gameId === id)!;
+  const sharesSkill = (a: string, b: string) =>
+    candidate(a).skillIds.some((id) => candidate(b).skillIds.includes(id));
+
+  it.each([0, 1, 2, 3, 4] as const)(
+    'bring stage %i a game again only when no other may come',
+    (stage) => {
+      const suiting = readableFor(PATH_CANDIDATES, stage).filter((c) => suitsStage(c, stage));
+      const free = new Set(suiting.filter((c) => !c.sums).map((c) => c.mechanicId));
+      const played = new Set<string>();
+      for (const path of day(stage, null)) {
+        expect(new Set(path).size).toBe(3);
+        expect(path.filter((id) => candidate(id).sums).length).toBeLessThanOrEqual(1);
+        for (const id of path) {
+          const { mechanicId, sums } = candidate(id);
+          // A game with or without sums comes again once all of its kind have been.
+          if (played.has(mechanicId))
+            expect(
+              suiting
+                .filter((c) => !!c.sums === !!sums)
+                .filter((c) => !played.has(c.mechanicId) && !path.includes(c.gameId))
+                // One for a skill the path already practises has to wait.
+                .filter((c) => !path.some((one) => sharesSkill(one, c.gameId)))
+                .map((c) => c.gameId),
+            ).toEqual([]);
+        }
+        path.forEach((id) => played.add(candidate(id).mechanicId));
+      }
+      for (const family of free) expect(played).toContain(family);
+    },
+  );
+
+  it.each([0, 1, 2, 3, 4] as const)(
+    'keep one game of a narrow focus in each at stage %i',
+    (stage) => {
+      const focus = { kind: 'skill', skillId: 'math.multiplication_1_to_5' } as const;
+      const fits = (id: string) => candidate(id).skillIds.includes(focus.skillId);
+      const [first, ...later] = day(stage, focus);
+      const count = Math.min(2, PATH_CANDIDATES.filter((c) => fits(c.gameId)).length);
+      expect(first!.filter(fits)).toHaveLength(count);
+      for (const path of later) {
+        expect(path.filter(fits)).toHaveLength(1);
+        expect(new Set(path).size).toBe(3);
+      }
+      // The other two go on round the games without sums: none twice within the first three paths.
+      const others = [first!, ...later]
+        .slice(0, 3)
+        .flat()
+        .filter((id) => !fits(id));
+      expect(new Set(others).size).toBe(others.length);
+    },
+  );
+});
+
+describe('the path over 30 days', () => {
+  /** A path finished each day for 30 days, for a child who gets every fifth answer wrong. */
   const month = (stage: SchoolStage): string[][] => {
-    const { ensureTodayPath, recordSkillAttempt, resetGame, setSchoolStage } =
-      useGameStore.getState();
+    const { recordSkillAttempt, resetGame, setSchoolStage } = useGameStore.getState();
     resetGame();
     setSchoolStage(stage);
     return Array.from({ length: 30 }, (_, i) => {
       reopen();
-      const path = ensureTodayPath(start + i * 24 * HOUR).slots.map(({ gameId }) => gameId);
+      const path = finishPath(start + i * 24 * HOUR);
       for (const gameId of path)
         for (let answer = 0; answer < 10; answer++)
           recordSkillAttempt(gameId, answer % 5 !== 0, 1000);
@@ -169,12 +239,11 @@ describe("today's path over 30 days", () => {
   });
 
   it('keeps yesterday away when the stage or the focus changes the path of a day', () => {
-    const { ensureTodayPath, setSchoolStage, setParentFocus } = useGameStore.getState();
+    const { ensurePath, setSchoolStage, setParentFocus } = useGameStore.getState();
     const games = () =>
       useGameStore.getState().activeLearnerProfile.meta.path!.slots.map(({ gameId }) => gameId);
-    ensureTodayPath(start);
-    const yesterday = games();
-    ensureTodayPath(start + 24 * HOUR);
+    const yesterday = finishPath(start);
+    ensurePath(start + 24 * HOUR);
     vi.setSystemTime(start + 24 * HOUR);
     const today = games();
     setSchoolStage(4);

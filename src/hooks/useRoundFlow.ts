@@ -15,6 +15,7 @@ import {
   type RoundState,
 } from '../engine/round';
 import { gameRegistry } from '../games/registry';
+import { FULL_CAMPS_STARS } from '../meta/camps';
 import { openSlotOf } from '../meta/path';
 import type { AchievementUnlock } from '../types/achievement';
 
@@ -45,7 +46,7 @@ export function useRoundFlow(): UseRoundFlowResult {
 
     const level = game.getLevelForGame(gameType);
     const reached = round.status === 'reached';
-    const starsEarned = reached ? calculateStarReward(gameType, level, isRoundPerfect(round)) : 0;
+    const roundStars = reached ? calculateStarReward(gameType, level, isRoundPerfect(round)) : 0;
 
     // The round's answers unlocked some already; stars and the level may add more.
     const achievements: AchievementUnlock[] = [...session.roundAchievements];
@@ -53,6 +54,12 @@ export function useRoundFlow(): UseRoundFlowResult {
       const seen = new Set(achievements.map((a) => a.id));
       achievements.push(...unlocks.filter((a) => !seen.has(a.id)));
     };
+    // The path first: with every camp full a finished one adds to the round's stars.
+    const { path } = game.activeLearnerProfile.meta;
+    // From home or from the picker: what counts is that the game waits on the path.
+    const slot = openSlotOf(path, gameType);
+    const pathResult = reached && slot !== null ? game.completePathSlot(slot, gameType) : null;
+    const starsEarned = roundStars + (pathResult?.brings === 'stars' ? FULL_CAMPS_STARS : 0);
     if (starsEarned > 0) {
       addAchievements(game.earnStars(starsEarned, `round_${gameType}_${level}`).newAchievements);
     }
@@ -61,14 +68,6 @@ export function useRoundFlow(): UseRoundFlowResult {
       : null;
     const standing = game.getLevelProgress(gameType);
     if (record) addAchievements(record.newAchievements);
-
-    const { path } = game.activeLearnerProfile.meta;
-    // From home or from the picker: what counts is that the game waits on the path.
-    const slot = openSlotOf(path, gameType);
-    const pathResult =
-      reached && slot !== null
-        ? game.completePathSlot(slot, gameType, session.gameStartTime ?? undefined)
-        : null;
 
     if (session.gameStartTime) {
       const played = Date.now() - session.gameStartTime + session.playedBeforeMs;
@@ -91,10 +90,7 @@ export function useRoundFlow(): UseRoundFlowResult {
         highestLevel: standing.highestLevel,
         roundsReached: standing.roundsReached,
         achievements,
-        path: pathResult && {
-          stickerId: pathResult.sticker.stickerId,
-          dayStreak: pathResult.dayDone?.streak ?? null,
-        },
+        path: pathResult && { brings: pathResult.brings },
       });
     }, config?.arrivalMs ?? usual);
   }, []);

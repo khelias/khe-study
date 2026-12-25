@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL_KEEP, fitScene, HOME_KEEP, SCENE } from '../fit';
+import { ARRIVAL_KEEP, fitScene, CAMP_KEEP, MAP_KEEP, SCENE } from '../fit';
 
 const SCREENS = [
   [320, 568],
@@ -14,7 +14,8 @@ const SCREENS = [
 ] as const;
 
 describe.each([
-  ['home', HOME_KEEP],
+  ['camp', CAMP_KEEP],
+  ['map', MAP_KEEP],
   ['arrival', ARRIVAL_KEEP],
 ])('the %s scene', (_name, keep) => {
   it.each(SCREENS)('covers a %ix%i screen', (width, height) => {

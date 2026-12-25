@@ -22,6 +22,7 @@ export const useKeyboardNavigation = (onEscape?: () => void, onEnter?: () => voi
 };
 
 interface FocusTrapProps {
+  /** What carries `data-first-focus` takes the focus at first, else the first control. */
   children: ReactNode;
   active?: boolean;
   className?: string;
@@ -57,7 +58,9 @@ const FocusTrap: React.FC<FocusTrapProps> = ({ children, active = true, classNam
     };
 
     document.addEventListener('keydown', handleTab);
-    firstElement?.focus();
+    (
+      containerRef.current.querySelector<HTMLElement>('[data-first-focus]') ?? firstElement
+    )?.focus();
 
     return () => {
       document.removeEventListener('keydown', handleTab);

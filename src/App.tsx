@@ -4,6 +4,8 @@ import { ErrorBoundary } from './engine/errorBoundary';
 import { usePlaySessionStore } from './stores/playSessionStore';
 import { ChooseScreen } from './features/menu/ChooseScreen';
 import { HomeScreen } from './features/menu/HomeScreen';
+import { CampScreen } from './features/map/CampScreen';
+import { MapScreen } from './features/map/MapScreen';
 import { AlbumScreen } from './features/album/AlbumScreen';
 import { ParentScreen } from './features/parent/ParentScreen';
 import { GameRoute } from './features/routing/GameRoute';
@@ -32,6 +34,8 @@ const App: React.FC = () => (
         <Route element={<OutsideGame />}>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/choose" element={<ChooseScreen />} />
+          <Route path="/map" element={<MapScreen />} />
+          <Route path="/map/:place" element={<CampScreen />} />
           <Route path="/album" element={<AlbumScreen />} />
           <Route path="/parent" element={<ParentScreen />} />
         </Route>

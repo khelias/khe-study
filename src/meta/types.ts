@@ -43,26 +43,26 @@ export interface LearnerMeta {
   movesShown: string[];
   /** Ids no longer in the catalog are kept and ignored. */
   ownedThemeIds: string[];
-  /** Today's path, or the last day's until a new day replaces it (ADR 0005 point 6). */
-  path: TodayPath | null;
-  /** The day each game was last on a path, but for the path above. */
+  /** The three games being played, or just finished until home deals the next (ADR 0005 point 6). */
+  path: GamePath | null;
+  /** The day each game was last on a finished path. */
   pathDays: Record<string, string>;
-  /** Days in a row with a finished path, counted up to `lastDay`. */
+  /** Days in a row with a finished path, from before the camps; kept, and no longer counted. */
   streak: { days: number; lastDay: string | null };
-  /** The path stickers earned, oldest first; achievement stickers follow `achievements`. */
+  /** The stickers earned before the camps, oldest first; achievement stickers follow `achievements`. */
   album: AlbumSticker[];
   /** What a parent set the path to practise, behind the device's PIN. */
   focus: ParentFocus | null;
 }
 
-/** One of today's three rounds: its game, and the sticker once it reached its goal. */
+/** One of the path's three rounds, done once it reached its goal. */
 export interface PathSlot {
   gameId: string;
-  stickerId: string | null;
+  done: boolean;
 }
 
-export interface TodayPath {
-  /** The learner's local day, `YYYY-MM-DD`. */
+export interface GamePath {
+  /** The learner's local day it was dealt on, `YYYY-MM-DD`. */
   day: string;
   slots: PathSlot[];
 }

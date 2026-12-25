@@ -10,13 +10,18 @@ import {
   type Page,
 } from './fixtures';
 import { APP_KEY, GAME_CONFIG } from '../src/games/data';
+import { CAMPS, createCamps } from '../src/meta/camps';
 import { localDay } from '../src/meta/path';
 
-function seedLearner(page: Page, meta: Record<string, unknown>, play = false) {
+function seedLearner(
+  page: Page,
+  meta: Record<string, unknown>,
+  { camps = createCamps(), play = false }: { camps?: unknown; play?: boolean } = {},
+) {
   const base = learnerProfile('Mia', 'mia');
-  const learner = { ...base, meta: { ...base.meta, ...meta } };
+  const learner = { ...base, meta: { ...base.meta, ...meta }, camps };
   const state = { learners: [learner], activeLearnerId: 'mia', activeLearnerProfile: learner };
-  return play ? seedForPlay(page, state) : seedStore(page, state, { once: true });
+  return (play ? seedForPlay : seedStore)(page, state, { once: true });
 }
 
 const storedPath = (page: Page) =>
@@ -27,56 +32,112 @@ const storedPath = (page: Page) =>
     return store.state.activeLearnerProfile.meta.path.slots.map((s) => s.gameId);
   }, APP_KEY);
 
+/** The first camp with everything in it, the raft still there. */
+const FULL_SUMMER = {
+  ...createCamps(),
+  things: { ...createCamps().things, summer: [...CAMPS.summer.small, CAMPS.summer.big] },
+};
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("today's path runs to its stickers, the streak and the album", async ({ page }) => {
-    const earnedAt = Date.now();
+  test('three games bring a thing for the camp, somebody moves in, and three new games are there', async ({
+    page,
+  }) => {
     await seedLearner(
       page,
       {
         path: {
-          day: localDay(earnedAt),
+          day: localDay(Date.now()),
           slots: [
-            { gameId: 'balance_scale', stickerId: 'fox' },
-            { gameId: 'letter_match', stickerId: null },
-            { gameId: 'letter_match', stickerId: null },
+            { gameId: 'balance_scale', done: true },
+            { gameId: 'letter_match', done: false },
+            { gameId: 'letter_match', done: false },
           ],
         },
-        album: [{ stickerId: 'fox', gameId: 'balance_scale', earnedAt }],
       },
-      true,
+      { play: true },
     );
     await page.goto('/study/');
     await expect(page.getByRole('heading', { level: 1, name: 'Nupukas' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
+    await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
 
     await pressMain(page, 'Mängi: Tähedetektiiv');
     await expect(page).toHaveURL(/\/games\/letter-match\?path=1/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
-    const end = page.getByTestId('round-end');
-    await expect(end.getByTestId('path-sticker')).toContainText('Uus kleeps albumisse: Siil', {
-      timeout: 5_000,
-    });
+    const progress = page.getByTestId('round-end').getByTestId('path-progress');
+    await expect(progress.locator('[data-state="done"]')).toHaveCount(2, { timeout: 5_000 });
 
-    await pressMain(page, 'Raja 3. ring');
+    await pressMain(page, 'Järgmine mäng');
     await expect(page).toHaveURL(/\?path=2/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
-    await expect(end.getByTestId('path-day-stickers')).toBeVisible({ timeout: 5_000 });
-    await expect(end.getByTestId('path-day-streak')).toContainText('1 päev järjest');
+    await expect(progress).toContainText('Vali laagrisse midagi', { timeout: 5_000 });
 
-    await pressMain(page, 'Vaata albumit');
-    await expect(page).toHaveURL(/\/study\/album$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minu album' })).toBeVisible();
-    await expect(page.getByTestId('album-sticker')).toHaveText([
-      /Rebane.*Kaalud, täna/,
-      /Siil.*Tähedetektiiv, täna/,
-      /Öökull.*Tähedetektiiv, täna/,
-    ]);
+    await pressMain(page, 'Mine laagrisse');
+    const sheet = page.getByRole('dialog', { name: 'Vali laagrisse!' });
+    await expect(sheet.getByRole('button')).toHaveCount(3);
+    const picked = sheet.getByRole('button').first();
+    const thing = (await picked.getAttribute('data-testid'))!.replace('pick-', '');
+    await picked.click();
+    await expect(page.locator('[data-camp-thing]')).toHaveCount(1);
+    await expect(page.locator(`[data-camp-thing="${thing}"]`)).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId('path-tray').locator('[data-state="done"]')).toHaveCount(0);
+    expect(await storedPath(page)).not.toContain('letter_match');
 
-    await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
-    await expect(page.getByTestId('path-done')).toHaveText('Tänane rada tehtud!');
-    await expect(page.getByTestId('path-streak')).toContainText('1 päev järjest');
+    await page.reload();
+    await expect(page.locator(`[data-camp-thing="${thing}"]`)).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test('from a full camp the raft sails on to the next one, and the full one can be looked at', async ({
+    page,
+  }) => {
+    await seedLearner(page, {}, { camps: FULL_SUMMER });
+    await page.goto('/study/');
+    await expect(page.getByTestId('camp-full')).toHaveText('Laager on valmis!');
+    await pressMain(page, 'Sõida edasi');
+    await expect(page).toHaveURL(/\/study\/map$/);
+    await expect(page.getByTestId('map')).toHaveAttribute('data-sailing', 'false', {
+      timeout: 10_000,
+    });
+
+    await page.getByRole('link', { name: 'Vaata: Suvelaager' }).click();
+    await expect(page.locator('[data-camp-thing]')).toHaveCount(8);
+    await page.getByRole('link', { name: 'Tagasi kaardile' }).click();
+
+    await pressMain(page, 'Mine laagrisse');
+    await expect(page.getByTestId('path-tray')).toBeVisible();
+    await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
+  });
+
+  test('stickers of the time before the camps are picks now, and stay in the album', async ({
+    page,
+  }) => {
+    const album = ['fox', 'hedgehog', 'owl', 'bear', 'frog', 'hare'].map((stickerId, index) => ({
+      stickerId,
+      gameId: 'balance_scale',
+      earnedAt: index + 1,
+    }));
+    await seedLearner(page, { album }, { camps: null });
+    await page.goto('/study/');
+    const sheet = page.getByRole('dialog', { name: 'Vali laagrisse!' });
+    await expect(sheet).toBeVisible();
+    // Another child gets to its own camp without picking for this one.
+    await page.getByTestId('learner-chip').click();
+    await expect(sheet).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    for (const things of [1, 2]) {
+      await sheet.getByRole('button').first().click();
+      await expect(page.locator('[data-camp-thing]')).toHaveCount(things);
+    }
+    await expect(page.getByTestId('path-tray')).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Kaart' }).click();
+    await page.getByRole('link', { name: 'Minu album' }).click();
+    await expect(page.getByTestId('album-sticker')).toHaveCount(6);
   });
 });
 
@@ -94,7 +155,7 @@ test.describe('desktop', () => {
 
     await page.getByTestId('learner-chip').click();
     await page.getByRole('link', { name: 'Lapsevanemale' }).click();
-    await page.getByRole('button', { name: /^Mida rada harjutab/ }).click();
+    await page.getByRole('button', { name: /^Mida laps harjutab/ }).click();
     const dialog = page.getByTestId('parent-modal');
     const type = async (pin: string) => {
       for (const digit of pin)
@@ -103,18 +164,18 @@ test.describe('desktop', () => {
     await type('1357');
     await type('1357');
     await dialog.getByRole('radio', { name: 'Matemaatika' }).check();
-    await expect(dialog.getByTestId('parent-preview')).toContainText('Täna harjutad: Matemaatika');
+    await expect(dialog.getByTestId('parent-preview')).toContainText('Harjutad: Matemaatika');
     await dialog.getByRole('button', { name: 'Sulge' }).click();
 
     await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
-    await expect(page.getByTestId('path-focus')).toHaveText('Täna harjutad: Matemaatika');
+    await expect(page.getByTestId('path-focus')).toHaveText('Harjutad: Matemaatika');
     const games = await storedPath(page);
     expect(games.slice(0, 2).map((id) => GAME_CONFIG[id]?.category)).toEqual(['math', 'math']);
 
     await page.reload();
     await page.getByTestId('learner-chip').click();
     await page.getByRole('link', { name: 'Lapsevanemale' }).click();
-    await page.getByRole('button', { name: /^Mida rada harjutab/ }).click();
+    await page.getByRole('button', { name: /^Mida laps harjutab/ }).click();
     await expect(dialog.getByText('Sisesta PIN')).toBeVisible();
     await type('1357');
     await expect(dialog.getByRole('radio', { name: 'Matemaatika' })).toBeChecked();

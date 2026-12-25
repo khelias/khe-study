@@ -14,6 +14,13 @@ export const createRng = (seed: number = Date.now()): RngFunction => {
   };
 };
 
+/** A seed for `createRng` from a text, the same for the same text. */
+export const seedOf = (text: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0) % 2147483646 || 1;
+};
+
 /** A whole number from `min` to `max`, both included; `min` when the range is empty. */
 export const randomInt = (min: number, max: number, rng: RngFunction = Math.random): number => {
   if (max <= min) return min;

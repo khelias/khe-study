@@ -1,14 +1,13 @@
 /**
- * Today's path, its streak and the album (ADR 0005 point 6):
- * three rounds a day picked for a learner, a sticker for each one that
- * reaches its goal, and the days in a row with a finished path. Pure rules;
- * the store applies them to the active learner.
+ * The set of three games a child plays next (ADR 0005 point 6): picked for the learner, kept until
+ * each has reached its goal, and dealt anew by home as soon as the last is done. Pure rules; the store
+ * applies them to the active learner.
  */
 
-import { createRng, shuffle } from '../engine/rng';
+import { createRng, seedOf, shuffle } from '../engine/rng';
 import { STAGE, type SchoolStage } from '../learner/schoolStage';
-import type { AlbumSticker, LearnerMeta, ParentFocus, TodayPath } from './types';
-import { PATH_STICKER_IDS } from './stickers';
+import { afterSet, type Camps } from './camps';
+import type { GamePath, LearnerMeta, ParentFocus } from './types';
 
 export const PATH_LENGTH = 3;
 /** A skill is weak below this share of right answers, once there are a few. */
@@ -17,8 +16,8 @@ const WEAK = { below: 0.9, answers: 5 };
 const WEAK_RESTS_DAYS = 3;
 /** Without a focus on them, this many of the three are won by working out sums, and never the first. */
 const SUMS_SLOTS = 1;
-/** With a focus, this many of the three rounds come from it. */
-export const FOCUS_SLOTS = 2;
+/** With a focus, this many of the three rounds come from it: in the day's first set, and in later ones. */
+const FOCUS_SLOTS = { first: 2, later: 1 };
 
 /** A game the path may pick. */
 export interface PathCandidate {
@@ -42,8 +41,12 @@ export interface PathLearner {
   /** Per skill: answers given and how many were right. */
   skills: Readonly<Record<string, { attempts: number; correct: number }>>;
   focus: ParentFocus | null;
-  /** The day each game was last on a path before today. */
+  /** The day each game was last on a finished path. */
   lastDays: Readonly<Record<string, string>>;
+  /** The games of the finished paths, each once, the latest last. */
+  recent: readonly string[];
+  /** How many paths the learner has finished. */
+  sets: number;
 }
 
 /** The learner's local calendar day, `YYYY-MM-DD`. */
@@ -58,12 +61,6 @@ export function previousDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   return localDay(new Date(y, m - 1, d - 1, 12).getTime());
 }
-
-const seedOf = (text: string): number => {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return (h >>> 0) % 2147483646 || 1;
-};
 
 /** Whether two focuses (or two lacks of one) are the same choice. */
 export const sameFocus = (a: ParentFocus | null, b: ParentFocus | null): boolean =>
@@ -91,11 +88,11 @@ const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
   focus.kind === 'subject' ? c.subject === focus.subject : c.skillIds.includes(focus.skillId);
 
 /**
- * Today's three games. A parent's focus brings two of them, whatever the child's stage or what was
- * played yesterday. Then comes a game for the weakest skill, if one has rested, and then the games
- * whose family was longest away, from different subjects and none for the same skill. Beside the
- * focus no more than one of the day has sums, those already `done` counted too. The same learner on the
- * same day gets the same path.
+ * The next three games. A parent's focus brings two of them in the day's first path and one in a later
+ * one, whatever the child's stage or what was just played. Then comes a game for the weakest skill, if
+ * one has rested, and then the games whose family was longest away, from different subjects and none
+ * for the same skill. Beside the focus no more than one of the three has sums, those already `done`
+ * counted too. The same learner gets the same path until one more is finished.
  */
 export function pickPath(
   learner: PathLearner,
@@ -103,18 +100,21 @@ export function pickPath(
   day: string,
   done: readonly string[] = [],
 ): string[] {
-  const rng = createRng(seedOf(`${learner.id}:${day}`));
+  const rng = createRng(seedOf(`${learner.id}:${day}:${learner.sets}`));
   const lastDay = ({ gameId }: PathCandidate): string => learner.lastDays[gameId] ?? '';
-  const familyDays = new Map<string, string>();
+  // A day has several paths, so the order within it counts too.
+  const lastTime = (c: PathCandidate): string =>
+    lastDay(c) && `${lastDay(c)}:${String(learner.recent.indexOf(c.gameId) + 1).padStart(4, '0')}`;
+  const familyTimes = new Map<string, string>();
   for (const c of candidates) {
-    const before = familyDays.get(c.mechanicId) ?? '';
-    familyDays.set(c.mechanicId, lastDay(c) > before ? lastDay(c) : before);
+    const before = familyTimes.get(c.mechanicId) ?? '';
+    familyTimes.set(c.mechanicId, lastTime(c) > before ? lastTime(c) : before);
   }
-  const familyDay = ({ mechanicId }: PathCandidate): string => familyDays.get(mechanicId)!;
-  // Days compare as text, and a game never on a path has an empty one.
+  const familyTime = ({ mechanicId }: PathCandidate): string => familyTimes.get(mechanicId)!;
+  // Times compare as text, and a game never on a path has an empty one.
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const rested = shuffle([...readableFor(candidates, learner.stage)], rng).sort(
-    (a, b) => byText(familyDay(a), familyDay(b)) || byText(lastDay(a), lastDay(b)),
+    (a, b) => byText(familyTime(a), familyTime(b)) || byText(lastTime(a), lastTime(b)),
   );
   const pool = rested.filter((c) => suitsStage(c, learner.stage));
 
@@ -142,8 +142,10 @@ export function pickPath(
   const { focus } = learner;
   if (focus) {
     const fitting = rested.filter((c) => fitsFocus(focus, c));
-    take(fitting, FOCUS_SLOTS, (c) => !picked.some((p) => p.mechanicId === c.mechanicId));
-    take(fitting, FOCUS_SLOTS - picked.length, () => true);
+    const first = !Object.values(learner.lastDays).includes(day);
+    const slots = first ? FOCUS_SLOTS.first : FOCUS_SLOTS.later;
+    take(fitting, slots, (c) => !picked.some((p) => p.mechanicId === c.mechanicId));
+    take(fitting, slots - picked.length, () => true);
   }
 
   const asked = [...picked];
@@ -163,115 +165,83 @@ export function pickPath(
   const forWeakSkill = picked.find((c) => !asked.includes(c));
   const isNewSubject = (c: PathCandidate) =>
     suits(c) && !picked.some((p) => p !== forWeakSkill && p.subject === c.subject);
-  take(pool, PATH_LENGTH, isNewSubject);
-  take(pool, PATH_LENGTH, suits);
+  // Several paths a day: what waits comes before what was already played today.
+  const waiting = pool.filter((c) => !familyTime(c).startsWith(day));
+  for (const from of [waiting, pool]) {
+    take(from, PATH_LENGTH, isNewSubject);
+    take(from, PATH_LENGTH, suits);
+  }
   take(pool, PATH_LENGTH, hasRoom);
   take(pool, PATH_LENGTH, () => true);
-  // A day begins with play, unless a parent asked for something first.
+  // A path begins with play, unless a parent asked for something first.
   const first = focus ? undefined : picked.find((c) => !c.sums);
   return (first ? [first, ...picked.filter((c) => c !== first)] : picked).map((c) => c.gameId);
 }
 
-/** The days each game was last on a path before `day`, the stored path of an earlier day included. */
-export const pathDaysBefore = (
-  { path, pathDays }: Pick<LearnerMeta, 'path' | 'pathDays'>,
-  day: string,
-): Record<string, string> =>
-  !path || path.day === day
-    ? pathDays
-    : { ...pathDays, ...Object.fromEntries(path.slots.map(({ gameId }) => [gameId, path.day])) };
-
-/** The learner's path for `day`: today's if there is one, else a new one. */
-export function pathForDay(
-  meta: LearnerMeta,
+/** The learner's next path. */
+export const dealPath = (
   learner: PathLearner,
   candidates: readonly PathCandidate[],
   day: string,
-): TodayPath {
-  if (meta.path?.day === day) return meta.path;
-  return {
-    day,
-    slots: pickPath(learner, candidates, day).map((gameId) => ({ gameId, stickerId: null })),
-  };
-}
+): GamePath => ({
+  day,
+  slots: pickPath(learner, candidates, day).map((gameId) => ({ gameId, done: false })),
+});
 
 /** The first slot not yet done, or null when the path is finished. */
-export function nextSlot(path: TodayPath): number | null {
-  const index = path.slots.findIndex((s) => s.stickerId === null);
+export function nextSlot(path: GamePath): number | null {
+  const index = path.slots.findIndex((s) => !s.done);
   return index === -1 ? null : index;
 }
 
 /** Where a game still waits on the path, for a round of it begun from the picker; null when nowhere. */
-export function openSlotOf(path: TodayPath | null, gameId: string): number | null {
-  const index = path?.slots.findIndex((s) => s.stickerId === null && s.gameId === gameId) ?? -1;
+export function openSlotOf(path: GamePath | null, gameId: string): number | null {
+  const index = path?.slots.findIndex((s) => !s.done && s.gameId === gameId) ?? -1;
   return index === -1 ? null : index;
 }
 
-export const isPathDone = (path: TodayPath): boolean =>
+export const isPathDone = (path: GamePath): boolean =>
   path.slots.length > 0 && nextSlot(path) === null;
-
-/** Days in a row with a finished path, as shown on `day`: a missed day ends it. */
-export function streakOn(meta: LearnerMeta, day: string): number {
-  const { lastDay, days } = meta.streak;
-  return lastDay === day || lastDay === previousDay(day) ? days : 0;
-}
 
 export interface SlotResult {
   meta: LearnerMeta;
-  sticker: AlbumSticker;
-  /** Set when this round finished the day's path: the streak it reached. */
-  dayDone: { streak: number } | null;
+  camps: Camps;
+  /** Set when this round finished the path: a thing to pick for the camp, or stars when all are full. */
+  brings: 'pick' | 'stars' | null;
 }
 
 /**
- * A round of the game in slot `slot` of the path for `day` reached its goal: the
- * slot gets the next sticker of the set, which goes into the album; the last
- * slot finishes the day and grows the streak. Null when the slot is not open
- * (another day's path, a slot already done, another game).
+ * A round of the game in slot `slot` reached its goal. The last slot finishes the path, which stays
+ * finished until the next is dealt. Null when the slot is not open (one already done, another game).
  */
 export function completeSlot(
   meta: LearnerMeta,
-  path: TodayPath,
+  camps: Camps,
   slot: number,
   gameId: string,
-  now: number,
-  /** When the round began; a round started before midnight counts for its day. */
-  startedAt: number = now,
+  day: string,
 ): SlotResult | null {
-  const target = path.slots[slot];
-  if (!target || target.stickerId !== null || target.gameId !== gameId) return null;
-  if (path.day !== localDay(startedAt)) return null;
-
-  const stickerId = PATH_STICKER_IDS[meta.album.length % PATH_STICKER_IDS.length]!;
-  const sticker: AlbumSticker = { stickerId, gameId, earnedAt: now };
-  const slots = path.slots.map((s, i) => (i === slot ? { ...s, stickerId } : s));
-  const nextPath: TodayPath = { ...path, slots };
-
-  let streak = meta.streak;
-  let dayDone: SlotResult['dayDone'] = null;
-  if (isPathDone(nextPath) && meta.streak.lastDay !== path.day) {
-    const days = streakOn(meta, path.day) + 1;
-    streak = { days, lastDay: path.day };
-    dayDone = { streak: days };
-  }
-  return {
-    meta: { ...meta, path: nextPath, streak, album: [...meta.album, sticker] },
-    sticker,
-    dayDone,
-  };
+  const target = meta.path?.slots[slot];
+  if (!meta.path || !target || target.done || target.gameId !== gameId) return null;
+  const slots = meta.path.slots.map((s, i) => (i === slot ? { ...s, done: true } : s));
+  const path: GamePath = { ...meta.path, slots };
+  if (!isPathDone(path)) return { meta: { ...meta, path }, camps, brings: null };
+  const games = slots.map((s) => s.gameId);
+  const pathDays = { ...meta.pathDays, ...Object.fromEntries(games.map((id) => [id, day])) };
+  return { meta: { ...meta, path, pathDays }, ...afterSet(camps, games) };
 }
 
 /**
- * Today's path after a parent changed the focus: rounds already done stay,
+ * The path after a parent changed the focus: rounds already done stay,
  * the open ones take the new pick's games in order.
  */
-export function refocusPath(path: TodayPath, picked: readonly string[]): TodayPath {
-  const done = new Set(path.slots.filter((s) => s.stickerId !== null).map((s) => s.gameId));
+export function refocusPath(path: GamePath, picked: readonly string[]): GamePath {
+  const done = new Set(path.slots.filter((s) => s.done).map((s) => s.gameId));
   const fresh = picked.filter((gameId) => !done.has(gameId));
   return {
     ...path,
     slots: path.slots.map((slot) =>
-      slot.stickerId !== null ? slot : { gameId: fresh.shift() ?? slot.gameId, stickerId: null },
+      slot.done ? slot : { gameId: fresh.shift() ?? slot.gameId, done: false },
     ),
   };
 }
@@ -285,36 +255,55 @@ export function parsePathSlot(param: string | null): number | null {
 
 /** What the end screen's main button does after a round. */
 export type AfterRound =
-  | { kind: 'album' }
+  | { kind: 'home' }
   | { kind: 'slot'; slot: number; gameId: string }
   | { kind: 'again'; pathSlot: number | null };
 
 /**
- * After a round: a finished day opens the album, a filled slot leads to the
+ * After a round: a finished path leads home, where its thing is picked, a filled slot leads to the
  * path's next round, and otherwise the same game plays again, a lost path
  * round on its own slot.
  */
 export function nextAfterRound(round: {
-  path: TodayPath | null;
+  path: GamePath | null;
   pathSlot: number | null;
   reached: boolean;
   filled: boolean;
-  dayDone: boolean;
+  pathDone: boolean;
 }): AfterRound {
-  if (round.dayDone) return { kind: 'album' };
+  if (round.pathDone) return { kind: 'home' };
   const slot = round.filled && round.path ? nextSlot(round.path) : null;
   if (slot !== null) return { kind: 'slot', slot, gameId: round.path!.slots[slot]!.gameId };
   return { kind: 'again', pathSlot: round.reached ? null : round.pathSlot };
 }
 
-/** Today's path after a parent changed the focus, picked again for its open rounds. */
+/** The path after a parent changed the focus, picked again for its open rounds. */
 export function pathAfterFocus(
   meta: LearnerMeta,
   learner: PathLearner,
   candidates: readonly PathCandidate[],
   day: string,
-): TodayPath | null {
-  if (meta.path?.day !== day) return meta.path;
-  const done = meta.path.slots.filter((s) => s.stickerId !== null).map((s) => s.gameId);
+): GamePath | null {
+  if (!meta.path || isPathDone(meta.path)) return meta.path;
+  const done = meta.path.slots.filter((s) => s.done).map((s) => s.gameId);
   return refocusPath(meta.path, pickPath(learner, candidates, day, done));
+}
+
+/**
+ * The path that waits for the learner now: the one there is until it is won, else the next. The day's
+ * first path was dealt the day before, so one not begun is dealt again for what a parent's focus asks of
+ * a new day; and a game that is no longer there gives its open place to another.
+ */
+export function waitingPath(
+  meta: LearnerMeta,
+  learner: PathLearner,
+  candidates: readonly PathCandidate[],
+  day: string,
+): GamePath {
+  const { path } = meta;
+  const begun = path?.slots.some((s) => s.done);
+  if (!path || isPathDone(path) || (learner.focus && !begun && path.day !== day))
+    return dealPath(learner, candidates, day);
+  const gone = path.slots.some((s) => !s.done && !candidates.some((c) => c.gameId === s.gameId));
+  return gone ? pathAfterFocus(meta, learner, candidates, day)! : path;
 }

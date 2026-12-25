@@ -14,7 +14,7 @@ export function gameIdToSlug(gameId: string): string {
   return gameId.replace(/_/g, '-');
 }
 
-/** The address of a round of today's path. */
+/** The address of a round of the path. */
 export function pathRoundUrl(gameId: string, slot: number): string {
   return `/games/${gameIdToSlug(gameId)}?path=${slot}`;
 }
