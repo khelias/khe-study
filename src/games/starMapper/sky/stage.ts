@@ -44,13 +44,6 @@ const PITCH = { least: 4, most: 86 };
 /** Within this many degrees of its stars a figure is home. */
 export const HOME_WITHIN = 5;
 
-/** What the sky and the layer over it are drawn with at most, for a large tablet's sake. */
-const MOST_PIXELS = 3_200_000;
-
-/** Drawn pixels to a pixel of the page. */
-export const pixelScale = (width: number, height: number): number =>
-  Math.min(2, window.devicePixelRatio || 1, Math.sqrt(MOST_PIXELS / Math.max(1, width * height)));
-
 export function layStage(width: number, height: number, top: number): Stage {
   const from = top + 12;
   return { width, height, top, middle: Math.min(height * 0.5, from + (height - from) * 0.44) };

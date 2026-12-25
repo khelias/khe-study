@@ -22,11 +22,13 @@ const LOOK_MS = 200;
 /** How large the hand is, and where in it the fingertip is. */
 const SIZE = { width: 64, tipX: 0.42, tipY: 0.04 };
 
-interface Way {
+interface Move {
   x: number;
   y: number;
   dx: number;
   dy: number;
+}
+interface Way extends Move {
   /** The boxes of what is asked. */
   asks: { x: number; y: number; width: number; height: number }[];
 }
@@ -47,12 +49,16 @@ const middleOf = (mark: string) => {
   return box && { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 };
 
-const endOf = (end: End) => middleOf(`[${FIRST_MOVE_MARK}="${end}"]`);
-
-const lookUp = (): Way | null => {
+/** From one end a mark has to the other; no way at all when it has only the first. */
+const wayOf = (mark: string): Move | null => {
+  const endOf = (end: End) => middleOf(`[${mark}="${end}"]`);
   const from = endOf('from');
   const to = endOf('to') ?? from;
-  return from && to ? { ...from, dx: to.x - from.x, dy: to.y - from.y, asks: asked() } : null;
+  return from && to ? { ...from, dx: to.x - from.x, dy: to.y - from.y } : null;
+};
+const lookUp = (): Way | null => {
+  const way = wayOf(FIRST_MOVE_MARK);
+  return way && { ...way, asks: asked() };
 };
 
 /** What `look` finds on the page, read again and again while it `runs`. */
@@ -136,16 +142,7 @@ export const FirstMove: React.FC<{
           ))}
         </svg>
       )}
-      <div
-        key={`${x} ${y} ${dx} ${dy}`}
-        className={`absolute ${goes ? 'first-move-goes' : 'first-move-taps'}`}
-        style={{ left: x, top: y, '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties}
-      >
-        <div style={{ scale: size }}>
-          {!goes && <span className="first-move-ring" />}
-          <Hand />
-        </div>
-      </div>
+      <MovingHand x={x} y={y} dx={dx} dy={dy} />
     </div>
   );
 };
@@ -160,21 +157,36 @@ const Hand: React.FC = () => (
   />
 );
 
-const nudged = () => middleOf(`[${NUDGE_MARK}]`) ?? null;
+/** The hand taps, or goes a way again and again. */
+const MovingHand: React.FC<Move> = ({ x, y, dx, dy }) => {
+  const goes = dx !== 0 || dy !== 0;
+  return (
+    <div
+      key={`${x} ${y} ${dx} ${dy}`}
+      className={`absolute ${goes ? 'first-move-goes' : 'first-move-taps'}`}
+      style={{ left: x, top: y, '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties}
+    >
+      <div style={{ scale: sizeOnScreen() }}>
+        {!goes && <span className="first-move-ring" />}
+        <Hand />
+      </div>
+    </div>
+  );
+};
 
+const nudged = () => wayOf(NUDGE_MARK);
 /** The hand comes back for a child who has stopped, over what `markNudge` marks; nothing goes dim. */
 export const Nudge: React.FC = () => {
-  const at = useLooked(nudged, true);
-  if (!at) return null;
+  const way = useLooked(nudged, true);
+  if (!way) return null;
   return (
     <div
       aria-hidden
       data-testid="nudge"
-      className="first-move-taps pointer-events-none fixed"
-      style={{ left: at.x, top: at.y, scale: sizeOnScreen(), zIndex: Z_INDEX.HINTS }}
+      className="pointer-events-none fixed inset-0 overflow-hidden"
+      style={{ zIndex: Z_INDEX.HINTS }}
     >
-      <span className="first-move-ring" />
-      <Hand />
+      <MovingHand {...way} />
     </div>
   );
 };

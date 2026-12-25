@@ -15,12 +15,13 @@ import {
 import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
+import type { BallState } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
-import { PATH_CANDIDATES } from '../games/pathCandidates';
+import { pathCandidates } from '../games/pathCandidates';
 import type { Stats } from '../types/stats';
 import {
   applyMechanicLevelToLearner,
@@ -119,6 +120,8 @@ export interface GameStore {
   setRace: (gameType: string, rung: number) => void;
   /** The active learner's forest changes, from what is stored by now. */
   changeForest: (how: (forest: Forest) => Forest) => void;
+  /** The same for what the learner has won in Lallipall. */
+  changeBall: (how: (ball: BallState) => BallState) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
@@ -158,6 +161,17 @@ const withMeta = withLearnerMeta;
 
 const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
+
+/** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
+function withOwn<K extends 'forest' | 'ball'>(
+  state: LearnerState,
+  key: K,
+  how: (own: LearnerProfile[K]) => LearnerProfile[K],
+): Partial<LearnerState> {
+  const learner = state.activeLearnerProfile;
+  const next = how(learner[key]);
+  return next === learner[key] ? {} : commitActiveLearner(state, { ...learner, [key]: next });
+}
 
 /** Changes the active learner's memory of one game; nothing is written when it stays the same. */
 function changeSeen(
@@ -398,11 +412,10 @@ export const useGameStore = create<GameStore>()(
       },
 
       changeForest: (how) => {
-        const state = get();
-        const before = state.activeLearnerProfile.forest;
-        const forest = how(before);
-        if (forest === before) return;
-        set(commitActiveLearner(state, { ...state.activeLearnerProfile, forest }));
+        set((state) => withOwn(state, 'forest', how));
+      },
+      changeBall: (how) => {
+        set((state) => withOwn(state, 'ball', how));
       },
 
       setRace: (gameType: string, rung: number) => {
@@ -415,7 +428,7 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const learner = state.activeLearnerProfile;
         const { meta } = learner;
-        const path = waitingPath(meta, pathLearnerOf(learner), PATH_CANDIDATES, localDay(now));
+        const path = waitingPath(meta, pathLearnerOf(learner), pathCandidates(), localDay(now));
         if (path !== meta.path) set(withMeta(state, { path }));
         return path;
       },
@@ -448,7 +461,7 @@ export const useGameStore = create<GameStore>()(
         const learner = state.activeLearnerProfile;
         const day = localDay(now);
         const who = { ...pathLearnerOf(learner), focus };
-        const path = pathAfterFocus(learner.meta, who, PATH_CANDIDATES, day);
+        const path = pathAfterFocus(learner.meta, who, pathCandidates(), day);
         set(withMeta(state, { focus, path }));
       },
 
@@ -470,7 +483,7 @@ export const useGameStore = create<GameStore>()(
                   path: pathAfterFocus(
                     l.meta,
                     { ...pathLearnerOf(l), focus: null },
-                    PATH_CANDIDATES,
+                    pathCandidates(),
                     day,
                   ),
                 },
@@ -563,7 +576,7 @@ export const useGameStore = create<GameStore>()(
         if (!meta.path) return;
         // The path's open rounds are picked anew, for a child of this stage.
         const { day } = meta.path;
-        const path = pathAfterFocus(meta, pathLearnerOf(learner), PATH_CANDIDATES, day);
+        const path = pathAfterFocus(meta, pathLearnerOf(learner), pathCandidates(), day);
         set(withMeta(get(), { path }));
       },
 

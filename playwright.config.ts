@@ -27,6 +27,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
+    // A headless browser draws WebGL on the processor, which on a Mac need not be so.
+    launchOptions: process.platform === 'darwin' ? { args: ['--use-angle=metal'] } : {},
   },
   projects: [
     {

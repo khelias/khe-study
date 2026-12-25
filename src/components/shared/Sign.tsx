@@ -3,7 +3,16 @@
  * sun's colour is the one to press; a white one is a way elsewhere. The label is for a screen reader.
  */
 import React from 'react';
-import { Check, FastForward, Home, Pause, Play, RotateCcw } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FastForward,
+  Home,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 
 const SIGNS = {
   play: Play,
@@ -12,6 +21,8 @@ const SIGNS = {
   home: Home,
   pause: Pause,
   done: Check,
+  before: ChevronLeft,
+  after: ChevronRight,
 } as const;
 
 export type SignName = keyof typeof SIGNS;

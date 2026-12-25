@@ -1,6 +1,7 @@
 import type { LocaleCode, SkillId } from '../curriculum/types';
 import type { SchoolStage } from './schoolStage';
 import type { Seen } from './seen';
+import type { BallState } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
 import type { Camps } from '../meta/camps';
 import type { LearnerMeta } from '../meta/types';
@@ -78,6 +79,8 @@ export interface LearnerProfile {
   camps: Camps;
   /** What has grown in Oma mets; here for the same reason (store v18). */
   forest: Forest;
+  /** The tracks cleared in Lallipall and the hat he wears; here for the same reason (store v19). */
+  ball: BallState;
   createdAt: number;
   updatedAt: number;
 }

@@ -21,7 +21,8 @@ import { Pattern } from './Pattern';
 import { CAMP, OWL, STAR_PICTURES } from './pictures';
 import { applyMat3, equatorialVector, skyMatrix, type Vec3 } from './sky/astro';
 import { SkyCanvas } from './sky/SkyCanvas';
-import { layStage, pixelScale, type Stage } from './sky/stage';
+import { layStage, type Stage } from './sky/stage';
+import { pixelScale } from '../../utils/pixelScale';
 import { treasureById, TREASURES } from './treasures';
 import { useStars, type Stars } from './useStars';
 

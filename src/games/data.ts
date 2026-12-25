@@ -38,6 +38,7 @@ import {
 } from './battlelearn/config';
 import { SHAPE_DASH_CONFIG } from './shapeDash/config';
 import { OWN_FOREST_CONFIG } from './ownForest/config';
+import { LALLIPALL_CONFIG } from './lallipall/config';
 
 export const APP_KEY = 'smart_adv_v45_pro';
 
@@ -61,6 +62,11 @@ export const CATEGORIES: Record<string, Category> = {
   nature: {
     id: 'nature',
     name: 'Nature',
+  },
+  // For fun, with no skill of the curriculum.
+  play: {
+    id: 'play',
+    name: 'Just for fun',
   },
 };
 
@@ -146,6 +152,7 @@ export const GAME_CONFIG: Record<string, GameConfig> = {
   balance_scale: BALANCE_SCALE_CONFIG,
   time_match: TIME_MATCH_CONFIG,
   own_forest: OWN_FOREST_CONFIG,
+  lallipall: LALLIPALL_CONFIG,
 };
 
 /**

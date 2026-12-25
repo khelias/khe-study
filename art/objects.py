@@ -405,11 +405,75 @@ def acorn():
     tube([(0, 0, 0.38), (0.01, 0, 0.43), (0.035, 0, 0.465)], 0.016, bark, o)
 
 
+def shell(m, r, keeps, o, rot=(0, 0, 0)):
+    """The part of a ball whose points `keeps` lets stay."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=48, radius=r)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keeps(v.co / r)], context="VERTS")
+    return fin(bm, m, "shell", o, (0, 0, 0), rot, smooth=True)
+
+
+def lallipall():
+    """He flies over a crate he has tipped, as `src/games/lallipall/stage/scene/ball.ts` draws him."""
+    crate = grp((0.15, 0.08, 0.096), (0.1, 0.34, 0.35))
+    board, slat = mat("d7994f", 0.6), mat("a8682c", 0.6)
+    box(board, (0.17, 0.17, 0.17), (0, 0, 0), crate, bevel=0.006)
+    for a in (-1, 1):
+        box(slat, (0.186, 0.012, 0.03), (0, -0.087, a * 0.078), crate, bevel=0.004)
+        box(slat, (0.03, 0.012, 0.186), (a * 0.078, -0.087, 0), crate, bevel=0.004)
+        box(slat, (0.03, 0.186, 0.012), (a * 0.078, 0, 0.087), crate, bevel=0.004)
+        box(slat, (0.186, 0.03, 0.012), (0, a * 0.078, 0.087), crate, bevel=0.004)
+    box(slat, (0.026, 0.01, 0.2), (0, -0.086, 0), crate, (0, P / 4, 0), bevel=0.003)
+
+    r = 0.165
+    o = grp((-0.05, -0.04, 0.262), (0.06, -0.2, 0.12))
+
+    def on(lon, lat, k=1.0):
+        return (r * k * math.sin(lon) * math.cos(lat), -r * k * math.cos(lon) * math.cos(lat), r * k * math.sin(lat))
+
+    skin, blush, hair, light = mat("eda57c", 0.6), mat("ea8463", 0.6), mat("6b3d20", 0.5), mat("87502a", 0.5)
+    ball(skin, r, (0, 0, 0), o, n=64)
+    jumper = mat("a5935f", 0.9)
+    shell(jumper, r * 1.035, lambda v: v.z < -0.6, o)
+    for i in range(48):
+        a = i * 2 * P / 48
+        ball(jumper, 0.0135, (r * 0.85 * math.cos(a), r * 0.85 * math.sin(a), -r * 0.56), o, (1, 1, 1.9), n=12)
+    shell(hair, r * 1.045, lambda v: v.z > 0, o, (-0.62, 0, 0))
+    for i in range(19):
+        k = i / 18
+        lift = 1.09 + 0.07 * math.sin(k * P)
+        a, b = 0.62 - k * 0.32, 0.8 + k * 0.62
+        way = [
+            on(a, b, 1.02),
+            on(a - 0.34, b + 0.1 - k * 0.05, lift + 0.05),
+            on(a - 0.85, b - 0.02 - k * 0.03, lift + 0.03),
+            on(a - 1.42 - k * 0.2, b - 0.26 - k * 0.06, 1.05),
+        ]
+        tube(way, 0.0175 - k * 0.0025, light if i % 3 == 1 else hair, o)
+    for x, long in ((-0.008, 0.042), (0.006, 0.053), (0.021, 0.038)):
+        tube([(x, 0, r * 1.05), (x + 0.004, 0, r * 1.05 + long * 0.6), (x + 0.025, 0, r * 1.05 + long)], 0.006, light, o)
+    eye_white, iris, pupil = mat("fffaf2", 0.2, coat=0.5), mat("77805f", 0.25), mat("1d1512", 0.2)
+    for side in (-1, 1):
+        ball(skin, 0.032, on(side * 1.5, 0.02, 1.03), o, (0.6, 0.85, 1.15))
+        x, y, z = on(side * 0.36, 0.17, 0.92)
+        ball(eye_white, 0.038, (x, y, z), o)
+        ball(iris, 0.0185, (x + 0.004, y - 0.032, z - 0.004), o, (1, 0.4, 1))
+        ball(pupil, 0.0112, (x + 0.005, y - 0.0365, z - 0.004), o, (1, 0.4, 1))
+        ball(eye_white, 0.0038, (x + 0.01, y - 0.041, z + 0.003), o, n=12)
+        tube([on(side * 0.13, 0.58, 1.04), on(side * 0.36, 0.64, 1.06), on(side * 0.64, 0.48, 1.03)], 0.0085, mat("8f5930", 0.6), o)
+        ball(blush, 0.032, on(side * 0.6, -0.12, 0.92), o)
+    ball(mat("e8936c", 0.5), 0.0225, on(0, -0.04, 1.05), o)
+    ball(mat("5a1d1c", 0.5), 0.038, on(0, -0.36, 0.975), o, (1.15, 0.45, 1))
+    ball(mat("d9675d", 0.4), 0.022, on(0, -0.45, 0.99), o, (1.15, 0.6, 0.7))
+    ball(eye_white, 0.022, on(0, -0.2, 0.985), o, (1.2, 0.5, 0.42))
+
+
 OBJECTS = [
     balance_scale,
     battlelearn,
     compare_sizes,
     fact_drill,
+    lallipall,
     letter_match,
     magnifier,
     math_snake,

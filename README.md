@@ -34,7 +34,7 @@ next ([ROADMAP.md](ROADMAP.md)).
 - **Several learners share one device**, each with their own progress,
   stars, themes and achievements.
 - **It looks like one place.** The scenes and things are drawn in Blender and
-  moved by the browser, so there is no 3D engine to load outside the star game's sky
+  moved by the browser; a 3D engine is loaded only for the star game's sky and for Lallipall, which is played in live 3D
   ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md),
   [ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)).
 - Everything is stored in the browser. Nothing syncs across devices yet.
@@ -80,4 +80,5 @@ no server component yet.
 
 MIT, see [LICENSE](LICENSE). The small pictures are Microsoft's Fluent Emoji
 (MIT), the fonts Andika and Lilita One (OFL); their texts are in
-[public/licenses/](public/licenses/).
+[public/licenses/](public/licenses/). Lallipall's voice and likeness are not
+under the MIT licence: the end of [LICENSE](LICENSE) says what is left out.

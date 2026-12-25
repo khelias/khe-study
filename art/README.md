@@ -208,6 +208,14 @@ the home page before the camps and is the place of Keera kella.
     draw art/home.py -- arrival /tmp/scenes/arrival.png 128 2
     uv run --with pillow python art/pack.py scenes /tmp/scenes
 
+## Lallipall's animals
+
+Lallipall is live 3D, so its animals are those of Oma mets as light meshes with a colour a corner:
+`lallipall.py` writes them to `src/games/lallipall/stage/beasts/`, and `scene/beasts.ts` there reads them. The
+ball, the hats and the places are made in the game's own code.
+
+    draw art/lallipall.py
+
 ## A thing per game
 
 A game is a function in `objects.py` named as its mechanic; a name after the

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { SkyRenderer } from './SkyRenderer';
 import type { Camera } from './astro';
-import { pixelScale, type Stage } from './stage';
+import { pixelScale } from '../../../utils/pixelScale';
+import { noteWebgl } from '../../../utils/webgl';
+import type { Stage } from './stage';
 
 interface SkyCanvasProps {
   cameraRef: React.RefObject<Camera>;
@@ -72,6 +74,7 @@ export const SkyCanvas: React.FC<SkyCanvasProps> = ({
       .then(({ createSkyRenderer }) => {
         if (cancelled) return;
         const renderer = createSkyRenderer(canvas);
+        noteWebgl(renderer !== null);
         if (!renderer) {
           setWebgl('failed');
           return;

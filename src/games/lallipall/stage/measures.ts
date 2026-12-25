@@ -1,0 +1,27 @@
+/** Sizes the physics, the tricks and the picture share, in metres and seconds. */
+
+/** One step of the physics. */
+export const TICK = 1 / 90;
+export const GRAVITY = 15;
+/** How high the water, or the ice, is. */
+export const WATER = -0.62;
+export const RADIUS = 0.78;
+export const CRATE = 0.92;
+/** Where the animals stand. */
+export const SHORE = WATER + 0.16;
+
+/** How far off, and how high above its feet, an animal catches him. */
+export const REACH = {
+  hedgehog: { reach: 1, mid: 0.8 },
+  frog: { reach: 1.05, mid: 0.9 },
+  moose: { reach: 1.25, mid: 1.6 },
+  bear: { reach: 1.45, mid: 1.5 },
+  hare: { reach: 1, mid: 1.1 },
+  crane: { reach: 1.1, mid: 1.7 },
+} as const;
+
+export interface Point {
+  x: number;
+  y: number;
+  z: number;
+}

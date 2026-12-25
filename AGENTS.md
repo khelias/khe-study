@@ -14,7 +14,7 @@ the detail; `ROADMAP.md` the phases.
 React 19, Vite 8, Tailwind v4 (theme via `@theme` in `src/index.css`),
 Zustand 5, React Router 7, Vitest with happy-dom, Playwright, Knip, ESLint
 with typescript-eslint, and three.js (pinned exactly) for the star game's sky
-only. Node 26 (`.nvmrc`).
+and Lallipall, with cannon-es for its physics. Node 26 (`.nvmrc`).
 
 The stack moves on its own schedule.
 
@@ -71,14 +71,16 @@ snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
 (`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
-the child turns. Those are pictures drawn by `art/`,
+the child turns. Lallipall (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
+scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
+`node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
 (`art/alive.py`, `Alive`), with one for each way it goes. They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
-`three` or the full star catalogue, loaded by `import()` so neither is in the
+the full star catalogue and, but for `src/games/lallipall/stage/`, `three`, both loaded by `import()` so neither is in the
 entry bundle; its colours sit in `SkyRenderer.ts`, `paint.ts` and under `.night-sky` in `src/index.css` with
 their design-lint opt-outs. The sky data under `src/games/starMapper/sky/data/` is
 cut from d3-celestial at a pinned commit by `node scripts/build-sky-data.mjs`;
@@ -88,7 +90,8 @@ in the locales need a source in
 What Oma mets says of an animal
 needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
 licence in `art/voices.py`; the forest and its book are
-`forest` beside `meta` in the learner's profile (store v18).
+`forest` beside `meta` in the learner's profile (store v18). Lallipall's recordings and likeness are not under
+the MIT licence (`LICENSE`).
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
 and their pictures anew (`stage.test.ts` compares them).
@@ -152,7 +155,8 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0009 the shell in it
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes the app's sounds, all by hand (art/README.md)
-scripts/        build-sky-data.mjs cuts the star game's sky data
+scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-solutions.mjs
+                finds throws that clear Lallipall's tracks
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
 
@@ -210,7 +214,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life. In Kaalud
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19). In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves

@@ -113,6 +113,25 @@ describe('Nudge', () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(screen.queryByTestId('nudge')).not.toBeNull();
+    expect(screen.getByTestId('nudge').firstChild).toHaveClass('first-move-taps');
+  });
+
+  it('pulls where the move goes to another place', () => {
+    const middle = (y: number) => (one: HTMLElement | null) => {
+      if (one) one.getBoundingClientRect = () => new DOMRect(100, y, 0, 0);
+    };
+    render(
+      <>
+        <span {...markNudge(true)} ref={middle(200)} />
+        <span {...markNudge(true, 'to')} ref={middle(290)} />
+        <Nudge />
+      </>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    const nudge = screen.getByTestId('nudge').firstChild as HTMLElement;
+    expect(nudge).toHaveClass('first-move-goes');
+    expect(nudge.style.getPropertyValue('--dy')).toBe('90px');
   });
 });

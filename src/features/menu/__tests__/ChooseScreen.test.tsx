@@ -28,6 +28,7 @@ describe('ChooseScreen', () => {
       'Nuputamine',
       'Mälu',
       'Loodus',
+      'Niisama lõbuks',
     ]);
   });
 

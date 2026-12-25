@@ -20,3 +20,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+---
+
+The licence above does not cover the character of the game Lallipall: the
+recordings in src/games/lallipall/voices/, and his likeness as drawn by
+src/games/lallipall/stage/scene/ball.ts and by lallipall() in art/objects.py and
+shown in src/components/pictures/objects/lallipall.webp. All rights to them are
+reserved. They are here with the consent of those concerned, for Nupukas only.
+

@@ -7,6 +7,7 @@ import {
   MATH_GEOMETRY_SHAPES_VERBAL_SKILL,
 } from '../../curriculum/skills/math';
 import { createLearnerMeta } from '../../meta/learnerMeta';
+import { EMPTY_BALL, withCleared } from '../../engine/lallipall';
 import { EMPTY_FOREST } from '../../engine/ownForest';
 
 describe('gameStore persist migration', () => {
@@ -275,6 +276,33 @@ describe('gameStore persist migration', () => {
     useGameStore.getState().changeForest(() => grown);
     expect(forestOf('mia')).toEqual(grown);
     expect(forestOf('jaan')).toEqual(own);
+  });
+
+  it('gives a v18 learner no tracks of Lallipall, and leaves what an older build wrote back', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { ball: _, ...v18 } = createActiveLearnerProfile();
+    const learner = { ...v18, id: 'mia' };
+    const own = { cleared: ['bog-1', 'ice-1', 'beach-1'], hat: 'bobble' as const };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [learner, { ...learner, id: 'jaan', ball: own }],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: learner,
+        },
+        version: 18,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const ballOf = (id: string) =>
+      useGameStore.getState().learners.find((one) => one.id === id)?.ball;
+    expect(ballOf('mia')).toEqual(EMPTY_BALL);
+    expect(ballOf('jaan')).toEqual(own);
+    useGameStore.getState().changeBall((ball) => withCleared(ball, 'bog-1'));
+    expect(ballOf('mia')?.cleared).toEqual(['bog-1']);
+    expect(ballOf('jaan')).toEqual(own);
   });
 
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {

@@ -95,6 +95,24 @@ function getAudioContext(): AudioContext | null {
   return audioContext;
 }
 
+/** Sends a sound off, `delay` seconds from now. */
+function start(
+  ctx: AudioContext,
+  buffer: AudioBuffer,
+  loud: number,
+  { delay = 0, rate = 1 } = {},
+): AudioBufferSourceNode {
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  gain.gain.value = loud;
+  source.connect(gain);
+  gain.connect(ctx.destination);
+  source.start(ctx.currentTime + delay);
+  return source;
+}
+
 function play(name: string, active: boolean, { delay = 0, rate = 1, volume = 1 } = {}): void {
   if (!active) return;
   try {
@@ -106,20 +124,20 @@ function play(name: string, active: boolean, { delay = 0, rate = 1, volume = 1 }
       fetchSounds();
       return;
     }
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    source.playbackRate.value = rate;
-    gain.gain.value = VOLUME * volume;
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start(ctx.currentTime + delay);
+    start(ctx, buffer, VOLUME * volume, { delay, rate });
   } catch {
     // Audio playback failed - ignore silently
   }
 }
 
 export const playSound = (type: SoundType, active = true): void => play(SOUND_FILES[type], active);
+
+/** The same sound higher or lower, louder or softer, for one that comes again and again. */
+export const playVaried = (
+  type: SoundType,
+  active: boolean,
+  how: { rate?: number; volume?: number },
+): void => play(SOUND_FILES[type], active, how);
 
 /** Plays a moment, `delay` seconds from now on the audio clock. */
 export const playMoment = (moment: Moment, active = true, delay = 0): void =>
@@ -153,10 +171,15 @@ export function fetchRecording(url: string): Promise<AudioBuffer | undefined> {
   const coming =
     typeof OfflineAudioContext === 'undefined'
       ? Promise.resolve(undefined)
-      : decoded(url).catch(() => {
-          recordings.delete(url);
-          return undefined;
-        });
+      : decoded(url)
+          .then((buffer) => {
+            buffers.set(url, buffer);
+            return buffer;
+          })
+          .catch(() => {
+            recordings.delete(url);
+            return undefined;
+          });
   recordings.set(url, coming);
   return coming;
 }
@@ -174,13 +197,7 @@ export function playRecording(url: string, active = true): () => void {
   let stopped = false;
   void fetchRecording(url).then((buffer) => {
     if (!buffer || stopped) return;
-    source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    gain.gain.value = LISTENED;
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start(ctx.currentTime);
+    source = start(ctx, buffer, LISTENED);
   });
   stopRecording = () => {
     if (stopped) return;
@@ -188,4 +205,29 @@ export function playRecording(url: string, active = true): () => void {
     source?.stop();
   };
   return stopRecording;
+}
+
+let callSounds = false;
+/**
+ * Plays a short call to its end: while one sounds no other begins, so none is ever cut. One that is not
+ * here yet is fetched for the next time, since late it would belong to something else.
+ */
+export function playCall(url: string, active = true, volume = 1): void {
+  if (!active || callSounds) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+    const buffer = buffers.get(url);
+    if (!buffer) {
+      void fetchRecording(url);
+      return;
+    }
+    start(ctx, buffer, LISTENED * volume).onended = () => {
+      callSounds = false;
+    };
+    callSounds = true;
+  } catch {
+    // No sound, and the game goes on
+  }
 }

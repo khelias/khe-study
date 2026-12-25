@@ -1,0 +1,201 @@
+/* Lallipall. The field is live 3D under it all; what is drawn here are the signs over it, in the colours of the scene. */
+.lalli {
+  background: var(--paper);
+  -webkit-touch-callout: none;
+}
+
+.lalli .lalli-over {
+  background: none;
+}
+
+.lalli-pad {
+  touch-action: none;
+  outline-offset: -6px;
+}
+
+.lalli-mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.lalli-crate {
+  fill: #d7994f;
+  stroke: #8f5a26;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lalli-throw {
+  fill: #eda57c;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lalli-throw .lalli-grin {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.lalli-throw.lalli-green {
+  fill: #4f9a4a;
+}
+
+.lalli-throw.lalli-red {
+  fill: #cf4a3f;
+}
+
+.lalli-throw.lalli-spent {
+  fill: none;
+  stroke: var(--rule-strong);
+}
+
+.lalli-spent .lalli-grin {
+  display: none;
+}
+
+.lalli-goal {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.lalli-block {
+  fill: #cfe8f2;
+  stroke: #6fa7bd;
+  stroke-width: 2;
+}
+
+.lalli-ground {
+  stroke: #2b86a0;
+  stroke-width: 3;
+}
+
+.lalli-arrow {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.lalli-hat {
+  fill: #fff6e8;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.lalli-hat .lalli-hat-top {
+  fill: #c8323f;
+}
+
+.lalli-flight {
+  position: absolute;
+  z-index: 30;
+  margin: -15px 0 0 -15px;
+  pointer-events: none;
+  animation: lalli-flight 0.75s cubic-bezier(0.5, -0.25, 0.6, 1) both;
+}
+
+@keyframes lalli-flight {
+  0% {
+    transform: scale(0.6);
+  }
+  25% {
+    transform: translateY(-34px) scale(1.25);
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0.75);
+  }
+}
+
+/* What is said and chosen under him, on the hats' page, after a new hat and after a game for two. */
+.lalli-foot {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: auto;
+  width: min(30rem, 100%);
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.lalli-foot > .ui-pill {
+  background: var(--surface);
+}
+
+.lalli-top {
+  position: absolute;
+  inset: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) auto
+    calc(10px + env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.lalli-top > button {
+  pointer-events: auto;
+}
+
+.lalli-side {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 15rem;
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 80%);
+  padding: 0 12px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.lalli-side.lalli-plays {
+  background: var(--surface);
+}
+
+.lalli-side.lalli-green.lalli-plays {
+  border-color: #4f9a4a;
+}
+
+.lalli-side.lalli-red.lalli-plays {
+  border-color: #cf4a3f;
+}
+
+.lalli-said {
+  position: absolute;
+  top: calc(68px + env(safe-area-inset-top));
+  right: 12px;
+  left: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lalli-said > .world-say {
+  display: inline-block;
+  border-radius: 12px;
+  padding: 4px 16px;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .lalli-foot {
+    left: auto;
+    margin: auto 0;
+    top: 0;
+    width: 22rem;
+    justify-content: center;
+    padding-right: calc(16px + env(safe-area-inset-right));
+  }
+}

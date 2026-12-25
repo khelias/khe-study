@@ -9,6 +9,7 @@ import '../registrations';
 
 /** Those with an order of their own, and the races, whose rivals are their levels. */
 const NOT_SCHOOL = [
+  'lallipall',
   'own_forest',
   'pattern',
   'picture_pairs',

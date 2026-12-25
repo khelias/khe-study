@@ -105,6 +105,8 @@ export interface GameConfig {
   showsFirstMove?: boolean;
   /** The play area goes to the screen's top edge and the game bar floats over it (ADR-0007). */
   barOver?: boolean;
+  /** It is drawn in live 3D and cannot be played without WebGL, so there the path leaves it out. */
+  needsWebgl?: boolean;
 }
 
 /** Session objective shown in the middle of the in-game header. */
@@ -187,6 +189,12 @@ export interface OwnForestProblem extends BaseProblem {
   level: number;
   /** For the round's own dealing. */
   seed: number;
+}
+
+// Lallipall: a round of three tracks, by their ids in src/games/lallipall/tracks.ts
+export interface LallipallProblem extends BaseProblem {
+  type: 'lallipall';
+  tracks: string[];
 }
 
 // Laulurong: a round of trains whose singers follow a pattern
@@ -593,6 +601,7 @@ export type Problem =
   | PatternProblem
   | SentenceLogicProblem
   | OwnForestProblem
+  | LallipallProblem
   | MemoryMathProblem
   | PicturePairsProblem
   | RoboPathProblem

@@ -1,0 +1,501 @@
+/**
+ * Lallipall's picture in live 3D (ADR 0007, 0008): it draws what the physics says and knows none of
+ * the game's rules. three.js and the physics come only with this chunk.
+ */
+import {
+  ACESFilmicToneMapping,
+  Euler,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PCFShadowMap,
+  Quaternion,
+  RingGeometry,
+  Shape,
+  ShapeGeometry,
+  SphereGeometry,
+  Scene as Stage,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+  type MeshStandardMaterial,
+} from 'three';
+import type { Hat } from '../../../../engine/lallipall';
+import { clamp } from '../../../../utils/clamp';
+import type { Place } from '../../tracks';
+import { CRATE, RADIUS, SHORE, type Point } from '../measures';
+import { cratesOf, type Aim, type Sim, type SimEvent, type Way } from '../sim';
+import { CALM, makeBall, OLIVE, type Face } from './ball';
+import { loadModels, makeBeast, type LiveBeast } from './beasts';
+import { makeBits } from './bits';
+import { pixelScale } from '../../../../utils/pixelScale';
+import { clay, dispose } from './clay';
+import { makeEye, type Free, type Watch } from './eye';
+import { HIDES_LOCKS, LEAVES_TUFT, makeHat, SPINS } from './hats';
+import { makePlaces } from './places';
+import { addShore, addStand, addWall, crateGeometry, crateWood, makeBouncer } from './things';
+import { makeWay } from './way';
+
+/** How he feels while he waits. */
+export type Mood = 'waits' | 'joy' | 'sad' | 'curious';
+const FACES: Readonly<Record<Mood, Partial<Face>>> = {
+  waits: {},
+  joy: { open: 1, wide: 1.12, brow: 1 },
+  sad: { wide: 0.92, brow: -1, y: -0.25 },
+  curious: { wide: 1.1, brow: 0.4 },
+};
+
+export interface Shot {
+  /** `home` on his stump, `fly`, `back` on the way home, `face` for the hats. */
+  at: 'home' | 'fly' | 'back' | 'face';
+  mood: Mood;
+  aim: Aim | null;
+  way: Way | null;
+  /** How far between the last tick and the next. */
+  between: number;
+  /** How much of the way home is behind him, 0 to 1. */
+  back: number;
+  /** He can be made to jump. */
+  jumps: boolean;
+  /** Time in the picture goes slower than on the clock. */
+  slow: number;
+}
+
+export interface Scene {
+  resize: (width: number, height: number) => void;
+  /** Lays a track as it stands in the physics, or only his stump. */
+  lay: (sim: Sim | null, place: Place) => void;
+  /** Notes where everything is, before the physics moves on. */
+  remember: () => void;
+  react: (event: SimEvent) => void;
+  draw: (dt: number, shot: Shot) => void;
+  wear: (hat: Hat, his: boolean) => void;
+  /** The jumper's colour; olive when nobody plays against anybody. */
+  jumper: (color: string | null) => void;
+  confetti: () => void;
+  bounce: () => void;
+  leave: (part: Free | null) => void;
+  /** Where a point of the field is on the screen, in its pixels. */
+  locate: (point: Point) => { x: number; y: number };
+  dispose: () => void;
+}
+
+/** A chevron, `more` larger all round. */
+function upSign(more: number): Shape {
+  const [wide, high, thick] = [0.42 + more, 0.3, 0.13 + more];
+  return new Shape(
+    [
+      [-wide, -thick],
+      [0, high - thick],
+      [wide, -thick],
+      [wide, thick],
+      [0, high + thick],
+      [-wide, thick],
+    ].map(([x, y]) => new Vector2(x, y)),
+  );
+}
+
+const START = new Vector3(0, RADIUS, 0);
+/** Frames slower than this, for so long, draw fewer pixels, and at last no shadows. */
+const LATE = { seconds: 0.026, frames: 50 };
+const PIXELS = [2, 1.5, 1];
+
+/** Null where the device cannot draw it. */
+export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Promise<Scene | null> {
+  let gl: WebGLRenderer;
+  try {
+    gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch {
+    return null;
+  }
+  const models = await loadModels().catch((error: unknown) => {
+    gl.dispose();
+    throw error;
+  });
+  gl.shadowMap.enabled = true;
+  gl.shadowMap.type = PCFShadowMap;
+  gl.toneMapping = ACESFilmicToneMapping;
+  gl.toneMappingExposure = 1.12;
+
+  const stage = new Stage();
+  const eye = makeEye();
+  const places = makePlaces(stage);
+  const bits = makeBits(stage, calm);
+  const dots = makeWay(stage);
+  const ball = makeBall();
+  stage.add(ball.root);
+  const ring = new Group();
+  for (const [inner, outer, color] of [
+    [1.36, 1.58, '#1b2b26'],
+    [1.4, 1.54, '#f6c343'],
+  ] as const) {
+    const material = new MeshBasicMaterial({ color, toneMapped: false, depthTest: false });
+    const mesh = new Mesh(new RingGeometry(inner * RADIUS, outer * RADIUS, 48), material);
+    mesh.renderOrder = color === '#1b2b26' ? 2 : 3;
+    ring.add(mesh);
+    // Two signs that point up: a touch makes him jump.
+    const thick = color === '#1b2b26' ? 0.09 : 0;
+    for (const high of [1.95, 2.4]) {
+      const sign = new Mesh(new ShapeGeometry(upSign(thick)), material);
+      sign.position.y = high * RADIUS;
+      sign.renderOrder = mesh.renderOrder;
+      ring.add(sign);
+    }
+  }
+  ring.visible = false;
+  stage.add(ring);
+  // The frog's throat blown up, with him to be seen in it.
+  const throat = new Mesh(
+    new SphereGeometry(1, 32, 24),
+    clay('#cfe6a2', { roughness: 0.2, transparent: true, opacity: 0.5, depthWrite: false }),
+  );
+  stage.add(throat);
+
+  const box = crateGeometry();
+  const wood = crateWood();
+  const lit = wood.clone();
+  lit.emissive.set('#ff9d00');
+  lit.emissiveIntensity = 0.5;
+  const shared = new Set<BufferGeometry | Material>([box, wood, lit, ...Object.values(models)]);
+
+  let laid = new Group();
+  stage.add(laid);
+  let sim: Sim | null = null;
+  let crates: Mesh[] = [];
+  let beasts: LiveBeast[] = [];
+  let bouncers: { thing: Group; since: number }[] = [];
+  let place: Place = 'bog';
+  let target: Point = { x: 10, y: 0.5, z: 0 };
+  let size = { width: 1, height: 1 };
+  let quality = 0;
+  /** The one before the last step down. */
+  let sharper = 0;
+  let late = 0;
+  let settled = false;
+  let mean = 1 / 60;
+  /** How long a frame took before the last step down. */
+  let slower: number | null = null;
+  let time = 0;
+  let squash = 0;
+  let squashing = 0;
+  let rolled = 0;
+  let hat: Group | null = null;
+  let blades: Object3D | null = null;
+  const from = new Vector3();
+  const at = new Vector3();
+  const before = { ball: START.clone(), crates: [] as { at: Vector3; turn: Quaternion }[] };
+  const facing = new Quaternion();
+  const wanted = new Quaternion();
+  const roll = new Quaternion();
+  const euler = new Euler();
+  const ahead = new Vector3(0, 0, 1);
+
+  const ratio = (step: number) => Math.min(PIXELS[step]!, pixelScale(size.width, size.height));
+  const fit = () => {
+    gl.setPixelRatio(ratio(quality));
+    gl.setSize(size.width, size.height, false);
+  };
+  const draws = (next: number) => {
+    quality = next;
+    const shadows = quality < PIXELS.length - 1;
+    if (gl.shadowMap.enabled !== shadows) {
+      gl.shadowMap.enabled = shadows;
+      stage.traverse((one) => {
+        if (one instanceof Mesh)
+          for (const material of [(one as Mesh).material].flat()) material.needsUpdate = true;
+      });
+    }
+    fit();
+  };
+  /**
+   * A phone that cannot keep up gets fewer pixels, not fewer frames. Where that makes them no faster it
+   * is the phone that shows so few, to save its battery say, and the picture is as sharp as before.
+   */
+  const keepUp = (dt: number) => {
+    if (settled) return;
+    mean += (dt - mean) * 0.05;
+    late = dt > LATE.seconds ? late + 1 : Math.max(0, late - 2);
+    if (late < LATE.frames) return;
+    late = 0;
+    const helped = slower === null || mean < slower * 0.9;
+    const last = PIXELS.length - 1;
+    settled = !helped || quality === last;
+    slower = mean;
+    if (!helped) return draws(sharper);
+    if (settled) return;
+    sharper = quality;
+    // A step that would draw as many pixels on this screen tells nothing.
+    let next = quality + 1;
+    while (next < last && ratio(next) === ratio(quality)) next++;
+    draws(next);
+  };
+
+  const lay = (next: Sim | null, where: Place) => {
+    stage.remove(laid);
+    dispose(laid, shared);
+    laid = new Group();
+    stage.add(laid);
+    sim = next;
+    place = where;
+    places.go(place, next?.track.wind ?? 0);
+    addStand(laid, place, { x: 0, z: 0, radius: 1.5, top: 0 });
+    crates = [];
+    beasts = [];
+    bouncers = [];
+    dots.show(null);
+    ball.lily.visible = false;
+    if (!next) return;
+    const { track } = next;
+    for (const stand of track.stands) addStand(laid, place, stand);
+    for (const wall of track.walls) addWall(laid, place, wall);
+    bouncers = track.bouncers.map((one) => {
+      const thing = makeBouncer(place, one);
+      laid.add(thing);
+      return { thing, since: 9 };
+    });
+    beasts = track.beasts.map((one) => {
+      addShore(laid, place, one);
+      const beast = makeBeast(one, models, calm);
+      laid.add(beast.root);
+      return beast;
+    });
+    crates = next.crates.map(() => {
+      const crate = new Mesh(box, wood);
+      crate.castShadow = crate.receiveShadow = true;
+      laid.add(crate);
+      return crate;
+    });
+    const middle = (axis: 'x' | 'z') =>
+      track.stands.reduce((sum, stand) => sum + stand[axis], 0) / track.stands.length;
+    target = { x: Math.max(...track.stands.map(({ x }) => x)), y: 0.8, z: middle('z') };
+    eye.reach(
+      cratesOf(track)
+        .map((crate) => ({ ...crate, y: crate.y + CRATE / 2 }))
+        .reduce((one, other) => (other.y > one.y ? other : one)),
+    );
+    scene.remember();
+  };
+
+  /** Where he is and how he is turned, by what is going on. */
+  const pose = (dt: number, { at: where, aim, mood, between, back, slow }: Shot) => {
+    const { root, turner } = ball;
+    const eyeAt = eye.camera.position;
+    let much = 1;
+    if (where === 'fly' && sim) {
+      at.set(sim.body.position.x, sim.body.position.y, sim.body.position.z);
+      root.position.lerpVectors(before.ball, at, between);
+      much = sim.size;
+      const speed = sim.body.velocity.length();
+      if (!calm) rolled -= Math.min(speed, 14) * dt * slow * 0.75;
+      if (sim.trick) ball.face({ open: 1, wide: 1.32, brow: 1 });
+      else ball.face({ open: sim.body.velocity.y > -1 ? 1 : 0.6, wide: 1.2, brow: 1 });
+      from.copy(root.position);
+    } else {
+      rolled = 0;
+      if (where === 'back') {
+        root.position.lerpVectors(from, START, back);
+        root.position.y += 16 * back * (1 - back);
+        ball.face(mood === 'sad' ? FACES.sad : { open: 1, wide: 1.1, brow: 0.6 });
+      } else {
+        root.position.copy(START);
+        if (aim) {
+          root.position.x -= Math.cos(aim.turn) * aim.pull * 0.62;
+          root.position.z -= Math.sin(aim.turn) * aim.pull * 0.62;
+          ball.face({ wide: 1 + aim.pull * 0.24, brow: aim.pull, x: -aim.turn * 0.8, y: 0.35 });
+        } else if (mood === 'waits' && where === 'home')
+          ball.face({ x: Math.sin(time * 0.7) * 0.35, y: 0.05 });
+        else ball.face(FACES[mood]);
+      }
+    }
+    // His face is towards the player, also when he spins: like a wheel.
+    const { x, y, z } = root.position;
+    const up = Math.atan2(eyeAt.y - y, Math.hypot(eyeAt.x - x, eyeAt.z - z));
+    const sways = where === 'face' ? Math.sin(time * 0.9) * 0.45 : 0;
+    const round = Math.atan2(eyeAt.x - x, eyeAt.z - z) + (aim ? aim.turn * 0.5 : 0) + sways;
+    wanted.setFromEuler(euler.set(-up * 0.62, round, 0, 'YXZ'));
+    facing.slerp(wanted, 1 - Math.exp(-dt * (where === 'fly' ? 14 : 7)));
+    turner.quaternion.copy(facing).multiply(roll.setFromAxisAngle(ahead, rolled));
+
+    // A spring for the rubber in him.
+    const pull = aim ? aim.pull * 0.24 : 0;
+    squashing += ((pull - squash) * 260 - squashing * 11) * dt;
+    squash = clamp(squash + squashing * dt, -0.3, 0.42);
+    const rests = where === 'home' || where === 'face';
+    const breathe = rests && !aim && !calm ? Math.sin(time * 3) * 0.014 : 0;
+    const wide = (1 + squash * 0.5 - breathe) * much;
+    root.scale.set(wide, (1 - squash + breathe) * much, wide);
+    if (rests) root.position.y -= RADIUS * (squash - breathe);
+    const trick = where === 'fly' ? sim?.trick : null;
+    const frog = trick?.beast === 'frog' && trick.time >= 0.2 ? beasts[trick.index]?.root : null;
+    throat.visible = !!frog;
+    if (!frog || !trick) return;
+    const { x: fx, z: fz } = frog.position;
+    const wobble = Math.sin(trick.time * 19) * 0.07;
+    const out = Math.min(1, (trick.time - 0.2) / 0.15);
+    root.position.set(
+      fx + Math.sin(frog.rotation.y) * out,
+      SHORE + 0.85,
+      fz + Math.cos(frog.rotation.y) * out,
+    );
+    root.scale.setScalar(0.78);
+    throat.position.copy(root.position);
+    throat.scale.set(0.84 * (1 + wobble), 0.8 * (1 - wobble), 0.84 * (1 + wobble));
+  };
+
+  const drawCrates = (between: number, way: Way | null) => {
+    if (!sim) return;
+    const hit = way?.hit?.on === 'crate' ? sim.crates[way.hit.index]?.body.position : undefined;
+    sim.crates.forEach(({ body: { position, quaternion }, goneIn }, i) => {
+      const crate = crates[i]!;
+      const was = before.crates[i]!;
+      crate.position.set(position.x, position.y, position.z).lerp(was.at, 1 - between);
+      crate.quaternion.set(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+      crate.quaternion.slerp(was.turn, 1 - between);
+      const near = hit && goneIn === null && hit.distanceTo(position) < 1.2;
+      crate.material = near ? lit : wood;
+    });
+  };
+
+  const watchOf = ({ at: where, aim }: Shot): Watch => {
+    if (where === 'face') return { at: 'face' };
+    if (where === 'fly' && !calm) {
+      const { position: he } = ball.root;
+      const behind = !!sim?.track.walls.some(
+        ({ x, z, half, top }) => he.x > x && he.y < top + RADIUS && Math.abs(he.z - z) < half + 1,
+      );
+      return { at: 'flight', ball: he, target, caught: !!sim?.trick, behind };
+    }
+    return { at: 'home', pull: aim?.pull ?? 0 };
+  };
+
+  const scene: Scene = {
+    resize: (width, height) => {
+      if (width === 0 || height === 0) return;
+      size = { width, height };
+      eye.resize(width, height);
+      fit();
+      // Places on the screen may be asked for before the first picture.
+      if (time === 0) eye.tick(0, { at: 'home', pull: 0 });
+    },
+    lay,
+    remember: () => {
+      const { x, y, z } = sim?.body.position ?? START;
+      before.ball.set(x, y, z);
+      sim?.crates.forEach(({ body: { position: p, quaternion: q } }, i) => {
+        const kept = (before.crates[i] ??= { at: new Vector3(), turn: new Quaternion() });
+        kept.at.set(p.x, p.y, p.z);
+        kept.turn.set(q.x, q.y, q.z, q.w);
+      });
+    },
+    react: (event) => {
+      const ice = place === 'ice';
+      switch (event.what) {
+        case 'bounce':
+          squashing = clamp(event.hit, 2, 12);
+          break;
+        case 'boing':
+          squashing = 12;
+          bouncers[event.bouncer]!.since = 0;
+          break;
+        case 'slam':
+          if (!calm) eye.bump(Math.min(0.5, event.hit * 0.03));
+          squashing = event.hit * 0.6;
+          break;
+        case 'splash':
+          bits.splash(event.x, event.z, event.size, ice);
+          break;
+        case 'skid':
+          bits.skid(event.x, event.z);
+          break;
+        case 'gone':
+          bits.splash(event.x, event.z, 0.4, ice);
+          break;
+        case 'jump':
+          squashing = -10;
+          break;
+        case 'trick':
+          beasts[event.beast]!.poke(event.moment);
+          if (event.moment === 'belly') squashing = 12;
+          else if (event.moment === 'juggle') squashing = 5;
+          else if (['burst', 'toss', 'push', 'kick'].includes(event.moment)) squashing = -11;
+          break;
+      }
+    },
+    draw: (real, shot) => {
+      const dt = real * shot.slow;
+      time += dt;
+      eye.tick(real, watchOf(shot));
+      pose(dt, shot);
+      ball.tick(dt);
+      // He comes home from a swim with a lily pad on his head.
+      ball.lily.visible = place === 'bog' && shot.at === 'back' && hat?.name === 'none';
+      blades?.rotateY(dt * (shot.at === 'fly' ? 26 : 3));
+      drawCrates(shot.between, shot.way);
+      const trick = sim?.trick ?? null;
+      beasts.forEach((beast, i) =>
+        beast.tick(dt, ball.root.position, trick?.index === i ? trick : null),
+      );
+      if (trick?.beast === 'hedgehog' && Math.random() < 0.22) bits.air(ball.root.position);
+      for (const one of bouncers) {
+        one.since += dt;
+        const k = Math.exp(-one.since * 5) * Math.cos(one.since * 24) * 0.3;
+        one.thing.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6);
+      }
+      dots.show(shot.way);
+      ring.visible = shot.jumps;
+      if (shot.jumps) {
+        ring.position.copy(ball.root.position);
+        ring.quaternion.copy(eye.camera.quaternion);
+        ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
+      }
+      bits.tick(dt);
+      places.tick(dt, time);
+      gl.render(stage, eye.camera);
+      keepUp(real);
+    },
+    wear: (kind, his) => {
+      if (hat) {
+        ball.turner.remove(hat);
+        dispose(hat);
+      }
+      hat = makeHat(kind);
+      hat.name = kind;
+      ball.turner.add(hat);
+      blades = hat.getObjectByName(SPINS) ?? null;
+      ball.hair.tuft.visible = LEAVES_TUFT.includes(kind);
+      ball.hair.locks.visible = !HIDES_LOCKS.includes(kind);
+      if (his) return;
+      // One not won yet is a dark shape.
+      const dark = clay('#33433e', { roughness: 1 });
+      hat.traverse((one) => {
+        if (!(one instanceof Mesh)) return;
+        [(one as Mesh<BufferGeometry, MeshStandardMaterial>).material].flat().forEach((old) => {
+          old.dispose();
+        });
+        one.material = dark;
+      });
+    },
+    jumper: (color) => ball.wear(color ?? OLIVE),
+    confetti: () => bits.confetti(START),
+    bounce: () => {
+      squashing = 8;
+    },
+    leave: eye.leave,
+    locate: ({ x, y, z }) => {
+      at.set(x, y, z).project(eye.camera);
+      return { x: ((at.x + 1) / 2) * size.width, y: ((1 - at.y) / 2) * size.height };
+    },
+    dispose: () => {
+      dispose(stage);
+      gl.dispose();
+      gl.forceContextLoss();
+    },
+  };
+  ball.face(CALM);
+  scene.wear('none', true);
+  lay(null, place);
+  return scene;
+}

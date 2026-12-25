@@ -17,10 +17,10 @@ export function endFirstMove(): void {
 export const NUDGE_MARK = 'data-nudge';
 /**
  * Marks what a child who has stopped may tap to go on. Never the answer: a thing to take back, or play
- * once all is laid.
+ * once all is laid. With a second mark, `to`, the hand pulls the first one there.
  */
-export const markNudge = (is: boolean): { [NUDGE_MARK]?: true } =>
-  is ? { [NUDGE_MARK]: true } : {};
+export const markNudge = (is: boolean, end: End = 'from'): { [NUDGE_MARK]?: End } =>
+  is ? { [NUDGE_MARK]: end } : {};
 
 /** Stays bright by the hand: what is asked. */
 export const FIRST_MOVE_ASKS = 'data-first-move-asks';

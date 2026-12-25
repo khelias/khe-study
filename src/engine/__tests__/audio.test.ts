@@ -9,6 +9,8 @@ interface Started {
 
 const started: Started[] = [];
 const stopped: string[] = [];
+/** Lets each sound come to its end. */
+const ended: (() => void)[] = [];
 let now = 0;
 
 class FakeAudioContext {
@@ -25,8 +27,11 @@ class FakeAudioContext {
       playbackRate: { value: 1 },
       connect: vi.fn(),
       stop: () => stopped.push(source.buffer?.url ?? ''),
-      start: (at: number) =>
-        started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value }),
+      onended: null as (() => void) | null,
+      start: (at: number) => {
+        started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value });
+        ended.push(() => source.onended?.());
+      },
     };
     return source;
   };
@@ -152,6 +157,22 @@ describe('the sounds', () => {
     audio.playRecording('fox.m4a', false)();
     await settle();
     expect(names()).toEqual(['wolf', 'owl', 'raven']);
+  });
+
+  it('calls to the end: no call begins while one sounds', async () => {
+    const audio = await loaded();
+    audio.playCall('call.m4a');
+    await settle();
+    expect(started).toEqual([]);
+    audio.playCall('call.m4a');
+    audio.playCall('call.m4a');
+    expect(names()).toEqual(['call']);
+    ended.pop()?.();
+    audio.playCall('call.m4a', false);
+    expect(names()).toEqual(['call']);
+    audio.playCall('call.m4a');
+    expect(names()).toEqual(['call', 'call']);
+    expect(stopped).toEqual([]);
   });
 
   it('asks for a recording again that did not come', async () => {

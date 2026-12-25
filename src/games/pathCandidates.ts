@@ -6,6 +6,7 @@
 import { LEGACY_GAME_SKILL_IDS } from '../learner/legacyProgress';
 import type { SchoolStage } from '../learner/schoolStage';
 import { readableFor, type PathCandidate } from '../meta/path';
+import { lacksWebgl } from '../utils/webgl';
 import { CATEGORIES, GAME_CONFIG, getMechanicIdForGame } from './data';
 import { OUTGROWN, SUITS_FROM } from './startLevels';
 
@@ -21,6 +22,12 @@ export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CON
     outgrownAt: OUTGROWN[gameId],
   }),
 );
+
+/** Those this device can play. */
+export const pathCandidates = (): readonly PathCandidate[] =>
+  lacksWebgl()
+    ? PATH_CANDIDATES.filter((c) => !GAME_CONFIG[c.gameId]?.needsWebgl)
+    : PATH_CANDIDATES;
 
 type FocusSubject = { subject: string; skillIds: readonly string[] };
 

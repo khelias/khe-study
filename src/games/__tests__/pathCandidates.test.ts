@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { STAGE } from '../../learner';
 import { pickPath } from '../../meta/path';
 import { CATEGORIES, GAME_CONFIG } from '../data';
-import { FOCUS_SUBJECTS, focusSubjectsFor, PATH_CANDIDATES } from '../pathCandidates';
+import { noteWebgl } from '../../utils/webgl';
+import {
+  FOCUS_SUBJECTS,
+  focusSubjectsFor,
+  PATH_CANDIDATES,
+  pathCandidates,
+} from '../pathCandidates';
 
 describe('pathCandidates', () => {
   it('offers every game with its subject and skills', () => {
@@ -12,6 +18,16 @@ describe('pathCandidates', () => {
       subject: 'language',
       needsReading: true,
     });
+  });
+
+  it('leaves out a game in 3D where the device draws none', () => {
+    const ids = () => pathCandidates().map((c) => c.gameId);
+    expect(ids()).toContain('lallipall');
+    noteWebgl(false);
+    expect(ids()).not.toContain('lallipall');
+    expect(ids()).toContain('word_builder');
+    noteWebgl(true);
+    expect(ids()).toContain('lallipall');
   });
 
   it('brings a child of any stage a day with one game of sums at most, and none first', () => {

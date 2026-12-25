@@ -39,3 +39,4 @@ import './mathSnake/register';
 import './factDrill/register';
 import './battlelearn/register';
 import './ownForest/register';
+import './lallipall/register';
