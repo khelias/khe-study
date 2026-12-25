@@ -46,12 +46,12 @@ test('an animal moves in, and is there the next time', async ({ page }) => {
   test.setTimeout(90_000);
   await openForest(page, 1);
   const lives = page.getByTestId('round-lives');
-  await expect(status(page)).toContainText(/Kes siin käis|Kes selle jättis/);
+  await expect(status(page)).toContainText('Kes siin käis?');
   await card(page, false).click();
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
   await card(page, true).click();
   await expect(status(page)).toContainText('See oli');
-  await expect(status(page)).toContainText('Kus elab', { timeout: 5_000 });
+  await expect(status(page)).toContainText(/Kus .+ elab/, { timeout: 5_000 });
   await card(page, true).click();
   await expect(page.locator('[data-stands]')).toHaveCount(1);
   // One that eats another brings that one first.
@@ -85,7 +85,7 @@ const HOMES = Object.fromEntries(
 test('the cards, the book and the lamp can be reached on every screen', async ({ page }) => {
   const forest = { things: [...THINGS, ...MORE_THINGS], homes: HOMES };
   await openForest(page, 5, { ...forest, guests: [{ id: 'flying-squirrel', step: 'home' }] });
-  await expect(status(page)).toContainText('Lendorav elab rähni raiutud vanas õõnsuses.');
+  await expect(status(page)).toContainText('Lendorav elab rähni vanas pesas.');
   await checkEveryScreen(
     page,
     '[data-testid="forest-card"], [data-testid="forest-book"], [data-testid="hint-lamp"]',
