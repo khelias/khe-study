@@ -15,7 +15,7 @@ export interface FieldListener {
 
 export interface Field extends Pick<
   Scene,
-  'resize' | 'wear' | 'jumper' | 'confetti' | 'bounce' | 'leave' | 'locate' | 'dispose'
+  'resize' | 'wear' | 'jumper' | 'bounce' | 'leave' | 'locate' | 'dispose'
 > {
   /** Lays a track as the throws made on it have left it; how many crates still stand. */
   lay: (track: Track, throws?: readonly Throw[]) => number;

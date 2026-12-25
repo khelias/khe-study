@@ -1,4 +1,4 @@
-/** Drops, snow, air and confetti are one cloud of small balls; rings run out over the water. */
+/** Drops, snow and air are one cloud of small balls; rings run out over the water. */
 import {
   Color,
   InstancedMesh,
@@ -15,7 +15,6 @@ import { GRAVITY, WATER, type Point } from '../measures';
 
 const MANY = 150;
 const RINGS = 8;
-const PARTY = ['#d2382f', '#f6c343', '#2c7fb8', '#4f9a4a', '#ffffff'];
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
 export function makeBits(scene: Scene, calm: boolean) {
@@ -58,24 +57,18 @@ export function makeBits(scene: Scene, calm: boolean) {
     cloud.setColorAt(i, color.set(shade));
     if (cloud.instanceColor) cloud.instanceColor.needsUpdate = true;
   };
-  const burst = (count: number, from: Point, out: number, up: readonly [number, number]) =>
+  const burst = (count: number, out: number, up: readonly [number, number]) =>
     Array.from({ length: Math.round(calm ? count / 5 : count) }, () => {
       const [angle, speed] = [between(0, 6.3), between(0.15, 1) * out];
-      return {
-        from,
-        speed: { x: Math.cos(angle) * speed, y: between(...up), z: Math.sin(angle) * speed },
-      };
+      return { x: Math.cos(angle) * speed, y: between(...up), z: Math.sin(angle) * speed };
     });
 
   return {
     splash: (x: number, z: number, size: number, ice: boolean) => {
       const k = (0.5 + size * 0.6) * (ice ? 0.55 : 1);
       const out = 2.8 * (0.5 + size) * (ice ? 0.7 : 1);
-      for (const { from, speed } of burst(8 + size * 16, { x, y: WATER, z }, out, [
-        2.5 * k,
-        6.5 * k,
-      ]))
-        fly(from, speed, ice ? '#ffffff' : '#c9eef4');
+      for (const speed of burst(8 + size * 16, out, [2.5 * k, 6.5 * k]))
+        fly({ x, y: WATER, z }, speed, ice ? '#ffffff' : '#c9eef4');
       if (ice) return;
       const ring = rings[nextRing++ % RINGS]!;
       ring.age = 0;
@@ -91,10 +84,6 @@ export function makeBits(scene: Scene, calm: boolean) {
     /** Air out of the hole a needle has made. */
     air: (from: Point) =>
       fly(from, { x: between(-1, 1), y: between(-1, 1), z: between(-1, 1) }, '#ffffff', 2),
-    confetti: (from: Point) => {
-      for (const [i, { speed }] of burst(110, from, 3.6, [4, 8.5]).entries())
-        fly({ ...from, y: from.y + 0.8 }, speed, PARTY[i % PARTY.length]!, 7);
-    },
     tick: (dt: number) => {
       let up = false;
       const place = ({ at, speed, falls }: (typeof bits)[number], i: number) => {

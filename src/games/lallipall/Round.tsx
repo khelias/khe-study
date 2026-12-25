@@ -30,7 +30,7 @@ import { HatIcon } from './HatIcon';
 import { Pad } from './Pad';
 import { fullPull } from './pull';
 import { afterThrow, freshPlay, goOn, type Phase, type Play } from './play';
-import { callHim, playEvent } from './sounds';
+import { callAll, playEvent } from './sounds';
 import { trackOf, type Track } from './tracks';
 
 /** Seconds: how long joy lasts, when a lost track is told of, and when it is laid again. */
@@ -110,9 +110,8 @@ export const Round: React.FC<RoundProps> = ({
       changeBall(() => ball);
       change({ phase: 'joy', left: leftNow, hat: brought ?? nowRef.current.hat });
       field?.setMood('joy');
-      field?.confetti();
       playMoment('right', soundEnabled);
-      callHim(soundEnabled);
+      callAll(soundEnabled);
     } else if (next === 'lost') {
       change({ phase: 'lost', left: leftNow });
       field?.setMood('sad');
@@ -371,7 +370,7 @@ const SideSign: React.FC<{ label: string; onClick: () => void; children: React.R
 /** What to do now, or what has happened; nothing while he is in the air. */
 function saying(
   { phase, throws, left }: Play,
-  { place, wind, beasts }: Track,
+  { place, wind, beasts, bouncers }: Track,
   toShow: boolean,
   text: ReturnType<typeof useTranslation>['games']['lallipall'],
 ): string {
@@ -384,5 +383,6 @@ function saying(
   if (toShow) return text.pull;
   const first = beasts[0]?.beast;
   if (first) return text.meets[first];
+  if (bouncers.length > 0) return text.throwsUp[place];
   return wind ? text.wind : text.goal[on];
 }

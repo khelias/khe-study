@@ -19,7 +19,7 @@ import {
   withDown,
   type Match,
 } from './play';
-import { callHim, playEvent } from './sounds';
+import { callAll, playEvent } from './sounds';
 import { useThrowing } from './useThrowing';
 import { cratesOn, DUELS, PLACES } from './tracks';
 
@@ -100,9 +100,8 @@ export const Duel: React.FC<DuelProps> = ({
     onHome: () => {
       goOn(nowRef.current.left);
       if (nowRef.current.phase !== 'end') return;
-      fieldRef.current?.confetti();
       playMoment('streak', soundEnabled);
-      callHim(soundEnabled);
+      callAll(soundEnabled);
     },
   });
 

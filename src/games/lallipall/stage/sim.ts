@@ -18,7 +18,7 @@ import {
 import { createRng, seedOf } from '../../../engine/rng';
 import type { Track } from '../tracks';
 import { CRATE, GRAVITY, RADIUS, REACH, SHORE, TICK, WATER, type Point } from './measures';
-import { beginTrick, type Trick, type TrickMoment } from './tricks';
+import { above, beginTrick, lobIn, type Trick, type TrickMoment } from './tricks';
 
 /** The angle at which he is thrown. */
 const RISE = 0.64;
@@ -85,6 +85,8 @@ export interface Sim {
   readonly flown: number;
 }
 
+/** How heavy he is as he is thrown, and once an animal or a bouncer has sent him on: then more falls. */
+const MASS = { thrown: 3.4, sent: 10 };
 const BALL = 1;
 const FIXED = 2;
 const WOOD = 4;
@@ -94,6 +96,10 @@ const FLOOR = 16;
 const FREE = new Vec3(1, 1, 1);
 const MOST_FLIGHT = 14;
 const SETTLE = { least: 0.7, most: 3 };
+/** How long he flies from a bouncer to the crates. */
+const UP_SECONDS = 1.45;
+/** Ticks in which touching the bouncer again is still the same throw. */
+const BOUNCER_LETS_GO = 20;
 const OUT = { ahead: 32, back: -9, side: 17 };
 
 export const speedOf = ({ pull, turn }: Aim): Vec3 => {
@@ -137,7 +143,7 @@ function court(track: Track) {
 
   const kinds = new Map<Body, Kind>();
   const body = new Body({
-    mass: 3.4,
+    mass: MASS.thrown,
     material: ball,
     shape: new Sphere(RADIUS),
     linearDamping: 0.02,
@@ -206,7 +212,36 @@ function setOff(body: Body, aim: Aim) {
   body.angularVelocity.set(0, 0, -3 - aim.pull * 5);
 }
 const isOnTop = (body: Body, bouncer: Body) => body.position.y > bouncer.position.y + 0.3;
-const throwUp = ({ velocity: v }: Body) => v.set(v.x * 0.72, 12.5, v.z * 0.8);
+const weigh = (body: Body, mass: number) => {
+  body.mass = mass;
+  body.updateMassProperties();
+};
+
+/** The middle of a crate that still stands, low among the nearest, to be sent at; none is left for `null`. */
+function nextCrate(crates: readonly SimCrate[], from: Point): Point | null {
+  const up = crates.filter(
+    ({ goneIn, body: { position }, low }) => goneIn === null && position.y > low,
+  );
+  const far = ({ body: { position } }: SimCrate) =>
+    Math.hypot(position.x - from.x, position.z - from.z);
+  const nearest = Math.min(...up.map(far));
+  const near = up
+    .filter((one) => far(one) < nearest + 1.6)
+    .sort((a, b) => a.body.position.y - b.body.position.y);
+  const one = near[Math.floor(near.length * 0.3)];
+  if (!one) return null;
+  const { x, y, z } = one.body.position;
+  return { x, y, z };
+}
+
+/** A bouncer sends him high, and down on the crates. */
+function throwUp({ position, velocity }: Body, crates: readonly SimCrate[], track: Track) {
+  const to = nextCrate(crates, position);
+  if (to) {
+    const { x, y, z } = lobIn(track.wind)(position, above(to, 0.4), UP_SECONDS);
+    velocity.set(x, y, z);
+  } else velocity.set(velocity.x * 0.72, 12.5, velocity.z * 0.8);
+}
 
 const touches = (at: Point, { x, z, beast }: Track['beasts'][number]): boolean => {
   const { reach, mid } = REACH[beast];
@@ -264,6 +299,8 @@ export function createSim(track: Track): Sim {
   let bounces = 0;
   let jumps = 0;
   let throwsUp = 0;
+  /** The tick at which a bouncer last had him: he may touch it for a few ticks more. */
+  let lastUp = -BOUNCER_LETS_GO;
   let rng = createRng(1);
   const met = new Set<number>();
   const between = (from: number, to: number) => from + rng() * (to - from);
@@ -282,6 +319,7 @@ export function createSim(track: Track): Sim {
     body.position.set(0, RADIUS, 0);
     body.quaternion.set(0, 0, 0, 1);
     size = 1;
+    weigh(body, MASS.thrown);
   };
   home();
 
@@ -301,20 +339,10 @@ export function createSim(track: Track): Sim {
     if (hit > 1.8) tell({ what: 'bounce', count: ++bounces, hit });
   });
 
-  /** A crate that still stands, one of the nearest, for an animal to throw him at. */
+  /** Where an animal throws him: at a crate, a little off its middle. */
   const target = (from: Point): Point => {
-    const up = crates.filter(({ goneIn, body: { position }, low }) => {
-      return goneIn === null && position.y > low;
-    });
-    if (up.length === 0) return { x: from.x + 6, y: 1, z: 0 };
-    const far = ({ body: { position } }: SimCrate) =>
-      Math.hypot(position.x - from.x, position.z - from.z);
-    const nearest = Math.min(...up.map(far));
-    const near = up
-      .filter((one) => far(one) < nearest + 1.6)
-      .sort((a, b) => a.body.position.y - b.body.position.y);
-    const { x, y, z } = near[Math.floor(near.length * 0.3)]!.body.position;
-    return { x, y, z: z + between(-0.25, 0.25) };
+    const to = nextCrate(crates, from);
+    return to ? { ...to, z: to.z + between(-0.25, 0.25) } : { x: from.x + 6, y: 1, z: 0 };
   };
 
   const surface = () => {
@@ -332,6 +360,11 @@ export function createSim(track: Track): Sim {
     } else if (speed > 3 && flown % 6 === 0) tell({ what: 'skid', x, z });
   };
 
+  /** From here on he is heavy, and the crates are awake for him. */
+  const sendOn = () => {
+    weigh(body, MASS.sent);
+    wake();
+  };
   const meetBeasts = () => {
     if (trick || flown * TICK < 0.1) return;
     const index = track.beasts.findIndex((one, i) => !met.has(i) && touches(body.position, one));
@@ -354,12 +387,12 @@ export function createSim(track: Track): Sim {
     body.velocity.set(push(step.at.x, x), push(step.at.y, y), push(step.at.z, z));
     if (!step.leaves) return;
     letGo();
+    sendOn();
     body.velocity.set(step.leaves.x, step.leaves.y, step.leaves.z);
     trick = null;
     size = 1;
     stillFor = 0;
     jumps = Math.max(jumps, 1);
-    wake();
   };
 
   const loseCrates = () => {
@@ -449,6 +482,7 @@ export function createSim(track: Track): Sim {
       flown = 0;
       stillFor = 0;
       bounces = 0;
+      lastUp = -BOUNCER_LETS_GO;
       jumps = 1;
       met.clear();
     },
@@ -478,8 +512,11 @@ export function createSim(track: Track): Sim {
       }
       world.step(TICK);
       if (throwsUp > 0) {
-        throwUp(body);
-        tell({ what: 'boing', bouncer: throwsUp - 1, count: ++bounces });
+        throwUp(body, crates, track);
+        sendOn();
+        if (flown - lastUp > BOUNCER_LETS_GO)
+          tell({ what: 'boing', bouncer: throwsUp - 1, count: ++bounces });
+        lastUp = flown;
         throwsUp = 0;
       }
       loseCrates();
@@ -575,7 +612,7 @@ export function foresight(sim: Sim): (aim: Aim, past?: boolean) => Way {
       met = null;
       up = false;
       world.step(TICK);
-      if (up) throwUp(body);
+      if (up) throwUp(body, sim.crates, track);
       if (tick % POINT_EVERY === 0) points.push(at());
       // The stand he leaves still touches him at first.
       const { kind } = (met as { kind: Kind; hit: number } | null) ?? {};

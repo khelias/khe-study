@@ -49,8 +49,7 @@ interface Go extends Around {
   once: (moment: TrickMoment, id?: string) => void;
   /** Something found out at the first tick and kept. */
   keep: (find: () => Point) => Point;
-  /** The speed that brings him from a point to another in `seconds`, over the wind. */
-  lob: (from: Point, to: Point, seconds: number) => Point;
+  lob: ReturnType<typeof lobIn>;
 }
 type Act = (time: number, go: Go) => Omit<TrickStep, 'moments'>;
 
@@ -60,10 +59,23 @@ const mix = (a: Point, b: Point, k: number): Point => ({
   z: a.z + (b.z - a.z) * k,
 });
 const far = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-/** How long a throw of this speed takes. */
+/** How much longer he takes than the least time a height needs. */
+const SLOWER_UP = 1.45;
+/** How long a throw of this speed takes; up to a high stand longer, so that he comes down on it. */
 const secondsTo = (a: Point, b: Point, speed: number): number =>
-  clamp(far(a, b) / speed, 0.22, 1.2);
-const above = ({ x, y, z }: Point, up: number, ahead = 0): Point => ({
+  Math.max(
+    clamp(far(a, b) / speed, 0.22, 1.2),
+    SLOWER_UP * Math.sqrt((2 * Math.max(0, b.y - a.y)) / GRAVITY),
+  );
+/** The speed that brings him from a point to another in `seconds`, over the wind. */
+export const lobIn =
+  (wind: number) =>
+  (a: Point, b: Point, seconds: number): Point => ({
+    x: (b.x - a.x) / seconds,
+    y: (b.y - a.y) / seconds + (GRAVITY * seconds) / 2,
+    z: (b.z - a.z) / seconds - (wind * seconds) / 2,
+  });
+export const above = ({ x, y, z }: Point, up: number, ahead = 0): Point => ({
   x: x + ahead,
   y: y + up,
   z,
@@ -186,11 +198,7 @@ export function beginTrick(
           moments.push(moment);
         },
         keep: (find) => (kept ??= find()),
-        lob: (a, b, seconds) => ({
-          x: (b.x - a.x) / seconds,
-          y: (b.y - a.y) / seconds + (GRAVITY * seconds) / 2,
-          z: (b.z - a.z) / seconds - (wind * seconds) / 2,
-        }),
+        lob: lobIn(wind),
       });
       return { ...step, moments };
     },

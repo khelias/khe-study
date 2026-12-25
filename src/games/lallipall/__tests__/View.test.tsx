@@ -17,6 +17,7 @@ vi.mock('../../../engine/audio', () => ({
   playSinger: vi.fn(),
   playScaleNote: vi.fn(),
   playCall: vi.fn(),
+  playCalls: vi.fn(),
   fetchRecording: vi.fn(() => Promise.resolve(null)),
 }));
 const { createScene } = vi.hoisted(() => ({ createScene: vi.fn() }));

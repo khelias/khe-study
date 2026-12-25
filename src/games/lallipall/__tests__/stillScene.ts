@@ -9,7 +9,6 @@ export const stillScene = (): Scene => ({
   draw: () => undefined,
   wear: () => undefined,
   jumper: () => undefined,
-  confetti: () => undefined,
   bounce: () => undefined,
   leave: () => undefined,
   locate: ({ x, y }) => ({ x: 100 + x, y: 400 - y }),

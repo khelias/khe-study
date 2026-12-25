@@ -53,6 +53,9 @@ const MOST_THROWS = 5;
 /** What blows over a track of the second time round that has no wind of its own. */
 const LATER_WIND = 2;
 
+/** A stand no throw reaches without a well-timed jump: an animal or a bouncer is the way up. */
+export const HIGH = 4.8;
+
 const PAIR: Rows = [2, 1];
 const PYRAMID: Rows = [3, 2, 1];
 const TWO: Rows = [1, 1];
@@ -81,15 +84,15 @@ const LAID: Readonly<Record<Place, readonly Laid[]>> = {
       throws: MORE_THROWS,
       stands: [stand(8.5, -2.3, 1.12, -0.1, PAIR), stand(10, 2.3, 1.12, 0.2, PAIR)],
     },
-    { stands: [stand(12.5, 0, 1.4, 2.1, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
+    { stands: [stand(12.5, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
     {
       throws: MORE_THROWS,
       stands: [stand(12, -2.4, 1.1, 0.3, THREE), stand(12, 2.4, 1.1, 0.3, THREE)],
       beasts: [beast('hedgehog', 6.8, 0)],
     },
     {
-      stands: [stand(12.8, 0, 1.4, 0.4, PYRAMID)],
-      walls: [wall(9, 0, 4.2, 2.2)],
+      stands: [stand(12.8, 0, 1.4, 1.2, PYRAMID)],
+      walls: [wall(9.6, 0, 4.2, 2.8)],
       beasts: [beast('moose', 5.8, -2.3)],
     },
     {
@@ -114,12 +117,12 @@ const LAID: Readonly<Record<Place, readonly Laid[]>> = {
       throws: MORE_THROWS,
       stands: [stand(9, -2.4, 0.85, 0.1, TWO), stand(9, 2.4, 0.85, 0.1, TWO)],
     },
-    { stands: [stand(12.5, 0, 1.12, 1.2, PAIR)], beasts: [beast('hare', 6.6, 0)] },
+    { stands: [stand(12.5, 0, 1.12, HIGH, PAIR)], beasts: [beast('hare', 6.6, 0)] },
     {
       stands: [stand(12, 0, 1.4, 0.2, PYRAMID)],
       walls: [wall(8, -3.8, 2.1, 0.7), wall(8, 3.8, 2.1, 0.7)],
     },
-    { stands: [stand(12.8, 0, 1.4, 2.3, PYRAMID)], bouncers: [bouncer(6.4, 0, 1.55)] },
+    { stands: [stand(12.8, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.4, 0, 1.55)] },
     {
       throws: MORE_THROWS,
       stands: [stand(12, -2.8, 1.2, 0.8, THREE), stand(12, 2.8, 1.2, 0.8, THREE)],
@@ -144,7 +147,7 @@ const LAID: Readonly<Record<Place, readonly Laid[]>> = {
       wind: -3.2,
       stands: [stand(8.8, -2.2, 1.12, -0.1, PAIR), stand(10.6, 2.2, 1.12, 0.2, PAIR)],
     },
-    { stands: [stand(12.8, 0, 1.4, 2.4, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
+    { stands: [stand(12.8, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
     {
       throws: MORE_THROWS,
       wind: 3,
@@ -159,7 +162,7 @@ const LAID: Readonly<Record<Place, readonly Laid[]>> = {
     {
       throws: MORE_THROWS,
       wind: -2,
-      stands: [stand(12.6, -1.7, 1.12, 0.6, PAIR), stand(12.6, 1.7, 1.12, 0.6, PAIR)],
+      stands: [stand(12.6, -1.7, 1.12, HIGH, PAIR), stand(12.6, 1.7, 1.12, HIGH, PAIR)],
       walls: [wall(9.2, 0, 4.2, 1.2)],
       bouncers: [bouncer(5.6, 0, 1.4)],
     },

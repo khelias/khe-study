@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createField } from '../stage/field';
 import { createSim, foresight, type SimEvent, type Throw } from '../stage/sim';
-import { DUELS, TRACKS, trackOf } from '../tracks';
+import { DUELS, HIGH, TRACKS, trackOf, type Track } from '../tracks';
 import SOLUTIONS from './solutions.json';
 import { stillScene } from './stillScene';
 
@@ -27,6 +27,35 @@ describe('the tracks', () => {
       sim.launch({ pull: 0, turn: Math.PI });
       while (sim.phase !== 'wait') sim.tick();
       expect(sim.left()).toBe(all);
+    },
+  );
+});
+
+describe('a stand too high for a throw', () => {
+  const high = TRACKS.filter(({ stands }) => stands.every(({ top }) => top === HIGH));
+  /** How many crates a throw knocks down, and whether an animal or a bouncer sent him on. */
+  const thrown = (track: Track, pull: number, turn: number) => {
+    const sim = createSim(track);
+    const all = sim.left();
+    sim.launch({ pull, turn });
+    let sent = false;
+    while (sim.phase !== 'wait') {
+      sim.tick();
+      sent ||= sim.events().some(({ what }) => what === 'boing' || what === 'trick');
+    }
+    return { sent, down: all - sim.left() };
+  };
+
+  it.each(high.map((track) => [track.id, track] as const))(
+    '%s needs an animal or a bouncer',
+    (_, track) => {
+      const throws = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1].flatMap((pull) =>
+        [-0.3, -0.15, 0, 0.15, 0.3].map((turn) => thrown(track, pull, turn)),
+      );
+      expect(throws.filter(({ sent, down }) => !sent && down > 0)).toEqual([]);
+      const sent = throws.filter((one) => one.sent);
+      expect(sent.length).toBeGreaterThan(2);
+      expect(sent.filter(({ down }) => down > 0).length).toBeGreaterThan(sent.length * 0.6);
     },
   );
 });
@@ -80,6 +109,13 @@ describe('a throw', () => {
     const stand = (sim: typeof live) =>
       sim.crates.map(({ body: { position }, goneIn }) => [position.toArray(), goneIn]);
     expect(stand(again)).toEqual(stand(live));
+  });
+
+  it('is heard once on a bouncer, however long he touches it', () => {
+    const sim = createSim(trackOf('beach-7'));
+    sim.launch({ pull: 0.2, turn: -0.2 });
+    while (sim.phase !== 'wait') sim.tick();
+    expect(sim.events().filter(({ what }) => what === 'boing')).toHaveLength(1);
   });
 
   it('is let go only while he waits, and jumps once', () => {

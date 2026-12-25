@@ -2,6 +2,7 @@
 import {
   fetchRecording,
   playCall,
+  playCalls,
   playScaleNote,
   playSinger,
   playVaried,
@@ -24,6 +25,9 @@ let turn = 0;
 export function callHim(active: boolean, volume = 1): void {
   if (VOICES.length > 0) playCall(VOICES[turn++ % VOICES.length]!, active, volume);
 }
+
+/** All of them together, only when every crate is down. */
+export const callAll = (active: boolean): void => playCalls(VOICES, active, 0.75);
 
 const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
   gulp: (on) => {

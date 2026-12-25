@@ -175,6 +175,21 @@ describe('the sounds', () => {
     expect(stopped).toEqual([]);
   });
 
+  it('calls with several voices, and no other call begins until the last of them ends', async () => {
+    const audio = await loaded();
+    const both = ['a.m4a', 'b.m4a'];
+    audio.playCalls(both);
+    await settle();
+    audio.playCalls(both);
+    expect(names()).toEqual(['a', 'b']);
+    ended.pop()?.();
+    audio.playCall('a.m4a');
+    expect(names()).toEqual(['a', 'b']);
+    ended.pop()?.();
+    audio.playCall('a.m4a');
+    expect(names()).toEqual(['a', 'b', 'a']);
+  });
+
   it('asks for a recording again that did not come', async () => {
     const audio = await loaded();
     vi.stubGlobal(

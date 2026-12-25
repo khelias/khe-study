@@ -1232,6 +1232,11 @@ export const et = {
         hare: 'Jänes lööb jalaga!',
         crane: 'Kurg oskab palliga trikke!',
       },
+      throwsUp: {
+        bog: 'Seen viskab Lallipalli kõrgele!',
+        ice: 'Lumerõngas viskab Lallipalli kõrgele!',
+        beach: 'Päikesevari viskab Lallipalli kõrgele!',
+      },
       left_one: 'Veel üks kast!',
       left_other: 'Veel {count} kasti!',
       cleared: { water: 'Kõik kastid on vees!', ice: 'Kõik kastid on maas!' },

@@ -75,7 +75,6 @@ export interface Scene {
   wear: (hat: Hat, his: boolean) => void;
   /** The jumper's colour; olive when nobody plays against anybody. */
   jumper: (color: string | null) => void;
-  confetti: () => void;
   bounce: () => void;
   leave: (part: Free | null) => void;
   /** Where a point of the field is on the screen, in its pixels. */
@@ -270,7 +269,12 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     });
     const middle = (axis: 'x' | 'z') =>
       track.stands.reduce((sum, stand) => sum + stand[axis], 0) / track.stands.length;
-    target = { x: Math.max(...track.stands.map(({ x }) => x)), y: 0.8, z: middle('z') };
+    const highest = Math.max(...track.stands.map(({ top }) => top));
+    target = {
+      x: Math.max(...track.stands.map(({ x }) => x)),
+      y: Math.max(0.8, highest),
+      z: middle('z'),
+    };
     eye.reach(
       cratesOf(track)
         .map((crate) => ({ ...crate, y: crate.y + CRATE / 2 }))
@@ -479,7 +483,6 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       });
     },
     jumper: (color) => ball.wear(color ?? OLIVE),
-    confetti: () => bits.confetti(START),
     bounce: () => {
       squashing = 8;
     },

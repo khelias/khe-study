@@ -96,7 +96,7 @@ export function makeEye() {
     const [below, above] = [Math.atan(LOWEST * half), Math.atan(HIGHEST * half)];
     let [x, y] = [back, up];
     let [his, theirs] = [0, 0];
-    for (let far = 1; far < 1.7; far += 0.05) {
+    for (let far = 1; far < 2.4; far += 0.05) {
       [x, y] = [back * far, up * far];
       his = Math.atan2(0.6 - y, -x);
       theirs = Math.atan2(highest.y - y, highest.x - x);

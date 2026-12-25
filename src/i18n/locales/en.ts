@@ -1228,6 +1228,11 @@ export const en = {
         hare: 'The hare kicks!',
         crane: 'The crane knows ball tricks!',
       },
+      throwsUp: {
+        bog: 'The toadstool throws Lallipall high!',
+        ice: 'The snow tube throws Lallipall high!',
+        beach: 'The sunshade throws Lallipall high!',
+      },
       left_one: 'One more crate!',
       left_other: '{count} more crates!',
       cleared: { water: 'All the crates are in the water!', ice: 'All the crates are down!' },
