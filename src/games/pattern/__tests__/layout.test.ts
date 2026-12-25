@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARS } from '../../../engine/songTrain';
+import { CARS, SINGERS, type Singer } from '../../../engine/songTrain';
 import {
   behind,
   BESIDE,
@@ -18,6 +18,9 @@ const BAR = 60;
 const lay = (width: number, height: number) =>
   layTrain({ width, height }, { left: 0, top: BAR, width, height: height - BAR });
 const SCREENS = [
+  [320, 460],
+  [360, 480],
+  [450, 500],
   [320, 568],
   [390, 664],
   [390, 844],
@@ -33,6 +36,25 @@ const SCREENS = [
 const parkOf = ({ loop }: TrainLayout) => RAILS[loop].park;
 const cars = (layout: TrainLayout) =>
   Array.from({ length: CARS }, (_, i) => onRails(layout, behind(layout, parkOf(layout), i)));
+
+type Box = [left: number, right: number, top: number, bottom: number];
+/** An animal without its shadow, in units from where it stands; one on the train looks either way. */
+const BODIES: Record<Singer, Box> = {
+  bear: [-26, 24, -85, 4],
+  frog: [-29, 24, -48, 5],
+  duck: [-40, 37, -61, -1],
+  owl: [-22, 22, -71, 5],
+  rooster: [-32, 44, -76, 1],
+  mouse: [-20, 30, -57, 2],
+};
+const boxAt = ([left, right, top, bottom]: Box, x: number, y: number, size: number): Box => [
+  x + left * size,
+  x + right * size,
+  y + top * size,
+  y + bottom * size,
+];
+/** How far apart two boxes are; under 0, how deep one is in the other. */
+const between = (a: Box, b: Box) => Math.max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3]);
 
 describe('the song train on a screen', () => {
   it.each(SCREENS)('shows the whole train on a %i by %i screen', (w, h) => {
@@ -82,6 +104,32 @@ describe('the song train on a screen', () => {
         }
         for (const other of cells.slice(0, i)) {
           expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThanOrEqual(d - 0.01);
+        }
+      });
+    }
+  });
+
+  it.each(SCREENS)('keeps singers to pick off those on the train on a %i by %i screen', (w, h) => {
+    const layout = lay(w, h);
+    const { size } = layout;
+    // The boxes' corners are empty, so they may meet a little.
+    const near = Math.max(5, 6 * size);
+    const riders = cars(layout).flatMap(({ x, y }) =>
+      SINGERS.flatMap((who) => {
+        const [left, right, top] = BODIES[who];
+        return [
+          boxAt([left, right, top, 0], x, y - 20 * size, 0.92 * size),
+          boxAt([-right, -left, top, 0], x, y - 20 * size, 0.92 * size),
+        ];
+      }),
+    );
+    for (const count of [2, 3, 4, 6]) {
+      laySingers(layout, count).forEach(({ x, y, d }, i) => {
+        // All six stand in their own order; fewer may be any of them.
+        for (const who of count === SINGERS.length ? [SINGERS[i]!] : SINGERS) {
+          const stands = boxAt(BODIES[who], x, y + 0.4 * d, d / 100);
+          const nearest = Math.min(...riders.map((rider) => between(stands, rider)));
+          expect(nearest, `${who}, one of ${count}`).toBeGreaterThan(-near);
         }
       });
     }

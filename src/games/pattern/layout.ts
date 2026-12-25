@@ -74,10 +74,14 @@ export const RAILS = {
   'ring-wide': railsOf('ring-wide', 124, 0.4),
 };
 
+/** Whether the words lie inside the rails. A window a little higher than wide can be low under the bar, but its ring is tall. */
+export const isLowRing = (safe: Room): boolean =>
+  isLow(safe) && safe.top + safe.height <= safe.width;
+
 export function layTrain(screen: { width: number; height: number }, safe: Room): TrainLayout {
   const { width: W, height: H } = screen;
-  const tall = H > W;
-  const low = isLow(safe);
+  const low = isLowRing(safe);
+  const tall = H > W && !low;
   const loop = tall ? 'ring-tall' : 'ring-wide';
   const { width, height, a, b } = LOOPS[loop];
   const roof = safe.top + (low ? -34 : (tall ? 66 : 20) + promptExtra(safe));
@@ -94,8 +98,9 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
     x: safe.left + safe.width / 2,
     y: height * size < H ? stands : clamp(stands, H - (height * size) / 2, (height * size) / 2),
   };
-  const wide = tall ? (2 * a - 92) * size : Math.min((2 * a - 130) * size, 860);
-  const high = (2 * b - 84) * size;
+  const wide = tall ? (2 * a - 132) * size : Math.min((2 * a - (low ? 130 : 154)) * size, 860);
+  // How far from the middle their room goes; on the tall ring's near side the riders reach far into it.
+  const [up, down] = tall ? [b - 18, b - 128] : [b - 30, b - 54];
   return {
     loop,
     size,
@@ -111,9 +116,9 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
         : null,
     inside: {
       left: middle.x - wide / 2,
-      top: middle.y - high / 2 - (tall ? 4 : 12) * size + (low ? WORDS : 0),
+      top: middle.y - up * size + (low ? WORDS : 0),
       width: wide,
-      height: high - (low ? WORDS : 0),
+      height: (up + down) * size - (low ? WORDS : 0),
     },
     low,
     words: {
@@ -164,26 +169,31 @@ export function eased(part: number): number {
   return (part - 0.075) / 0.85;
 }
 
+/** What a finger needs, also where the room is less. */
+const FINGER = 44;
 export interface Cell extends Point {
   d: number;
 }
 
 /** Places inside the rails for `count` singers, as large as there is room for. */
-export function laySingers({ inside, low, buttons }: TrainLayout, count: number): Cell[] {
+export function laySingers({ inside, low, buttons, loop }: TrainLayout, count: number): Cell[] {
   const room = low ? { ...inside, width: buttons.x - BESIDE / 2 - inside.left } : inside;
   const fit = (inRow: number) =>
     Math.min(room.width / inRow, room.height / Math.ceil(count / inRow), 170);
   const inRow = Array.from({ length: count }, (_, i) => i + 1).reduce((best, n) =>
     fit(n) > fit(best) ? n : best,
   );
-  const d = fit(inRow);
+  const d = Math.max(fit(inRow), FINGER);
   const rows = Math.ceil(count / inRow);
+  // The tall ring is narrow at its top, so there they stand at the foot of their room.
+  const rest = room.height - rows * d;
+  const spare = loop === 'ring-tall' ? rest : Math.max(rest / 2, 0);
   return Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / inRow);
     const here = Math.min(inRow, count - row * inRow);
     return {
       x: room.left + room.width / 2 + ((i % inRow) - (here - 1) / 2) * d,
-      y: room.top + room.height / 2 + (row - (rows - 1) / 2) * d,
+      y: room.top + spare + (row + 0.5) * d,
       d,
     };
   });
