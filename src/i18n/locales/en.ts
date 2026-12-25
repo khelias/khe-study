@@ -103,7 +103,7 @@ export const en = {
 
   // Home, the picker and the game's own menu
   home: {
-    whichGrade: 'Where do you go?',
+    whichGrade: 'What grade are you in?',
     school: 'Kindergarten or grade',
     /** In the order of `STAGE`. */
     stages: [
@@ -114,7 +114,7 @@ export const en = {
       'Grade 3 or older',
     ],
     whoPlays: 'Who is playing?',
-    choose: 'Choose a game',
+    choose: 'All games',
   },
   gameMenu: {
     playOn: 'Keep playing',
@@ -164,7 +164,8 @@ export const en = {
     noGamesPlayed: 'No game types played yet',
     weakSums: 'These sums need practice',
     mostPlayedGames: 'Most played games',
-    gamesLabel: 'games',
+    gamesLabel_one: 'game',
+    gamesLabel_other: 'games',
   },
 
   // Achievements
@@ -711,21 +712,47 @@ export const en = {
     done: 'Three games done!',
     play: 'Play',
     playGame: 'Play: {game}',
-    round: 'Game {n}',
-    roundDone: 'Game {n}, done',
+    gameDone: 'done',
     progress: '{count} of three games done',
     nextRound: 'Next game',
-    pick: 'Pick something for the camp',
-    stars: 'Every camp is ready: {count} more stars',
+    pick: 'Now you can pick something new for the camp!',
+    stars: 'Every camp is ready, you got {count} stars!',
+    /** What the open set still brings, by how many games are left. */
+    brings: {
+      /** Over the first set, before anything is in the camp. */
+      camp: 'This is your camp!',
+      first: 'Play three games and pick the first thing for it!',
+      whole: 'Play three games and pick something new for the camp!',
+      left: {
+        2: 'Two more games, then something new for the camp!',
+        1: 'One more game, then something new for the camp!',
+      },
+      starsWhole: 'Play three games and get {count} stars!',
+      starsLeft: {
+        2: 'Two more games, then {count} stars!',
+        1: 'One more game, then {count} stars!',
+      },
+    },
     focusLine: 'Practising: {topic}',
   },
   camp: {
-    map: 'Map',
-    pick: 'Pick one for the camp!',
+    pick: 'Pick something for the camp!',
+    pickLast: 'The last thing for this camp!',
     full: 'The camp is ready!',
+    /** Where the raft goes from a full camp. */
+    next: {
+      autumn: 'It stays yours. Now the raft takes us on, it is autumn there!',
+      winter: 'It stays yours. Now the raft takes us on, it is winter there!',
+      sea: 'It stays yours. Now the raft takes us on, the sea is there!',
+    },
     sail: 'Sail on',
+    sailing: 'Off we go!',
+    arrived: {
+      autumn: 'It is autumn here!',
+      winter: 'It is winter here!',
+      sea: 'Here is the sea!',
+    },
     toCamp: 'Go to the camp',
-    look: 'Look at: {camp}',
     places: {
       summer: 'Summer camp',
       autumn: 'Autumn camp',
@@ -767,9 +794,11 @@ export const en = {
     },
   },
   album: {
-    title: 'My album',
-    pathStickers: 'Game stickers',
-    back: 'Back to the map',
+    title: 'My stickers',
+    open: 'Stickers',
+    camps: 'Finished camps',
+    pathStickers: 'Animal stickers',
+    back: 'Back to the front page',
     achievementStickers: 'Achievement stickers',
     today: 'today',
     yesterday: 'yesterday',

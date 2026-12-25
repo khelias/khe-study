@@ -1,8 +1,8 @@
 import {
+  playNext,
   answerLetterMatch,
   expect,
   goHome,
-  pressMain,
   seedForPlay,
   test,
   type Page,
@@ -40,7 +40,7 @@ test('a round left halfway goes on, and the list is where it was', async ({ page
   await answerLetterMatch(page, 4);
   await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
 
-  await page.getByTestId('round-end').getByRole('button', { name: 'Koju' }).click();
+  await page.getByTestId('round-end').getByRole('button', { name: 'Välju mängust' }).click();
   await expect(page).toHaveURL(/\/study\/choose/);
   await pick(page, 'Tähedetektiiv');
   await expect(goal(page)).toContainText('0/8');
@@ -56,7 +56,7 @@ test('the list keeps its place, and a game from home goes home', async ({ page }
   expect(Math.abs((await last.boundingBox())!.y - top)).toBeLessThan(2);
 
   await page.goto('/study/');
-  await pressMain(page, 'Mängi: ');
+  await playNext(page);
   await expect(page).toHaveURL(/\/games\//);
   await goHome(page);
   await expect(page).toHaveURL(/\/study\/(\?|$)/);
@@ -107,7 +107,7 @@ test('Peitus goes on with the animals found so far', async ({ page }) => {
     await heap(true).click();
     await expect(status).toHaveText('Rebane ei leidnud oravat!', { timeout: 15_000 });
   }
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 5_000,
   });
 });
@@ -132,9 +132,9 @@ test('Kiirem kui harakas keeps both hoards', async ({ page }) => {
   await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 10_000 });
 });
 
-test('Päev kellaga goes on with the next thing of the day', async ({ page }) => {
+test('Keera kella goes on with the next thing of the day', async ({ page }) => {
   test.setTimeout(60_000);
-  await pick(page, 'Päev kellaga');
+  await pick(page, 'Keera kella');
   const dial = page.getByTestId('day-dial');
   const asked = page.locator('[data-qa-goal]');
   const phase = (name: string) =>
@@ -153,12 +153,12 @@ test('Päev kellaga goes on with the next thing of the day', async ({ page }) =>
   };
   await setHands();
   await setHands();
-  await leaveAndComeBack(page, 'Päev kellaga');
+  await leaveAndComeBack(page, 'Keera kella');
   await expect(goal(page)).toContainText('2/8');
   for (let thing = 3; thing <= 5; thing++) await setHands();
   // Left while the day runs as a film, the clock gets ready to be stopped.
   await phase('film');
-  await leaveAndComeBack(page, 'Päev kellaga');
+  await leaveAndComeBack(page, 'Keera kella');
   await expect(goal(page)).toContainText('5/8');
   await phase('run');
 });

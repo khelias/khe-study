@@ -1,21 +1,20 @@
 /**
- * The river with the camps on it: the full ones can be looked at, the child's own is where the raft
- * lies, and the rest are still in the mist. After a full camp the raft sails on here, once.
+ * The raft's journey from a full camp to the next place, once for each: the full camps stand by the
+ * river, and what is still ahead lies in the mist. Opened with nowhere to sail, it leads home.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { LEGS, mapLayer, STOPS, type MapPoint } from '../../components/camp/pictures';
 import { SCENE } from '../../components/scenes/fit';
 import { Scene } from '../../components/scenes/Scene';
-import { BackLink, SignButton, Way } from '../../components/shared';
+import { SignButton } from '../../components/shared';
 import { Drawn } from '../../components/world/Drawn';
-import { Sticker } from '../../components/stickers/Sticker';
 import { playMoment } from '../../engine/audio';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
-import { CAMP_PLACES, isFull, sailsTo } from '../../meta/camps';
+import { CAMP_PLACES, isFull, placeOf, sailsTo } from '../../meta/camps';
 import { useGameStore } from '../../stores/gameStore';
 
 const SAIL_MS = 4200;
@@ -42,6 +41,7 @@ export const MapScreen: React.FC = () => {
   const raft = useRef<HTMLImageElement>(null);
   const [soundAtStart] = useState(soundEnabled);
   const sailing = sailsTo(camps) !== null;
+  const [setsOut] = useState(sailing);
 
   useEffect(() => {
     if (!sailing) return;
@@ -66,12 +66,13 @@ export const MapScreen: React.FC = () => {
     };
   }, [sailing, camps.at, calm, sailOn, soundAtStart]);
 
+  const place = placeOf(camps);
   const seen = camps.at + (sailing ? 1 : 0);
   const ahead = STOPS[seen + 1];
   const { url, box } = mapLayer('raft');
   const first = landing(0);
-  const own = STOPS[camps.at]!;
 
+  if (!setsOut) return <Navigate to="/" replace />;
   return (
     <div className="relative h-full overflow-hidden" data-testid="map" data-sailing={sailing}>
       <Scene name="map">
@@ -101,57 +102,24 @@ export const MapScreen: React.FC = () => {
             transformOrigin: `${first.x - box.left}px ${first.y - box.top}px`,
           }}
         />
-        {CAMP_PLACES.map((place, index) => {
-          const { x, y, size } = STOPS[index]!;
-          if (!isFull(camps, place) || (index === camps.at && !sailing)) return null;
-          return (
-            <Link
-              key={place}
-              to={`/map/${place}`}
-              onClick={playClick}
-              data-testid={`map-${place}`}
-              aria-label={formatText(t.camp.look.replace('{camp}', t.camp.places[place]))}
-              className="absolute flex items-end justify-center"
-              style={{
-                left: x - 85 * size,
-                top: y - 130 * size,
-                width: 170 * size,
-                height: 215 * size,
-              }}
-            >
-              <span className="origin-bottom whitespace-nowrap rounded-full bg-surface px-3 text-[15px] font-bold leading-7 low:scale-150">
-                {formatText(t.camp.places[place])}
-              </span>
-            </Link>
-          );
-        })}
-        {!sailing && (
-          <div
-            className="absolute low:scale-125"
-            style={{ left: own.x - 38, top: own.y + 38 * own.size }}
-          >
-            <SignButton
-              sign="play"
-              main
-              size={76}
-              onClick={() => {
-                playClick();
-                void navigate('/');
-              }}
-              label={formatText(t.camp.toCamp)}
-              className="ui-sign-calls"
-            />
-          </div>
-        )}
       </Scene>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-start justify-between pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-4 pt-[max(0.875rem,env(safe-area-inset-top))]">
-        <BackLink label={t.gameScreen.returnToMenu} />
-        <h1 className="sr-only">{formatText(t.camp.map)}</h1>
-        <div className="home-ways ml-2">
-          <Way to="/album" label={formatText(t.album.title)} onGo={playClick}>
-            <Sticker id="hedgehog" size={50} />
-          </Way>
-        </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-center">
+        <h1 aria-live="polite" className="ui-title ui-title-cut">
+          {formatText(place === 'summer' || sailing ? t.camp.sailing : t.camp.arrived[place])}
+        </h1>
+        {!sailing && (
+          <SignButton
+            sign="play"
+            main
+            size={104}
+            onClick={() => {
+              playClick();
+              void navigate('/');
+            }}
+            label={formatText(t.camp.toCamp)}
+            className="ui-sign-calls pointer-events-auto"
+          />
+        )}
       </div>
     </div>
   );

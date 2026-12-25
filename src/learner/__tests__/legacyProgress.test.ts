@@ -39,7 +39,7 @@ describe('legacy learner progress migration', () => {
   it('creates one active learner from the selected legacy profile only', () => {
     const learner = createLearnerProfileFromLegacyProgress({
       id: 'learner-1',
-      displayName: 'Õppija',
+      displayName: 'Mängija',
       legacyProfileId: 'starter',
       levelsByProfile: {
         starter: { word_builder: 4 },
@@ -51,7 +51,7 @@ describe('legacy learner progress migration', () => {
 
     expect(learner).toMatchObject({
       id: 'learner-1',
-      displayName: 'Õppija',
+      displayName: 'Mängija',
       persona: 'kid',
       preferences: { locale: 'et' },
       createdAt: 123,
@@ -63,7 +63,7 @@ describe('legacy learner progress migration', () => {
   it('updates and reads levels through skill mastery', () => {
     const learner = createLearnerProfileFromLegacyProgress({
       id: 'learner-1',
-      displayName: 'Õppija',
+      displayName: 'Mängija',
       legacyProfileId: 'starter',
       levelsByProfile: { starter: { addition_snake: 2 } },
       locale: 'et',
@@ -81,7 +81,7 @@ describe('legacy learner progress migration', () => {
     const baseLearner = () =>
       createLearnerProfileFromLegacyProgress({
         id: 'learner-1',
-        displayName: 'Õppija',
+        displayName: 'Mängija',
         legacyProfileId: 'starter',
         levelsByProfile: { starter: {} },
         locale: 'et',
@@ -146,7 +146,7 @@ describe('legacy learner progress migration', () => {
     const learnerAt = (gameType: string, level: number) => {
       const base = createLearnerProfileFromLegacyProgress({
         id: 'learner-1',
-        displayName: 'Õppija',
+        displayName: 'Mängija',
         legacyProfileId: 'starter',
         levelsByProfile: { starter: {} },
         locale: 'et',
@@ -163,7 +163,7 @@ describe('legacy learner progress migration', () => {
     it('falls back to the legacy level when no mapped skill has mastery yet', () => {
       const learner = createLearnerProfileFromLegacyProgress({
         id: 'learner-1',
-        displayName: 'Õppija',
+        displayName: 'Mängija',
         legacyProfileId: 'starter',
         levelsByProfile: { starter: {} },
         locale: 'et',

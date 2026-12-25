@@ -69,7 +69,7 @@ test('a wrong singer costs a life, and seven trains with a song between them end
     await expect(done).toHaveCount(train);
   }
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 6_000,
   });
 });

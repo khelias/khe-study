@@ -63,7 +63,7 @@ test('a wrong letter costs a life, and five words end the round', async ({ page 
   const status = page.getByTestId('world-stage').getByRole('status');
   await expect(status).toContainText('ei sobi siia', { timeout: 60_000 });
   await lives(page, 2);
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 180_000,
   });
 });

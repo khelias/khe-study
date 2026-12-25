@@ -1,5 +1,5 @@
 /**
- * The facts of Tehtesprint: which pair comes next, and the sum built from it. The race itself is
+ * The facts of Võidujooks: which pair comes next, and the sum built from it. The race itself is
  * `race.ts`.
  */
 

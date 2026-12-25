@@ -1,5 +1,5 @@
 /**
- * Kujundaja in the lit world (ADR 0008): the child lays painted blocks into a shadow, builds the other
+ * Klotsipildid in the lit world (ADR 0008): the child lays painted blocks into a shadow, builds the other
  * half of a figure or one after a model, and what is finished comes alive.
  */
 import React, { useRef, useState } from 'react';

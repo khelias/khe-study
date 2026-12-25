@@ -149,7 +149,7 @@ export interface PlaySessionStore {
   loseRoundLife: () => RoundState | null;
   /** A life back, up to three; returns the round after it. */
   gainRoundLife: () => RoundState | null;
-  /** Whom the learner raced in this round of Tehtesprint and whom next, for the end screen. */
+  /** Whom the learner raced in this round of Võidujooks and whom next, for the end screen. */
   noteRace: (race: RaceMet) => void;
   /** A timed round won or lost; returns the round after it. */
   finishTimedRound: (won: boolean) => RoundState | null;

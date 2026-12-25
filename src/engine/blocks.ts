@@ -1,5 +1,5 @@
 /**
- * Kujundaja's blocks: their shapes on a grid of cells, how they turn and mirror, what part of the grid
+ * Klotsipildid's blocks: their shapes on a grid of cells, how they turn and mirror, what part of the grid
  * each covers, and when they make the figure. A cell is cut by its diagonals into four, which is as
  * fine as the straight shapes need; a round one covers a part that only its like can.
  */

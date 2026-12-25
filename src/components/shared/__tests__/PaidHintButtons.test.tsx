@@ -24,7 +24,7 @@ describe('PaidHintButtons', () => {
   it('is one lamp for every hint, which says what each does and costs before a star goes', () => {
     show(5);
     const [first, second] = within(offer()!).getAllByRole('button');
-    expect(first).toHaveTextContent('Eemalda üks vale vastus1');
+    expect(first).toHaveTextContent('Võta üks vale vastus ära1');
     expect(second).toHaveTextContent('3');
     expect(waits()).toBe(true);
     expect(onHint).not.toHaveBeenCalled();

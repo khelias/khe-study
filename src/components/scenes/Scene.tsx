@@ -23,13 +23,21 @@ interface SceneProps {
   name: SceneName;
   /** Pixels that lie over the bottom of the screen now, when they vary. */
   below?: number;
+  /** That is a sheet as wide as the screen (`Keep`). */
+  sheet?: boolean;
   /** Nothing does: the scene is there to be looked at. */
   clear?: boolean;
   /** Placed in the scene's own units. */
   children?: React.ReactNode;
 }
 
-export const Scene: React.FC<SceneProps> = ({ name, below = 0, clear = false, children }) => {
+export const Scene: React.FC<SceneProps> = ({
+  name,
+  below = 0,
+  sheet = false,
+  clear = false,
+  children,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: window.innerWidth, height: window.innerHeight });
   useLayoutEffect(() => {
@@ -49,7 +57,9 @@ export const Scene: React.FC<SceneProps> = ({ name, below = 0, clear = false, ch
     ...keep,
     ...(clear
       ? { below: 0, beside: 0 }
-      : { below: below <= box.height * MOST_BELOW ? Math.max(keep.below, below) : keep.below }),
+      : sheet
+        ? { below, sheet }
+        : { below: below <= box.height * MOST_BELOW ? Math.max(keep.below, below) : keep.below }),
   });
   return (
     <div ref={ref} data-scene={name} className="scene absolute inset-0 overflow-clip">

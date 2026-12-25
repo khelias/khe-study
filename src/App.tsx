@@ -35,6 +35,8 @@ const App: React.FC = () => (
           <Route path="/" element={<HomeScreen />} />
           <Route path="/choose" element={<ChooseScreen />} />
           <Route path="/map" element={<MapScreen />} />
+          <Route path="/camps/:place" element={<CampScreen />} />
+          {/* Where a full camp was before it moved to the album. */}
           <Route path="/map/:place" element={<CampScreen />} />
           <Route path="/album" element={<AlbumScreen />} />
           <Route path="/parent" element={<ParentScreen />} />

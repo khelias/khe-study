@@ -30,11 +30,11 @@ describe('GameMenu', () => {
     expect(sound).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(sound);
     expect(on.onToggleSound).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Kuidas mängida' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mängu reeglid' }));
     expect(on.onShowDescription).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Muuda taset: 3' }));
     expect(on.onLevelClick).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Koju' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Välju mängust' }));
     expect(on.onReturnToMenu).toHaveBeenCalledOnce();
     expect(screen.getByRole('link', { name: 'Lapsevanemale' })).toHaveAttribute('href', '/parent');
     expect(screen.getAllByRole('switch')).toHaveLength(1);

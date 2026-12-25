@@ -1,5 +1,5 @@
 /**
- * Tehtesprint's race over rows of three stones, each with a number: the right answer is a leap towards
+ * Võidujooks's race over rows of three stones, each with a number: the right answer is a leap towards
  * the finish, a wrong one a stumble and a leap back, and an animal goes there at an even pace. Who wins meets a faster one next. Pure: the view holds the race.
  */
 import type { FactStats } from '../learner/types';

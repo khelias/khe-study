@@ -25,6 +25,7 @@ import { AchievementSticker } from '../../components/stickers/Sticker';
 import { FULL_CAMPS_STARS } from '../../meta/camps';
 import { nextAfterRound } from '../../meta/path';
 import { pathRoundUrl } from '../../utils/gameSlug';
+import { setLine } from '../menu/gameTitle';
 import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
 
@@ -47,6 +48,7 @@ export const GameResultScreen: React.FC = () => {
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
+  const camps = useGameStore((state) => state.activeLearnerProfile.camps);
   const variant = useGameStore((state) =>
     gameType
       ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
@@ -204,15 +206,15 @@ export const GameResultScreen: React.FC = () => {
                     ),
                   )}
                 />
-                {result.path.brings && (
-                  <p className="px-4 pb-1 text-lg font-bold">
-                    {formatText(
-                      result.path.brings === 'pick'
-                        ? t.path.pick
-                        : t.path.stars.replace('{count}', String(FULL_CAMPS_STARS)),
-                    )}
-                  </p>
-                )}
+                <p className="px-4 pb-1 text-lg font-bold leading-snug">
+                  {formatText(
+                    result.path.brings === 'pick'
+                      ? t.path.pick
+                      : result.path.brings === 'stars'
+                        ? t.path.stars.replace('{count}', String(FULL_CAMPS_STARS))
+                        : setLine(t, path, camps),
+                  )}
+                </p>
               </div>
             )}
             {reached && !isTimed && (

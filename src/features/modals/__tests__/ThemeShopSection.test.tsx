@@ -35,17 +35,19 @@ describe('ThemeShopSection', () => {
 
   it('shows the default theme as in use when nothing is applied', () => {
     render(<ThemeShopSection />);
-    expect(screen.getByRole('button', { name: 'Teema Klassikaline on kasutusel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Taust Klassikaline on kasutusel' })).toBeDisabled();
   });
 
   it('buys a theme and marks it in use', () => {
     setLearnerMeta({ stars: 30 });
     render(<ThemeShopSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' }));
 
-    expect(screen.getByRole('button', { name: 'Teema Meri on kasutusel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Kasuta teemat Klassikaline' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Taust Meri on kasutusel' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Võta taust Klassikaline kasutusele' }),
+    ).toBeEnabled();
     expect(learnerMeta().stars).toBe(0);
   });
 
@@ -53,18 +55,18 @@ describe('ThemeShopSection', () => {
     setLearnerMeta({ stars: 29 });
     render(<ThemeShopSection />);
 
-    const buy = screen.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' });
+    const buy = screen.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' });
     expect(buy).toBeDisabled();
-    expect(buy).toHaveAttribute('title', 'Pole piisavalt tähti');
+    expect(buy).toHaveAttribute('title', 'Tähti on veel vähe');
   });
 
   it('switches back to an owned theme', () => {
     setLearnerMeta({ stars: 0, ownedThemeIds: ['sea'] });
     render(<ThemeShopSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Kasuta teemat Meri' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Võta taust Meri kasutusele' }));
 
     expect(useGameStore.getState().activeLearnerProfile.preferences.theme).toBe('sea');
-    expect(screen.getByRole('button', { name: 'Teema Meri on kasutusel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Taust Meri on kasutusel' })).toBeDisabled();
   });
 });

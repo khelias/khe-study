@@ -1,5 +1,5 @@
 /**
- * Päev kellaga: a day in the wood set by the hands of a clock, and then a clock to stop in time.
+ * Keera kella: a day in the wood set by the hands of a clock, and then a clock to stop in time.
  * Pure and without words. A time is minutes since midnight; the dial shows it twice a day.
  */
 import type { RngFunction } from '../types/game';

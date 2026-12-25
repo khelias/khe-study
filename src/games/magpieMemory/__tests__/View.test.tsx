@@ -56,7 +56,7 @@ const show = (
   );
   const { rerender } = render(view());
   // The magpie shows a pair first; a board left halfway has none of it.
-  if (watches && said()?.startsWith('Jälgi!')) wait(SHOWN);
+  if (watches && said()?.startsWith('Vaata hoolega!')) wait(SHOWN);
   return (more: object) => rerender(view(more));
 };
 const wait = (ms: number) => {
@@ -89,7 +89,7 @@ describe('MagpieMemoryView', () => {
     look(1);
     expect(shut()).toBe(8);
     wait(3300);
-    expect(said()).toContain('Need on paar. Jäta meelde!');
+    expect(said()).toContain('Siin on paar. Jäta meelde!');
     const up = screen
       .getAllByTestId(/^heap-/)
       .filter((one) => !/^Hunnik/.test(one.getAttribute('aria-label')!));
@@ -105,7 +105,7 @@ describe('MagpieMemoryView', () => {
     show([SUMS]);
     expect(said()).toContain('Leia paarid!');
     look(1, 2);
-    expect(said()).toContain('1 + 1 = 2 Paar on sinu!');
+    expect(said()).toContain('1 + 1 = 2 Leidsid paari!');
     wait(TAKEN);
     expect(said()).toBe('Käi veel!');
     expect(shut()).toBe(6);
@@ -127,7 +127,7 @@ describe('MagpieMemoryView', () => {
     const sums = ['8 + 5', '6 + 7'].map((it) => ({ ...face(0, 'sum', it), answer: '13' }));
     show([[...sums, ...SUMS.slice(2)]]);
     look(1, 2);
-    expect(said()).toContain('8 + 5 = 6 + 7 Paar on sinu!');
+    expect(said()).toContain('8 + 5 = 6 + 7 Leidsid paari!');
     wait(TAKEN);
     expect(screen.getByTestId('pile-child').textContent).toBe('13');
   });
@@ -135,7 +135,7 @@ describe('MagpieMemoryView', () => {
   it('covers two that are no pair, costs nothing, and gives the magpie its turn', () => {
     show([SUMS]);
     look(1, 3);
-    expect(said()).toBe('Need ei ole paar. 1 + 1, 1 + 2');
+    expect(said()).toBe('See ei ole paar. 1 + 1, 1 + 2');
     // A third heap stays shut meanwhile.
     look(5);
     expect(shut()).toBe(6);
@@ -166,7 +166,7 @@ describe('MagpieMemoryView', () => {
     }
     expect(onAnswer.mock.calls).toEqual([[false, { met: expect.any(Array) }]]);
     wait(3000);
-    expect(said()).toBe('Leia paarid! Uued hunnikud, uus katse.');
+    expect(said()).toBe('Leia paarid! Proovi uute hunnikutega!');
     expect(shut()).toBe(8);
   });
 
@@ -199,8 +199,8 @@ describe('MagpieMemoryView', () => {
   it('swaps two heaps in sight, whose names stay with their places', () => {
     show([SUMS], { recalls: 0, swapsEvery: 1 });
     look(1, 3);
-    for (let past = 0; past < 20000 && !/vahetab/.test(said() ?? ''); past += 100) wait(100);
-    expect(said()).toBe('Jälgi! Harakas vahetab kaks hunnikut.');
+    for (let past = 0; past < 20000 && !/ümber/.test(said() ?? ''); past += 100) wait(100);
+    expect(said()).toBe('Vaata hoolega! Harakas tõstab kaks hunnikut ümber.');
     const pairs = () => screen.getAllByTestId(/^heap-/).map((button) => button.dataset.qaPair);
     const before = pairs();
     wait(1500);
@@ -237,7 +237,7 @@ describe('MagpieMemoryView', () => {
     look(3);
     again({ paused: true });
     wait(5000);
-    expect(said()).toContain('Need ei ole paar.');
+    expect(said()).toContain('See ei ole paar.');
     again({ paused: false });
     wait(SEEN);
     expect(said()).toContain('Haraka kord!');
@@ -279,6 +279,6 @@ describe('MagpieMemoryView', () => {
     expect(hand()).toHaveLength(1);
     expect(hand()[0]!.dataset.qaPair).toBe(pair);
     fireEvent.click(hand()[0]!);
-    expect(said()).toContain('Paar on sinu!');
+    expect(said()).toContain('Leidsid paari!');
   });
 });

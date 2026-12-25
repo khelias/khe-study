@@ -1,4 +1,4 @@
-"""One drawn object per game, and the star, hearts, bell and acorn of the menus, in the lit world's materials and light:
+"""One drawn object per game, and the star, hearts, bell, gift, flame and acorn of the shell, in the lit world's materials and light:
 Blender -b --python art/objects.py -- OUT_DIR SAMPLES PIXELS [NAME...] (art/README.md)."""
 
 import math
@@ -347,6 +347,34 @@ def bell():
     cyl(dark_wood, 0.02, 0.09, (0, 0, 0.4), o, bevel=0.006)
 
 
+def gift():
+    o = grp(rot=(0, 0, 0.42), s=1.06)
+    box(red, (0.36, 0.36, 0.24), (0, 0, 0.12), o, bevel=0.018)
+    box(red, (0.41, 0.41, 0.085), (0, 0, 0.275), o, bevel=0.018)
+    for size, z in ((0.366, 0.12), (0.416, 0.275)):
+        h = 0.236 if z < 0.2 else 0.09
+        box(yellow, (0.075, size, h), (0, 0, z), o, bevel=0.006)
+        box(yellow, (size, 0.075, h), (0, 0, z), o, bevel=0.006)
+    for side in (-1, 1):
+        loop = [
+            (side * 0.15 * math.sin(a) * (1 - 0.25 * math.cos(a)), 0, 0.325 + 0.075 * (1 - math.cos(a)))
+            for a in [i * P / 12 for i in range(13)]
+        ]
+        tube([*loop, (0, 0, 0.335)], 0.024, yellow, o)
+        tube([(0, 0, 0.33), (side * 0.07, -0.05, 0.335), (side * 0.13, -0.1, 0.33)], 0.022, yellow, o)
+    ball(yellow, 0.042, (0, 0, 0.345), o)
+
+
+def flame():
+    """over the fire in a scene, whose own glowing ember is too bright to have a shape"""
+    o = grp()
+    for m, size, y in ((mat("ff7a1a", 0.35, coat=0.5), 1, 0), (mat("ffc62e", 0.35, coat=0.5), 0.6, -0.05)):
+        side = [(0.0, 0.0), (0.09, 0.012), (0.145, 0.07), (0.15, 0.14), (0.125, 0.2), (0.105, 0.27), (0.085, 0.21)]
+        tip = [(0.045, 0.31), (0.012, 0.42), (-0.012, 0.33), (-0.06, 0.24), (-0.085, 0.29), (-0.13, 0.2)]
+        back = [(-0.155, 0.12), (-0.135, 0.05), (-0.08, 0.01)]
+        cut([(a * size, b * size) for a, b in [*side, *tip, *back]], y, m, o, th=0.03, bevel=0.03, loc=(0, 0.02))
+
+
 def acorn():
     o = grp((-0.02, 0, 0.06), (0, 0.3, -0.2), 0.94)
     nut = ball(mat("d98f36", 0.3, coat=0.8), 0.155, (0, 0, 0.175), o, (1, 1, 1.32), n=64)
@@ -396,6 +424,8 @@ OBJECTS = [
     heart_full,
     heart_empty,
     bell,
+    gift,
+    flame,
     acorn,
 ]
 
@@ -405,7 +435,7 @@ sun = next(
 )  # higher than over the land, so a shadow stays in the picture
 sun.rotation_euler = Vector((0.34, 0.36, -0.87)).to_track_quat("-Z", "Y").to_euler()
 sun.data.angle = 0.22
-UNSHADED = {"star-gold", "heart-full", "heart-empty", "acorn"}  # drawn small, on a pill or as the mark
+UNSHADED = {"star-gold", "heart-full", "heart-empty", "acorn", "flame"}  # drawn small, on a pill or as the mark
 cam = bpy.data.cameras.new("camera")
 at, to = Vector((0, -3, 1.15)), Vector((0, 0, 0.235))
 eye = link(bpy.data.objects.new("camera", cam), None, at)

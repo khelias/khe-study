@@ -1,9 +1,12 @@
 /**
- * The album, opened from the map: every achievement, faint until it is earned, where a tap says what
+ * The album, opened from home: the camps that are full, to be looked at; every achievement, faint until it is earned, where a tap says what
  * it takes; then the stickers that games gave before the camps, each saying where and when it came from.
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { cardUrl } from '../../components/camp/pictures';
+import { CAMP_PLACES, CAMPS, isFull } from '../../meta/camps';
 import { useGameStore } from '../../stores/gameStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
@@ -22,6 +25,8 @@ export const AlbumScreen: React.FC = () => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const meta = useGameStore((state) => state.activeLearnerProfile.meta);
+  const camps = useGameStore((state) => state.activeLearnerProfile.camps);
+  const full = CAMP_PLACES.filter((place) => isFull(camps, place));
   const [openId, setOpenId] = useState<string | null>(null);
 
   // The day the page opened on; a reload after midnight moves it.
@@ -50,7 +55,33 @@ export const AlbumScreen: React.FC = () => {
   );
 
   return (
-    <Page title={formatText(t.album.title)} back={{ to: '/map', label: formatText(t.album.back) }}>
+    <Page title={formatText(t.album.title)} back={{ to: '/', label: formatText(t.album.back) }}>
+      {full.length > 0 && (
+        <section aria-labelledby="album-camps" className="mb-9">
+          {heading(t.album.camps, `${full.length} / ${CAMP_PLACES.length}`, 'album-camps')}
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {full.map((place) => (
+              <li key={place}>
+                <Link
+                  to={`/camps/${place}`}
+                  className="ui-card flex h-full flex-col items-center gap-2 px-2 pb-3 pt-4 text-center font-bold leading-tight transition-transform duration-100 active:scale-95"
+                >
+                  <span className="grid h-24 place-items-center">
+                    <img
+                      src={cardUrl(place, CAMPS[place].big)}
+                      alt=""
+                      draggable={false}
+                      className="max-h-24"
+                    />
+                  </span>
+                  {formatText(t.camp.places[place])}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="album-achievements">
         {heading(
           t.album.achievementStickers,

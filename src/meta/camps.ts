@@ -79,10 +79,13 @@ const openPlace = (camps: Camps): CampPlace | null =>
 /** Where the child is: the camp home shows. */
 export const placeOf = (camps: Camps): CampPlace => CAMP_PLACES[camps.at]!;
 
+/** The raft comes to every place but the first. */
+export type Landing = Exclude<CampPlace, 'summer'>;
+
 /** The place the raft can sail on to, once the camp the child is at is full; null when there is none. */
-export function sailsTo(camps: Camps): CampPlace | null {
+export function sailsTo(camps: Camps): Landing | null {
   const open = openPlace(camps);
-  return open === null || open === placeOf(camps) ? null : open;
+  return open === null || open === 'summer' || open === placeOf(camps) ? null : open;
 }
 
 export const sailOn = (camps: Camps): Camps => {
@@ -122,12 +125,19 @@ export const animalsIn = (camps: Camps, place: CampPlace): readonly CampAnimal[]
 const roomLeft = (camps: Camps): number =>
   CAMP_PLACES.reduce((sum, place) => sum + thingsOf(place).length - camps.things[place].length, 0);
 
+/** Nothing is in any camp yet: the child is here for the first time. */
+export const isBare = (camps: Camps): boolean =>
+  CAMP_PLACES.every((place) => camps.things[place].length === 0);
+
+/** Whether the next finished set still brings a thing to pick. */
+export const roomForPick = (camps: Camps): boolean => camps.owed < roomLeft(camps);
+
 /** The camps after a finished set of games: a pick is owed, or, when there is no room for it, stars. */
 export function afterSet(
   camps: Camps,
   games: readonly string[],
 ): { camps: Camps; brings: 'pick' | 'stars' } {
-  const picks = camps.owed < roomLeft(camps);
+  const picks = roomForPick(camps);
   return {
     camps: {
       ...camps,

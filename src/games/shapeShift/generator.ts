@@ -9,7 +9,7 @@ import { nothingMet } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import type { GeneratorContext, RngFunction, ShapeShiftProblem } from '../../types/game';
 
-/** A round of Kujundaja: four figures for the level. */
+/** A round of Klotsipildid: four figures for the level. */
 export function generateShapeShift(
   level: number,
   rng: RngFunction = Math.random,

@@ -76,7 +76,7 @@ test('the hands bring five things of the day, and a clock stopped too early cost
     await dial(page).click();
     await phase(page, 'stopped');
   }
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 6_000,
   });
 });

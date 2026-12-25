@@ -48,14 +48,14 @@ test('the magpie shows a pair first, no pair costs nothing and gives the magpie 
   await expect(status(page)).toContainText('Leia paarid', { timeout: 15_000 });
   await expect(shut(page)).toHaveCount(12);
   await look(page, false);
-  await expect(status(page)).toContainText('Need ei ole paar.');
+  await expect(status(page)).toContainText('See ei ole paar.');
   await expect(status(page)).toContainText('Haraka kord!');
   while (await look(page, true)) {
-    await expect(status(page)).toContainText('Paar on sinu!');
-    await expect(status(page)).not.toContainText('Paar on sinu!', { timeout: 6_000 });
+    await expect(status(page)).toContainText('Leidsid paari!');
+    await expect(status(page)).not.toContainText('Leidsid paari!', { timeout: 6_000 });
   }
   await expect(page.getByTestId('round-lives')).toHaveAccessibleName('Elusid alles: 3');
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 8_000,
   });
 });

@@ -1,4 +1,4 @@
-/** A round of Tehtesprint: the race (`engine/race.ts`), its clock, and whom the child meets next. */
+/** A round of Võidujooks: the race (`engine/race.ts`), its clock, and whom the child meets next. */
 import { useEffect, useRef, useState } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import {

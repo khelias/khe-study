@@ -19,8 +19,8 @@ async function appBgImage(page: Page): Promise<string> {
 
 async function openShop(page: Page) {
   await page.goto('/study/');
-  await page.getByRole('button', { name: /^Tähed \d+, ava pood$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Teemad' })).toBeVisible();
+  await page.getByRole('button', { name: /^Tähti \d+, ava pood$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Taustad' })).toBeVisible();
 }
 
 test('buying a theme applies it at once and keeps it after reload', async ({ page }) => {
@@ -28,9 +28,9 @@ test('buying a theme applies it at once and keeps it after reload', async ({ pag
   expect(await appBg(page)).toBe(CLASSIC_BG);
   expect(await appBgImage(page)).toBe('none');
 
-  await page.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' }).click();
+  await page.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' }).click();
 
-  await expect(page.getByRole('button', { name: 'Teema Meri on kasutusel' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Taust Meri on kasutusel' })).toBeDisabled();
   expect(await appBg(page)).toBe(SEA_BG);
   expect(await appBgImage(page)).not.toBe('none');
 
@@ -39,10 +39,10 @@ test('buying a theme applies it at once and keeps it after reload', async ({ pag
   expect(await appBgImage(page)).not.toBe('none');
 
   await openShop(page);
-  await page.getByRole('button', { name: 'Kasuta teemat Klassikaline' }).click();
+  await page.getByRole('button', { name: 'Võta taust Klassikaline kasutusele' }).click();
 
   await expect(
-    page.getByRole('button', { name: 'Teema Klassikaline on kasutusel' }),
+    page.getByRole('button', { name: 'Taust Klassikaline on kasutusel' }),
   ).toBeDisabled();
   expect(await appBg(page)).toBe(CLASSIC_BG);
   expect(await appBgImage(page)).toBe('none');

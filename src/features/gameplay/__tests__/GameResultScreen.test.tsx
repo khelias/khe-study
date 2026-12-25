@@ -63,9 +63,9 @@ describe('GameResultScreen', () => {
 
     renderResultScreen();
 
-    expect(screen.getByRole('heading', { name: 'Ring tehtud!' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tehtud!' })).toBeInTheDocument();
     expect(screen.getByText('Said 2 tähte')).toBeInTheDocument();
-    expect(screen.getByText('Veel 2 ringi ja tuleb tase 2.')).toBeInTheDocument();
+    expect(screen.getByText('Veel 2 mängu ja jõuad 2. tasemele.')).toBeInTheDocument();
     expect(screen.getByTestId('level-way')).toHaveAttribute('data-reached', '1');
     expect(screen.getByTestId('level-way')).toHaveTextContent('2');
   });
@@ -92,7 +92,7 @@ describe('GameResultScreen', () => {
   it('promises no level after a timed round, which has none', () => {
     endRoundOf('multiplication_fact_drill_1_5', result());
     renderResultScreen();
-    expect(screen.getByRole('heading', { name: 'Ring tehtud!' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tehtud!' })).toBeInTheDocument();
     expect(screen.queryByTestId('round-end-level')).toBeNull();
   });
 
@@ -101,7 +101,7 @@ describe('GameResultScreen', () => {
 
     renderResultScreen();
 
-    expect(screen.getByText('Uus tase: 3!').closest('.level-up-moment')).not.toBeNull();
+    expect(screen.getByText('Jõudsid 3. tasemele!').closest('.level-up-moment')).not.toBeNull();
   });
 
   it('plays a new level in place of the usual tune, once it has settled', () => {
@@ -126,7 +126,7 @@ describe('GameResultScreen', () => {
     useGameStore.getState().recordMechanicLevelUp('balance_scale', 4);
     endRoundOf('balance_scale', result({ level: 4, highestLevel: 4 }), { status: 'lost' });
     renderResultScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Kergem: tase 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Proovi kergemat: 3. tase' }));
     expect(useGameStore.getState().getLevelProgress('balance_scale')).toMatchObject({
       level: 3,
       highestLevel: 4,
@@ -139,7 +139,7 @@ describe('GameResultScreen', () => {
 
     renderResultScreen();
 
-    expect(screen.getByText('Selle taseme oled juba läbinud.')).toBeInTheDocument();
+    expect(screen.getByText('See tase on sul juba tehtud.')).toBeInTheDocument();
   });
 
   it("lists the round's achievements", () => {
@@ -150,7 +150,7 @@ describe('GameResultScreen', () => {
 
     const row = screen.getByTestId('round-end-achievement');
     expect(row).toHaveTextContent('Esimene võit');
-    expect(row).toHaveTextContent('Uus saavutus');
+    expect(row).toHaveTextContent('Uus kleeps');
   });
 
   it('starts the next round with full lives', () => {
@@ -213,13 +213,13 @@ describe('GameResultScreen', () => {
     endRoundOf('word_builder', result({ path: { brings: null } }));
     renderResultScreen();
     expect(states()).toEqual(['done', 'later', 'later']);
-    expect(screen.getByRole('list', { name: 'Tehtud 1 mängu kolmest' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Kolmest mängust on tehtud 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Järgmine mäng' })).toBeInTheDocument();
   });
 
   it.each([
-    ['pick', 'Vali laagrisse midagi'],
-    ['stars', 'Laagrid on valmis: veel 5 tähte'],
+    ['pick', 'Nüüd saad laagrisse uue asja valida!'],
+    ['stars', 'Kõik laagrid on valmis, said 5 tähte!'],
   ] as const)('ends the path with all three and leads home to its %s', (brings, says) => {
     pathWith(3);
     endRoundOf('word_builder', result({ path: { brings } }));

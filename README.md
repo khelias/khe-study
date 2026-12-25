@@ -8,7 +8,7 @@
 math, logic and memory, in Estonian and English, for children practising at
 home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
 
-[![Nupukas at games.khe.ee/study: a child's camp by a river with a squirrel, a bear and a hare round the fire](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Nupukas at games.khe.ee/study: a child's camp by a river with animals round the fire, and under it the three next games by name](docs/screenshot.png)](https://games.khe.ee/study/)
 
 ## How it works
 

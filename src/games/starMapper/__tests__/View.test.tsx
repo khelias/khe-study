@@ -83,7 +83,7 @@ describe('Tähistaevas', () => {
     show(CARRY);
     wait(1700);
     expect(phase()).toBe('seek');
-    expect(said()).toBe('Vii Kassiopeia koju');
+    expect(said()).toBe('Leia taevast Kassiopeia');
     turnHome();
     expect(phase()).toBe('fit');
     vi.mocked(playScaleNote).mockClear();
@@ -98,7 +98,7 @@ describe('Tähistaevas', () => {
       asked: { fact: 'cassiopeia' },
       item: 'cassiopeia',
     });
-    expect(said()).toBe('Vii Luik koju');
+    expect(said()).toBe('Leia taevast Luik');
   });
 
   it('plays higher notes as the figure nears its stars', () => {
@@ -292,7 +292,7 @@ describe('Tähistaevas', () => {
     fireEvent.click(screen.getByTestId('star-close'));
     fireEvent.click(screen.getByTestId('star-shelf-close'));
     expect(phase()).toBe('seek');
-    expect(said()).toBe('Vii Kassiopeia koju');
+    expect(said()).toBe('Leia taevast Kassiopeia');
   });
 
   it('goes on with the same figure when the child comes back', () => {
@@ -304,7 +304,7 @@ describe('Tähistaevas', () => {
     wait(300);
     unmount();
     show(CARRY);
-    expect(said()).toBe('Vii Luik koju');
+    expect(said()).toBe('Leia taevast Luik');
     expect(phase()).toBe('rise');
   });
 

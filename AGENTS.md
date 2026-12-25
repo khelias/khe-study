@@ -33,9 +33,9 @@ parent's page.
   contrast. The shell is built from the `ui-*` classes there:
   `docs/shared-components.md`. `ok`, `bad`, `star` and `heart` each name a
   state, never an accent; `--sun` is the one thing to press next.
-- Pages: `/` the child's camp with the path's three games in a tray, `/choose`
-  every game, `/map` the river with the camps (`/map/<place>` a full one),
-  `/album`, `/parent`. A child's screens hold only what a child
+- Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`),
+  `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
+  one, `/album`, `/parent`. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
 - Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
   scenes in `src/components/scenes/`, the camps and the map in
@@ -43,8 +43,9 @@ parent's page.
   `src/components/pictures/objects/`, and two sheets of small pictures. An emoji
   in the data is a picture's name: a screen shows it with `Picture` or
   `PictureText`, never as a character.
-- A button a child presses carries a sign (`SignButton`), not a word
-  (ADR 0009 point 7); a new game shows its first move with `markFirst`, marks a safe step for a
+- A button a child presses carries a sign (`SignButton`), and what it chooses
+  between its name too (ADR 0009 point 7); Estonian texts are written as one would
+  say them to a child, never carried over from `en.ts`; a new game shows its first move with `markFirst`, marks a safe step for a
   stuck child with `markNudge` and has a hint for the lamp
   (ADR 0008 point 8) and its goal in the picture.
 - `npm run lint` ends with `khe-design-lint` (estate ADR-035 point 8; usage in
@@ -63,11 +64,11 @@ parent's page.
 Every game takes the whole screen in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,
 Laevade uputamine (`battlelearn`), Kujundite jooks (`shape_dash`), Kiirem kui
-harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
+harakas (`compare_sizes`), Peitus (`sentence_logic`), Keera kella
 (`time_match`), Sild (`unit_conversion`), Laulurong (`pattern`), Haraka mälumäng and Haraka summad (`picture_pairs` and
 `memory_math`, one view in `src/games/magpieMemory/`), Numbrimadu (the six
-snake bindings), Sõnakosk (`word_cascade`), Tehtesprint (the eight
-`fact_drill` bindings), Roborada (`robo_path`), Kujundaja (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
+snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
+`fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
 (`src/components/oak/`), and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Those are pictures drawn by `art/`,
@@ -201,12 +202,12 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   moved to the lit world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
   Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu, Sõnakosk and Roborada, never a miss, a
-  fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
+  fall, a row of cards that is too short, a late grab or a prick; in Keera kella hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Kujundaja and Tähistaevas nothing costs a life. In Kaalud
-  only too heavy a load costs a life. Tehtesprint has no
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid and Tähistaevas nothing costs a life. In Kaalud
+  only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves
   no level. The path's first game has no sums (`GameConfig.sums`) and one of the

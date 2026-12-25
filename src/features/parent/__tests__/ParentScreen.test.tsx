@@ -23,13 +23,13 @@ describe('ParentScreen', () => {
 
   it('adds a learner, who plays from then on, and removes one after asking', () => {
     renderParent();
-    fireEvent.click(screen.getByRole('button', { name: 'Lisa uus õppija' }));
-    fireEvent.change(screen.getByPlaceholderText('Nt. Mari'), { target: { value: 'Mari' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lisa mängija' }));
+    fireEvent.change(screen.getByPlaceholderText('Näiteks Mari'), { target: { value: 'Mari' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvesta' }));
     expect(learners()).toContain('Mari');
     expect(useGameStore.getState().activeLearnerProfile.displayName).toBe('Mari');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Kustuta õppija: Mari' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kustuta mängija: Mari' }));
     expect(learners()).toContain('Mari');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Kustuta' }));
     expect(learners()).not.toContain('Mari');
@@ -38,8 +38,8 @@ describe('ParentScreen', () => {
   it('gives a learner a name later, and the stars stay', () => {
     setLearnerMeta({ stars: 9 });
     renderParent();
-    fireEvent.click(screen.getByRole('button', { name: 'Muuda nime: Õppija' }));
-    const field = screen.getByPlaceholderText('Nt. Mari');
+    fireEvent.click(screen.getByRole('button', { name: 'Muuda nime: Mängija' }));
+    const field = screen.getByPlaceholderText('Näiteks Mari');
     expect(field).toHaveValue('');
     fireEvent.change(field, { target: { value: 'Mari' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvesta' }));
@@ -47,7 +47,7 @@ describe('ParentScreen', () => {
     expect(learnerMeta().stars).toBe(9);
 
     fireEvent.click(screen.getByRole('button', { name: 'Muuda nime: Mari' }));
-    expect(screen.getByPlaceholderText('Nt. Mari')).toHaveValue('Mari');
+    expect(screen.getByPlaceholderText('Näiteks Mari')).toHaveValue('Mari');
   });
 
   it('switches the sound, the free stars and the language', () => {
@@ -66,14 +66,14 @@ describe('ParentScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Mida laps harjutab/ }));
     expect(screen.getByTestId('parent-modal')).toHaveTextContent('Vali uus PIN');
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Statistika' }));
-    expect(screen.getByRole('dialog', { name: 'Statistika' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tulemused' }));
+    expect(screen.getByRole('dialog', { name: 'Tulemused' })).toBeInTheDocument();
   });
 
   it('deletes the progress only after asking', () => {
     setLearnerMeta({ stars: 9 });
     renderParent();
-    fireEvent.click(screen.getByRole('button', { name: 'Kustuta salvestatud tulemused' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kustuta kõik tulemused' }));
     expect(learnerMeta().stars).toBe(9);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Kustuta' }));
     expect(learnerMeta().stars).toBe(0);

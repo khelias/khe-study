@@ -16,6 +16,8 @@ export interface Keep {
   foot: number;
   /** Pixels the buttons and cards take at the bottom of the screen. */
   below: number;
+  /** What lies there is a sheet over the whole width, so the scene is only seen above it. */
+  sheet?: boolean;
   /** On a low screen those stand in a column this wide beside the scene, margins and all, */
   beside: number;
   /** and these rows fill the height. */
@@ -33,11 +35,12 @@ interface SceneFit {
 
 /** Where the game's thing stands in the arrival scene. */
 export const PLACES = places;
+/** Down to the hull of the boat and the ice hole, the lowest a child can pick. */
 export const CAMP_KEEP: Keep = {
-  foot: 584,
+  foot: 638,
   below: 236,
   beside: 300,
-  low: { top: 168, bottom: 612 },
+  low: { top: 168, bottom: 638 },
 };
 export const MAP_KEEP: Keep = { foot: 780, below: 40, beside: 0, low: { top: 50, bottom: 790 } };
 export const ARRIVAL_KEEP: Keep = {
@@ -49,6 +52,9 @@ export const ARRIVAL_KEEP: Keep = {
 
 const LOW = 521;
 
+/** Over a sheet the scene shows at least this many of its rows. */
+const SHEET_ROWS = 420;
+
 export function fitScene(box: Box, keep: Keep): SceneFit {
   const low = box.height < LOW && box.width > box.height;
   const across = box.width / SCENE.width;
@@ -58,6 +64,20 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
       scale,
       left: (box.width - keep.beside - SCENE.phone * scale) / 2,
       top: -keep.low.top * scale,
+      low,
+    };
+  }
+  if (keep.sheet) {
+    const clear = Math.max(0, box.height - keep.below);
+    const scale = Math.max(
+      across,
+      clear / keep.foot,
+      Math.min(box.width / SCENE.phone, clear / SHEET_ROWS),
+    );
+    return {
+      scale,
+      left: (box.width - SCENE.phone * scale) / 2,
+      top: clear - keep.foot * scale,
       low,
     };
   }

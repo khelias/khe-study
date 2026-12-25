@@ -1,4 +1,4 @@
-/** A round of Kujundaja: four figures. A block that is let go near a place it fits in lies there. */
+/** A round of Klotsipildid: four figures. A block that is let go near a place it fits in lies there. */
 import { useEffect } from 'react';
 import { playMoment, playSound } from '../../engine/audio';
 import { coverAll, fits, makes, turnOn, type Laid } from '../../engine/blocks';

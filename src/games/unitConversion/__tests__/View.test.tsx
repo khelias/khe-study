@@ -100,7 +100,7 @@ describe('UnitConversionView', () => {
     expect(onAnswer).not.toHaveBeenCalled();
     tap('50 sentimeetrit');
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'gap 2 m 50 cm' }]]);
-    expect(said()).toBe('Sobib täpselt!');
+    expect(said()).toBe('Täpselt paras!');
     // Nothing more is laid on it while somebody crosses.
     tap('1 meeter');
     expect(onAnswer).toHaveBeenCalledTimes(1);
@@ -162,7 +162,7 @@ describe('UnitConversionView', () => {
     wait(1200);
     expect(said()).toBe('Täpselt täis!');
     wait(1700);
-    expect(said()).toContain('Vii kõik loomad üle kahe käiguga!');
+    expect(said()).toContain('Vii kõik loomad kahe käiguga üle silla!');
   });
 
   it('takes a herd over in two trips', () => {
@@ -179,7 +179,7 @@ describe('UnitConversionView', () => {
     fireEvent.click(go());
     wait(2600);
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'load 4 kg' }]]);
-    expect(said()).toBe('Kõik on üle!');
+    expect(said()).toBe('Kõik said üle silla!');
   });
 
   it('breaks under too much, and everybody is back on the shore', () => {
@@ -193,7 +193,7 @@ describe('UnitConversionView', () => {
     expect(onAnswer.mock.calls).toEqual([[false, { item: 'load 4 kg' }]]);
     wait(2100);
     expect(pick('hiir, 20 grammi')).toHaveAttribute('aria-pressed', 'false');
-    expect(said()).toContain('Vii kõik loomad üle kahe käiguga!');
+    expect(said()).toContain('Vii kõik loomad kahe käiguga üle silla!');
   });
 
   it('counts whoever is left behind after the second trip as a miss', () => {

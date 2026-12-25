@@ -71,7 +71,7 @@ test('a fall costs no life; a wrong shape does, and the nuts of the round stay i
     }
   }
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 10_000,
   });
 

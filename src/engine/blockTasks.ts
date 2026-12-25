@@ -1,4 +1,4 @@
-/** What Kujundaja asks at each level: which figure, how it is shown, and the blocks in the child's tray. */
+/** What Klotsipildid asks at each level: which figure, how it is shown, and the blocks in the child's tray. */
 import type {
   BlockRound,
   BlockWish,

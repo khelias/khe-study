@@ -42,8 +42,8 @@ describe('StatsModal', () => {
     setLearnerMeta({ stars: 2 });
     render(<StatsModal stats={stats} unlockedAchievements={[]} onClose={vi.fn()} />);
 
-    const balanceCard = screen.getByText('Kasutatavad tähed').parentElement;
-    const lifetimeCard = screen.getByText('Kokku teenitud tähed').parentElement;
+    const balanceCard = screen.getByText('Tähti alles').parentElement;
+    const lifetimeCard = screen.getByText('Tähti kokku kogutud').parentElement;
 
     expect(balanceCard).toHaveTextContent('2');
     expect(lifetimeCard).toHaveTextContent('6');

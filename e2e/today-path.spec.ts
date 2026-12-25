@@ -3,6 +3,7 @@ import {
   expect,
   learnerProfile,
   LETTER_MATCH_ROUND,
+  playNext,
   pressMain,
   seedForPlay,
   seedStore,
@@ -63,7 +64,7 @@ test.describe('phone', () => {
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
     await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
 
-    await pressMain(page, 'Mängi: Tähedetektiiv');
+    await playNext(page);
     await expect(page).toHaveURL(/\/games\/letter-match\?path=1/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     const progress = page.getByTestId('round-end').getByTestId('path-progress');
@@ -72,10 +73,12 @@ test.describe('phone', () => {
     await pressMain(page, 'Järgmine mäng');
     await expect(page).toHaveURL(/\?path=2/);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
-    await expect(progress).toContainText('Vali laagrisse midagi', { timeout: 5_000 });
+    await expect(progress).toContainText('Nüüd saad laagrisse uue asja valida!', {
+      timeout: 5_000,
+    });
 
     await pressMain(page, 'Mine laagrisse');
-    const sheet = page.getByRole('dialog', { name: 'Vali laagrisse!' });
+    const sheet = page.getByTestId('camp-pick');
     await expect(sheet.getByRole('button')).toHaveCount(3);
     const picked = sheet.getByRole('button').first();
     const thing = (await picked.getAttribute('data-testid'))!.replace('pick-', '');
@@ -96,20 +99,22 @@ test.describe('phone', () => {
   }) => {
     await seedLearner(page, {}, { camps: FULL_SUMMER });
     await page.goto('/study/');
-    await expect(page.getByTestId('camp-full')).toHaveText('Laager on valmis!');
+    await expect(page.getByTestId('camp-full')).toContainText('Laager on valmis!');
     await pressMain(page, 'Sõida edasi');
     await expect(page).toHaveURL(/\/study\/map$/);
     await expect(page.getByTestId('map')).toHaveAttribute('data-sailing', 'false', {
       timeout: 10_000,
     });
 
-    await page.getByRole('link', { name: 'Vaata: Suvelaager' }).click();
-    await expect(page.locator('[data-camp-thing]')).toHaveCount(8);
-    await page.getByRole('link', { name: 'Tagasi kaardile' }).click();
-
     await pressMain(page, 'Mine laagrisse');
     await expect(page.getByTestId('path-tray')).toBeVisible();
     await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Kleepsud' }).click();
+    await page.getByRole('link', { name: 'Suvelaager' }).click();
+    await expect(page.locator('[data-camp-thing]')).toHaveCount(8);
+    await page.getByRole('link', { name: 'Tagasi' }).click();
+    await expect(page.getByRole('heading', { name: 'Minu kleepsud' })).toBeVisible();
   });
 
   test('stickers of the time before the camps are picks now, and stay in the album', async ({
@@ -122,11 +127,11 @@ test.describe('phone', () => {
     }));
     await seedLearner(page, { album }, { camps: null });
     await page.goto('/study/');
-    const sheet = page.getByRole('dialog', { name: 'Vali laagrisse!' });
+    const sheet = page.getByTestId('camp-pick');
     await expect(sheet).toBeVisible();
     // Another child gets to its own camp without picking for this one.
     await page.getByTestId('learner-chip').click();
-    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Kes mängib?' })).toBeVisible();
     await page.keyboard.press('Escape');
     for (const things of [1, 2]) {
       await sheet.getByRole('button').first().click();
@@ -135,8 +140,7 @@ test.describe('phone', () => {
     await expect(page.getByTestId('path-tray')).toBeVisible();
     await expect(sheet).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Kaart' }).click();
-    await page.getByRole('link', { name: 'Minu album' }).click();
+    await page.getByRole('link', { name: 'Kleepsud' }).click();
     await expect(page.getByTestId('album-sticker')).toHaveCount(6);
   });
 });
@@ -167,7 +171,7 @@ test.describe('desktop', () => {
     await expect(dialog.getByTestId('parent-preview')).toContainText('Harjutad: Matemaatika');
     await dialog.getByRole('button', { name: 'Sulge' }).click();
 
-    await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
+    await page.getByRole('link', { name: 'Tagasi avalehele' }).click();
     await expect(page.getByTestId('path-focus')).toHaveText('Harjutad: Matemaatika');
     const games = await storedPath(page);
     expect(games.slice(0, 2).map((id) => GAME_CONFIG[id]?.category)).toEqual(['math', 'math']);

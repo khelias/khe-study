@@ -1,6 +1,6 @@
 import { test, expect, seedStore, type Page } from './fixtures';
 
-const CATEGORIES = ['Keelemängud', 'Matemaatika', 'Loogika', 'Mälu'];
+const CATEGORIES = ['Keelemängud', 'Matemaatika', 'Nuputamine', 'Mälu'];
 
 const titlesFit = (page: Page) =>
   page
@@ -19,7 +19,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await seedStore(page, { favouriteGameIds: ['multiplication_big_snake'] });
     await page.goto('/study/');
-    await page.getByRole('link', { name: 'Vali ise' }).click();
+    await page.getByRole('link', { name: 'Kõik mängud' }).click();
     await expect(page).toHaveURL(/\/study\/choose$/);
     for (const name of ['Lemmikud', ...CATEGORIES]) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
@@ -37,10 +37,10 @@ for (const [width, height] of [
 test('a mechanic opens the pack picker, and a pack its game', async ({ page }) => {
   await seedStore(page);
   await page.goto('/study/choose');
-  await page.getByRole('button', { name: /^Tehtesprint - / }).click();
+  await page.getByRole('button', { name: /^Võidujooks - / }).click();
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /^Liitmissprint 20/ })
+    .getByRole('button', { name: /^Liitmisjooks 20/ })
     .click();
   await expect(page).toHaveURL(/\/study\/games\/addition-fact-drill-within-20/);
 });

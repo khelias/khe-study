@@ -70,11 +70,11 @@ test.describe('Kaalud in the lit world', () => {
       }
     }
     const end = page.getByTestId('round-end');
-    await expect(end.getByRole('heading', { name: 'Ring tehtud!' })).toBeVisible({
+    await expect(end.getByRole('heading', { name: 'Tehtud!' })).toBeVisible({
       timeout: 5_000,
     });
     await expect(end.getByText(/^Said \d+ täh/)).toBeVisible();
-    await expect(end.getByText('Tasemel 3: arvud kümneni')).toBeVisible();
+    await expect(end.getByText('Uus 3. tasemel: arvud kümneni')).toBeVisible();
   });
 
   test('level 9 lays every weight as a pair where level 8 lays one', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Kaalud in the lit world', () => {
     await expect(laid(page)).toHaveCount(0);
     await page.locator('[data-weight="1"]').click();
     await expect(laid(page)).toHaveCount(2);
-    await expect(page.getByText('Iga raskust läheb kausile kaks')).toBeVisible();
+    await expect(page.getByText('Iga kord läheb kausile kaks ühesugust')).toBeVisible();
   });
 });
 

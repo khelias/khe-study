@@ -26,8 +26,8 @@ test.describe('game feel', () => {
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
 
     const end = page.getByTestId('round-end');
-    await expect(end.getByText('Uus tase: 2!')).toBeVisible({ timeout: 5_000 });
-    await pressMain(page, 'Järgmine ring');
+    await expect(end.getByText('Jõudsid 2. tasemele!')).toBeVisible({ timeout: 5_000 });
+    await pressMain(page, 'Mängi edasi');
     await expectLevel(page, 2);
   });
 
@@ -38,7 +38,7 @@ test.describe('game feel', () => {
     const frame = () => canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 
     await page.getByRole('button', { name: 'Seaded' }).click();
-    await page.getByRole('button', { name: 'Kuidas mängida' }).click();
+    await page.getByRole('button', { name: 'Mängu reeglid' }).click();
     const sheet = page.getByRole('dialog').getByRole('button', { name: 'Mängi' });
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(300);
@@ -118,7 +118,7 @@ test.describe('game feel', () => {
     await expect(end.getByTestId('round-end-achievement').first()).toBeVisible({
       timeout: 5_000,
     });
-    await expect(end.getByTestId('round-end-achievement').first()).toContainText('Uus saavutus');
+    await expect(end.getByTestId('round-end-achievement').first()).toContainText('Uus kleeps');
   });
 });
 
@@ -136,7 +136,7 @@ test('under reduced motion nothing beats, floats or waves by itself', async ({ p
         .map(({ effect }) => String((effect as KeyframeEffect).target?.className)),
     );
   await page.goto('/study/');
-  await expect(page.locator('.ui-sign-main')).toBeVisible();
+  await expect(page.getByTestId('path-tray')).toBeVisible();
   await expect.poll(moving).toEqual([]);
   for (const slug of ['battlelearn', 'addition-snake', 'multiplication-fact-drill-1-5']) {
     await page.goto(`/study/games/${slug}?seed=3`);

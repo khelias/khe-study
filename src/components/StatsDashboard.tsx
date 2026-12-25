@@ -144,7 +144,8 @@ export const GameTypeStats: React.FC<GameTypeStatsProps> = ({ stats }) => {
                 )}
               </div>
               <span className="shrink-0 tabular-nums text-muted">
-                {count} {formatText(t.stats.gamesLabel)}
+                {count}{' '}
+                {formatText(count === 1 ? t.stats.gamesLabel_one : t.stats.gamesLabel_other)}
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-sunken">

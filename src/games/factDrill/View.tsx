@@ -1,5 +1,5 @@
 /**
- * Tehtesprint (ADR 0008): a race over rows of stones on the meadow. The squirrel leaps to the stone
+ * Võidujooks (ADR 0008): a race over rows of stones on the meadow. The squirrel leaps to the stone
  * with the right number, and an animal goes beside it at an even pace; who is beaten makes room for a
  * faster one.
  */

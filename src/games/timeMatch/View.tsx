@@ -1,5 +1,5 @@
 /**
- * Päev kellaga in the lit world (ADR 0008): the child turns the hands to a time, the wood follows
+ * Keera kella in the lit world (ADR 0008): the child turns the hands to a time, the wood follows
  * from dawn to night, and what the sentence says happens there; at the end a running clock is stopped.
  */
 import React, { useRef } from 'react';

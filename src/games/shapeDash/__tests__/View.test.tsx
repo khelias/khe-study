@@ -106,7 +106,7 @@ describe('ShapeDashView', () => {
   it('says where the squirrel goes until its first gate is passed', () => {
     usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 8 }) });
     show(track({ gates: [gate(2000), gate(4000)] }), { level: 3 });
-    expect(prompt()).toBe('Vii orav koju pessa!');
+    expect(prompt()).toBe('Aita orav pessa!');
     act(() => void usePlaySessionStore.getState().recordRoundAnswer(true));
     expect(prompt()).toBeUndefined();
   });
@@ -127,11 +127,17 @@ describe('ShapeDashView', () => {
   });
 
   it.each([
-    [stumpAt(130), 'Puuduta, et hüpata'],
-    [{ kind: 'leaves', from: 20, to: 900, leaves: [], pace: 2.5 }, 'Puuduta, et lehele hüpata'],
-    [{ kind: 'ropes', from: 20, to: 900, ropes: [{ x: 170, turn: 0 }] }, 'Puuduta, et lahti lasta'],
-    [{ kind: 'slope', from: 20, to: 2390, waves: 6 }, 'Allamäge hoia, ülesmäge lase lahti'],
-    [{ ...glide, from: 20 }, 'Hoia all, siis tõused'],
+    [stumpAt(130), 'Puuduta ja orav hüppab'],
+    [{ kind: 'leaves', from: 20, to: 900, leaves: [], pace: 2.5 }, 'Puuduta ja orav hüppab lehele'],
+    [
+      { kind: 'ropes', from: 20, to: 900, ropes: [{ x: 170, turn: 0 }] },
+      'Puuduta ja orav laseb köie lahti',
+    ],
+    [
+      { kind: 'slope', from: 20, to: 2390, waves: 6 },
+      'Allamäge hoia sõrm ekraanil, ülesmäge tõsta üles',
+    ],
+    [{ ...glide, from: 20 }, 'Hoia sõrm ekraanil, siis tõused'],
   ] as [ShapeDashStretch, string][])(
     'says what to do in a stretch at the first two levels',
     (stretch, how) => {

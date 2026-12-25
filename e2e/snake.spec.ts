@@ -90,7 +90,7 @@ test('berries bring the big apple and it the task, a wrong apple costs a life, a
   });
   await expect(status).toContainText('ei sobi', { timeout: 60_000 });
   await lives(page, 2);
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 180_000,
   });
 });

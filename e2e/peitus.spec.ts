@@ -45,7 +45,7 @@ test('a wrong heap costs a life, five are found, and the fox passes by three tim
     await expect(status).toHaveText('Rebane ei leidnud oravat!', { timeout: 15_000 });
   }
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 5_000,
   });
 });

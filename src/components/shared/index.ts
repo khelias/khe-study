@@ -11,4 +11,3 @@ export { InlinePrompt } from './InlinePrompt';
 export { PaidHintButtons } from './PaidHintButtons';
 export { Sign, SignButton } from './Sign';
 export { BackLink } from './BackLink';
-export { Way } from './Way';

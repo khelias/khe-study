@@ -23,22 +23,22 @@ test('two learners keep their own stars and themes', async ({ page }) => {
   });
   await page.goto('/study/');
 
-  await page.getByRole('button', { name: 'Tähed 100' }).click();
-  await page.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' }).click();
-  await expect(page.getByRole('button', { name: 'Teema Meri on kasutusel' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Tähti 100' }).click();
+  await page.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' }).click();
+  await expect(page.getByRole('button', { name: 'Taust Meri on kasutusel' })).toBeDisabled();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Tähed 70' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tähti 70' })).toBeVisible();
   expect(await appBg(page)).toBe(SEA_BG);
 
   await switchLearner(page, 'Jaan');
-  await expect(page.getByRole('button', { name: 'Tähed 0' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tähti 0' })).toBeVisible();
   await expect.poll(() => appBg(page)).toBe(CLASSIC_BG);
-  await page.getByRole('button', { name: 'Tähed 0' }).click();
-  await expect(page.getByRole('button', { name: 'Osta teema Meri, hind 30 tähte' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Tähti 0' }).click();
+  await expect(page.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' })).toBeDisabled();
   await page.keyboard.press('Escape');
 
   await switchLearner(page, 'Mari');
-  await expect(page.getByRole('button', { name: 'Tähed 70' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tähti 70' })).toBeVisible();
   await expect.poll(() => appBg(page)).toBe(SEA_BG);
 });
 
@@ -46,8 +46,8 @@ test('the shop gives free stars only while the demo switch is on', async ({ page
   await seedStore(page, { stars: 3 }, { once: true });
   await page.goto('/study/');
 
-  await page.getByRole('button', { name: 'Tähed 3' }).click();
-  await expect(page.getByRole('heading', { name: 'Teemad' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tähti 3' }).click();
+  await expect(page.getByRole('heading', { name: 'Taustad' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Lisa 50 tähte/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
@@ -56,12 +56,12 @@ test('the shop gives free stars only while the demo switch is on', async ({ page
   await expect(demo).toHaveAttribute('aria-checked', 'false');
   await demo.click();
   await expect(demo).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('link', { name: 'Tagasi menüüsse' }).click();
+  await page.getByRole('link', { name: 'Tagasi avalehele' }).click();
 
-  await page.getByRole('button', { name: 'Tähed 3' }).click();
+  await page.getByRole('button', { name: 'Tähti 3' }).click();
   await page.getByRole('button', { name: /Lisa 50 tähte/ }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Tähed 53' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tähti 53' })).toBeVisible();
 
   // The switch belongs to the device: a reload keeps it.
   await page.goto('/study/parent');

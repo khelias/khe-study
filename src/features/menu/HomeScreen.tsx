@@ -1,38 +1,45 @@
 /**
- * Home: the child's own camp with the next three games under it, and the ways to everything else
- * (ADR 0009). The games are played in any order, and the big button takes them from the first. When the
- * three are done the child picks something for the camp, and three new ones are there.
+ * Home: the child's own camp, and under it a panel with what to do next (ADR 0009 point 3): three games,
+ * played in any order, that bring something new for the camp, and then three new ones.
  */
 import React, { useEffect, useState } from 'react';
-import { LayoutGrid, Map } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
 import { useGameAudio } from '../../hooks/useGameAudio';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { playMoment } from '../../engine/audio';
-import { campOffer, placeOf, sailsTo, type CampThing } from '../../meta/camps';
+import { campOffer, isBare, placeOf, sailsTo, type CampThing } from '../../meta/camps';
 import { nextSlot } from '../../meta/path';
 import { Camp } from '../../components/camp/Camp';
 import { Scene } from '../../components/scenes/Scene';
 import { useHeight } from '../../components/scenes/useHeight';
-import { SignButton, Way } from '../../components/shared';
 import { Thing } from '../../components/pictures/Thing';
 import { pathRoundUrl } from '../../utils/gameSlug';
-import { Z_INDEX } from '../../utils/zIndex';
 import { ShopModal } from '../modals/ShopModal';
-import { StageDialog } from './StageDialog';
 import { focusTopic } from './focusTopic';
-import { learnerName, playLabel } from './gameTitle';
+import { learnerName, setLine } from './gameTitle';
+import { CampFull, NextGames, Pick, StageQuestion } from './HomePanel';
 import { LearnerDialog } from './LearnerDialog';
-import { PathTray } from './PathTray';
-import { PickSheet } from './PickSheet';
 
 /** A picked thing and who comes with it have the screen for themselves this long. */
 const ARRIVES_MS = 2000;
 
-/** Under the buttons, and between the games and the camp. */
-const FOOT_MARGIN = 14;
+/** Between the panel and the camp, and under a panel that floats. */
+const PANEL_GAP = 16;
+
+/** On a phone the panel is the whole width of the screen's foot. */
+const PHONE = '(max-width: 639px)';
+
+/** What was just picked, among what, and by whom. */
+interface Fresh {
+  picked: CampThing;
+  offer: readonly CampThing[];
+  /** The picks owed when it was asked. */
+  owed: number;
+  by: string;
+}
 
 /** Whose school was asked since the app was opened: closed without an answer, the question waits for the next start. */
 let askedOf: ReadonlySet<string> = new Set();
@@ -53,27 +60,29 @@ export const HomeScreen: React.FC = () => {
   const [open, setOpen] = useState<'shop' | 'learner' | null>(null);
   const stageless = useGameStore((state) => state.activeLearnerProfile.schoolStage === undefined);
   const [stageAsked, setStageAsked] = useState(askedOf);
-  const [fresh, setFresh] = useState<CampThing | null>(null);
+  const [arriving, setFresh] = useState<Fresh | null>(null);
 
   useEffect(() => {
     ensurePath();
   }, [ensurePath, learnerId]);
 
+  const fresh = arriving?.by === learnerId ? arriving : null;
+
   useEffect(() => {
-    if (fresh === null) return;
+    if (arriving === null) return;
     const settled = setTimeout(() => setFresh(null), ARRIVES_MS);
     return () => clearTimeout(settled);
-  }, [fresh]);
+  }, [arriving]);
 
-  // The camp stands clear of the games and the buttons, which are larger on a tablet.
-  const [foot, footHeight] = useHeight();
+  const [panel, panelHeight] = useHeight();
+  const sheet = useMediaQuery(PHONE);
 
   const place = placeOf(camps);
   const offer = campOffer(camps, learnerId);
-  const sails = sailsTo(camps) !== null;
-  const next = path ? nextSlot(path) : null;
+  // While the thing drops into the camp the question stays, so the panel keeps its height.
+  const asked = fresh ?? { offer, owed: camps.owed };
+  const sailTo = sailsTo(camps);
   const asksStage = stageless && !stageAsked.has(learnerId);
-  const picks = !open && !asksStage && fresh === null && offer.length > 0;
   const play = (slot: number, gameId: string) => {
     playClick();
     void navigate(pathRoundUrl(gameId, slot));
@@ -82,10 +91,6 @@ export const HomeScreen: React.FC = () => {
     playClick();
     void navigate('/map');
   };
-  const upNext = path && next !== null ? path.slots[next]!.gameId : null;
-  const main = sails
-    ? { label: t.camp.sail, go: sail }
-    : upNext && { label: playLabel(t, upNext), go: () => play(next!, upNext) };
   const show = (what: 'shop' | 'learner') => {
     playClick();
     setOpen(what);
@@ -93,95 +98,82 @@ export const HomeScreen: React.FC = () => {
   const pick = (thing: CampThing) => {
     if (!pickCampThing(thing)) return;
     playMoment('star', soundEnabled, 0.25);
-    setFresh(thing);
+    setFresh({ picked: thing, offer, owed: camps.owed, by: learnerId });
   };
 
   const pill =
-    'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[359px]:px-2.5 font-bold tabular-nums';
+    'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (
     <div className="relative h-full overflow-hidden">
-      <Scene name={place} below={footHeight + FOOT_MARGIN}>
-        <Camp camps={camps} place={place} fresh={fresh} />
+      <Scene name={place} below={panelHeight + (sheet ? 0 : PANEL_GAP)} sheet={sheet}>
+        <Camp camps={camps} place={place} fresh={fresh?.picked ?? null} />
       </Scene>
 
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 [&>*>*]:pointer-events-auto">
-        <div>
-          <div data-home-bar className="flex items-center justify-between gap-3">
-            <h1 className="home-name ui-title ui-title-cut flex shrink-0 items-center">
-              <Thing name="acorn" size={104} />
-              {t.menu.title}
-            </h1>
-            <div className="flex min-w-0 gap-2">
-              <button
-                type="button"
-                onClick={() => show('shop')}
-                aria-label={t.shop.starsBadge.replace('{value}', String(stars))}
-                className={`${pill} shrink-0`}
-              >
-                <Thing name="star-gold" size={30} className="-my-1 -ml-1.5" />
-                {stars}
-              </button>
-              <button
-                type="button"
-                data-testid="learner-chip"
-                onClick={() => show('learner')}
-                className={pill}
-                // Over the sheet too: what one child has to pick must not keep another from its own camp.
-                style={picks ? { position: 'relative', zIndex: Z_INDEX.MODALS + 1 } : undefined}
-              >
-                <span className="truncate">{learnerName(t, name)}</span>
-              </button>
-            </div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 low:right-[300px] [&>*]:pointer-events-auto">
+        <div data-home-bar className="flex items-center justify-between gap-3">
+          <h1 className="home-name ui-title ui-title-cut flex shrink-0 items-center">
+            <Thing name="acorn" size={104} />
+            {t.menu.title}
+          </h1>
+          <div className="flex min-w-0 gap-2">
+            <button
+              type="button"
+              onClick={() => show('shop')}
+              aria-label={t.shop.starsBadge.replace('{value}', String(stars))}
+              className={`${pill} shrink-0`}
+            >
+              <Thing name="star-gold" size={30} className="-my-1 -ml-1.5" />
+              {stars}
+            </button>
+            <button
+              type="button"
+              data-testid="learner-chip"
+              onClick={() => show('learner')}
+              className={pill}
+            >
+              <span className="truncate">{learnerName(t, name)}</span>
+            </button>
           </div>
-          {focus && (
-            <p data-testid="path-focus" className={`${line} mt-2`}>
-              {formatText(t.path.focusLine.replace('{topic}', focusTopic(t, focus)))}
-            </p>
-          )}
         </div>
+        {focus && (
+          <p data-testid="path-focus" className={`${line} mt-2`}>
+            {formatText(t.path.focusLine.replace('{topic}', focusTopic(t, focus)))}
+          </p>
+        )}
+      </div>
 
-        <div
-          ref={foot}
-          className={`home-ways mx-auto flex w-full max-w-sm flex-col items-center gap-3.5 md:max-w-md low:mx-0 low:w-[300px] low:self-end ${picks ? 'invisible' : ''}`}
-        >
-          {sails ? (
-            <p data-testid="camp-full" className={`${line} text-xl`}>
-              {formatText(t.camp.full)}
-            </p>
-          ) : (
-            path && (
-              <PathTray path={path} next={next} title={formatText(t.path.title)} onPlay={play} />
-            )
-          )}
-          <div className="flex w-full items-end justify-between">
-            <Way to="/choose" label={formatText(t.home.choose)} onGo={playClick}>
-              <LayoutGrid size={32} fill="currentColor" strokeWidth={1} aria-hidden />
-            </Way>
-            {main && (
-              <SignButton
-                sign="play"
-                main
-                size={116}
-                onClick={main.go}
-                label={formatText(main.label)}
-                className="ui-sign-calls"
-              />
-            )}
-            <Way to="/map" label={formatText(t.camp.map)} onGo={playClick}>
-              <Map size={34} strokeWidth={2.4} aria-hidden />
-            </Way>
-          </div>
-        </div>
+      <div ref={panel} data-testid="home-panel" className="home-panel">
+        {asksStage ? (
+          <StageQuestion onClose={() => setStageAsked(rememberAsked(learnerId))} />
+        ) : asked.offer.length > 0 ? (
+          // A new question each time, so the focus comes to it again.
+          <Pick
+            key={asked.owed}
+            place={place}
+            offer={asked.offer}
+            picked={fresh?.picked}
+            onPick={pick}
+          />
+        ) : sailTo ? (
+          <CampFull to={sailTo} onSail={sail} onGo={playClick} />
+        ) : (
+          path && (
+            <NextGames
+              path={path}
+              next={nextSlot(path)}
+              line={formatText(setLine(t, path, camps))}
+              welcome={isBare(camps) ? formatText(t.path.brings.camp) : null}
+              onPlay={play}
+              onGo={playClick}
+            />
+          )
+        )}
       </div>
 
       {open === 'shop' && <ShopModal onClose={() => setOpen(null)} />}
       {open === 'learner' && <LearnerDialog onClose={() => setOpen(null)} />}
-      {!open && asksStage && (
-        <StageDialog onClose={() => setStageAsked(rememberAsked(learnerId))} />
-      )}
-      {picks && <PickSheet place={place} offer={offer} onPick={pick} />}
     </div>
   );
 };

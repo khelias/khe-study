@@ -70,7 +70,7 @@ for (const [slug, size] of [
     await expect(squirrel).toHaveAttribute('data-step', String(size));
     expect(await stage?.evaluate((el) => el.isConnected)).toBe(true);
     await expect(lives(page)).toHaveAccessibleName('Elusid alles: 3');
-    await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+    await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
       timeout: 5_000,
     });
   });

@@ -89,7 +89,7 @@ test('a log too long costs a life, and five gaps and three loads end the round',
     if (done < 8) await expect.poll(() => turnOf(page), { timeout: 8_000 }).not.toBe(turn);
   }
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 5_000,
   });
 });

@@ -5,7 +5,7 @@ import { setLocale } from '../../../i18n';
 import { useGameStore } from '../../../stores/gameStore';
 import { HomeScreen } from '../HomeScreen';
 import { localDay } from '../../../meta/path';
-import { CAMPS, createCamps, type Camps } from '../../../meta/camps';
+import { CAMP_PLACES, CAMPS, createCamps, type Camps } from '../../../meta/camps';
 import { setCamps, setLearnerMeta } from '../../../test/utils';
 
 const Address = () => {
@@ -28,6 +28,7 @@ describe('HomeScreen', () => {
 
   beforeEach(() => {
     setLocale('et');
+    useGameStore.getState().setSchoolStage(2);
     useGameStore.setState({ soundEnabled: false });
     setLearnerMeta({
       stars: 12,
@@ -52,17 +53,56 @@ describe('HomeScreen', () => {
     expect(slots[0]!.querySelector('[data-thing="balance-scale"]')).not.toBeNull();
     expect(slots[1]!.querySelector('[data-thing="letter-match"]')).not.toBeNull();
     expect(slots[2]!.querySelector('[data-thing="pattern"]')).not.toBeNull();
+    expect(slots.map((slot) => slot.textContent?.replace('\u00AD', ''))).toEqual([
+      'Kaaludtehtud',
+      'Tähedetektiiv',
+      'Laulurong',
+    ]);
   });
 
-  it('plays the next round from its slot', () => {
+  it.each([
+    [0, 'Mängi kolm mängu ja vali laagrisse uus asi!'],
+    [1, 'Veel kaks mängu, siis saad laagrisse uue asja!'],
+    [2, 'Veel üks mäng, siis saad laagrisse uue asja!'],
+  ])('says what the set brings with %i of it done', (done, line) => {
+    setCamps({ things: { ...createCamps().things, summer: ['seats'] } });
+    const { path } = useGameStore.getState().activeLearnerProfile.meta;
+    const slots = path!.slots.map((slot, index) => ({ ...slot, done: index < done }));
+    setLearnerMeta({ path: { ...path!, slots } });
+    renderHome();
+    expect(screen.getByRole('heading', { name: line })).toBeInTheDocument();
+  });
+
+  it('says whose camp it is while nothing is in it', () => {
+    setLearnerMeta({ path: null });
+    renderHome();
+    expect(screen.getByRole('heading', { name: 'Siin on sinu laager!' })).toBeInTheDocument();
+    expect(screen.getByText('Mängi kolm mängu ja vali siia esimene asi!')).toBeInTheDocument();
+  });
+
+  it('says the stars a set brings once every camp is full', () => {
+    const things = Object.fromEntries(
+      CAMP_PLACES.map((place) => [place, [...CAMPS[place].small, CAMPS[place].big]]),
+    ) as Camps['things'];
+    setCamps({ things, at: 3 });
+    renderHome();
+    expect(
+      screen.getByRole('heading', { name: 'Veel kaks mängu, siis saad 5\u00A0tähte!' }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Kõik mängud', '/choose'],
+    ['Kleepsud', '/album'],
+  ])('leads to %s', (name, to) => {
+    renderHome();
+    fireEvent.click(screen.getByRole('link', { name }));
+    expect(screen.getByTestId('address')).toHaveTextContent(to);
+  });
+
+  it('plays the next game from its card', () => {
     renderHome();
     fireEvent.click(screen.getByRole('button', { name: 'Mängi: Tähedetektiiv' }));
-    expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=1/);
-  });
-
-  it('plays the next round from its picture', () => {
-    renderHome();
-    fireEvent.click(screen.getByTestId('path-play-1'));
     expect(screen.getByTestId('address')).toHaveTextContent(/^\/games\/.+path=1/);
   });
 
@@ -77,14 +117,14 @@ describe('HomeScreen', () => {
 
   it('shows the stars, which open the shop', () => {
     renderHome();
-    fireEvent.click(screen.getByRole('button', { name: 'Tähed 12, ava pood' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tähti 12, ava pood' }));
     expect(screen.getByRole('dialog', { name: 'Pood' })).toBeInTheDocument();
   });
 
   it('calls a learner nobody has named by the word for one', () => {
     expect(useGameStore.getState().activeLearnerProfile.displayName).toBe('Learner');
     renderHome();
-    expect(screen.getByTestId('learner-chip')).toHaveTextContent('Õppija');
+    expect(screen.getByTestId('learner-chip')).toHaveTextContent('Mängija');
   });
 
   it('deals three new games when the last ones are done', () => {
@@ -112,23 +152,26 @@ describe('HomeScreen', () => {
 
     beforeEach(() => {
       vi.useFakeTimers();
-      useGameStore.getState().setSchoolStage(2);
     });
     afterEach(() => void vi.useRealTimers());
 
     it('asks for one of three things, and puts it there with an animal', () => {
       setCamps({ owed: 1 });
       renderHome();
-      const sheet = screen.getByRole('dialog', { name: 'Vali laagrisse!' });
-      const choices = within(sheet).getAllByRole('button');
+      const question = screen.getByRole('heading', { name: 'Vali laagrisse uus asi!' });
+      expect(question).toHaveFocus();
+      const choices = within(screen.getByTestId('camp-pick')).getAllByRole('button');
       expect(choices).toHaveLength(3);
       expect(things()).toEqual([]);
       fireEvent.click(choices[0]!);
-      expect(screen.queryByRole('dialog')).toBeNull();
+      // The panel stays as it was while the thing drops in, so the camp does not move.
+      expect(choices[0]).toHaveAttribute('aria-pressed', 'true');
+      for (const choice of choices) expect(choice).toBeDisabled();
       expect(things()).toHaveLength(1);
       expect(document.querySelector('.camp-moves-in')).not.toBeNull();
       settle();
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByTestId('camp-pick')).toBeNull();
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
       expect(document.querySelector('.camp-drops')).toBeNull();
     });
 
@@ -146,13 +189,39 @@ describe('HomeScreen', () => {
       expect(names()).toEqual(expect.arrayContaining(left));
     });
 
+    it('says so when a camp takes its last thing', () => {
+      setCamps({ owed: 1, things: { ...createCamps().things, summer: [...CAMPS.summer.small] } });
+      renderHome();
+      expect(screen.getByRole('heading', { name: 'Laagri viimane asi!' })).toBeInTheDocument();
+      expect(within(screen.getByTestId('camp-pick')).getAllByRole('button')).toHaveLength(1);
+    });
+
+    it.each([
+      ['a pick', 'camp-pick', createCamps().things],
+      [
+        'a full camp',
+        'camp-full',
+        { ...createCamps().things, summer: [...CAMPS.summer.small, CAMPS.summer.big] },
+      ],
+    ])('asks where the child goes to school before %s', (_, waiting, things) => {
+      const store = useGameStore.getState();
+      store.setActiveLearner(store.addLearner({ displayName: 'Uus' }));
+      setCamps({ owed: 1, things });
+      renderHome();
+      expect(screen.getByTestId('stage-question')).toBeInTheDocument();
+      expect(screen.queryByTestId(waiting)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: '2. klassis' }));
+      expect(screen.getByTestId(waiting)).toBeInTheDocument();
+    });
+
     it('sends the child to the map from a full camp, before the picks owed', () => {
       const { small, big } = CAMPS.summer;
       const full: Camps['things'] = { ...createCamps().things, summer: [...small, big] };
       setCamps({ owed: 1, things: full });
       renderHome();
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(screen.getByTestId('camp-full')).toHaveTextContent('Laager on valmis!');
+      expect(screen.queryByTestId('camp-pick')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Kõik mängud' })).toBeInTheDocument();
+      expect(screen.getByTestId('camp-full')).toHaveTextContent(/Laager on valmis!.*sügis/);
       expect(screen.queryByTestId('path-tray')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Sõida edasi' }));
       expect(screen.getByTestId('address')).toHaveTextContent('/map');
@@ -176,16 +245,16 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mari' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('learner-chip')).toHaveTextContent('Mari');
-    expect(screen.getByRole('button', { name: 'Tähed 0, ava pood' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tähti 0, ava pood' })).toBeInTheDocument();
   });
 
   it('asks a learner where they go to school, once a visit', () => {
     const store = useGameStore.getState();
     store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
     renderHome();
-    expect(screen.getByTestId('stage-dialog')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '2. klass' }));
-    expect(screen.queryByTestId('stage-dialog')).toBeNull();
+    expect(screen.getByTestId('stage-question')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2. klassis' }));
+    expect(screen.queryByTestId('stage-question')).toBeNull();
     expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(9);
   });
 
@@ -196,6 +265,6 @@ describe('HomeScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
     unmount();
     renderHome();
-    expect(screen.queryByTestId('stage-dialog')).toBeNull();
+    expect(screen.queryByTestId('stage-question')).toBeNull();
   });
 });

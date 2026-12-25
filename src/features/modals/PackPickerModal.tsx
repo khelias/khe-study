@@ -1,4 +1,4 @@
-/** The packs of one mechanic to pick from (Numbrimadu, Tehtesprint). */
+/** The packs of one mechanic to pick from (Numbrimadu, Võidujooks). */
 import React from 'react';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';

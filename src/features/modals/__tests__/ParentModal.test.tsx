@@ -66,7 +66,7 @@ describe('ParentModal', () => {
     expect(await screen.findByText('Vale PIN')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Unustasid PIN-i?' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Kustuta PIN ja fookus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kustuta PIN ja teema' }));
     expect(useGameStore.getState().parentPin).toBeNull();
     expect(meta().focus).toBeNull();
     expect(meta().stars).toBe(7);

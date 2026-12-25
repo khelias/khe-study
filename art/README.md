@@ -134,7 +134,7 @@ on the snake's meadow; `pack.py` writes to `src/games/roboPath/art/`.
 
 ## The race
 
-The post at Tehtesprint's finish; its stones are Roborada's slabs, its squirrel the
+The post at Võidujooks's finish; its stones are Roborada's slabs, its squirrel the
 oak's and its rivals the shared animals. `pack.py` writes to
 `src/games/factDrill/art/`.
 
@@ -163,7 +163,7 @@ thing a child can put there, one picture a thing with its shadow. A thing is dra
 over a bare ground that only catches the shadow, and `PLACE-nothing.png` is that
 ground alone, which `pack.py` takes away from the others. It writes the layers, `places.json`
 with where each lies and where the animals stand, and the pictures of the
-things by themselves for the sheet they are picked from. `map.py` draws the river
+things by themselves for the panel they are picked from. `map.py` draws the river
 from above, a full camp of each place as a layer, and the raft; its way is in
 `map.json`. All of it takes about twenty minutes. Names after the scale draw only those things, and
 the place's own name its scene; `PLACE.json` is written anew each time.
@@ -174,11 +174,11 @@ the place's own name its scene; `PLACE.json` is written anew each time.
     uv run --with pillow python art/pack.py river /tmp/map
     npx prettier --write 'src/components/camp/art/*.json'
 
-## The arrival scene and Päev kellaga's
+## The arrival scene and Keera kella's
 
 Drawn as wide, on the same land. Each also writes where
 things stand in it, which `pack.py` gathers into `scenes/places.json`. `home` was
-the home page before the camps and is the place of Päev kellaga.
+the home page before the camps and is the place of Keera kella.
 
     draw art/home.py -- home /tmp/scenes/home.png 128 2
     draw art/home.py -- arrival /tmp/scenes/arrival.png 128 2

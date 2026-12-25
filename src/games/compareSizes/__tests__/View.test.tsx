@@ -103,13 +103,13 @@ describe('CompareSizesView', () => {
     wait(UNCOVERED_MS);
     fireEvent.click(heap('left'));
     expect(onAnswer.mock.calls).toEqual([[false, { item: '1 | 5' }]]);
-    expect(said()).toBe('1 < 5. Suurema sai harakas.');
+    expect(said()).toBe('1 < 5. Suurema viis harakas.');
     wait(NEXT_MS);
     const equal = screen.getByRole('button', { name: 'Võrdsed' });
     expect(equal.querySelectorAll('img')).toHaveLength(4);
     fireEvent.click(equal);
     expect(onAnswer).toHaveBeenLastCalledWith(true, { item: '3 | 3' });
-    expect(said()).toBe('3 = 3. Mõlemad on sinu!');
+    expect(said()).toBe('3 = 3. Said mõlemad endale!');
     expect(score()).toContain('Sinu pähklid: 7');
   });
 

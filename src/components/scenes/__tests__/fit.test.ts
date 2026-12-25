@@ -13,6 +13,25 @@ const SCREENS = [
   [2560, 1440],
 ] as const;
 
+describe('the camp over a sheet as wide as the screen', () => {
+  it.each([
+    [320, 568, 300],
+    [390, 844, 350],
+    [390, 844, 220],
+    [430, 932, 420],
+    [600, 900, 380],
+  ])('fills what is left of %ix%i above %i', (width, height, below) => {
+    const fit = fitScene({ width, height }, { ...CAMP_KEEP, below, sheet: true });
+    const side = ((SCENE.width - SCENE.phone) / 2) * fit.scale;
+    expect(fit.left - side).toBeLessThanOrEqual(0);
+    expect(fit.left + SCENE.phone * fit.scale + side).toBeGreaterThanOrEqual(width);
+    expect(fit.top).toBeLessThanOrEqual(0);
+    expect(fit.top + CAMP_KEEP.foot * fit.scale).toBeCloseTo(height - below);
+    // Under the sheet's round corners too.
+    expect(fit.top + SCENE.height * fit.scale).toBeGreaterThan(height - below + 24);
+  });
+});
+
 describe.each([
   ['camp', CAMP_KEEP],
   ['map', MAP_KEEP],

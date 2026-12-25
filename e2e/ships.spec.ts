@@ -54,12 +54,12 @@ test('three cones are free, a wrong answer costs a life, a right one gives cones
   await square(page, 'empty').click();
   await expect(status(page)).toContainText('Käbisid alles: 2');
   await square(page, 'ship').click();
-  await expect(status(page)).toContainText('tabamus');
+  await expect(status(page)).toContainText('pihtas');
   await expect(status(page)).toContainText('Käbisid alles: 2');
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
   await square(page, 'ship').click();
 
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 5_000,
   });
 });

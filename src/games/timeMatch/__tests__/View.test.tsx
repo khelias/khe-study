@@ -151,7 +151,7 @@ describe('TimeMatchView', () => {
     show();
     setDay();
     expect(onAnswer).toHaveBeenCalledTimes(5);
-    expect(said()).toContain('Vaata, sinu päev!');
+    expect(said()).toContain('Vaata, mis täna metsas juhtus!');
     wait(2300);
     // From dawn: the rooster first.
     expect(said()).toContain('Kukk kireb!');

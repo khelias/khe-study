@@ -9,6 +9,7 @@ import {
 } from '../../meta/camps';
 import { Animal } from '../animals/Animal';
 import type { AnimalName } from '../animals/pictures';
+import { Thing } from '../pictures/Thing';
 import { Piece } from '../oak/Piece';
 import { SPOTS, thingLayer } from './pictures';
 
@@ -20,6 +21,9 @@ const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   fox: { name: 'fox', size: 0.92 },
   frog: { name: 'frog', size: 0.75 },
 };
+
+/** Where the scenes' fire burns, in every camp. */
+const FIRE = { x: 176.5, y: 503, size: 80 };
 
 interface CampProps {
   camps: Camps;
@@ -66,6 +70,18 @@ export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null }) => {
         ),
       };
     }),
+    {
+      foot: FIRE.y,
+      piece: (
+        <Thing
+          key="fire"
+          name="flame"
+          size={FIRE.size}
+          className="camp-fire absolute"
+          style={{ left: FIRE.x - FIRE.size / 2, top: FIRE.y - FIRE.size * 0.81 }}
+        />
+      ),
+    },
     {
       foot: SPOTS.squirrel.y,
       piece: (

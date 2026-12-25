@@ -48,8 +48,8 @@ for (const [width, height] of [
       const menu = page.getByRole('dialog', { name: 'Tähedetektiiv' });
       await expect(menu.getByRole('switch', { name: 'Heli' })).toBeVisible();
       await expect(menu.getByRole('button', { name: /^Muuda taset: \d+$/ })).toBeVisible();
-      await expect(menu.getByRole('button', { name: 'Kuidas mängida' })).toBeVisible();
-      await expect(menu.getByRole('button', { name: 'Koju' })).toBeVisible();
+      await expect(menu.getByRole('button', { name: 'Mängu reeglid' })).toBeVisible();
+      await expect(menu.getByRole('button', { name: 'Välju mängust' })).toBeVisible();
       const parent = menu.getByRole('link', { name: 'Lapsevanemale' });
       await parent.scrollIntoViewIfNeeded();
       const box = await parent.boundingBox();
@@ -72,7 +72,7 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
     await expect(bar).toBeVisible({ timeout: 10_000 });
     expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.getByRole('button', { name: 'Seaded' }).click();
-    await page.getByRole('button', { name: 'Kuidas mängida' }).click();
+    await page.getByRole('button', { name: 'Mängu reeglid' }).click();
     const help = await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Mängi' })
@@ -106,6 +106,7 @@ test('the statistics question is asked on home only and covers nothing there', a
     { width: 320, height: 568 },
     { width: 375, height: 667 },
     { width: 844, height: 390 },
+    { width: 932, height: 430 },
     { width: 1024, height: 768 },
   ]) {
     await page.setViewportSize(size);
@@ -129,7 +130,7 @@ test('the statistics question is asked on home only and covers nothing there', a
     });
     expect(covered).toEqual([]);
   }
-  await page.getByRole('link', { name: 'Vali ise' }).click();
-  await expect(page.getByRole('heading', { name: 'Vali ise' })).toBeVisible();
+  await page.getByRole('link', { name: 'Kõik mängud' }).click();
+  await expect(page.getByRole('heading', { name: 'Kõik mängud' })).toBeVisible();
   await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
 });

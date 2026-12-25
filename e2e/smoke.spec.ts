@@ -12,7 +12,7 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveTitle('Nupukas | KHE Games');
     await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
-    await page.getByRole('link', { name: 'Vali ise' }).click();
+    await page.getByRole('link', { name: 'Kõik mängud' }).click();
     await expect(page.getByRole('button', { name: /^Silbimeister - / })).toBeVisible();
   });
 
@@ -26,6 +26,11 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveTitle('Kaalud | Nupukas');
 
     await expect(page.getByTestId('game-bar')).toBeVisible();
+  });
+
+  test('the old address of a full camp still leads somewhere', async ({ page }) => {
+    await page.goto('/study/map/summer');
+    await expect(page).toHaveURL(/\/study\/album$/);
   });
 
   test('the back button leaves a game for the picker in one step', async ({ page }) => {

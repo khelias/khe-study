@@ -22,23 +22,20 @@ async function apart(page: Page, a: string, b: string): Promise<boolean> {
 }
 
 for (const [width, height] of SCREENS) {
-  test(`the path's three places stand clear of the buttons and the title at ${width}x${height}`, async ({
+  test(`the three games stand under the camp and clear of the title at ${width}x${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await seedStore(page);
     await page.goto('/study/');
-    const play = '.ui-sign-main';
-    await expect(page.locator(play)).toBeVisible();
+    await expect(page.getByTestId('path-tray')).toBeVisible();
+    expect(await apart(page, '[data-testid="home-panel"]', '[data-home-bar]')).toBe(true);
     for (const slot of [0, 1, 2]) {
-      const thing = `[data-testid="path-slot-${slot}"] [data-thing]`;
-      expect(await apart(page, thing, play), `place ${slot} and the button`).toBe(true);
-      expect(await apart(page, thing, 'h1'), `place ${slot} and the title`).toBe(true);
-      const box = await page.locator(thing).boundingBox();
-      if (!box) throw new Error('no thing');
-      expect(box.x + box.width / 2).toBeGreaterThan(0);
-      expect(box.x + box.width / 2).toBeLessThan(width);
-      expect(box.y + box.height / 2).toBeGreaterThan(0);
+      const box = await page.getByTestId(`path-slot-${slot}`).boundingBox();
+      if (!box) throw new Error('no game');
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -102,12 +99,12 @@ test('a child is asked once where they go to school, and the games begin there',
 }) => {
   await page.addInitScript(() => window.localStorage.setItem('app_locale', 'et'));
   await page.goto('/study/');
-  const dialog = page.getByRole('dialog', { name: 'Kus sa käid?' });
-  await dialog.getByRole('button', { name: '2. klass' }).click();
-  await expect(dialog).toHaveCount(0);
+  const question = page.getByTestId('stage-question');
+  await question.getByRole('button', { name: '2. klassis' }).click();
+  await expect(question).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
-  await expect(dialog).toHaveCount(0);
+  await expect(question).toHaveCount(0);
   await page.goto('/study/games/balance-scale');
   await expectLevel(page, 9);
 });

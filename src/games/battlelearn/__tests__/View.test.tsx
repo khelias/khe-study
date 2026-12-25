@@ -108,7 +108,7 @@ describe('BattleLearnView question', () => {
     answer(0);
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false);
     expect(screen.getByTestId('battlelearn-answer-0')).toBeDisabled();
-    expect(status()).toContain('Vale vastus. Proovi teist.');
+    expect(status()).toContain('See ei ole õige. Proovi teist.');
     answer(0);
     expect(onAnswer).toHaveBeenCalledOnce();
     answer(1);
@@ -133,7 +133,7 @@ describe('BattleLearnView shooting', () => {
   it('uses a cone only for a miss and asks again when they are gone', () => {
     show(task({ cones: 2 }));
     shoot(0, 0);
-    expect(status()).toContain('A1: tabamus');
+    expect(status()).toContain('A1: pihtas');
     expect(board().cones).toBe(2);
     shoot(3, 3);
     expect(status()).toContain('D4: vesi');

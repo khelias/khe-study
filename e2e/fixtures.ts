@@ -240,10 +240,14 @@ export const promptFits = (page: Page, what: string) =>
 export const pressMain = (page: Page, name: string) =>
   page.locator('.ui-sign-main').and(page.getByRole('button', { name })).click({ force: true });
 
+/** Plays the path's next game from home. */
+export const playNext = (page: Page) =>
+  page.locator('[data-testid^="path-slot-"][data-state="next"]').getByRole('button').click();
+
 /** Leaves the game by the sign of home in its menu. */
 export async function goHome(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Seaded' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Koju' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Välju mängust' }).click();
 }
 
 /** On every screen: each control within reach, and the whole prompt in sight. */

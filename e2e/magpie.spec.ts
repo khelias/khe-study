@@ -30,7 +30,7 @@ test('a wrong heap costs a life, a late one does not, and the hoards are counted
   await expect(status).toContainText('Harakas jõudis ette!', { timeout: 20_000 });
   await expect(lives).toHaveAccessibleName('Elusid alles: 3');
   await heap(page, false).click();
-  await expect(status).toContainText('Suurema sai harakas.');
+  await expect(status).toContainText('Suurema viis harakas.');
   await expect(lives).toHaveAccessibleName('Elusid alles: 2');
 
   for (let right = 1; right <= 8; right++) {
@@ -41,7 +41,7 @@ test('a wrong heap costs a life, a late one does not, and the hoards are counted
   }
   await expect(page.getByTestId('race-child')).toBeVisible({ timeout: 5_000 });
   await expect(status).toContainText(/Sinul \d+, harakal \d+/, { timeout: 5_000 });
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
+  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 5_000,
   });
 });

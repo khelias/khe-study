@@ -19,7 +19,7 @@ const renderAt = (path: string) =>
         <Address />
         <Routes>
           <Route path="/map" element={<MapScreen />} />
-          <Route path="/map/:place" element={<CampScreen />} />
+          <Route path="/camps/:place" element={<CampScreen />} />
           <Route path="*" element={null} />
         </Routes>
       </MemoryRouter>
@@ -50,10 +50,8 @@ describe('the map of the river', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows only the way to the child’s own camp before any is full', () => {
+  it('leads home when there is nowhere to sail', () => {
     renderAt('/map');
-    expect(screen.queryByTestId('map-summer')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Mine laagrisse' }));
     expect(address()).toBe('/');
   });
 
@@ -61,15 +59,21 @@ describe('the map of the river', () => {
     setCamps({ things: { ...createCamps().things, summer: everything('summer') } });
     renderAt('/map');
     expect(screen.getByTestId('map').dataset.sailing).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Sõidame edasi!' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mine laagrisse' })).toBeNull();
 
     act(() => void vi.advanceTimersByTime(10_000));
     expect(camps().at).toBe(1);
     expect(screen.getByTestId('map').dataset.sailing).toBe('false');
-    expect(screen.getByRole('button', { name: 'Mine laagrisse' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Siin on sügis!' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mine laagrisse' }));
+    expect(address()).toBe('/');
+  });
 
-    fireEvent.click(screen.getByTestId('map-summer'));
-    expect(address()).toBe('/map/summer');
+  it('shows a full camp', () => {
+    setCamps({ things: { ...createCamps().things, summer: everything('summer') } });
+    renderAt('/camps/summer');
+    expect(screen.getByRole('heading', { name: 'Suvelaager' })).toBeInTheDocument();
     expect(document.querySelectorAll('[data-camp-thing]')).toHaveLength(8);
   });
 
@@ -92,18 +96,19 @@ describe('the map of the river', () => {
   it('lifts the mist off the last place', () => {
     const mist = () =>
       Number(/-?[\d.]+/.exec(screen.getByTestId('map-mist').style.transform)![0]) + SCENE.height;
+    const full = { summer: everything('summer'), autumn: everything('autumn') };
+    setCamps({ things: { ...createCamps().things, summer: everything('summer') } });
     const { unmount } = renderAt('/map');
     const first = mist();
     unmount();
-    const full = { summer: everything('summer'), autumn: everything('autumn') };
-    setCamps({ things: { ...full, winter: everything('winter'), sea: [] }, at: 3 });
+    setCamps({ things: { ...full, winter: everything('winter'), sea: [] }, at: 2 });
     renderAt('/map');
     expect(first).toBeGreaterThan(0);
     expect(mist()).toBe(0);
   });
 
-  it.each(['summer', 'nowhere'])('goes back to the map from %s, no full camp', (place) => {
-    renderAt(`/map/${place}`);
-    expect(address()).toBe('/map');
+  it.each(['summer', 'nowhere'])('goes back to the album from %s, no full camp', (place) => {
+    renderAt(`/camps/${place}`);
+    expect(address()).toBe('/album');
   });
 });

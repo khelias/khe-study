@@ -351,8 +351,8 @@
 
   /* On a tablet, further from the eyes and touched with the whole arm, the controls are larger. */
   @media (min-width: 768px) and (min-height: 600px) {
-    .home-ways {
-      zoom: 1.3;
+    .home-panel {
+      zoom: 1.2;
     }
 
     .under-bar {
@@ -376,6 +376,149 @@
     .bar-pill [data-heart],
     .bar-pill > [data-thing] {
       zoom: 1.35;
+    }
+  }
+
+  /* What to do next, under the camp: the foot of a phone's screen, a floating card on a wider one, and
+     a column beside the camp on a phone on its side (`fitScene`). */
+  .home-panel {
+    position: absolute;
+    inset: auto 0 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 24px 24px 0 0; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+    background: var(--surface);
+    padding: 0.875rem 0.75rem max(0.875rem, env(safe-area-inset-bottom));
+  }
+
+  .home-answers {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @media (max-height: 660px) {
+    .home-answers .ui-btn {
+      min-height: 46px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .home-panel {
+      inset: auto auto 1rem 50%;
+      width: min(44rem, calc(100% - 2rem));
+      translate: -50% 0;
+      border-radius: 24px; /* design-lint-allow radius: as above */
+      padding: 1rem;
+    }
+
+    .home-answers {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .home-panel {
+      inset: 0 0 0 auto;
+      width: calc(300px + env(safe-area-inset-right));
+      translate: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: safe center;
+      border-radius: 24px 0 0 24px; /* design-lint-allow radius: as above */
+      padding: 0.75rem calc(0.75rem + env(safe-area-inset-right)) 0.75rem 0.75rem;
+    }
+
+    .home-answers {
+      display: grid;
+    }
+  }
+
+  /* One thing to press in the panel: a game, or a thing for the camp. */
+  .home-card {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    border-radius: 18px; /* design-lint-allow radius: as above */
+    background: var(--sunken);
+    padding-inline: 0.25rem;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.15;
+    transition: transform 100ms ease-out;
+  }
+
+  button.home-card:active {
+    transform: scale(0.96);
+  }
+
+  .home-card-pick[aria-pressed='true'] {
+    outline: 4px solid var(--study);
+    outline-offset: -4px;
+  }
+
+  .home-card-pick:disabled:not([aria-pressed='true']) {
+    opacity: 0.4;
+  }
+
+  .home-card-game {
+    flex-direction: column;
+    padding-block: 0.375rem 0.75rem;
+  }
+
+  [data-state='next'] > .home-card-game {
+    background: color-mix(in srgb, var(--sun) 28%, var(--surface));
+    outline: 4px solid var(--sun);
+    outline-offset: -4px;
+  }
+
+  [data-state='done'] > .home-card-game > :not(.home-card-sign) {
+    opacity: 0.55;
+  }
+
+  .home-card-sign {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--surface);
+  }
+
+  [data-state='next'] > .home-card-game > .home-card-sign {
+    background: var(--sun);
+  }
+
+  [data-state='done'] > .home-card-game > .home-card-sign {
+    background: var(--study);
+    color: var(--surface);
+  }
+
+  @media (max-width: 639px) and (max-height: 660px) {
+    .home-card-sign {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .home-card-game {
+      flex-flow: row wrap;
+      justify-content: center;
+      gap: 0.25rem 0.75rem;
+      padding: 0.375rem 0.5rem 0.625rem;
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .home-card-game {
+      flex-wrap: nowrap;
+      padding: 0.25rem 0.5rem 0.25rem 0.375rem;
     }
   }
 
@@ -428,30 +571,30 @@
 
 /*
  * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
- * app has its buttons. Here it is asked on home only, in one row at the top, and where the bar would lie
- * under it the bar waits for the answer: lower down it would cover the camp.
- * `data-theme` on <html> keeps it light.
+ * app has its buttons. Here it is asked on home only, in one row under the name, and at the top where the
+ * row has room for it. `data-theme` on <html> keeps it light.
  */
 body .khe-analytics-consent {
-  top: max(0.375rem, env(safe-area-inset-top));
+  top: calc(4.25rem + env(safe-area-inset-top));
   bottom: auto;
 }
 
+@media (min-width: 900px) and (min-height: 521px) {
+  body .khe-analytics-consent {
+    top: max(0.375rem, env(safe-area-inset-top));
+  }
+}
+
+/* Over the camp, not over the panel beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body .khe-analytics-consent {
+    left: calc(50% - 150px);
+  }
+}
+
 body:not(:has([data-home-bar])) .khe-analytics-consent,
-body:has([role='dialog']) .khe-analytics-consent {
+body:has([role='dialog'], [data-home-asks]) .khe-analytics-consent {
   display: none;
-}
-
-@media (max-width: 899px) {
-  body:has(.khe-analytics-consent) [data-home-bar] > :last-child {
-    visibility: hidden;
-  }
-}
-
-@media (max-width: 767px) {
-  body:has(.khe-analytics-consent) [data-home-bar] {
-    visibility: hidden;
-  }
 }
 
 /* khe-sites breaks it into two rows here. */
@@ -567,12 +710,23 @@ body .khe-analytics-consent a {
   }
 }
 
-.camp-choice {
-  transition: transform 100ms ease-out;
+.camp-fire {
+  transform-origin: 50% 81%;
+  animation: camp-fire 1.1s ease-in-out infinite alternate;
 }
 
-.camp-choice:active {
-  transform: scale(0.96);
+@keyframes camp-fire {
+  0% {
+    transform: scale(1) rotate(-1.5deg);
+  }
+
+  45% {
+    transform: scale(0.93, 1.09) rotate(1deg);
+  }
+
+  100% {
+    transform: scale(1.04, 0.95) rotate(2deg);
+  }
 }
 
 /* Over the part of the river the raft has not been to; it draws back as the raft sails on. */
@@ -1200,7 +1354,7 @@ html {
   }
 }
 
-/* Päev kellaga: the home scene from dawn to night. `paintDay` sets the time, on every frame. */
+/* Keera kella: the home scene from dawn to night. `paintDay` sets the time, on every frame. */
 .day-night {
   /* prettier-ignore */
   background: linear-gradient(#27346e, #3b4a8c 45%, #4a5c98); /* design-lint-allow gradient: the wood's night, ADR-0008 */
@@ -1897,7 +2051,7 @@ html {
   }
 }
 
-/* Tehtesprint: the rows of stones come nearer with every leap of the squirrel. */
+/* Võidujooks: the rows of stones come nearer with every leap of the squirrel. */
 .race-field,
 .race-runner,
 .race-settles {
@@ -2012,7 +2166,7 @@ html {
   }
 }
 
-/* Kujundaja: painted blocks seen from above, their shadow, and how each figure comes alive. */
+/* Klotsipildid: painted blocks seen from above, their shadow, and how each figure comes alive. */
 .paint-red {
   fill: #e4573d;
 }

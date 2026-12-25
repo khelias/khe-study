@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMP_ANIMALS, CAMP_PLACES, CAMPS } from '../../../meta/camps';
+import { CAMP_KEEP } from '../../scenes/fit';
 import { cardUrl, LEGS, mapLayer, sceneUrl, SPOTS, STOPS, thingLayer } from '../pictures';
 
 describe('the camps have every picture the rules name', () => {
@@ -11,6 +12,14 @@ describe('the camps have every picture the rules name', () => {
       expect(cardUrl(place, thing), thing).not.toBe('');
       expect(box.width * box.height, thing).toBeGreaterThan(0);
       expect(foot, thing).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(CAMP_PLACES)('%s: nothing a child picks is hidden by the panel', (place) => {
+    for (const thing of [...CAMPS[place].small, CAMPS[place].big]) {
+      const { box } = thingLayer(place, thing);
+      expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.foot);
+      expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.low.bottom);
     }
   });
 

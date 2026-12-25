@@ -62,7 +62,7 @@ test('a bump costs a life and keeps the cards; five boards end the round', async
   await expect(cards(page)).toHaveCount(slots);
   await expect(cards(page).and(page.locator('[aria-pressed="true"]'))).toHaveCount(1);
   await expect(page.getByTestId('world-prompt')).toContainText('Vii robot laadijani');
-  for (let i = 0; i < slots; i++) await key(page, 'Eemalda kaart').click();
+  for (let i = 0; i < slots; i++) await key(page, 'Võta kaart ära').click();
   await expect(cards(page)).toHaveCount(0);
 
   for (const [turn, { answer }] of tasks.entries()) {

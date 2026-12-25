@@ -24,7 +24,7 @@ describe('GameHeader', () => {
     render(bar(tasks(5)));
     expect(screen.getByRole('button', { name: 'Seaded' })).toBeInTheDocument();
     const goal = screen.getByTestId('round-goal');
-    expect(goal).toHaveTextContent('Ring 2/5');
+    expect(goal).toHaveTextContent('Tehtud 2/5');
     expect(goal.querySelectorAll('[data-dot]')).toHaveLength(5);
     expect(goal.querySelectorAll('.bg-study')).toHaveLength(2);
     expect(screen.getByTestId('round-lives')).toHaveAccessibleName('Elusid alles: 2');

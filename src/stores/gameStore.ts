@@ -114,7 +114,7 @@ export interface GameStore {
   addNestNuts: (count: number) => void;
   /** The hand has shown the active learner a game's first move. */
   noteMoveShown: (gameType: string) => void;
-  /** Whom the active learner races next in a game of Tehtesprint. */
+  /** Whom the active learner races next in a game of Võidujooks. */
   setRace: (gameType: string, rung: number) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;

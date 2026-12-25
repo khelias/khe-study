@@ -115,7 +115,7 @@ test('offline, the app reloads, opens a game by its address and plays a round', 
 
   await page.goto('/study/games/letter-match?seed=4');
   await answerLetterMatch(page, LETTER_MATCH_ROUND);
-  await expect(page.getByRole('heading', { name: 'Ring tehtud!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tehtud!' })).toBeVisible();
 });
 
 test('a new build replaces the old one, offline too, and leaves another app’s cache', async ({

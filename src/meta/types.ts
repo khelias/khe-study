@@ -37,7 +37,7 @@ export interface LearnerMeta {
   highScores: Record<string, number>;
   /** Nuts carried to the squirrels' nest in Kujundite jooks, over all its rounds. */
   nestNuts: number;
-  /** Tehtesprint: whom the learner races next in each of its games, as a place among the rivals. */
+  /** Võidujooks: whom the learner races next in each of its games, as a place among the rivals. */
   races: Record<string, number>;
   /** The game families whose first move the hand has shown. */
   movesShown: string[];

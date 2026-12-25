@@ -15,7 +15,7 @@ describe('the goal in the picture', () => {
     expect(tells(STAGE.kindergarten)).toEqual(LEVELS.map((l) => (l < 3 ? 'picture' : 'both')));
   });
 
-  it('shows the time on a small clock through the first four levels of Päev kellaga', () => {
+  it('shows the time on a small clock through the first four levels of Keera kella', () => {
     expect(LEVELS.filter((level) => generateTimeMatch(level, createRng(level)).showsGoal)).toEqual([
       1, 2, 3, 4,
     ]);

@@ -416,7 +416,7 @@ export interface StarMapperProblem extends BaseProblem {
   foundIds: string[];
 }
 
-// Kujundaja: figures of blocks, four a round
+// Klotsipildid: figures of blocks, four a round
 export interface BlockTask {
   /** Blocks into a shadow, the other half of a figure, or a figure after a model. */
   kind: 'fill' | 'mirror' | 'copy';

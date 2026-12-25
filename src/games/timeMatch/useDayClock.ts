@@ -1,5 +1,5 @@
 /**
- * A round of Päev kellaga: the child sets the hands for five things of the day, the day runs by
+ * A round of Keera kella: the child sets the hands for five things of the day, the day runs by
  * itself as a film, and then a running clock is stopped in time. All its time is the game loop's, so
  * a sheet stops it.
  */
