@@ -130,7 +130,7 @@ test('a new build replaces the old one, offline too, and leaves another app’s 
   await page.goto('/study/');
   expect(await buildMark(page)).toBe('b');
   await expect
-    .poll(() => shellCaches(page), { timeout: 15_000 })
+    .poll(() => shellCaches(page), { timeout: 45_000 })
     .toEqual([expect.not.stringMatching(oldShell ?? '')]);
   expect(await cacheNames(page)).toContain(OTHER_APP_CACHE);
 

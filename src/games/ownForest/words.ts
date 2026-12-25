@@ -1,91 +1,53 @@
-/** What Oma mets says, from the pack's words. */
-import { ANIMAL_ITEMS, THING_ITEMS } from '../../curriculum/packs/nature/forest';
-import {
-  isAnimal,
-  isCold,
-  tellingAt,
-  type ForestAnimal,
-  type ForestOption,
-  type ForestTask,
-} from '../../engine/ownForest';
-import type { LocaleCode } from '../../curriculum/types';
-import type { Translations } from '../../i18n';
+/** The words of the animals in the language of the screen, and the sentences they go into. */
+import { ANIMAL_ITEMS, THING_NAMES } from '../../curriculum/packs/nature/forest';
+import type { Words } from '../../curriculum/packs/nature/forestAnimal';
+import type { ForestAnimal, ForestThing, Need, Part } from '../../engine/ownForest';
+import { getLocale, getTranslations } from '../../i18n';
+import { fill } from '../../utils/fill';
+import { GAITS } from './prints';
 
-type Text = Translations['games']['own_forest'];
+export const say = (words: Words): string => words[getLocale()];
 
-/** A sentence, with its first letter large. */
-export const sentence = (text: string): string =>
-  text.charAt(0).toLocaleUpperCase() + text.slice(1);
+export const nameOf = (id: ForestAnimal): string => say(ANIMAL_ITEMS[id].name);
+export const factOf = (id: ForestAnimal): string => say(ANIMAL_ITEMS[id].fact);
+/** The young one's own word, as "kutsikas" or "cub", and all of its name. */
+export const youngOf = (id: ForestAnimal): { word: string; young: string } => {
+  const { word, young } = ANIMAL_ITEMS[id].family!;
+  return { word: say(word), young: say(young) };
+};
+export const cluesOf = (id: ForestAnimal): readonly string[] => ANIMAL_ITEMS[id].clues.map(say);
+export const thingName = (thing: ForestThing): string => say(THING_NAMES[thing]);
 
-export const animalName = (animal: ForestAnimal, locale: LocaleCode): string =>
-  ANIMAL_ITEMS[animal].name[locale];
+export const large = (text: string): string =>
+  text.charAt(0).toLocaleUpperCase('et') + text.slice(1);
 
-/** What a card is called; as food a thing goes by what there is to eat of it. */
-export function optionName(
-  option: ForestOption,
-  kind: ForestTask['kind'],
-  locale: LocaleCode,
-): string {
-  if (isAnimal(option)) return animalName(option, locale);
-  const { name, food } = THING_ITEMS[option];
-  return (kind === 'food' ? food : name)[locale];
-}
+/** A sentence about an animal, with a large letter at its beginning. */
+export const about = (
+  template: string,
+  id: ForestAnimal,
+  more: Record<string, string | number> = {},
+): string =>
+  large(fill(template, { who: nameOf(id), whose: say(ANIMAL_ITEMS[id].whose), ...more }));
 
-/** Where it lives, or what it eats in this month. */
-export function tells(
-  animal: ForestAnimal,
-  about: 'home' | 'food',
-  month: number,
-  locale: LocaleCode,
-): string {
-  const { home, cold, warm } = ANIMAL_ITEMS[animal].says;
-  if (about === 'home') return home[locale];
-  return ((isCold(month) && cold) || warm)[locale];
-}
+/** What it is followed by: tracks, one trail of slime, or signs. */
+export const trailOf = (id: ForestAnimal): 'tracks' | 'slime' | 'signs' => {
+  const foot = GAITS[id]?.foot;
+  return foot === 'sign' ? 'signs' : foot === 'slime' ? 'slime' : 'tracks';
+};
 
-interface Asked {
-  task: ForestTask;
-  level: number;
-  month: number;
-  /** A wrong one was picked, so what is true is told. */
-  missed: boolean;
-}
+/** What a part is called once it is known whose it is; it goes inside a sentence. */
+export const partName = (part: Part, id: ForestAnimal): string => {
+  const { partOf } = getTranslations().games.own_forest;
+  return fill(partOf[part === 'track' && trailOf(id) === 'signs' ? 'signs' : part], {
+    whose: say(ANIMAL_ITEMS[id].whose),
+  });
+};
 
-/** What is asked, and a smaller line under it. */
-export function ask(
-  { task, level, month, missed }: Asked,
-  text: Text,
-  locale: LocaleCode,
-): [string, string?] {
-  const { animal } = task;
-  const who = animalName(animal, locale);
-  switch (task.kind) {
-    case 'sign': {
-      const { riddle, signName } = ANIMAL_ITEMS[animal];
-      if (task.clue === 'riddle') return [riddle[locale], text.whoAmI];
-      return [text.whoCame, task.clue === 'sign' ? signName?.[locale] : undefined];
-    }
-    case 'home':
-    case 'food': {
-      const question = (task.kind === 'home' ? text.whereLives : text.whatEats).replace(
-        '{who}',
-        who,
-      );
-      const reads = tellingAt(level) === 'words' || missed;
-      return reads ? [question, tells(animal, task.kind, month, locale)] : [question];
-    }
-    case 'awake':
-      return [text.whoIsUp];
-    case 'winter':
-      return [text.whoSleeps];
-  }
-}
-
-/** What turned out to be true. */
-export function told(task: ForestTask, month: number, text: Text, locale: LocaleCode): string {
-  const who = animalName(task.animal, locale);
-  if (task.kind === 'home' || task.kind === 'food')
-    return tells(task.animal, task.kind, month, locale);
-  const say = { sign: text.itWas, awake: text.isUp, winter: text.sleeps }[task.kind];
-  return say.replace('{who}', who);
-}
+const taskOf = ({ kind }: Need) => getTranslations().games.own_forest.tasks[kind];
+export const taskTitle = (need: Need): string => about(taskOf(need).title, need.id);
+export const taskText = (need: Need): string => {
+  const { tracks } = getTranslations().games.own_forest.tasks;
+  const trail = trailOf(need.id);
+  const by = need.kind === 'tracks' && trail !== 'tracks' ? tracks[trail] : taskOf(need).text;
+  return about(by, need.id);
+};

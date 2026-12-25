@@ -76,7 +76,7 @@ Four properties of this shape are load-bearing:
 
 **What a learner has met is theirs (2026-12-24).** `seen` keeps, for each game, when each word, sum, figure or question was last asked and when it was missed, at most 200 a game, and 600 in the word games, whose pools are that large. A game with a fixed pool deals what was missed on an earlier day first, then what was never met, then what was met longest ago; one that makes its tasks up deals several and takes the best by the same order. Before, a list per device held the last items of three games and the rest was forgotten when the app closed, so siblings took each other's new tasks and yesterday's came back today. A library that schedules reviews (`ts-fsrs`) was set aside: it plans cards that somebody grades, while most tasks here are made up at a level when they are dealt.
 
-**A learner has a forest of their own (2026-12-25).** `forest`, beside `meta` as the camps are, keeps what stands in it, which animal lives there since which day, and the guests who wait (Oma mets, `src/engine/ownForest.ts`). It is state of its own and not a mastery: an animal that moved in stays, also when its facts are forgotten.
+**A learner has a forest of their own (2026-12-25).** `forest`, beside `meta` as the camps are, keeps where its year is, who asks for help, which parts of each animal's page are won, how often each kind of help is done, and what the child has built or grown there (Oma mets, `src/engine/ownForest.ts`). It is state of its own and not a mastery: a part once won stays, also when the fact is forgotten.
 
 ## Alternatives considered
 

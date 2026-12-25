@@ -1,23 +1,20 @@
-/** The pictures of Oma mets: the clearing and its things by season (`art/forest.py`), and what animals leave (`art/signs.py`). */
-import { useEffect } from 'react';
+/**
+ * The pictures of Oma mets: the clearing and its things by season (`art/forest.py`), the helps' own
+ * (`art/deeds.py`, `art/foods.py`, `art/own.py`), and everyone as they look in a season.
+ */
 import { animalBox, animalUrl, type AnimalName } from '../../components/animals/pictures';
 import { pieceBox as oakBox, pieceUrl as oakUrl } from '../../components/oak/pictures';
 import type { PieceBox } from '../../components/world/FlatPiece';
-import { byName, pictureSet, type PictureSet } from '../../components/world/pictureSet';
+import { byName, usePictures } from '../../components/world/pictureSet';
 import {
-  FOREST_ANIMALS,
   FOREST_THINGS,
-  isAbout,
-  isAnimal,
-  seasonOf,
   type ForestAnimal,
-  type ForestOption,
   type ForestThing,
   type Season,
 } from '../../engine/ownForest';
-import { ANIMAL_ITEMS } from '../../curriculum/packs/nature/forest';
+import { runs, type Food } from './foods';
 import places from './art/places.json';
-import { DWELLINGS, GUEST_AT } from './layout';
+import piecePlaces from './art/pieces/places.json';
 
 export interface Drawing {
   url: string;
@@ -41,83 +38,94 @@ export type Shape = ForestThing | 'oldtree-hollow' | 'pond-lodge';
 export const clearingUrl = (season: Season): string => URLS[`clearing-${season}`] ?? '';
 export const thingDrawing = (shape: Shape, season: Season): Drawing => own(`${shape}-${season}`);
 
-/** What an animal leaves behind besides its tracks; the bat is seen in the evening sky itself. */
-export const signDrawing = (animal: ForestAnimal): Drawing =>
-  animal === 'bat' ? animalDrawing('bat') : own(`sign-${animal}`);
+/** What an animal leaves behind besides its tracks. */
+export const signDrawing = (id: ForestAnimal): Drawing => own(`sign-${id}`);
 
 /** The ground a track is shown on. */
 export const soilOf = (season: Season): string =>
   season === 'winter' ? 'forest-soil forest-soil-winter' : 'forest-soil';
 
 export type Going = 'left' | 'right' | null;
+const GOINGS: readonly Going[] = [null, 'left', 'right'];
 
-/** The hare is white and the bull moose without his antlers while there is snow. */
-function dressed(animal: ForestAnimal, season: Season): string {
-  if (animal === 'rabbit') return season === 'winter' ? 'hare' : 'hare-brown';
-  return animal === 'moose' && season === 'winter' ? 'moose-bare' : animal;
+const PIECES = byName(
+  import.meta.glob<string>('./art/pieces/*.webp', {
+    eager: true,
+    query: '?url&no-inline',
+    import: 'default',
+  }),
+);
+export type Piece = keyof typeof piecePlaces;
+export const piece = (name: Piece): Drawing => ({
+  url: PIECES[name] ?? '',
+  box: piecePlaces[name],
+});
+
+/** The hare and the stoat are white and the bull moose without his antlers while there is snow. */
+function dressed(id: ForestAnimal, season: Season): string {
+  const winter = season === 'winter';
+  if (id === 'rabbit') return winter ? 'hare' : 'hare-brown';
+  if (id === 'stoat' && winter) return 'stoat-white';
+  return id === 'moose' && winter ? 'moose-bare' : id;
 }
 
-const drawn = (name: string): name is AnimalName => animalUrl(name as AnimalName) !== '';
-
-function animalDrawing(name: string): Drawing {
+function animal(name: string): Drawing | null {
   if (name === 'squirrel') return { url: oakUrl('squirrel-happy'), box: oakBox('squirrel-happy') };
-  return drawn(name) ? { url: animalUrl(name), box: animalBox(name) } : { url: '', box: [] };
+  const url = animalUrl(name as AnimalName);
+  return url ? { url, box: animalBox(name as AnimalName) } : null;
+}
+const NONE: Drawing = { url: '', box: [] };
+const stepsOf = (name: string, going: Going) =>
+  going && animal(`${name}-walk${going === 'right' ? '-right' : ''}`);
+
+/** One of them, standing or going; without steps of its own it only stands. */
+export function look(id: ForestAnimal, season: Season, going: Going = null): Drawing {
+  const name = dressed(id, season);
+  return stepsOf(name, going) ?? animal(name) ?? NONE;
 }
 
-/** An animal standing, or walking to one side. */
-export function figure(animal: ForestAnimal, season: Season, going: Going = null): Drawing {
-  const name = dressed(animal, season);
-  return animalDrawing(going ? `${name}-walk${going === 'right' ? '-right' : ''}` : name);
-}
+/** A food as it lies there, or an animal that is caught as it runs by. */
+export const foodDrawing = (food: Food, season: Season, going: Going = null): Drawing =>
+  runs(food) ? look(food, season, going) : piece(food === 'acorn' ? food : `food-${food}`);
 
-/** What an option looks like, on its card and where it is told. */
-export const optionDrawing = (option: ForestOption, season: Season): Drawing =>
-  isAnimal(option)
-    ? figure(option, season)
-    : thingDrawing(option === 'hollow' ? 'oldtree-hollow' : option, season);
+const YOUNG: Readonly<Partial<Record<ForestAnimal, string>>> = {
+  moose: 'moose-bare',
+  rabbit: 'hare-brown',
+};
+const youngName = (id: ForestAnimal) => `young-${YOUNG[id] ?? id}`;
+export const drawnYoung = (id: ForestAnimal): boolean => animal(youngName(id)) !== null;
+/** Its young one, standing or running. */
+export const lookYoung = (id: ForestAnimal, going: Going = null): Drawing =>
+  stepsOf(youngName(id), going) ?? animal(youngName(id)) ?? NONE;
 
-const standing = (season: Season): Drawing[] => [
-  ...FOREST_THINGS.map((thing) => thingDrawing(thing, season)),
-  thingDrawing('oldtree-hollow', season),
-  thingDrawing('pond-lodge', season),
-  ...FOREST_ANIMALS.flatMap((animal) => [signDrawing(animal), figure(animal, season)]),
+/** Every picture the games and the book may show, in any season: a dam is always built in autumn. */
+export const allUrls = (ids: readonly ForestAnimal[]): string[] => [
+  ...new Set(
+    [
+      ...Object.values(URLS),
+      ...Object.values(PIECES),
+      ...ids.flatMap((id) =>
+        GOINGS.flatMap((going) => [
+          look(id, 'winter', going).url,
+          look(id, 'summer', going).url,
+          drawnYoung(id) ? lookYoung(id, going).url : '',
+        ]),
+      ),
+    ].filter(Boolean),
+  ),
 ];
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-
-/** The steps of those who are about: both ways of one that roams, and the others' only way home. */
-const walking = (season: Season): Drawing[] =>
-  FOREST_ANIMALS.filter((animal) =>
-    MONTHS.some((month) => seasonOf(month) === season && isAbout(ANIMAL_ITEMS[animal], month)),
-  ).flatMap((animal) => {
-    const { home, roam } = DWELLINGS[animal];
-    const ways: Going[] = roam ? ['left', 'right'] : [home[0] < GUEST_AT[0] ? 'left' : 'right'];
-    return ways.map((going) => figure(animal, season, going));
-  });
-
-const urlsOf = (drawings: Drawing[]): string[] =>
-  [...new Set(drawings.map(({ url }) => url))].filter(Boolean);
-
-const sets = new Map<Season, Pick<PictureSet, 'useReady'>>();
-
-/** One season's pictures. The game waits for what stands there, and not for the steps. */
-export function forestPictures(season: Season): Pick<PictureSet, 'useReady'> {
-  let set = sets.get(season);
-  if (!set) {
-    const stands = pictureSet([clearingUrl(season), ...urlsOf(standing(season))]);
-    const walks = pictureSet(urlsOf(walking(season)));
-    set = {
-      useReady: () => {
-        const ready = stands.useReady();
-        useEffect(() => {
-          if (ready) walks.fetch();
-        }, [ready]);
-        return ready;
-      },
-    };
-    sets.set(season, set);
-  }
-  return set;
+/** Whether all that a screen shows is in memory: the ground of these seasons, and what it draws besides. */
+export function useLoaded(drawings: () => readonly Drawing[], seasons: readonly Season[]): boolean {
+  return usePictures(
+    [
+      ...new Set([
+        ...seasons.flatMap((season) => [
+          clearingUrl(season),
+          ...FOREST_THINGS.map((thing) => thingDrawing(thing, season).url),
+        ]),
+        ...drawings().map(({ url }) => url),
+      ]),
+    ].filter(Boolean),
+  );
 }
-// Known from the start, so that this season's come with the other games' pictures.
-forestPictures(seasonOf(new Date().getMonth() + 1));

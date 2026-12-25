@@ -39,6 +39,8 @@ export default defineConfig({
       testMatch: /offline\.spec\.ts/,
       // The specs deploy builds over the one directory the server reads.
       fullyParallel: false,
+      // The worker takes some 20 ms a file here, and has 650 of them to save for every build.
+      timeout: 90_000,
       use: { ...devices['Desktop Chrome'], baseURL: `http://127.0.0.1:${OFFLINE_PORT}` },
     },
   ],

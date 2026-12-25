@@ -261,7 +261,7 @@ def forest():
 def deeds():
     """what the animals' deeds need (`deeds.py`, `foods.py`, `own.py`), each round the point it stands on; the long shadows
     fade as the forest's do"""
-    to = folder("ownForest/deeds/art", source / "games")
+    to = folder("ownForest/art/pieces", source / "games")
     marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
 
     def shade(name, pictures):

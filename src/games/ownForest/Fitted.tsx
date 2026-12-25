@@ -1,7 +1,7 @@
-import React from 'react';
-import type { Act } from '../../engine/alive';
 import { FlatPiece } from '../../components/world/FlatPiece';
+import type { Act } from '../../engine/alive';
 import type { Drawing } from './pictures';
+import React from 'react';
 
 /** Air left over a picture in its box. */
 const AIR = 0.94;

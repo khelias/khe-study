@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "src/games/ownForest/deeds/voices"
+OUT = ROOT / "src/games/ownForest/voices"
 LICENCES = ROOT / "public/licenses/animal-voices.txt"
 SR = 32000
 N = 1024

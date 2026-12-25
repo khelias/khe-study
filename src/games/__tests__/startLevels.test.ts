@@ -126,7 +126,7 @@ describe('where a child begins', () => {
       word_cascade: [3, 4, 7, 8, 9, 11, 13, 15, 17, 19],
       word_cascade_long: [3, 4, 7, 8, 9, 11, 15, 17, 19],
       math_snake: [5, 6, 7, 9, 11, 19],
-      own_forest: [3, 5, 7, 9, 11, 13, 15],
+      own_forest: [4, 7, 10, 13],
     };
     const dealt = (game: string, level: number, variant?: string) => {
       const { generator, contentPackId } = gameRegistry.get(game)!;

@@ -117,8 +117,8 @@ export interface GameStore {
   noteMoveShown: (gameType: string) => void;
   /** Whom the active learner races next in a game of Võidujooks. */
   setRace: (gameType: string, rung: number) => void;
-  /** The active learner's forest after a guest came or went one step further. */
-  setForest: (forest: Forest) => void;
+  /** The active learner's forest changes, from what is stored by now. */
+  changeForest: (how: (forest: Forest) => Forest) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
@@ -397,8 +397,11 @@ export const useGameStore = create<GameStore>()(
         set(withMeta(state, { movesShown: [...movesShown, mechanicId] }));
       },
 
-      setForest: (forest: Forest) => {
+      changeForest: (how) => {
         const state = get();
+        const before = state.activeLearnerProfile.forest;
+        const forest = how(before);
+        if (forest === before) return;
         set(commitActiveLearner(state, { ...state.activeLearnerProfile, forest }));
       },
 

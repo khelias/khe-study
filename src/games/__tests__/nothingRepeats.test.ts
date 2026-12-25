@@ -171,6 +171,8 @@ describe('fifteen paths in one day', () => {
                 .filter((c) => !played.has(c.mechanicId) && !path.includes(c.gameId))
                 // One for a skill the path already practises has to wait.
                 .filter((c) => !path.some((one) => sharesSkill(one, c.gameId)))
+                // Another length of a game that is on the path is no other game.
+                .filter((c) => !path.some((one) => candidate(one).mechanicId === c.mechanicId))
                 .map((c) => c.gameId),
             ).toEqual([]);
         }

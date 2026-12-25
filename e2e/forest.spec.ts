@@ -1,106 +1,183 @@
 import {
-  checkEveryScreen,
   expect,
-  learnerProfile,
+  outOfReach,
+  promptFits,
+  SCREENS,
   seedForPlay,
+  learnerAtLevel,
   status,
   test,
   type Page,
 } from './fixtures';
+import {
+  EMPTY_FOREST,
+  KINDS,
+  type Forest,
+  type ForestAnimal,
+  type Kind,
+} from '../src/engine/ownForest';
 
-const card = (page: Page, correct: boolean) =>
-  page.locator(`[data-testid="forest-card"][data-qa-correct="${correct}"]:not([disabled])`).first();
-
-/** A learner whose forest is `forest`, on a June noon. */
-async function openForest(page: Page, level: number, forest?: object): Promise<void> {
-  await page.clock.install({ time: new Date('2026-06-10T12:00:00') });
-  const base = learnerProfile();
-  const learner = {
-    ...base,
-    meta: { ...base.meta, stars: 9 },
-    ...(forest && { forest }),
-    mechanicPreference: {
-      own_forest: {
-        mechanicId: 'own_forest',
-        difficulty: level,
-        highestLevel: level,
-        roundsReached: 0,
-        lastUpdatedAt: 0,
-      },
-    },
-  };
-  await seedForPlay(
-    page,
-    { learners: [learner], activeLearnerId: learner.id, activeLearnerProfile: learner },
-    { once: true },
-  );
-  await page.goto('/study/games/own-forest?seed=3');
-  await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
-    timeout: 10_000,
-  });
-}
-
-const goOn = (page: Page) => page.getByTestId('forest-next').click({ force: true });
-
-test('an animal moves in, and is there the next time', async ({ page }) => {
-  test.setTimeout(90_000);
-  await openForest(page, 1);
-  const lives = page.getByTestId('round-lives');
-  await expect(status(page)).toContainText('Kes siin käis?');
-  await card(page, false).click();
-  await expect(lives).toHaveAccessibleName('Elusid alles: 2');
-  await card(page, true).click();
-  await expect(status(page)).toContainText('See oli');
-  await expect(status(page)).toContainText(/Kus .+ elab/, { timeout: 5_000 });
-  await card(page, true).click();
-  await expect(page.locator('[data-stands]')).toHaveCount(1);
-  // One that eats another brings that one first.
-  for (let answered = 2; answered < 5; answered++) {
-    await expect(card(page, true)).toBeEnabled({ timeout: 8_000 });
-    await card(page, true).click();
-    const next = page.getByTestId('forest-next');
-    await expect(next.or(card(page, true)).or(page.getByTestId('round-end')).first()).toBeVisible({
-      timeout: 8_000,
-    });
-    if (await next.isVisible()) await goOn(page);
-  }
-  await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Ring tehtud!', {
-    timeout: 12_000,
-  });
-  await page.reload();
-  await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
-    timeout: 10_000,
-  });
-  await expect(page.getByTestId('forest-resident').first()).toBeAttached();
-});
-
-const THINGS = ['spruce', 'oldtree', 'hazel', 'stump', 'leaves', 'pond', 'aspens', 'birches'];
-const MORE_THINGS = ['berries', 'meadow', 'mound', 'stones', 'windthrow'];
-const HOMES = Object.fromEntries(
-  ['mouse', 'squirrel', 'rabbit', 'woodpecker', 'fox', 'beaver', 'moose', 'frog', 'hedgehog'].map(
-    (animal) => [animal, '2026-06-01'],
-  ),
+/** A summer's day, when all three who ask can be fed. */
+const SUMMER = 4;
+const HUNGRY = (['hedgehog', 'squirrel', 'moose'] as const).map(
+  (id) => ({ id, kind: 'hungry' }) as const,
 );
 
-test('the cards, the book and the lamp can be reached on every screen', async ({ page }) => {
-  const forest = { things: [...THINGS, ...MORE_THINGS], homes: HOMES };
-  await openForest(page, 5, { ...forest, guests: [{ id: 'flying-squirrel', step: 'home' }] });
-  await expect(status(page)).toContainText('Lendorav elab rähni vanas pesas.');
-  await checkEveryScreen(
+async function openForest(page: Page, forest: Partial<Forest>, locale = 'et'): Promise<void> {
+  const seed = learnerAtLevel('own_forest', 1);
+  const learner = { ...seed.activeLearnerProfile, forest: { ...EMPTY_FOREST, ...forest } };
+  await seedForPlay(
     page,
-    '[data-testid="forest-card"], [data-testid="forest-book"], [data-testid="hint-lamp"]',
-    'the longest question',
+    { ...seed, learners: [learner], activeLearnerProfile: learner },
+    {
+      once: true,
+    },
   );
+  await page.goto(`/study/games/own-forest?seed=3&lang=${locale}`);
+  await isReady(page);
+}
+const isReady = (page: Page) =>
+  expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
+    timeout: 15_000,
+  });
+
+const asks = (page: Page, who: string) =>
+  page.locator(`[data-testid="deed-asks"][data-who="${who}"]`);
+
+/** Goes to the one who asks and begins the help. */
+async function goHelp(page: Page, who: string): Promise<void> {
+  await asks(page, who).click({ force: true });
+  await expect(page.getByTestId('deed-task')).toBeVisible();
+  await page.getByTestId('deed-play').click({ force: true });
+}
+
+/** Feeds the animal until it has had enough; the food runs by and falls, so it is taken where it is. */
+async function feed(page: Page): Promise<void> {
+  await expect(page.getByTestId('deed-hungry')).toBeVisible({ timeout: 10_000 });
+  await expect(async () => {
+    const at = await page.evaluate(() => {
+      for (const food of document.querySelectorAll(
+        '[data-testid="deed-food"][data-right="true"]',
+      )) {
+        const { left, right, top, bottom } = food.getBoundingClientRect();
+        const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+        if (document.elementFromPoint(x, y) === food) return { x, y };
+      }
+      return null;
+    });
+    if (at) await page.mouse.click(at.x, at.y);
+    await expect(page.getByTestId('deed-end')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 60_000, intervals: [100] });
+}
+
+test('three helps fill the book and end the round, and the forest keeps them', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openForest(page, { step: SUMMER, needs: HUNGRY, helps: { tracks: 1 } });
+  await expect(status(page)).toHaveText('Kellele läheme appi?');
+  await goHelp(page, 'hedgehog');
+  await feed(page);
+  await expect(page.getByTestId('deed-gain')).toContainText('Raamatus on midagi uut!');
+  await page.getByTestId('deed-home').click({ force: true });
+  await expect(page.getByTestId('deed-asks')).toHaveCount(2);
+
+  await page.reload();
+  await isReady(page);
+  await expect(page.getByTestId('deed-asks')).toHaveCount(2);
+  await page.getByTestId('deed-book').click();
+  await page.locator('[data-testid="deed-page"][data-who="hedgehog"]').click();
+  await expect(page.locator('[data-part="food"]')).toContainText('Siil sööb');
+  await page.getByTestId('deed-page-back').click();
+  await page.getByTestId('deed-book-close').click();
+
+  for (const who of ['squirrel', 'moose']) {
+    await goHelp(page, who);
+    await feed(page);
+    await page.getByTestId('deed-home').click({ force: true });
+  }
+  await expect(status(page)).toHaveText('Aitasid kõiki!');
+  await page.getByTestId('deed-on').click({ force: true });
+  // The round began anew with the page, so one more of it is left.
+  await isReady(page);
+  await expect(page.getByTestId('deed-asks')).toHaveCount(3);
 });
 
-test('the book tells of an animal, and closes', async ({ page }) => {
-  await openForest(page, 1, { things: THINGS, homes: HOMES, guests: [] });
-  await page.getByTestId('forest-book').click();
-  const book = page.getByRole('dialog');
-  await expect(book.getByTestId('forest-book-animal')).toHaveCount(16);
-  await book.getByRole('button', { name: 'Põder' }).click();
-  await expect(book).toContainText('Põdrale meeldib niiske mets vee lähedal.');
-  await book.getByRole('button', { name: 'Tagasi' }).click();
-  await book.getByRole('button', { name: 'Sulge' }).click();
-  await expect(book).toBeHidden();
+test('the round ends after the third help', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openForest(page, { step: SUMMER, needs: HUNGRY, helps: { tracks: 1, hungry: 1 } }, 'en');
+  await expect(status(page)).toHaveText('Who shall we help?');
+  for (const { id } of HUNGRY) {
+    await goHelp(page, id);
+    await feed(page);
+    await expect(page.getByTestId('round-end')).toHaveCount(0);
+    await page.getByTestId('deed-home').click({ force: true });
+  }
+  await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 12_000 });
 });
+
+/** Runs `check` on every screen, once the layout has met it. */
+async function onEveryScreen(page: Page, controls: string, what: string): Promise<void> {
+  for (const viewport of SCREENS) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(() => outOfReach(page, controls, 40), { message: `${what} at ${viewport.width}` })
+      .toEqual([]);
+  }
+}
+
+test('the forest, a card and the book can be used on every screen', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openForest(page, { step: SUMMER, needs: HUNGRY, helps: { tracks: 1 } });
+  await onEveryScreen(
+    page,
+    '.deed-bubble, [data-testid="deed-book"], [data-testid="hint-lamp"]',
+    'the forest',
+  );
+  await promptFits(page, 'the forest');
+  await asks(page, 'moose').click({ force: true });
+  await onEveryScreen(page, '[data-testid="deed-task"] button', 'the card');
+  await page.getByTestId('deed-task').getByRole('button').first().click();
+  await page.getByTestId('deed-book').click();
+  await expect(page.getByTestId('deed-page')).toHaveCount(40);
+  await onEveryScreen(page, '[data-testid="deed-book-close"]', 'the book');
+});
+
+/** One who can ask for each kind of help, and when. */
+const WHO: Readonly<Record<Kind, readonly [who: ForestAnimal, step: number]>> = {
+  tracks: ['lynx', 0],
+  young: ['roe-deer', 2],
+  storm: ['badger', 5],
+  hungry: ['hedgehog', 4],
+  riddle: ['owl', 5],
+  voice: ['lynx', 0],
+  night: ['owl', 5],
+  dam: ['beaver', 6],
+  acorns: ['jay', 6],
+  hunt: ['fox', 0],
+  glide: ['flying-squirrel', 5],
+  dig: ['mole', 2],
+  honey: ['bear', 6],
+};
+
+for (const kind of KINDS)
+  test(`the help "${kind}" opens on every screen and leads back`, async ({ page }) => {
+    const [id, step] = WHO[kind];
+    await openForest(page, {
+      step,
+      needs: [{ id, kind }, ...HUNGRY.filter((one) => one.id !== id).slice(0, 2)],
+      helps: { tracks: 1 },
+    });
+    await goHelp(page, id);
+    const back = page.getByTestId('deed').getByRole('button', { name: 'Metsa' }).first();
+    await expect(back).toBeVisible({ timeout: 15_000 });
+    await onEveryScreen(page, '[data-testid="deed"] .deed-top > .ui-icon-btn', kind);
+    const out = await page.locator('[data-testid="deed"] .deed-prompt').evaluate((plate) => {
+      const all = plate.getBoundingClientRect();
+      return [...plate.querySelectorAll('p')].filter((line) => {
+        const box = line.getBoundingClientRect();
+        return box.left < all.left || box.right > all.right || box.bottom > all.bottom;
+      }).length;
+    });
+    expect(out, `${kind}: the words stay on their plate`).toBe(0);
+    await back.click();
+    await expect(asks(page, id)).toBeAttached();
+  });

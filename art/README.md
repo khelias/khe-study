@@ -94,13 +94,13 @@ so each has a folder. All of it takes about half an hour. The animals are those 
 What the animals' deeds need besides, the beaver's stream, dam and trees and the
 jay's acorns, is `deeds.py`; what they eat is `foods.py`; the bee, the hive and
 the gliding flying squirrel are `own.py`. `pack.py` writes them to
-`src/games/ownForest/deeds/art/`.
+`src/games/ownForest/art/pieces/`.
 
     draw art/deeds.py -- /tmp/deeds 64 3
     draw art/foods.py -- /tmp/deeds 64 3
     draw art/own.py -- /tmp/deeds 64 3
     uv run --with pillow python art/pack.py deeds /tmp/deeds
-    npx prettier --write src/games/ownForest/deeds/art/places.json
+    npx prettier --write src/games/ownForest/art/pieces/places.json
 
 ## The bridge
 
@@ -247,7 +247,7 @@ played. No recording is used in these, so no licence is needed. It runs on a Mac
 Names after it make only those.
 
 The forest animals' voices in Oma mets are real recordings: `art/voices.py` names each one's author,
-licence and page, cuts the call out into `src/games/ownForest/deeds/voices/` and writes
+licence and page, cuts the call out into `src/games/ownForest/voices/` and writes
 `public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not
 kept here; fetch them by hand into one folder, named after the animals:
 

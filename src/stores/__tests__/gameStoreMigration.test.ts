@@ -7,6 +7,7 @@ import {
   MATH_GEOMETRY_SHAPES_VERBAL_SKILL,
 } from '../../curriculum/skills/math';
 import { createLearnerMeta } from '../../meta/learnerMeta';
+import { EMPTY_FOREST } from '../../engine/ownForest';
 
 describe('gameStore persist migration', () => {
   beforeEach(() => {
@@ -251,7 +252,7 @@ describe('gameStore persist migration', () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { forest: _, ...v17 } = createActiveLearnerProfile();
     const learner = { ...v17, id: 'mia' };
-    const own = { things: ['pond'], homes: { duck: '2026-06-01' }, guests: [] };
+    const own = { ...EMPTY_FOREST, step: 4, book: { duck: ['home' as const] }, oaks: 2 };
     const other = { ...learner, id: 'jaan', forest: own };
     localStorage.setItem(
       APP_KEY,
@@ -268,10 +269,10 @@ describe('gameStore persist migration', () => {
     await useGameStore.persist.rehydrate();
     const forestOf = (id: string) =>
       useGameStore.getState().learners.find((one) => one.id === id)?.forest;
-    expect(forestOf('mia')).toEqual({ things: [], homes: {}, guests: [] });
+    expect(forestOf('mia')).toEqual(EMPTY_FOREST);
     expect(forestOf('jaan')).toEqual(own);
-    const grown = { ...own, guests: [{ id: 'fox' as const, step: 'home' as const }] };
-    useGameStore.getState().setForest({ ...grown, things: ['pond'], homes: own.homes });
+    const grown = { ...own, lodge: true };
+    useGameStore.getState().changeForest(() => grown);
     expect(forestOf('mia')).toEqual(grown);
     expect(forestOf('jaan')).toEqual(own);
   });

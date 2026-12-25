@@ -70,7 +70,7 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Keera kella
 snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`), Oma mets (`own_forest`), the learner's own forest by the real day and season, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+(`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Those are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
@@ -86,7 +86,8 @@ rerun it rather than editing the JSON. A constellation's folk names and story
 in the locales need a source in
 `src/curriculum/packs/astronomy/folkSources.ts`, which `packs.test.ts` checks.
 What Oma mets says of an animal
-needs a source in `src/curriculum/packs/nature/forest.ts`; its forest is
+needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
+licence in `art/voices.py`; the forest and its book are
 `forest` beside `meta` in the learner's profile (store v18).
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
@@ -209,7 +210,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid and Tähistaevas nothing costs a life. In Kaalud
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life. In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves

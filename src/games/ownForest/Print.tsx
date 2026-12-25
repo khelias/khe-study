@@ -1,17 +1,17 @@
 /** The animals' tracks, seen from above and pressed into the ground. */
 import React from 'react';
-import type { ForestAnimal } from '../../engine/ownForest';
-import { TRACKS, type Track } from './tracks';
+import type { ForestAnimal, Season } from '../../engine/ownForest';
+import { tintOf, trackOf } from './prints';
 
-/** One track, or the four feet of one leap, in the colour of the text around it. */
+/** One track, or the four feet of one leap, in the colour of the ground's season; nothing for one without. */
 export const Print: React.FC<{
-  animal: ForestAnimal | (string & {});
-  /** Its shape, for one whose track is not among the pack's. */
-  track?: Track;
-  size: number | string;
+  animal: ForestAnimal;
+  season: Season;
+  size: number;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ animal, track = TRACKS[animal as ForestAnimal], size, className = '', style }) => {
+}> = ({ animal, season, size, className = '', style }) => {
+  const track = trackOf(animal);
   if (!track) return null;
   return (
     <svg
@@ -20,7 +20,7 @@ export const Print: React.FC<{
       height={size}
       aria-hidden
       data-print={animal}
-      className={`pointer-events-none shrink-0 overflow-visible ${className}`}
+      className={`pointer-events-none shrink-0 overflow-visible forest-print-${season} ${tintOf(animal)} ${className}`}
       style={style}
       fill="currentColor"
     >
