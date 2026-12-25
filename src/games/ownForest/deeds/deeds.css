@@ -1331,10 +1331,95 @@
     left: auto;
     max-width: 290px;
   }
+
+  .deed-foot-mid {
+    justify-content: center;
+    left: 10px;
+    max-width: none;
+  }
+
+  .deed-foot .deed-faces {
+    grid-template-columns: 1fr 1fr;
+    width: 214px;
+  }
+}
+
+/* The voices. */
+.deed-sounds {
+  position: absolute;
+  pointer-events: none;
+}
+
+.deed-sounds i {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  margin: -75px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  animation: deed-calls 1.5s ease-out infinite;
+}
+
+.deed-sounds i + i {
+  animation-delay: 0.5s;
+}
+
+.deed-sounds i + i + i {
+  animation-delay: 1s;
+}
+
+.deed-calls-out {
+  transform-origin: 50% 100%;
+  animation: deed-shakes 0.4s infinite;
+}
+
+.deed-comes-out > * {
+  animation: deed-pops 0.45s ease-out;
+}
+
+.deed-heard {
+  position: absolute;
+  inset: 0;
+  border: 4px dashed #ffe27a;
+  border-radius: 50%;
+}
+
+.deed-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  justify-items: stretch;
+  gap: 8px;
+  width: min(690px, 100%);
+}
+
+.deed-faces .deed-face {
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.deed-faces .deed-face-out {
+  opacity: 0.6;
+}
+
+.deed-faces .deed-face-hint {
+  border-color: var(--sun);
+  box-shadow: 0 0 0 4px var(--sun);
+}
+
+.deed-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 6px 16px;
+  background: var(--surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .deed-eyes i,
+  .deed-sounds i,
+  .deed-calls-out,
   .deed-jet,
   .deed-splash,
   .deed-snows i,
@@ -1343,5 +1428,9 @@
   .deed-dawns,
   .deed-mark-next::before {
     animation: none;
+  }
+
+  .deed-sounds i + i {
+    display: none;
   }
 }

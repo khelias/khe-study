@@ -1,17 +1,28 @@
 /** Draft: the forest where three ask for help at a time, and the book that each help adds to. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CloudLightning, Flashlight, Moon, Play, Sun, Utensils, X } from 'lucide-react';
+import {
+  BookOpen,
+  CloudLightning,
+  Flashlight,
+  Moon,
+  Play,
+  Sun,
+  Utensils,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { FlatPiece } from '../../../components/world/FlatPiece';
-import { playMoment, playSound } from '../../../engine/audio';
+import { playMoment, playRecording, playSound } from '../../../engine/audio';
 import { createRng, shuffle } from '../../../engine/rng';
 import { isAnimal, isNight, seasonOf, type Season } from '../../../engine/ownForest';
 import { Fitted } from '../Fitted';
 import { layForest, onGround, THING_AT } from '../layout';
 import { callOut, useForestTime } from '../useOwnForest';
 import { Beaver } from './Beaver';
+import { voiceUrl } from './calls';
 import { aboutIn, CAST, member, type Haunt, type Member } from './cast';
 import { Glide } from './Glide';
-import { GainContext, type Gain } from './Help';
+import { GainContext, SoundContext, type Gain } from './Help';
 import { Honey } from './Honey';
 import { Hungry } from './Hungry';
 import { Hunt } from './Hunt';
@@ -43,6 +54,7 @@ import { Ground, Hand, NameTag, Stage, Walker, type Size } from './Stage';
 import { Storm } from './Storm';
 import { allThings } from './things';
 import { Trail } from './Trail';
+import { Voice } from './Voice';
 import { Young } from './Young';
 import './deeds.css';
 
@@ -109,6 +121,10 @@ const taskOf = ({ id, kind }: Need): Task => {
       title: `${who} küsib mõistatusi`,
       text: 'Loe vihjeid ja puuduta looma, kellest need räägivad.',
     },
+    voice: {
+      title: `${who} mängib peitust`,
+      text: 'Kuula ja arva ära, kelle hääl see on.',
+    },
     night: {
       title: `${who} on peidus`,
       text: 'Otsi taskulambiga üles kõik, kes end pimedas peidavad.',
@@ -164,17 +180,19 @@ export const Forest: React.FC<{
   };
   if (!playing)
     return (
-      <Home
-        // Each season has its own pictures to wait for.
-        key={seasonOf(YEAR[kept.step ?? 0]!.month)}
-        kept={kept}
-        soundEnabled={soundEnabled}
-        onMeet={(id) => keep((one) => ({ ...one, met: [...new Set([...one.met, id])] }))}
-        onBegin={begin}
-        onMoveOn={() => keep((one) => movedOn(one, rngNow()))}
-      >
-        {children}
-      </Home>
+      <SoundContext.Provider value={soundEnabled}>
+        <Home
+          // Each season has its own pictures to wait for.
+          key={seasonOf(YEAR[kept.step ?? 0]!.month)}
+          kept={kept}
+          soundEnabled={soundEnabled}
+          onMeet={(id) => keep((one) => ({ ...one, met: [...new Set([...one.met, id])] }))}
+          onBegin={begin}
+          onMoveOn={() => keep((one) => movedOn(one, rngNow()))}
+        >
+          {children}
+        </Home>
+      </SoundContext.Provider>
     );
   const { need, gain, go, first } = playing;
   const { id, kind } = need;
@@ -201,6 +219,7 @@ export const Forest: React.FC<{
     storm: () => <Storm {...common} id={id} step={step} first={first} />,
     hungry: () => <Hungry {...common} id={id} step={step} first={first} />,
     riddle: () => <Riddle {...common} id={id} step={step} first={first} />,
+    voice: () => <Voice {...common} id={id} step={step} first={first} />,
     night: () => (
       <Search
         {...common}
@@ -229,9 +248,11 @@ export const Forest: React.FC<{
     ),
   };
   return (
-    <GainContext.Provider key={go} value={gain}>
-      {games[kind]()}
-    </GainContext.Provider>
+    <SoundContext.Provider value={soundEnabled}>
+      <GainContext.Provider key={go} value={gain}>
+        {games[kind]()}
+      </GainContext.Provider>
+    </SoundContext.Provider>
   );
 };
 
@@ -265,6 +286,8 @@ const Home: React.FC<{
   const [book, setBook] = useState(false);
   const [task, setTask] = useState<Need | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const hush = useRef<() => void>(() => undefined);
+  useEffect(() => () => hush.current(), []);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [seen] = useState({ met: kept.met, last: kept.last });
   // Those just helped stay on; then come those who were never met, and the rest by chance.
@@ -322,6 +345,7 @@ const Home: React.FC<{
               needs={isFirst ? kept.needs.slice(0, 1) : kept.needs}
               hand={isFirst && !task && !book}
               onAsk={(need) => {
+                hush.current();
                 setOpen(null);
                 setTask(need);
                 playSound('hop', soundEnabled);
@@ -329,7 +353,11 @@ const Home: React.FC<{
               onTap={(id) => {
                 setOpen(id);
                 onMeet(id);
-                if (isAnimal(id)) callOut(id, soundEnabled);
+                // One whose voice has been won calls with its own.
+                hush.current();
+                if (hasPart(kept, id, 'voice'))
+                  hush.current = playRecording(voiceUrl(id), soundEnabled);
+                else if (isAnimal(id)) callOut(id, soundEnabled);
                 else playSound('hop', soundEnabled);
               }}
             />
@@ -447,6 +475,8 @@ const Wish: React.FC<{ need: Need; season: Season; size: number }> = ({
         ?
       </b>
     );
+  if (kind === 'voice')
+    return <Volume2 size={size * 0.74} strokeWidth={2.4} aria-hidden className="deed-torch" />;
   if (kind === 'night')
     return <Flashlight size={size * 0.72} strokeWidth={2.2} aria-hidden className="deed-torch" />;
   if (kind === 'hunt')

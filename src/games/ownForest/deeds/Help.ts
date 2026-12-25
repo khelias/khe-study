@@ -7,3 +7,5 @@ export interface Gain {
   part: Part;
 }
 export const GainContext = createContext<Gain | null>(null);
+/** Whether the app may be heard. */
+export const SoundContext = createContext(true);

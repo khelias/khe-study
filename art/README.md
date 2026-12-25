@@ -239,9 +239,16 @@ given and writes `sheet.webp`, with our squirrel, or `more.webp` to
 
 `art/sounds.py` computes every sound of the app (wood, water, a kannel's
 strings, the song train's singers) into `src/assets/sounds/`; `src/engine/audio.ts` says when each is
-played. No recording is used, so no licence is needed. It runs on a Mac, whose
+played. No recording is used in these, so no licence is needed. It runs on a Mac, whose
 `afconvert` writes the files:
 
     uv run --with numpy python art/sounds.py
 
 Names after it make only those.
+
+The forest animals' voices in Oma mets are real recordings: `art/voices.py` names each one's author,
+licence and page, cuts the call out into `src/games/ownForest/deeds/voices/` and writes
+`public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not
+kept here; fetch them by hand into one folder, named after the animals:
+
+    uv run --with numpy python art/voices.py RECORDINGS_DIR

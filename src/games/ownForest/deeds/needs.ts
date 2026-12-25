@@ -4,6 +4,7 @@
  */
 import { seasonOf, type Season } from '../../../engine/ownForest';
 import type { RngFunction } from '../../../types/game';
+import { callsIn } from './calls';
 import { aboutIn, CAST } from './cast';
 import { dietOf } from './foods';
 import { hasTrail, PARTS, partsOf, type Part } from './pages';
@@ -15,6 +16,7 @@ export const KINDS = [
   'storm',
   'hungry',
   'riddle',
+  'voice',
   'night',
   'dam',
   'acorns',
@@ -38,6 +40,7 @@ export const BRINGS: Readonly<Record<Kind, Part>> = {
   storm: 'home',
   hungry: 'food',
   riddle: 'fact',
+  voice: 'voice',
   night: 'fact',
   dam: 'home',
   acorns: 'food',
@@ -103,6 +106,8 @@ export const canPlay = (kind: Kind, id: string, step: number): boolean => {
     case 'storm':
     case 'riddle':
       return true;
+    case 'voice':
+      return callsIn(id, month);
     case 'hungry':
       return dietOf(id, month).eats.length > 0;
     case 'night':

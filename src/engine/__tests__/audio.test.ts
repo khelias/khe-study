@@ -8,6 +8,7 @@ interface Started {
 }
 
 const started: Started[] = [];
+const stopped: string[] = [];
 let now = 0;
 
 class FakeAudioContext {
@@ -23,6 +24,7 @@ class FakeAudioContext {
       buffer: null as { url: string } | null,
       playbackRate: { value: 1 },
       connect: vi.fn(),
+      stop: () => stopped.push(source.buffer?.url ?? ''),
       start: (at: number) =>
         started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value }),
     };
@@ -66,6 +68,7 @@ describe('the sounds', () => {
 
   beforeEach(() => {
     started.length = 0;
+    stopped.length = 0;
     now = 1;
     vi.stubGlobal('AudioContext', FakeAudioContext);
     vi.stubGlobal('OfflineAudioContext', FakeOfflineContext);
@@ -123,6 +126,47 @@ describe('the sounds', () => {
     started.length = 0;
     audio.playChord();
     expect(names()).toEqual(['string', 'string', 'string', 'string']);
+  });
+
+  it('plays a recording once it is here, and stops it before and after it has begun', async () => {
+    const audio = await loaded();
+    const early = audio.playRecording('wolf.m4a');
+    early();
+    await settle();
+    expect(started).toEqual([]);
+
+    const stop = audio.playRecording('wolf.m4a');
+    await settle();
+    expect(names()).toEqual(['wolf']);
+    stop();
+    stop();
+    expect(stopped).toEqual(['wolf.m4a']);
+
+    audio.playRecording('owl.m4a');
+    await settle();
+    audio.playRecording('raven.m4a');
+    await settle();
+    expect(names()).toEqual(['wolf', 'owl', 'raven']);
+    expect(stopped).toEqual(['wolf.m4a', 'owl.m4a']);
+
+    audio.playRecording('fox.m4a', false)();
+    await settle();
+    expect(names()).toEqual(['wolf', 'owl', 'raven']);
+  });
+
+  it('asks for a recording again that did not come', async () => {
+    const audio = await loaded();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    audio.playRecording('owl.m4a');
+    await settle();
+    expect(started).toEqual([]);
+    vi.stubGlobal('fetch', arriving);
+    audio.playRecording('owl.m4a');
+    await settle();
+    expect(names()).toEqual(['owl']);
   });
 
   it('stays silent while the sounds cannot be fetched, and asks again', async () => {
