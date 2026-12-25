@@ -1,0 +1,107 @@
+The voices of the forest animals in Oma mets are cut from these recordings. Each was shortened, its
+background was turned down and its loudness evened. The red deer's cut is under the licence of its recording.
+
+bear
+  NPS & MSU Acoustic Atlas / Jennifer Jerrett
+  public domain
+  https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3
+
+boar
+  Patrascu Lucian-Marius
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/5935380743
+
+bullfinch
+  Andrejus Gaidamavičius
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/6131413517
+
+crane
+  Hugo.arg
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://commons.wikimedia.org/wiki/File:Gervės.ogg
+
+crossbill
+  Neil Clark
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/4847097518
+
+cuckoo
+  Σ64
+  CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+  https://commons.wikimedia.org/wiki/File:Cuculus_canorus_v01.ogg
+
+duck
+  Alison JC Brown
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/5140243771
+
+fox
+  Alison JC Brown
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/6869393132
+
+frog
+  Rabe19
+  public domain
+  https://commons.wikimedia.org/wiki/File:Grasfrosch_Paarungsrufe.OGG
+
+hedgehog
+  Justin Cormack
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/5087621130
+
+jay
+  Amada44
+  CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+  https://commons.wikimedia.org/wiki/File:Eichelhäher_ruf.ogg
+
+lynx
+  Aurelijus Narbutas
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/6185364128
+
+moose
+  Linda Lötjönen
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/4908932979
+
+owl
+  Alison JC Brown
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/6451541916
+
+raven
+  National Park Service
+  public domain
+  https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg
+
+red-deer
+  Jugrü
+  CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
+  https://commons.wikimedia.org/wiki/File:Hirsch_roehrt.ogg
+
+roe-deer
+  euqirneto
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/3860074660
+
+squirrel
+  Slaven Kljucanin
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/6147422414
+
+tit
+  Oona Räisänen (Mysid)
+  public domain
+  https://commons.wikimedia.org/wiki/File:Parus_major.ogg
+
+wolf
+  Retron at English Wikipedia
+  public domain
+  https://commons.wikimedia.org/wiki/File:Rallying.ogg
+
+woodpecker
+  Alison JC Brown
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.gbif.org/occurrence/6178566899
