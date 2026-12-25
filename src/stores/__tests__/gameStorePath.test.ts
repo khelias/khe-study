@@ -245,6 +245,12 @@ describe('gameStore migration v16 -> v17', () => {
     expect(migrated({ ...learner, camps: 'broken' }).camps).toEqual(createCamps());
   });
 
+  it('does not count a path again that its stickers were counted for', () => {
+    const learner = migrated(v16(6, 3));
+    expect(learner.camps).toMatchObject({ owed: 2, sets: 0, recent: [] });
+    expect(migrated(learner, 17).camps).toEqual(learner.camps);
+  });
+
   it('counts a path finished in the older build, once', () => {
     const learner = migrated(v16(3, 3));
     const games = learner.meta.path!.slots.map((slot) => slot.gameId);

@@ -17,7 +17,8 @@ async function openForest(page: Page, level: number, forest?: object): Promise<v
   const base = learnerProfile();
   const learner = {
     ...base,
-    meta: { ...base.meta, stars: 9, ...(forest && { forest }) },
+    meta: { ...base.meta, stars: 9 },
+    ...(forest && { forest }),
     mechanicPreference: {
       own_forest: {
         mechanicId: 'own_forest',
