@@ -110,6 +110,8 @@ export const et = {
   // Home, the picker and the game's own menu
   home: {
     whoPlays: 'Kes mängib?',
+    /** To a child who is here for the first time; the panel's words on home are Lallipall's. */
+    greeting: 'Tere! Mina olen Lallipall.',
     whichGrade: 'Mis klassis sa käid?',
     school: 'Lasteaed või klass',
     /** In the order of `STAGE`. */
@@ -128,11 +130,11 @@ export const et = {
     pairsWithWords: 'Pildid ja sõnad',
   },
   // Where a narrow tile may break a game's name
-  tileBreaks: 'detektiiv|mälu|jooks|madu|meister|pildid',
+  tileBreaks: 'detektiiv|taevas|mälu|jooks|madu|meister|pildid',
 
   // Menu
   menu: {
-    title: 'Nupukas',
+    title: 'Lallipall',
     stats: 'Tulemused',
     settings: 'Seaded',
     sound: 'Heli',
@@ -352,7 +354,7 @@ export const et = {
     path: {
       title: 'Kolm mängu',
       content:
-        'Avalehel ootab kolm mängu. Nupukas valib need selle järgi, mis lapsel veel hästi välja ei tule, või teema järgi, mille sina siin lehel valid. Kui sa teemat ei vali, on kolme seas kõige rohkem üks arvutamismäng.',
+        'Avalehel ootab kolm mängu. Lallipall valib need selle järgi, mis lapsel veel hästi välja ei tule, või teema järgi, mille sina siin lehel valid. Kui sa teemat ei vali, on kolme seas kõige rohkem üks arvutamismäng.',
     },
     rounds: {
       title: 'Kolm elu',
@@ -737,14 +739,14 @@ export const et = {
     /** What the open set still brings, by how many games are left. */
     brings: {
       /** Over the first set, before anything is in the camp. */
-      camp: 'Siin on sinu laager!',
-      first: 'Mängi kolm mängu ja vali siia esimene asi!',
-      whole: 'Mängi kolm mängu ja vali laagrisse uus asi!',
+      camp: 'Siin on meie laager!',
+      first: 'Mängime kolm mängu, siis valid siia esimese asja!',
+      whole: 'Mängime kolm mängu, siis valid laagrisse uue asja!',
       left: {
         2: 'Veel kaks mängu, siis saad laagrisse uue asja!',
         1: 'Veel üks mäng, siis saad laagrisse uue asja!',
       },
-      starsWhole: 'Mängi kolm mängu ja saad {count}\u00A0tähte!',
+      starsWhole: 'Mängime kolm mängu, siis saad {count}\u00A0tähte!',
       starsLeft: {
         2: 'Veel kaks mängu, siis saad {count}\u00A0tähte!',
         1: 'Veel üks mäng, siis saad {count}\u00A0tähte!',
@@ -753,9 +755,9 @@ export const et = {
     focusLine: 'Harjutad: {topic}',
   },
   camp: {
-    pick: 'Vali laagrisse uus asi!',
+    pick: 'Mille me laagrisse paneme?',
     pickLast: 'Laagri viimane asi!',
-    full: 'Laager on valmis!',
+    full: 'Meie laager on valmis!',
     /** Where the raft goes from a full camp. */
     next: {
       autumn: 'See jääb sulle alles. Nüüd sõidame parvega edasi, seal on juba sügis!',
@@ -833,13 +835,13 @@ export const et = {
   },
   parent: {
     focus: 'Mida laps harjutab',
-    howItWorks: 'Kuidas Nupukas töötab',
+    howItWorks: 'Kuidas mängud töötavad',
     entry: 'Lapsevanemale',
     who: 'Kes mängib',
     practice: 'Harjutamine',
     title: 'Mida {name} harjutab?',
     intro: 'Päeva esimesest kolmest mängust on sellel teemal kaks, hiljem igast kolmest üks.',
-    auto: 'Nupukas valib ise',
+    auto: 'Lallipall valib ise',
     autoHint: 'Mis veel hästi välja ei tule',
     preview: 'Mida {name} avalehel näeb',
     close: 'Sulge',
@@ -1216,7 +1218,7 @@ export const et = {
       goOn: 'Edasi',
     },
     lallipall: {
-      title: 'Lallipall',
+      title: 'Lenda, Lallipall!',
       desc: 'Viska Lallipalli ja löö kastid maha',
       gameDescription:
         'Tõmba Lallipall tagasi, sihi ja lase lahti. Ta põrkab ja lööb kastid alla. Loomad viskavad ta edasi, igaüks omamoodi. Igal rajal on sul kolm kuni viis viset. Kui mõni kast jääb ikka püsti, kaotad elu ja proovid sama rada uuesti. Mida rohkem radu läbid, seda rohkem mütse Lallipall saab.',

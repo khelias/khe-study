@@ -6,6 +6,7 @@ import App from './App';
 import { fetchPictures } from './components/pictures/sheet';
 import { fetchPictureSets } from './components/world/pictureSet';
 import { fetchSounds } from './engine/audio';
+import { fetchCalls } from './games/lallipall/sounds';
 import { registerServiceWorker } from './offline/register';
 import { PRODUCT_ROOT } from './theme/productRoot';
 
@@ -26,6 +27,7 @@ registerServiceWorker();
 window.addEventListener('load', () => {
   setTimeout(() => {
     fetchSounds();
+    fetchCalls();
     fetchPictureSets();
     fetchPictures();
   }, 2000);

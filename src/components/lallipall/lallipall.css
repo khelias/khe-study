@@ -1,0 +1,278 @@
+/* Lallipall's moves (`Lallipall.tsx`). A ball goes up slowing down and comes down gaining speed, and is flat for a
+   moment where it lands; the shadow on the ground shrinks and pales as he leaves it. */
+.him {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.him-body,
+.him-shade {
+  position: absolute;
+  animation-duration: 7s;
+  animation-iteration-count: infinite;
+}
+
+.him-body {
+  width: 0;
+  height: 0;
+  animation-name: him-waits;
+}
+
+/* The sun stands on the left, as in the scenes. */
+.him-shade {
+  left: -34px;
+  top: -13px;
+  width: 92px;
+  height: 25px;
+  border-radius: 50%;
+  --near: 26px 7px at 38% 50%, rgb(16 38 22 / 0.55) 40%, transparent;
+  --far: closest-side, rgb(24 52 30 / 0.5) 30%, transparent;
+  background:
+    radial-gradient(var(--near)), radial-gradient(var(--far)); /* design-lint-allow gradient: a shadow on the ground */
+  transform-origin: 38% 50%;
+  animation-name: him-waits-shade;
+}
+
+/* His picture is not there yet, so he has not set off. */
+.him-unseen {
+  visibility: hidden;
+}
+
+.him-unseen > :is(.him-body, .him-shade) {
+  animation-play-state: paused;
+}
+
+[data-lallipall='sorry'] > :is(.him-body, .him-shade) {
+  animation: none;
+}
+
+[data-lallipall='jumps'] > :is(.him-body, .him-shade) {
+  animation-duration: 1.05s;
+  animation-iteration-count: 1;
+}
+
+[data-lallipall='jumps'] > .him-body {
+  animation-name: him-jumps;
+}
+
+[data-lallipall='jumps'] > .him-shade {
+  animation-name: him-jumps-shade;
+}
+
+[data-lallipall='arrives'] > :is(.him-body, .him-shade) {
+  animation-duration: 1.7s;
+  animation-iteration-count: 1;
+  animation-fill-mode: backwards;
+}
+
+[data-lallipall='arrives'] > .him-body {
+  animation-name: him-arrives;
+}
+
+[data-lallipall='arrives'] > .him-shade {
+  animation-name: him-arrives-shade;
+}
+
+.him-touch {
+  position: absolute;
+  left: -46px;
+  top: -92px;
+  width: 92px;
+  height: 100px;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+
+/* Two small hops now and then, so that he is never quite still. */
+@keyframes him-waits {
+  0%,
+  84% {
+    transform: none;
+  }
+
+  86% {
+    transform: scale(1.07, 0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+
+  89.5% {
+    transform: translateY(-16px) scale(0.97, 1.04);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+
+  93% {
+    transform: scale(1.08, 0.91);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+
+  95.5% {
+    transform: translateY(-7px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+
+  98% {
+    transform: scale(1.04, 0.96);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes him-waits-shade {
+  0%,
+  86%,
+  93%,
+  98%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+
+  89.5% {
+    transform: translateX(6px) scale(0.88);
+    opacity: 0.75;
+  }
+
+  95.5% {
+    transform: translateX(3px) scale(0.95);
+    opacity: 0.88;
+  }
+}
+
+/* High, once round his own middle, 39 units up, and down again. The steps name the same functions in the same
+   order, or the turn would be blended the short way back. */
+@keyframes him-jumps {
+  0% {
+    transform: none;
+  }
+
+  12% {
+    transform: translateY(0) translateY(-39px) rotate(0deg) translateY(39px) scale(1.18, 0.78);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.45, 1);
+  }
+
+  42% {
+    transform: translateY(-96px) translateY(-39px) rotate(200deg) translateY(39px) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+
+  70% {
+    transform: translateY(0) translateY(-39px) rotate(360deg) translateY(39px) scale(1.16, 0.8);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+
+  84% {
+    transform: translateY(-14px) translateY(-39px) rotate(360deg) translateY(39px) scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+
+  94% {
+    transform: translateY(0) translateY(-39px) rotate(360deg) translateY(39px) scale(1.05, 0.95);
+  }
+
+  100% {
+    transform: translateY(0) translateY(-39px) rotate(360deg) translateY(39px) scale(1);
+  }
+}
+
+@keyframes him-jumps-shade {
+  0%,
+  12%,
+  70%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+
+  42% {
+    transform: translateX(30px) scale(0.55);
+    opacity: 0.35;
+  }
+
+  84% {
+    transform: translateX(5px) scale(0.9);
+    opacity: 0.8;
+  }
+}
+
+/* Three bounces from beyond the picture's right edge, each lower. */
+@keyframes him-arrives {
+  0% {
+    transform: translate(260px, -120px) translateY(-39px) rotate(-60deg) translateY(39px);
+    animation-timing-function: cubic-bezier(0.55, 0.1, 0.85, 0.5);
+  }
+
+  26% {
+    transform: translate(160px, 0) scale(1.14, 0.82);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.6, 1);
+  }
+
+  43% {
+    transform: translate(108px, -74px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.45);
+  }
+
+  60% {
+    transform: translate(54px, 0) scale(1.12, 0.85);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.6, 1);
+  }
+
+  71% {
+    transform: translate(26px, -32px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.45);
+  }
+
+  82% {
+    transform: translate(6px, 0) scale(1.08, 0.9);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.6, 1);
+  }
+
+  90% {
+    transform: translate(1px, -9px);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes him-arrives-shade {
+  0% {
+    transform: translateX(290px) scale(0.5);
+    opacity: 0.3;
+  }
+
+  26% {
+    transform: translateX(160px);
+    opacity: 1;
+  }
+
+  43% {
+    transform: translateX(130px) scale(0.65);
+    opacity: 0.45;
+  }
+
+  60% {
+    transform: translateX(54px);
+    opacity: 1;
+  }
+
+  71% {
+    transform: translateX(36px) scale(0.82);
+    opacity: 0.7;
+  }
+
+  82%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .him > :is(.him-body, .him-shade) {
+    animation-name: none !important;
+  }
+}

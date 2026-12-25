@@ -4,8 +4,8 @@ import { join, resolve } from 'node:path';
 import { build, type InlineConfig, type Plugin } from 'vite';
 
 const SOURCE_DIR = import.meta.dirname;
-// Licence texts are for reading online.
-const NOT_PRECACHED = /\.(md|txt)$/;
+// Licence texts are for reading online, and the share picture is for chat apps.
+const NOT_PRECACHED = /\.(md|txt)$|^share-/;
 
 /** Every file under `dir`, relative to it. Dotfiles are left out: the deploy's artifact skips them. */
 function filesUnder(dir: string, prefix = ''): string[] {

@@ -9,9 +9,11 @@ import {
 } from '../../meta/camps';
 import { Animal } from '../animals/Animal';
 import type { AnimalName } from '../animals/pictures';
+import { Lallipall } from '../lallipall/Lallipall';
 import { Thing } from '../pictures/Thing';
 import { Piece } from '../oak/Piece';
-import { SPOTS, thingLayer } from './pictures';
+import { useTranslation } from '../../i18n/useTranslation';
+import { HIS_PLACE, SPOTS, thingLayer } from './pictures';
 
 const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   bear: { name: 'bear', size: 1 },
@@ -30,9 +32,12 @@ interface CampProps {
   place: CampPlace;
   /** Just picked: it drops into its place, and who comes with it moves in. */
   fresh?: CampThing | null;
+  /** He comes bouncing, and jumps when he is touched; without it the camp is only looked at. */
+  onTouchHim?: () => void;
 }
 
-export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null }) => {
+export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null, onTouchHim }) => {
+  const t = useTranslation();
   const things = camps.things[place];
   const animals = animalsIn(camps, place);
   const newcomer = fresh !== null ? animals[things.indexOf(fresh)] : undefined;
@@ -79,6 +84,19 @@ export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null }) => {
           size={FIRE.size}
           className="camp-fire absolute"
           style={{ left: FIRE.x - FIRE.size / 2, top: FIRE.y - FIRE.size * 0.81 }}
+        />
+      ),
+    },
+    {
+      foot: HIS_PLACE.y,
+      piece: (
+        <Lallipall
+          key="lallipall"
+          {...HIS_PLACE}
+          arrives={onTouchHim !== undefined}
+          cheers={fresh}
+          onTouch={onTouchHim}
+          label={t.menu.title}
         />
       ),
     },

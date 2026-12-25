@@ -47,7 +47,7 @@ describe('HomeScreen', () => {
 
   it('shows the three games under the camp, a done one ticked', () => {
     renderHome();
-    expect(screen.getByRole('heading', { name: 'Nupukas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lallipall' })).toBeInTheDocument();
     const slots = [0, 1, 2].map((slot) => screen.getByTestId(`path-slot-${slot}`));
     expect(slots.map((slot) => slot.dataset.state)).toEqual(['done', 'next', 'later']);
     expect(slots[0]!.querySelector('[data-thing="balance-scale"]')).not.toBeNull();
@@ -61,7 +61,7 @@ describe('HomeScreen', () => {
   });
 
   it.each([
-    [0, 'Mängi kolm mängu ja vali laagrisse uus asi!'],
+    [0, 'Mängime kolm mängu, siis valid laagrisse uue asja!'],
     [1, 'Veel kaks mängu, siis saad laagrisse uue asja!'],
     [2, 'Veel üks mäng, siis saad laagrisse uue asja!'],
   ])('says what the set brings with %i of it done', (done, line) => {
@@ -73,11 +73,19 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('heading', { name: line })).toBeInTheDocument();
   });
 
+  it('has Lallipall in the camp, who jumps when he is touched', async () => {
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lallipall' }));
+    expect(document.querySelector('[data-lallipall]')).toHaveAttribute('data-lallipall', 'jumps');
+  });
+
   it('says whose camp it is while nothing is in it', () => {
     setLearnerMeta({ path: null });
     renderHome();
-    expect(screen.getByRole('heading', { name: 'Siin on sinu laager!' })).toBeInTheDocument();
-    expect(screen.getByText('Mängi kolm mängu ja vali siia esimene asi!')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Siin on meie laager!' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Mängime kolm mängu, siis valid siia esimese asja!'),
+    ).toBeInTheDocument();
   });
 
   it('says the stars a set brings once every camp is full', () => {
@@ -158,7 +166,7 @@ describe('HomeScreen', () => {
     it('asks for one of three things, and puts it there with an animal', () => {
       setCamps({ owed: 1 });
       renderHome();
-      const question = screen.getByRole('heading', { name: 'Vali laagrisse uus asi!' });
+      const question = screen.getByRole('heading', { name: 'Mille me laagrisse paneme?' });
       expect(question).toHaveFocus();
       const choices = within(screen.getByTestId('camp-pick')).getAllByRole('button');
       expect(choices).toHaveLength(3);
@@ -191,7 +199,7 @@ describe('HomeScreen', () => {
 
     it.each([
       ['Laagri viimane asi!', CAMPS.summer.small.length],
-      ['Vali laagrisse uus asi!', CAMPS.summer.small.length - 1],
+      ['Mille me laagrisse paneme?', CAMPS.summer.small.length - 1],
     ])('says "%s" over the one thing left after %i', (says, count) => {
       const summer = CAMPS.summer.small.slice(0, count);
       setCamps({ owed: 1, things: { ...createCamps().things, summer } });
@@ -225,7 +233,7 @@ describe('HomeScreen', () => {
       renderHome();
       expect(screen.queryByTestId('camp-pick')).toBeNull();
       expect(screen.getByRole('link', { name: 'Kõik mängud' })).toBeInTheDocument();
-      expect(screen.getByTestId('camp-full')).toHaveTextContent(/Laager on valmis!.*sügis/);
+      expect(screen.getByTestId('camp-full')).toHaveTextContent(/Meie laager on valmis!.*sügis/);
       expect(screen.queryByTestId('path-tray')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Sõida edasi' }));
       expect(screen.getByTestId('address')).toHaveTextContent('/map');
@@ -256,7 +264,7 @@ describe('HomeScreen', () => {
     const store = useGameStore.getState();
     store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
     renderHome();
-    expect(screen.getByTestId('stage-question')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-question')).toHaveTextContent('Tere! Mina olen Lallipall.');
     fireEvent.click(screen.getByRole('button', { name: '2. klassis' }));
     expect(screen.queryByTestId('stage-question')).toBeNull();
     expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(9);

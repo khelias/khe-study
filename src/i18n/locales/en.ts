@@ -122,6 +122,7 @@ export const en = {
       'Grade 3 or older',
     ],
     whoPlays: 'Who is playing?',
+    greeting: 'Hi! I am Lallipall.',
     choose: 'All games',
   },
   gameMenu: {
@@ -134,7 +135,7 @@ export const en = {
 
   // Menu
   menu: {
-    title: 'Nupukas',
+    title: 'Lallipall',
     stats: 'Statistics',
     settings: 'Settings',
     sound: 'Sound',
@@ -738,14 +739,14 @@ export const en = {
     /** What the open set still brings, by how many games are left. */
     brings: {
       /** Over the first set, before anything is in the camp. */
-      camp: 'This is your camp!',
-      first: 'Play three games and pick the first thing for it!',
-      whole: 'Play three games and pick something new for the camp!',
+      camp: 'This is our camp!',
+      first: "Let's play three games, then you pick the first thing for it!",
+      whole: "Let's play three games, then you pick something new for the camp!",
       left: {
         2: 'Two more games, then something new for the camp!',
         1: 'One more game, then something new for the camp!',
       },
-      starsWhole: 'Play three games and get {count} stars!',
+      starsWhole: "Let's play three games, then you get {count} stars!",
       starsLeft: {
         2: 'Two more games, then {count} stars!',
         1: 'One more game, then {count} stars!',
@@ -754,9 +755,9 @@ export const en = {
     focusLine: 'Practising: {topic}',
   },
   camp: {
-    pick: 'Pick something for the camp!',
+    pick: 'What shall we put in the camp?',
     pickLast: 'The last thing for this camp!',
-    full: 'The camp is ready!',
+    full: 'Our camp is ready!',
     /** Where the raft goes from a full camp. */
     next: {
       autumn: 'It stays yours. Now the raft takes us on, it is autumn there!',
@@ -834,13 +835,13 @@ export const en = {
   },
   parent: {
     focus: 'What the child practises',
-    howItWorks: 'How Nupukas works',
+    howItWorks: 'How the games work',
     entry: 'For parents',
     who: 'Who plays',
     practice: 'Practice',
     title: 'What does {name} practise?',
     intro: "Of the day's first three games two come from the chosen topic, later one.",
-    auto: 'Nupukas chooses',
+    auto: 'Lallipall chooses',
     autoHint: 'The weaker skills',
     preview: '{name} sees on the home page',
     close: 'Close',
@@ -1212,7 +1213,7 @@ export const en = {
       goOn: 'Next',
     },
     lallipall: {
-      title: 'Lallipall',
+      title: 'Fly, Lallipall!',
       desc: 'Throw Lallipall and knock the crates down',
       gameDescription:
         'Pull Lallipall back, aim and let go. He bounces and knocks the crates down. Animals send him on, each in its own way. You have three to five throws on each track. If a crate is still standing after them, you lose a life and try the same track again. The more tracks you clear, the more hats Lallipall gets.',

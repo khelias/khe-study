@@ -36,7 +36,7 @@ describe('ParentModal', () => {
     expect(screen.getByText('PIN-id ei olnud samad. Proovi uuesti.')).toBeInTheDocument();
     type('1234');
     type('1234');
-    expect(await screen.findByRole('radio', { name: /Nupukas valib ise/ })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: /Lallipall valib ise/ })).toBeChecked();
     expect(useGameStore.getState().parentPin?.hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -54,7 +54,7 @@ describe('ParentModal', () => {
       expect(screen.getByTestId('parent-preview')).toHaveTextContent('Harjutad: Liitmine kuni 20'),
     );
 
-    fireEvent.click(screen.getByRole('radio', { name: /Nupukas valib ise/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Lallipall valib ise/ }));
     expect(meta().focus).toBeNull();
   });
 

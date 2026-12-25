@@ -3,7 +3,8 @@
  * (or the first two, for one that only blinks) or eight steps of a walk, a hop or a wingbeat.
  */
 
-export type Act = 'idle' | 'sing' | 'sleep' | 'stand';
+/** `sorry` is Lallipall's alone (`art/him-model.ts`). */
+export type Act = 'idle' | 'sing' | 'sleep' | 'stand' | 'sorry';
 
 export const STEPS = 8;
 const [REST, SHUT] = [0, 1];
@@ -12,6 +13,9 @@ const LOOKS = [
   [5, 6, 7],
 ] as const;
 const NOTE_AT = 8;
+
+/** The acts that are one frame, held. */
+export const HELD: Partial<Record<Act, number>> = { stand: REST, sleep: SHUT, sorry: 10 };
 
 /** Milliseconds: a step's frame, one stretch of idling, a head's turn, a blink, and a note with its rest. */
 const STEP = 80;
@@ -78,7 +82,8 @@ function idle(frames: number, seed: number, t: number): number {
 export function frameAt(frames: number, act: Act, seed: number, t: number): number {
   if (frames <= 1 || act === 'stand') return REST;
   if (frames === STEPS) return Math.floor(t / STEP) % STEPS;
-  if (act === 'sleep') return SHUT;
+  const held = HELD[act];
+  if (held !== undefined) return held < frames ? held : REST;
   if (act === 'sing' && frames > NOTE_AT + 1 && t < NOTE * NOTES) return inRow(SONG, t % NOTE);
   return idle(frames, seed, t);
 }

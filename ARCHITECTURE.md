@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Nupukas** (repo `khe-study`) is an educational web platform built as an extensible, testable reference codebase with a real product on top. This document describes the **current** code structure. The **target** structure — five bounded contexts, persona-agnostic learner profile, backend-backed sync — is captured in [`docs/decisions/`](docs/decisions/README.md) and the phased plan in [`ROADMAP.md`](ROADMAP.md). Parts of this document describe code that will be restructured as Phase 1 lands; where that is the case the section notes it and points at the ADR.
+**Lallipall** (repo `khe-study`) is an educational web platform built as an extensible, testable reference codebase with a real product on top. This document describes the **current** code structure. The **target** structure — five bounded contexts, persona-agnostic learner profile, backend-backed sync — is captured in [`docs/decisions/`](docs/decisions/README.md) and the phased plan in [`ROADMAP.md`](ROADMAP.md). Parts of this document describe code that will be restructured as Phase 1 lands; where that is the case the section notes it and points at the ADR.
 
 ## Technology Stack
 
@@ -38,6 +38,7 @@ src/
 │   ├── pictures/        # The sheet of small pictures, and one drawn thing per game
 │   ├── scenes/          # A scene fitted to any screen, and the arrival's picture
 │   ├── camp/            # The four camps, their things and the map
+│   ├── lallipall/       # Lallipall himself, whose app this is: his pictures, his moves and the logo
 │   ├── world/           # What the games of the lit world share, and Kaalud's stage
 │   ├── shared/          # Cross-game UI primitives (AppModal, Page, AnswerMark, etc.)
 │   └── *.tsx            # Top-level: GameHeader, NotificationSystem, StreakLine, …
@@ -237,6 +238,7 @@ Cross-game UI primitives in `src/components/shared/`:
 - `AnswerMark` (`AnswerMarkIcon`) with `useAnswerMarks` — the feedback layer's marks in place: a right answer fills its button in `ok` with a tick, a wrong one takes a `bad` border and a cross and shows the right one in an `ok` border, and the hook plays their tones; Laevade uputamine and Kujundite jooks use it (Kaalud shows it with the scale itself). `StarFlight` (`useStarFlight`) flies a star won in play to the bar's counter.
 - `Page` — a page with a way back and a title (picker, album, parent); `Switch` — an on and off setting.
 - `src/components/pictures/` — `Picture` shows an emoji as its drawing from one of two sheets (`sheet.webp`, and `more.webp` with the words' own) and `PictureText` does it inside a text ([ADR-0009](docs/decisions/0009-nupukas-one-lit-shell.md)); `Thing` shows a game's object, a star or a heart. `fetchPictures` loads both once at start, the first one first.
+- `src/components/lallipall/` — `Lallipall` is the app's character on a scene ([ADR-0009](docs/decisions/0009-nupukas-one-lit-shell.md) point 8): he arrives, waits, jumps when `cheers` changes or he is touched, laughs when `glad`, sits still when `sorry`, and wears the learner's hat from `ball`. `lallipall.css` moves him and his shadow, `Figure` is him alone, and `art/him.mjs` with `art/him.py` draws his strip for each hat from the game's own ball.
 - `src/components/scenes/` — `Scene` lays a camp, the map or the arrival picture over the screen so that what matters in it stays clear of what lies on it (`fit.ts`), and puts children in the picture's units.
 
 ### Top-level components

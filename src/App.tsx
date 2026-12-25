@@ -1,6 +1,7 @@
 import React, { useLayoutEffect } from 'react';
 import { Outlet, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './engine/errorBoundary';
+import { ErrorPage } from './features/error/ErrorPage';
 import { usePlaySessionStore } from './stores/playSessionStore';
 import { ChooseScreen } from './features/menu/ChooseScreen';
 import { HomeScreen } from './features/menu/HomeScreen';
@@ -26,7 +27,7 @@ const OutsideGame: React.FC = () => {
 };
 
 const App: React.FC = () => (
-  <ErrorBoundary>
+  <ErrorBoundary fallback={<ErrorPage />}>
     <ThemeApplier />
     <LocaleInUrl />
     <div className="app-bg h-dvh overflow-hidden font-sans">

@@ -21,7 +21,7 @@ const buildMark = (page: Page) => page.locator('meta[name="e2e-build"]').getAttr
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 const shellCaches = async (page: Page) => (await cacheNames(page)).filter(isShellCache);
 const menuShown = (page: Page) =>
-  expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
+  expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
 
 async function openControlled(page: Page): Promise<void> {
   await page.goto('/study/');
@@ -73,7 +73,7 @@ test('the manifest names the app on its own path, with every icon it lists serve
   };
   expect(manifest).toMatchObject({
     id: '/study/',
-    name: 'Nupukas',
+    name: 'Lallipall',
     scope: '/study/',
     start_url: '/study/',
     display: 'standalone',

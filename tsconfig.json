@@ -29,6 +29,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "e2e", "playwright.config.ts"],
+  "include": ["src", "e2e", "art", "playwright.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -110,7 +110,7 @@ def objects():
         picture.save(to / f"{path.stem}.webp", quality=84, method=6)
 
 
-def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None):
+def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None, quality=82):
     """pieces drawn by a camera without perspective, each kept as its box round the point it stands on, in units;
     `shade` says from where to where, right of that point, a piece's long shadow fades away, `shares` which were drawn
     at a share of the scale, `tiles` which stand side by side and so keep all
@@ -135,7 +135,7 @@ def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None):
         if name in (feet or {}):
             bottom = min(bottom, math.ceil(height / 2 + feet[name] * scale))
         strip, (left, top, *size) = cut_strip(pictures, (left, top, right, bottom))
-        strip.save(to / f"{name}.webp", quality=82, method=6)
+        strip.save(to / f"{name}.webp", quality=quality, method=6)
         places[name] = place_of((left - width / 2, top - height / 2, *size), scale, len(pictures))
     return places
 
@@ -235,6 +235,16 @@ def animals():
     places = flat(to, 3, (), shade, shares)
     for name, box in places.items():
         box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
+    write_places(to, places)
+
+
+def him():
+    """Lallipall with each hat, round the point he stands on: the foot of his ball"""
+    to = folder("lallipall/art")
+    foot = json.loads((drawn / "ground.json").read_text())
+    places = flat(to, 3, quality=72)
+    for box in places.values():
+        box[1] = round(box[1] - foot, 1)
     write_places(to, places)
 
 
@@ -483,6 +493,7 @@ SETS = (
     camps,
     fall,
     forest,
+    him,
     deeds,
     objects,
     oak,

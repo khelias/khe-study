@@ -8,6 +8,7 @@ import { LEGS, mapLayer, STOPS, type MapPoint } from '../../components/camp/pict
 import { SCENE } from '../../components/scenes/fit';
 import { Scene } from '../../components/scenes/Scene';
 import { SignButton } from '../../components/shared';
+import { Lallipall } from '../../components/lallipall/Lallipall';
 import { Drawn } from '../../components/world/Drawn';
 import { playMoment } from '../../engine/audio';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -38,7 +39,7 @@ export const MapScreen: React.FC = () => {
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const { playClick } = useGameAudio(soundEnabled);
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const raft = useRef<HTMLImageElement>(null);
+  const raft = useRef<HTMLDivElement>(null);
   const [soundAtStart] = useState(soundEnabled);
   const sailing = sailsTo(camps) !== null;
   const [setsOut] = useState(sailing);
@@ -90,18 +91,18 @@ export const MapScreen: React.FC = () => {
             transform: `translateY(${ahead ? ahead.y + 45 - SCENE.height : -SCENE.height}px)`,
           }}
         />
-        <img
+        <div
           ref={raft}
-          src={url}
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute max-w-none select-none"
+          className="pointer-events-none absolute select-none"
           style={{
             ...box,
             transform: at(landing(camps.at)),
             transformOrigin: `${first.x - box.left}px ${first.y - box.top}px`,
           }}
-        />
+        >
+          <img src={url} alt="" draggable={false} className="h-full w-full max-w-none" />
+          <Lallipall x={box.width * 0.5} y={box.height * 0.6} size={0.5} />
+        </div>
       </Scene>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-center">
         <h1 aria-live="polite" className="ui-title ui-title-cut">

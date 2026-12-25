@@ -56,15 +56,22 @@ const Ways: React.FC<{ onGo: () => void }> = ({ onGo }) => {
   );
 };
 
-export const StageQuestion: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const StageQuestion: React.FC<{
+  /** A child who is here for the first time hears who is talking. */
+  greets: boolean;
+  onClose: () => void;
+}> = ({ greets, onClose }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   return (
     <section data-testid="stage-question" data-home-asks aria-labelledby="stage-question-title">
       <div className="mb-3 flex items-center justify-between gap-3 pl-2">
-        <Says id="stage-question-title" asks>
-          {formatText(t.home.whichGrade)}
-        </Says>
+        <div>
+          {greets && <p className="text-[17px] font-bold leading-snug">{t.home.greeting}</p>}
+          <Says id="stage-question-title" asks>
+            {formatText(t.home.whichGrade)}
+          </Says>
+        </div>
         <button
           type="button"
           onClick={onClose}

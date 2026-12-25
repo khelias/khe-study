@@ -22,6 +22,8 @@ export interface Keep {
   beside: number;
   /** and these rows fill the height. */
   low: { top: number; bottom: number };
+  /** What lies in the middle of the screen, where it is not the phone's own middle. */
+  middle?: number;
 }
 
 interface SceneFit {
@@ -35,6 +37,8 @@ interface SceneFit {
 
 /** Where the game's thing stands in the arrival scene. */
 export const PLACES = places;
+/** Where Lallipall comes to there, right of the stump. */
+export const HIS_ARRIVAL = { x: 296, y: 541, size: 0.92 };
 /** Down to the hull of the boat and the ice hole, the lowest a child can pick. */
 export const CAMP_KEEP: Keep = {
   foot: 638,
@@ -45,6 +49,8 @@ export const CAMP_KEEP: Keep = {
 export const MAP_KEEP: Keep = { foot: 780, below: 40, beside: 0, low: { top: 50, bottom: 790 } };
 export const ARRIVAL_KEEP: Keep = {
   foot: 530,
+  // Between the flag and Lallipall, so that he is whole on a narrow phone under tall cards.
+  middle: 222,
   below: 290,
   beside: 300,
   low: { top: 220, bottom: 590 },
@@ -56,13 +62,17 @@ const LOW = 521;
 const SHEET_ROWS = 420;
 
 export function fitScene(box: Box, keep: Keep): SceneFit {
+  const { middle = SCENE.phone / 2 } = keep;
+  /** The scene's right edge never comes in from the screen's. */
+  const leftIn = (width: number, scale: number) =>
+    Math.max(width / 2 - middle * scale, box.width - ((SCENE.width + SCENE.phone) / 2) * scale);
   const low = box.height < LOW && box.width > box.height;
   const across = box.width / SCENE.width;
   if (low) {
     const scale = Math.max(across, box.height / (keep.low.bottom - keep.low.top));
     return {
       scale,
-      left: (box.width - keep.beside - SCENE.phone * scale) / 2,
+      left: leftIn(box.width - keep.beside, scale),
       top: -keep.low.top * scale,
       low,
     };
@@ -76,7 +86,7 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
     );
     return {
       scale,
-      left: (box.width - SCENE.phone * scale) / 2,
+      left: leftIn(box.width, scale),
       top: clear - keep.foot * scale,
       low,
     };
@@ -88,7 +98,7 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
   );
   return {
     scale,
-    left: (box.width - SCENE.phone * scale) / 2,
+    left: leftIn(box.width, scale),
     top: Math.min(0, box.height - keep.below - keep.foot * scale),
     low,
   };

@@ -4,7 +4,7 @@
  * for whoever asks for less motion, they stand still.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { frameAt, type Act } from '../../engine/alive';
+import { frameAt, HELD, type Act } from '../../engine/alive';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useHeld } from './held';
 
@@ -54,7 +54,7 @@ export const Alive: React.FC<AliveProps> = ({
   const [seed] = useState(() => ++pieces);
   const held = useHeld();
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const still = held || calm || act === 'stand' || act === 'sleep';
+  const still = held || calm || act in HELD;
   /** One that only blinks may hold on to something, as the squirrel does to Kaalud's rope. */
   const breathes = act !== 'stand' && frames > 2;
   const timeRef = useRef(0);
@@ -71,7 +71,7 @@ export const Alive: React.FC<AliveProps> = ({
       strip.current.style.backgroundPositionX = `${(frame / Math.max(1, frames - 1)) * 100}%`;
       strip.current.dataset.frame = String(frame);
     };
-    show(frameAt(frames, calm && act !== 'sleep' ? 'stand' : act, seed, timeRef.current));
+    show(frameAt(frames, calm && !(act in HELD) ? 'stand' : act, seed, timeRef.current));
     if (still) return;
     return join((ms) => {
       timeRef.current += ms;

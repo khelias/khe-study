@@ -3,7 +3,7 @@
 Workspace-wide rules (push, review, docs, estate ADRs) are in [khe-workspace
 `AGENTS.md`](https://github.com/khelias/khe-workspace/blob/main/AGENTS.md).
 
-Nupukas: small educational games for the Estonian curriculum (reading,
+Lallipall: small educational games for the Estonian curriculum (reading,
 math, logic, memory) with two axes of difficulty (per-mechanic
 level, per-skill mastery), rounds with three lives of their own, stars
 and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
@@ -37,6 +37,10 @@ parent's page.
   `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
   one, `/album`, `/parent`. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
+- The ball of the game for fun is the app's own character (ADR 0009 point 8, with where he is not):
+  `src/components/lallipall/` shows him in the camp, on the raft, at a round's end and on the error page. What
+  home's panel says is said by him, so its words are "we" and "our". The logo, the icons and the share picture
+  come from `art/logo.py` and `art/share.mjs`; his face and voice go to no other repo or package (`LICENSE`).
 - Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
   scenes in `src/components/scenes/`, the camps and the map in
   `src/components/camp/`, a thing per game in
@@ -71,7 +75,7 @@ snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
 (`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
-the child turns. Lallipall (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
+the child turns. Lenda, Lallipall! (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
 scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
 `node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
@@ -252,13 +256,13 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
 
 ## Installed app
 
-The app installs to a home screen as Nupukas and plays offline after
+The app installs to a home screen as Lallipall and plays offline after
 the first visit ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)).
 `public/manifest.webmanifest` describes it; the icons in `public/` are
-made by `art/icon.py`. It opens in
+made by `art/logo.py`. It opens in
 Estonian, in a tab and installed, until a language is chosen ([khe-sites ADR-001](https://github.com/khelias/khe-sites/blob/main/docs/decisions/001-khe-ee-pages-are-one-static-page-per-language.md) point 8).
 `serviceWorkerPlugin` in `vite.config.js` compiles `src/offline/sw.ts` into
-`dist/sw.js`, with every built file but the licence texts in its precache,
+`dist/sw.js`, with every built file but the licence texts and the share picture in its precache,
 under the cache prefix `study-shell-`. Navigations go to the network first
 and fall back to the saved page, also when the files a new page names do not
 arrive within three seconds. A new worker takes over as soon as it has

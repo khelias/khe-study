@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL_KEEP, fitScene, CAMP_KEEP, MAP_KEEP, SCENE } from '../fit';
+import { ARRIVAL_KEEP, CAMP_KEEP, fitScene, HIS_ARRIVAL, MAP_KEEP, PLACES, SCENE } from '../fit';
+import { himBox } from '../../lallipall/pictures';
 
 const SCREENS = [
   [320, 568],
@@ -51,4 +52,16 @@ describe.each([
     const foot = fit.top + keep.foot * fit.scale;
     if (!fit.low) expect(foot).toBeLessThanOrEqual(height - keep.below + 0.01);
   });
+});
+
+it('the round end shows Lallipall whole, antlers and all, on a phone under every card', () => {
+  for (const width of [360, 375, 390]) {
+    const fit = fitScene({ width, height: 812 }, { ...ARRIVAL_KEEP, below: 404 });
+    const { x, size } = HIS_ARRIVAL;
+    const right = x + (himBox('antlers')[0]! + himBox('antlers')[2]!) * size;
+    expect(fit.left + right * fit.scale, String(width)).toBeLessThanOrEqual(width);
+    expect(fit.left + (PLACES.arrival[0]!.x - PLACES.arrival[0]!.half) * fit.scale).toBeGreaterThan(
+      0,
+    );
+  }
 });

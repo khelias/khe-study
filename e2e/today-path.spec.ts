@@ -60,7 +60,7 @@ test.describe('phone', () => {
       { play: true },
     );
     await page.goto('/study/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Nupukas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Lallipall' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
     await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
 
@@ -99,7 +99,7 @@ test.describe('phone', () => {
   }) => {
     await seedLearner(page, {}, { camps: FULL_SUMMER });
     await page.goto('/study/');
-    await expect(page.getByTestId('camp-full')).toContainText('Laager on valmis!');
+    await expect(page.getByTestId('camp-full')).toContainText('Meie laager on valmis!');
     await pressMain(page, 'Sõida edasi');
     await expect(page).toHaveURL(/\/study\/map$/);
     await expect(page.getByTestId('map')).toHaveAttribute('data-sailing', 'false', {

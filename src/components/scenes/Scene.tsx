@@ -29,6 +29,13 @@ interface SceneProps {
   clear?: boolean;
   /** Placed in the scene's own units. */
   children?: React.ReactNode;
+  /** What lies over the scene in pixels, but beside a point of it. */
+  over?: (at: (x: number, y: number) => ScreenPoint) => React.ReactNode;
+}
+
+interface ScreenPoint {
+  left: number;
+  top: number;
 }
 
 export const Scene: React.FC<SceneProps> = ({
@@ -37,6 +44,7 @@ export const Scene: React.FC<SceneProps> = ({
   sheet = false,
   clear = false,
   children,
+  over,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: window.innerWidth, height: window.innerHeight });
@@ -80,6 +88,10 @@ export const Scene: React.FC<SceneProps> = ({
         />
         {children}
       </div>
+      {over?.((x, y) => ({
+        left: fit.left + x * fit.scale,
+        top: fit.top + y * fit.scale,
+      }))}
     </div>
   );
 };

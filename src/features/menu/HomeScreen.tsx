@@ -2,7 +2,7 @@
  * Home: the child's own camp, and under it a panel with what to do next (ADR 0009 point 3): three games,
  * played in any order, that bring something new for the camp, and then three new ones.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../stores/gameStore';
 import { useGameAudio } from '../../hooks/useGameAudio';
@@ -10,9 +10,12 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { playMoment } from '../../engine/audio';
+import { hopAndCall } from '../../games/lallipall/sounds';
 import { campOffer, isBare, placeOf, sailsTo, type CampThing } from '../../meta/camps';
 import { nextSlot } from '../../meta/path';
 import { Camp } from '../../components/camp/Camp';
+import { HIS_PLACE } from '../../components/camp/pictures';
+import logoUrl from '../../components/lallipall/logo.svg';
 import { Scene } from '../../components/scenes/Scene';
 import { useHeight } from '../../components/scenes/useHeight';
 import { Thing } from '../../components/pictures/Thing';
@@ -103,19 +106,40 @@ export const HomeScreen: React.FC = () => {
 
   const pill =
     'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
+  const below = panelHeight + (sheet ? 0 : PANEL_GAP);
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (
     <div className="relative h-full overflow-hidden">
-      <Scene name={place} below={panelHeight + (sheet ? 0 : PANEL_GAP)} sheet={sheet}>
-        <Camp camps={camps} place={place} fresh={fresh?.picked ?? null} />
+      <Scene
+        name={place}
+        below={below}
+        sheet={sheet}
+        over={(at) => {
+          // What the panel says is said by him.
+          const { left, top } = at(HIS_PLACE.x, HIS_PLACE.y - 40);
+          return (
+            <span
+              className="home-says"
+              style={
+                { '--x': `${left}px`, '--y': `${top}px`, '--below': `${below}px` } as CSSProperties
+              }
+            />
+          );
+        }}
+      >
+        <Camp
+          camps={camps}
+          place={place}
+          fresh={fresh?.picked ?? null}
+          onTouchHim={() => hopAndCall(soundEnabled)}
+        />
       </Scene>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 low:right-[300px] [&>*]:pointer-events-auto">
         <div data-home-bar className="flex items-center justify-between gap-3">
-          <h1 className="home-name ui-title ui-title-cut flex shrink-0 items-center">
-            <Thing name="acorn" size={104} />
-            {t.menu.title}
+          <h1 className="home-name">
+            <img src={logoUrl} alt={t.menu.title} />
           </h1>
           <div className="flex min-w-0 gap-2">
             <button
@@ -146,7 +170,10 @@ export const HomeScreen: React.FC = () => {
 
       <div ref={panel} data-testid="home-panel" className="home-panel">
         {asksStage ? (
-          <StageQuestion onClose={() => setStageAsked(rememberAsked(learnerId))} />
+          <StageQuestion
+            greets={isBare(camps)}
+            onClose={() => setStageAsked(rememberAsked(learnerId))}
+          />
         ) : asked.offer.length > 0 ? (
           // A new question each time, so the focus comes to it again.
           <Pick

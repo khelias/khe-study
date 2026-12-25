@@ -4,11 +4,11 @@
 [![CodeQL](https://github.com/khelias/khe-study/actions/workflows/codeql.yml/badge.svg)](https://github.com/khelias/khe-study/actions/workflows/codeql.yml)
 [![Deploy](https://github.com/khelias/khe-study/actions/workflows/deploy.yml/badge.svg)](https://github.com/khelias/khe-study/actions/workflows/deploy.yml)
 
-**Nupukas**: small learning games for the Estonian curriculum, reading,
+**Lallipall**: small learning games for the Estonian curriculum, reading,
 math, logic and memory, in Estonian and English, for children practising at
 home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
 
-[![Nupukas at games.khe.ee/study: a child's camp by a river with animals round the fire, and under it the three next games by name](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Lallipall at games.khe.ee/study: a child's camp by a river with Lallipall, a laughing ball, and animals round the fire, and under it the three next games by name](docs/screenshot.png)](https://games.khe.ee/study/)
 
 ## How it works
 

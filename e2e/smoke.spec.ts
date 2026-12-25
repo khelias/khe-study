@@ -9,8 +9,8 @@ test.beforeEach(({ page }) => seedStore(page));
 test.describe('smart games — smoke', () => {
   test("home shows the path's games, and the picker lists the games", async ({ page }) => {
     await page.goto('/study/');
-    await expect(page).toHaveTitle('Nupukas | KHE Games');
-    await expect(page.getByRole('heading', { name: 'Nupukas' })).toBeVisible();
+    await expect(page).toHaveTitle('Lallipall | KHE Games');
+    await expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
     await page.getByRole('link', { name: 'Kõik mängud' }).click();
     await expect(page.getByRole('button', { name: /^Silbimeister - / })).toBeVisible();
@@ -23,7 +23,7 @@ test.describe('smart games — smoke', () => {
 
     // Route changed to /games/<slug>, and the tab names the game.
     await expect(page).toHaveURL(/\/study\/games\/balance-scale/);
-    await expect(page).toHaveTitle('Kaalud | Nupukas');
+    await expect(page).toHaveTitle('Kaalud | Lallipall');
 
     await expect(page.getByTestId('game-bar')).toBeVisible();
   });
@@ -41,7 +41,7 @@ test.describe('smart games — smoke', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/study\/choose$/);
     await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
-    await expect(page).toHaveTitle('Nupukas | KHE Games');
+    await expect(page).toHaveTitle('Lallipall | KHE Games');
   });
 
   test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {

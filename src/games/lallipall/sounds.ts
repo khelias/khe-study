@@ -29,6 +29,12 @@ export function callHim(active: boolean, volume = 1): void {
 /** All of them together, only when every crate is down. */
 export const callAll = (active: boolean): void => playCalls(VOICES, active, 0.75);
 
+/** He goes up, by his own will or an animal's. */
+export const hopAndCall = (active: boolean): void => {
+  playVaried('hop', active, { rate: 0.8 });
+  callHim(active);
+};
+
 const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
   gulp: (on) => {
     playSinger('frog', on);
@@ -40,10 +46,7 @@ const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
   prick: (on) => playVaried('whistle', on, { rate: 1.4 }),
   burst: (on) => playVaried('puff', on, { rate: 1.1 }),
   honk: (on) => playVaried('tilt', on, { rate: 0.8 }),
-  toss: (on) => {
-    playVaried('hop', on, { rate: 0.8 });
-    callHim(on);
-  },
+  toss: hopAndCall,
   belly: (on) => {
     playSinger('bear', on);
     playVaried('hop', on, { rate: 0.5 });

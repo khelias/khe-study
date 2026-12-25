@@ -1,4 +1,4 @@
-"""One drawn object per game, and the star, hearts, bell, gift, flame and acorn of the shell, in the lit world's materials and light:
+"""One drawn object per game, and the star, hearts, bell, gift and flame of the shell, in the lit world's materials and light:
 Blender -b --python art/objects.py -- OUT_DIR SAMPLES PIXELS [NAME...] (art/README.md)."""
 
 import math
@@ -381,30 +381,6 @@ def flame():
         cut([(a * size, b * size) for a, b in [*side, *tip, *back]], y, m, o, th=0.03, bevel=0.03, loc=(0, 0.02))
 
 
-def acorn():
-    o = grp((-0.02, 0, 0.06), (0, 0.3, -0.2), 0.94)
-    nut = ball(mat("d98f36", 0.3, coat=0.8), 0.155, (0, 0, 0.175), o, (1, 1, 1.32), n=64)
-    for v in nut.data.vertices:
-        v.co.z -= 0.05 * math.exp(-((math.hypot(v.co.x, v.co.y) / 0.03) ** 2)) if v.co.z < 0 else 0
-    cap = mat("7a4a28", 0.7)
-    for ring in range(6):
-        a = 0.12 + ring * 0.265
-        n = max(1, round(22 * math.sin(a)))
-        for i in range(n):
-            t = (i + 0.5 * (ring % 2)) * 2 * P / n
-            r = 0.178
-            ball(
-                cap,
-                0.036,
-                (r * math.sin(a) * math.cos(t), r * math.sin(a) * math.sin(t), 0.262 + r * 0.72 * math.cos(a)),
-                o,
-                (1, 1, 0.7),
-                n=16,
-            )
-    ball(cap, 0.165, (0, 0, 0.262), o, (1, 1, 0.72))
-    tube([(0, 0, 0.38), (0.01, 0, 0.43), (0.035, 0, 0.465)], 0.016, bark, o)
-
-
 def shell(m, r, keeps, o, rot=(0, 0, 0)):
     """The part of a ball whose points `keeps` lets stay."""
     bm = bmesh.new()
@@ -497,7 +473,6 @@ OBJECTS = [
     bell,
     gift,
     flame,
-    acorn,
 ]
 
 sky()
@@ -506,7 +481,7 @@ sun = next(
 )  # higher than over the land, so a shadow stays in the picture
 sun.rotation_euler = Vector((0.34, 0.36, -0.87)).to_track_quat("-Z", "Y").to_euler()
 sun.data.angle = 0.22
-UNSHADED = {"star-gold", "heart-full", "heart-empty", "acorn", "flame"}  # drawn small, on a pill or as the mark
+UNSHADED = {"star-gold", "heart-full", "heart-empty", "flame"}  # drawn small, on a pill
 cam = bpy.data.cameras.new("camera")
 at, to = Vector((0, -3, 1.15)), Vector((0, 0, 0.235))
 eye = link(bpy.data.objects.new("camera", cam), None, at)
@@ -527,7 +502,6 @@ for draw in OBJECTS:
     sc.view_settings.view_transform = "Standard" if name in UNSHADED else "AgX"  # AgX pales a small bright thing
     sc.view_settings.exposure = -0.35 if name in UNSHADED else 0.42
     ground.visible_camera = name not in UNSHADED
-    ground.hide_render = name == "acorn"  # the mark hangs free, with no ground to colour or cut it
     draw()
     to_file = os.path.join(os.path.abspath(OUT), name + ".png")
     if os.path.exists(to_file):  # shoot() keeps a picture that is there

@@ -1,10 +1,10 @@
 // Error boundary component for React
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { CircleAlert } from 'lucide-react';
-import { getTranslations } from '../i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /** What stands in for what broke. */
+  fallback: ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -27,20 +27,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   render(): ReactNode {
-    if (this.state.hasError) {
-      const t = getTranslations();
-      return (
-        <div className="flex min-h-dvh flex-col items-center justify-center bg-paper p-4 text-center">
-          <CircleAlert size={40} className="mb-4 text-muted" aria-hidden />
-          <h2 className="ui-title mb-2">{t.errors.somethingWentWrong}</h2>
-          <p className="mb-6 max-w-md text-[15px] text-ink-2">{t.errors.gameError}</p>
-          <button onClick={() => window.location.reload()} className="ui-btn ui-btn-primary">
-            {t.errors.refreshPage}
-          </button>
-        </div>
-      );
-    }
-
+    if (this.state.hasError) return this.props.fallback;
     return this.props.children;
   }
 }

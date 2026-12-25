@@ -224,13 +224,26 @@ size draws only that one.
     draw art/objects.py -- /tmp/things 96 320
     uv run --with pillow python art/pack.py objects /tmp/things
 
-The acorn is the app's mark: it stands beside the name on home, and the icons are
-made from a larger one:
+## Lallipall, the logo and the icons
 
-    draw art/objects.py -- /tmp/mark 128 1000 acorn
-    uv run --with pillow python art/icon.py /tmp/mark/acorn.png
+Lallipall in the camp, on the raft and at a round's end is the game's own ball: `him.mjs` opens
+`him-model.ts` in a browser and writes his model with each hat and face, and `him.py` draws them, eleven
+frames a hat (`alive.py`'s ten and a sorry one). A change of the ball or of a hat in the game wants both again.
 
-`public/favicon.svg` is drawn by hand after it.
+    node art/him.mjs /tmp/him/model
+    draw art/him.py -- /tmp/him/model /tmp/him 56 3
+    uv run --with pillow python art/pack.py him /tmp/him
+    npx prettier --write src/components/lallipall/art/places.json
+
+The logo is flat. `logo.py` sets the word in Bagel Fat One, from Google Fonts, and writes it as outlines with his
+face over the i, the favicon with a simpler face, and the icons (it needs `rsvg-convert`):
+
+    uv run --with fonttools --with uharfbuzz python art/logo.py /tmp/BagelFatOne-Regular.ttf
+
+The picture chats show for the app's link has him drawn large:
+
+    draw art/him.py -- /tmp/him/model /tmp/large 160 9 none@0
+    node art/share.mjs /tmp/large/none@0.png
 
 ## The small pictures
 

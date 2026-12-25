@@ -17,8 +17,9 @@ import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
+import { Lallipall } from '../../components/lallipall/Lallipall';
 import { Thing } from '../../components/pictures/Thing';
-import { PLACES } from '../../components/scenes/fit';
+import { HIS_ARRIVAL, PLACES } from '../../components/scenes/fit';
 import { Scene, Standing } from '../../components/scenes/Scene';
 import { useHeight } from '../../components/scenes/useHeight';
 import { AchievementSticker } from '../../components/stickers/Sticker';
@@ -170,6 +171,7 @@ export const GameResultScreen: React.FC = () => {
         {PLACES.arrival[0] && (
           <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />
         )}
+        <Lallipall {...HIS_ARRIVAL} arrives={reached} mood={reached ? 'glad' : 'sorry'} />
       </Scene>
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">

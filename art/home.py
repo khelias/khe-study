@@ -11,8 +11,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bank import HILL, OUT, R, RAFT, SCENE, at, fire, height, land, look_from, stump, tent  # noqa: E402
-from scenery import bark, brass, cream, crown, dark_wood, haze, pale, rope, sky, squirrel, wood  # noqa: E402
+from bank import HILL, OUT, R, RAFT, SCENE, at, fire, land, look_from, stump, tent  # noqa: E402
+from scenery import bark, brass, cream, crown, dark_wood, haze, pale, rope, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, empty, link, mat, shoot, tube  # noqa: E402
 
 WOOD, TOWER, CAMP = (1.0, 0.12), (-1.16, 0.92), (1.0, -0.95)
@@ -69,7 +69,7 @@ def home():
 
 
 def arrival():
-    """the bank of the raft's place in `home`, seen from the water"""
+    """the bank of the raft's place in `home`, seen from the water, with room right of the stump for Lallipall"""
     stump_at, tent_at, fire_at = (0.95, -1.0), (1.62, -0.45), (1.42, -0.98)
     keep = [(*stump_at, 0.62), (*tent_at, 0.5), (0.3, -0.9, 0.5)]
     land(keep, lambda x, y: y < -1.0 or abs(x - stump_at[0]) < 0.9 and y < -0.2)
@@ -79,9 +79,6 @@ def arrival():
     cyl(pale, 0.013, 0.95, (0, 0, 0.45), o, n=16)
     cut([(0, 0), (0.27, -0.075), (0, -0.15)], 0, mat("f2b632", 0.7), o, th=0.003, loc=(0.013, 0.92))
     place = stump(*stump_at, 0.3)
-    squirrel("happy")()
-    o = bpy.data.objects["squirrel"]
-    o.location = (stump_at[0] + 0.42, stump_at[1] - 0.22, height(stump_at[0] + 0.42, stump_at[1] - 0.22))
     return [place]
 
 

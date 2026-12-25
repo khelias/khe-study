@@ -51,7 +51,7 @@ async function openGame(
   );
   await page.goto('/study/choose');
   if (!keys) return pick(page);
-  await pressByKeys(page, page.getByRole('button', { name: /^Lallipall/ }));
+  await pressByKeys(page, page.getByRole('button', { name: /^Lenda, Lallipall/ }));
   await waits(page);
 }
 /** Goes to a button with Tab alone, and presses it. */
@@ -62,7 +62,7 @@ async function pressByKeys(page: Page, button: ReturnType<Page['getByRole']>): P
   await page.keyboard.press('Enter');
 }
 const pick = async (page: Page) => {
-  await page.getByRole('button', { name: /^Lallipall/ }).click();
+  await page.getByRole('button', { name: /^Lenda, Lallipall/ }).click();
   await waits(page);
 };
 const waits = (page: Page) => expect(round(page)).toHaveAttribute('data-phase', 'aim', SLOW);

@@ -71,7 +71,7 @@
 }
 
 /*
- * Nupukas' own values (ADR 0009), light only: a morning sky for the ground, white cards on it, spruce ink,
+ * Lallipall's own values (ADR 0009), light only: a morning sky for the ground, white cards on it, spruce ink,
  * and the sun for the one thing to press next. The state colours each name a state (right, wrong, a
  * star, a heart) and hold 4.5:1 as text on paper, surface and sunken
  * (src/__tests__/designTokens.test.ts).
@@ -187,23 +187,10 @@
     }
   }
 
-  /* The app's name in home's top row, beside the stars and the learner. */
-  .home-name img {
-    width: 2.6em;
-    height: 2.6em;
-    margin: -0.7em -0.5em -0.7em -0.7em;
-  }
-
-  @media (max-width: 479px) {
-    .home-name {
-      font-size: 30px;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .home-name {
-      font-size: 24px;
-    }
+  /* The logo in home's top row, beside the stars and the learner. */
+  .home-name {
+    width: var(--logo);
+    flex-shrink: 0;
   }
 
   /* A title over a scene, cut out like a sticker. */
@@ -392,6 +379,18 @@
     padding: 0.875rem 0.75rem max(0.875rem, env(safe-area-inset-bottom));
   }
 
+  /* The panel's words are Lallipall's: its edge comes to a point under him, or beside him. */
+  .home-says {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--below);
+    width: 34px;
+    height: 20px;
+    translate: -50% 1px;
+    clip-path: path('M0 20C9 20 13 11 15.500 2.500Q17 -1.500 18.500 2.500C21 11 25 20 34 20Z');
+    background: var(--surface);
+  }
+
   .home-answers {
     display: grid;
     gap: 0.5rem;
@@ -429,6 +428,12 @@
       justify-content: safe center;
       border-radius: 24px 0 0 24px; /* design-lint-allow radius: as above */
       padding: 0.75rem calc(0.75rem + env(safe-area-inset-right)) 0.75rem 0.75rem;
+    }
+
+    .home-says {
+      inset: var(--y) calc(300px + env(safe-area-inset-right)) auto auto;
+      translate: 8px -50%;
+      rotate: -90deg;
     }
 
     .home-answers {
@@ -569,13 +574,30 @@
   }
 }
 
+/* How wide the logo on home is; it is not half as high. */
+:root {
+  --logo: 250px;
+}
+
+@media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --logo: 172px;
+  }
+}
+
+@media (max-width: 359px) {
+  :root {
+    --logo: 124px;
+  }
+}
+
 /*
  * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
  * app has its buttons. Here it is asked on home only, in one row under the name, and at the top where the
  * row has room for it. `data-theme` on <html> keeps it light.
  */
 body .khe-analytics-consent {
-  top: calc(4.25rem + env(safe-area-inset-top));
+  top: calc(var(--logo) * 0.46 + 1.25rem + env(safe-area-inset-top));
   bottom: auto;
 }
 

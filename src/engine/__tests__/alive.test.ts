@@ -45,6 +45,11 @@ describe('the other acts', () => {
     expect(steps).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
+  it('is sorry with the one face for it, and only at rest without it', () => {
+    expect(new Set(MINUTE.map((t) => frameAt(11, 'sorry', 1, t)))).toEqual(new Set([10]));
+    expect(frameAt(10, 'sorry', 1, 5000)).toBe(0);
+  });
+
   it('sleeps with its eyes shut and stands still', () => {
     expect(frameAt(10, 'sleep', 1, 5000)).toBe(1);
     // Who will sleep where it goes still walks there.
