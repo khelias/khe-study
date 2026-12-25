@@ -356,7 +356,7 @@ const ANIMALS: readonly AnimalItem[] = [
       },
     },
     fact: {
-      et: 'Lendorav ei lenda päriselt, ta liugleb puult puule.',
+      et: 'Lendorav ei lenda päriselt, vaid liugleb puult puule.',
       en: 'A flying squirrel does not fly, it glides from tree to tree.',
     },
     riddle: {

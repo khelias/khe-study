@@ -258,6 +258,22 @@ def forest():
         background(name, to)
 
 
+def deeds():
+    """what the animals' deeds need, each round the point it stands on; the long shadows fade as the forest's do"""
+    to = folder("ownForest/deeds/art", source / "games")
+    marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
+
+    def shade(name, pictures):
+        body = union(p.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox() for p in pictures)
+        end = (body[2] - pictures[0].width / 2) / 3
+        return end, end + 54
+
+    places = flat(to, 3, (), shade)
+    for name, box in places.items():
+        box[1] = round(box[1] - marks[name]["ground"], 1)
+    write_places(to, places)
+
+
 def bridge():
     to = folder("unitConversion/art", source / "games")
     # A laid log is stretched to its length, so it keeps its ends; the share as SHARES in bridge.py.
@@ -466,6 +482,7 @@ SETS = (
     camps,
     fall,
     forest,
+    deeds,
     objects,
     oak,
     pieces,
