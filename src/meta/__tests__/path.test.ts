@@ -151,13 +151,20 @@ describe('pickPath', () => {
       patterns: { attempts: 10, correct: 5 },
       memory: { attempts: 2, correct: 0 },
     };
-    const path = (lastDays = {}) =>
-      pickPath(learner({ skills, lastDays }), candidates, '2026-11-28');
+    const path = (lastDays = {}, sets = 0) =>
+      pickPath(learner({ skills, lastDays, sets }), candidates, '2026-11-28');
     // Sums never begin a day.
     expect(path()[1]).toBe('addition_snake');
     // It rests for some days, and the next weakest comes.
     expect(path({ addition_snake: '2026-11-27' })[0]).toBe('pattern');
     expect(path({ addition_snake: '2026-11-25' })[1]).toBe('addition_snake');
+    // Every second path other sums that have waited for long come in its place.
+    const recently = Object.fromEntries(candidates.map((c) => [c.gameId, '2026-11-24']));
+    const waited = { ...recently, memory_math: '2026-11-14' };
+    expect(path(waited, 1)).toContain('memory_math');
+    expect(path(waited, 1)).not.toContain('addition_snake');
+    expect(path(waited, 2)).toContain('addition_snake');
+    expect(path(recently, 1)).toContain('addition_snake');
   });
 
   it('brings nothing that is too hard for a child, unless a parent asks for it', () => {

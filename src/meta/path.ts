@@ -16,6 +16,11 @@ const WEAK = { below: 0.9, answers: 5 };
 const WEAK_RESTS_DAYS = 3;
 /** Without a focus on them, this many of the three are won by working out sums, and never the first. */
 const SUMS_SLOTS = 1;
+/**
+ * Games for one weak skill could take turns in that slot for good. Once others with sums have been away
+ * for this many days, every second path has one of them instead.
+ */
+const SUMS_WAIT_DAYS = 14;
 /** With a focus, this many of the three rounds come from it: in the day's first set, and in later ones. */
 const FOCUS_SLOTS = { first: 2, later: 1 };
 
@@ -61,6 +66,9 @@ export function previousDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   return localDay(new Date(y, m - 1, d - 1, 12).getTime());
 }
+
+const daysBefore = (day: string, days: number): string =>
+  days === 0 ? day : daysBefore(previousDay(day), days - 1);
 
 /** Whether two focuses (or two lacks of one) are the same choice. */
 export const sameFocus = (a: ParentFocus | null, b: ParentFocus | null): boolean =>
@@ -150,8 +158,8 @@ export function pickPath(
 
   const asked = [...picked];
 
-  let weakDay = day;
-  for (let i = 0; i < WEAK_RESTS_DAYS; i++) weakDay = previousDay(weakDay);
+  const weakDay = daysBefore(day, WEAK_RESTS_DAYS);
+  const sumsDay = daysBefore(day, SUMS_WAIT_DAYS);
   const weakest = Object.entries(learner.skills)
     .map(([id, { attempts, correct }]) => ({ id, attempts, share: correct / attempts }))
     .filter(({ attempts, share }) => attempts >= WEAK.answers && share < WEAK.below)
@@ -159,7 +167,12 @@ export function pickPath(
   const forWeak = weakest.flatMap(({ id }) =>
     pool.filter((c) => c.skillIds.includes(id) && lastDay(c) <= weakDay),
   );
-  take(forWeak, 1, suits);
+  const weakGame = forWeak.find(suits);
+  const waitingSum = pool.find(
+    (c) => c.sums && suits(c) && familyTime(c).slice(0, day.length) <= sumsDay,
+  );
+  const givesWay = weakGame?.sums && waitingSum && learner.sets % 2 === 1;
+  take(givesWay ? [waitingSum] : forWeak, 1, suits);
 
   // The weak skill's game does not take its subject's turn, or the other games of it would wait for long.
   const forWeakSkill = picked.find((c) => !asked.includes(c));
