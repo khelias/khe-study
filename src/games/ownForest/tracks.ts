@@ -4,7 +4,7 @@ import type { ForestAnimal } from '../../engine/ownForest';
 /** Middle, half width, half height and turn. */
 type Pad = readonly [x: number, y: number, rx: number, ry: number, turn?: number];
 
-interface Track {
+export interface Track {
   pads?: readonly Pad[];
   /** From the toe's end to the claw's. */
   claws?: readonly (readonly [number, number, number, number])[];

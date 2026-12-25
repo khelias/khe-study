@@ -1,16 +1,17 @@
 /** The animals' tracks, seen from above and pressed into the ground. */
 import React from 'react';
 import type { ForestAnimal } from '../../engine/ownForest';
-import { TRACKS } from './tracks';
+import { TRACKS, type Track } from './tracks';
 
 /** One track, or the four feet of one leap, in the colour of the text around it. */
 export const Print: React.FC<{
-  animal: ForestAnimal;
+  animal: ForestAnimal | (string & {});
+  /** Its shape, for one whose track is not among the pack's. */
+  track?: Track;
   size: number | string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ animal, size, className = '', style }) => {
-  const track = TRACKS[animal];
+}> = ({ animal, track = TRACKS[animal as ForestAnimal], size, className = '', style }) => {
   if (!track) return null;
   return (
     <svg

@@ -69,6 +69,7 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
   onAgain,
   onQuit,
   onHeld,
+  onHelped,
 }) => {
   const [rng] = useState(() => createRng(Math.floor(Math.random() * 2 ** 31)));
   const [dam, setDam] = useState<Dam>(() => startDam(level, rng));
@@ -114,7 +115,9 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
   }, [held, soundEnabled]);
 
   useEffect(() => {
-    if (held) onHeld();
+    if (!held) return;
+    onHeld();
+    onHelped();
     // Once, when the dam holds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held]);
@@ -399,7 +402,7 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
           title="Tamm peab vastu!"
           season="autumn"
           who={[]}
-          text="Kopra koduuks on vee all, nii ei pääse hunt sisse. Tamm hoiab vee kõrgel, et uks kuivale ei jääks."
+          text="Tamm hoiab vee kõrgel, nii ei pääse hunt kopra koju sisse."
           onAgain={onAgain}
           onQuit={onQuit}
         />

@@ -1,6 +1,6 @@
 /** Draft: what the deeds' screens share: the measured screen, the ground with its things, and one who walks. */
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, RotateCcw } from 'lucide-react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BookOpen, Home, RotateCcw } from 'lucide-react';
 import { Clearing } from '../../../components/oak/Clearing';
 import { FlatPiece } from '../../../components/world/FlatPiece';
 import type { Act } from '../../../engine/alive';
@@ -8,8 +8,10 @@ import type { ForestThing, Season } from '../../../engine/ownForest';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { Fitted } from '../Fitted';
 import type { ForestLayout } from '../layout';
-import { clearingUrl, thingDrawing, type Going, type Shape } from '../pictures';
+import { clearingUrl, thingDrawing, type Drawing, type Going, type Shape } from '../pictures';
 import { member } from './cast';
+import { GainContext } from './Help';
+import { PartOf } from './Page';
 import { look } from './pictures';
 import handUrl from '../../../components/pictures/hand.webp?url&no-inline';
 
@@ -67,6 +69,8 @@ export const Walker: React.FC<{
   /** Units a second. */
   pace?: number;
   act?: Act;
+  /** Its picture by the way it goes, for one that is not of the cast itself. */
+  drawn?: (going: Going) => Drawing;
   className?: string;
   onThere?: () => void;
   children?: React.ReactNode;
@@ -79,6 +83,7 @@ export const Walker: React.FC<{
   z,
   pace = 90,
   act = 'idle',
+  drawn,
   className = '',
   onThere,
   children,
@@ -112,7 +117,7 @@ export const Walker: React.FC<{
     );
     return () => clearTimeout(timer);
   }, [x, y, calm, pace, size]);
-  const drawing = look(id, season, going.way);
+  const drawing = drawn ? drawn(going.way) : look(id, season, going.way);
   return (
     <span
       className={`absolute left-0 top-0 ${className}`}
@@ -142,17 +147,22 @@ export const NameTag: React.FC<{ name: string; up: number }> = ({ name, up }) =>
 export const Prompt: React.FC<{
   say: string;
   more?: string;
+  /** What is looked for, beside the words. */
+  sign?: React.ReactNode;
   onQuit: () => void;
   children?: React.ReactNode;
-}> = ({ say, more, onQuit, children }) => (
+}> = ({ say, more, sign, onQuit, children }) => (
   <div className="deed-top">
     <button type="button" className="ui-icon-btn shrink-0" aria-label="Metsa" onClick={onQuit}>
       <Home size={26} strokeWidth={2.5} aria-hidden />
     </button>
-    <div className="deed-prompt" role="status">
-      <p>{say}</p>
-      {more && <p className="deed-more">{more}</p>}
-      {children}
+    <div className={`deed-prompt ${sign ? 'deed-prompt-sign' : ''}`} role="status">
+      {sign}
+      <div>
+        <p>{say}</p>
+        {more && <p className="deed-more">{more}</p>}
+        {children}
+      </div>
     </div>
   </div>
 );
@@ -168,6 +178,7 @@ export const EndCard: React.FC<{
 }> = ({ title, season, who, text, onAgain, onQuit }) => {
   const [open, setOpen] = useState(who[0]);
   const shown = open ? member(open) : null;
+  const gain = useContext(GainContext);
   return (
     <div className="deed-end" data-testid="deed-end">
       <div className="ui-card deed-end-card">
@@ -188,25 +199,34 @@ export const EndCard: React.FC<{
             ))}
           </div>
         )}
-        <p className="deed-fact">{text ?? shown?.fact}</p>
+        {(text ?? shown) && <p className="deed-fact">{text ?? shown?.fact}</p>}
+        {gain && (
+          <div className="deed-gain" data-testid="deed-gain">
+            <p>
+              <BookOpen size={22} strokeWidth={2.5} aria-hidden /> Raamatus on midagi uut!
+            </p>
+            {who.length === 0 && <PartOf {...gain} season={season} />}
+          </div>
+        )}
         <div className="flex justify-center gap-5">
-          <button
-            type="button"
-            className="ui-sign"
-            style={{ width: 64, height: 64 }}
-            aria-label="Metsa"
-            onClick={onQuit}
-          >
-            <Home size={30} strokeWidth={3} aria-hidden />
-          </button>
           <button
             type="button"
             className="ui-sign ui-sign-main"
             style={{ width: 76, height: 76 }}
+            aria-label="Metsa"
+            data-testid="deed-home"
+            onClick={onQuit}
+          >
+            <Home size={36} strokeWidth={3} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="ui-sign"
+            style={{ width: 64, height: 64 }}
             aria-label="Veel kord"
             onClick={onAgain}
           >
-            <RotateCcw size={36} strokeWidth={3} aria-hidden />
+            <RotateCcw size={30} strokeWidth={3} aria-hidden />
           </button>
         </div>
       </div>
@@ -241,4 +261,6 @@ export interface DeedProps {
   soundEnabled: boolean;
   onAgain: () => void;
   onQuit: () => void;
+  /** Played to its end, however it went; others that were found on the way count too. */
+  onHelped: (alsoFound?: readonly string[]) => void;
 }

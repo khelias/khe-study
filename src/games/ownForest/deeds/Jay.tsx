@@ -1,15 +1,15 @@
 /** Draft: the jay's acorns. Hidden by the child in autumn, dug out of the snow from memory, and grown up in spring. */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Heart } from 'lucide-react';
-import { isLow } from '../../../components/world/fit';
 import { FlatPiece } from '../../../components/world/FlatPiece';
 import { playMoment, playSound } from '../../../engine/audio';
 import { createRng } from '../../../engine/rng';
 import type { Season } from '../../../engine/ownForest';
-import { layForest, onGround } from '../layout';
+import { onGround } from '../layout';
 import { acornsAt, layWood, snowsAgainAt, TRIES, type Spot, type Wood } from './acorns';
 import { look, piece, useLoaded } from './pictures';
 import { EndCard, Ground, Hand, Prompt, Stage, Walker, type DeedProps, type Size } from './Stage';
+import { layWide } from './things';
 
 const FOUND = ['', 'ühe', 'kaks', 'kolm', 'neli', 'viis', 'kuus', 'seitse'];
 const OF: Record<number, string> = {
@@ -40,7 +40,7 @@ export const Jay: React.FC<DeedProps & { onGrown: (count: number) => void }> = (
 
 const Hiding: React.FC<
   DeedProps & { size: Size; wood: Wood; onGrown: (count: number) => void }
-> = ({ level, soundEnabled, size, wood, onAgain, onQuit, onGrown }) => {
+> = ({ level, soundEnabled, size, wood, onAgain, onQuit, onGrown, onHelped }) => {
   const count = acornsAt(level);
   const [phase, setPhase] = useState<Phase>('hide');
   const [hidden, setHidden] = useState<readonly number[]>([]);
@@ -52,16 +52,7 @@ const Hiding: React.FC<
   const season: Season =
     phase === 'hide' ? 'autumn' : phase === 'spring' || phase === 'card' ? 'spring' : 'winter';
 
-  const layout = useMemo(() => {
-    const whole = layForest(size, { left: 0, top: 0, ...size });
-    const bottom = size.height - 26;
-    const top = whole.ground.top + 14;
-    const across = Math.min(size.width - 40, (bottom - top) * (isLow(size) ? 3.6 : 2.1));
-    return {
-      ...whole,
-      ground: { left: (size.width - across) / 2, top, width: across, height: bottom - top },
-    };
-  }, [size]);
+  const layout = useMemo(() => layWide(size, 2.1), [size]);
   const { unit } = layout;
   const at = (spot: Spot) => onGround(layout, spot);
   /** How near a dig has to be, in pixels: half the way to a neighbour. */
@@ -99,6 +90,11 @@ const Hiding: React.FC<
   }, [phase]);
 
   const over = phase === 'seek' && (found.length === count || empty.length >= TRIES);
+  useEffect(() => {
+    if (over) onHelped();
+    // Once, when it is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => {

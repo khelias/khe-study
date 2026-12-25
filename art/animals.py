@@ -11,6 +11,7 @@ import sys
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
@@ -437,12 +438,12 @@ def wolf():
     clay([((0.152, 0.053, 0.061), 0.026, (1.1, 0.9, 1))], dark, o)
 
 
-def boar():
+def boar(old=True):
     dark = mat("4d3d33", 0.85, bump=0.9, scale=150)
     o, light = sitting(size=1.14), mat("7a6353", 0.85)
     ears = [q for s in (-1, 1) for q in limb((s * 0.05, 0, 0.245), (s * 0.078, 0.006, 0.292), 0.023, 0.008, 6)]
     # The bristles that stand along its neck.
-    mane = [((0, 0.03 + 0.013 * i, 0.278 - 0.017 * i), 0.019, (0.6, 1, 1.3)) for i in range(8)]
+    mane = [((0, 0.03 + 0.013 * i, 0.278 - 0.017 * i), 0.019, (0.6, 1, 1.3)) for i in range(8 if old else 0)]
     snout = limb((0, -0.05, 0.196), (0, -0.128, 0.166), 0.043, 0.027, 8)
     body(o, dark, light, [*ears, *mane, *snout], wide=1.22, head=0.074)
     pad = cyl(mat("b98274", 0.5, coat=0.4), 0.0265, 0.012, (0, -0.15, 0.158), o, (P / 2 + 0.25, 0, 0), n=26)
@@ -930,7 +931,101 @@ def smoke():
     clay([((0, 0, 0.05), 0.036, (1, 1, 0.9)), ((0.04, 0.01, 0.062), 0.028, (1, 1, 1)), ((-0.034, 0, 0.056), 0.026, (1, 1, 1))], puff, group())
 
 
+def bare(draw, swap):
+    """draws with other colours; a colour that `swap` takes away leaves out what is made of it, such as antlers"""
+    own = {name: globals()[name] for name in ("mat", "fur", "clay", "tube", "ball")}
+    globals().update(
+        mat=lambda c, *a, **k: None if swap.get(c, c) is None else own["mat"](swap.get(c, c), *a, **k),
+        fur=lambda c: None if swap.get(c, c) is None else own["fur"](swap.get(c, c)),
+        clay=lambda parts, m, *a, **k: m and own["clay"](parts, m, *a, **k),
+        tube=lambda at, r, m, *a, **k: m and own["tube"](at, r, m, *a, **k),
+        ball=lambda m, *a, **k: m and own["ball"](m, *a, **k),
+    )
+    try:
+        draw()
+    finally:
+        globals().update(own)
+
+
+def on_skin(o, ways):
+    """where the rays to the body's middle, `a` round from the front and `z` high, meet its coat"""
+    coat = max((c for c in o.children if c.name.startswith("clay")), key=lambda c: c.dimensions.length)
+    bpy.context.view_layer.update()
+    tree = BVHTree.FromObject(coat, bpy.context.evaluated_depsgraph_get())
+    for a, z in ways:
+        way = Vector((math.sin(a), -math.cos(a), 0))
+        at, out, *_ = tree.ray_cast(way * 0.4 + Vector((0, 0, z)), -way)
+        if at:
+            yield at, out
+
+
+def dabs(o, m, ways, r, tall=1.0):
+    """flat spots on the coat, or bits of a stripe"""
+    for at, out in on_skin(o, ways):
+        one = ball(m, 1, tuple(at), o, (r, r * tall, r * 0.22), n=14)
+        one.rotation_euler = out.to_track_quat("Z", "Y").to_euler()
+
+
+def young(draw, swap=None, spots=False, stripes=False):
+    """a young one is its parent in its own colours; `alive.living` makes it small, with a big head"""
+
+    def made():
+        bare(draw, swap or {})
+        o = next(e for e in sc.collection.objects if e.type == "EMPTY" and not e.parent)
+        if spots:
+            ways = [(s * a, z) for s in (-1, 1) for a, zs in ((0.95, (0.05, 0.085, 0.118)), (1.35, (0.068, 0.102)), (1.75, (0.05, 0.085, 0.118))) for z in zs]
+            dabs(o, mat("fbf3e2", 0.8), ways, 0.0085)
+        if stripes:
+            for a in (0.85, 1.25, 1.65):
+                dabs(o, mat("f0d9a8", 0.8), [(s * a, 0.035 + 0.006 * k) for s in (-1, 1) for k in range(18)], 0.0085, 1.1)
+
+    return made
+
+
+def chick(down, back, bill, dark=None):
+    """a ball of down with a bill: what the young of ducks and grouse look like"""
+
+    def made():
+        o = sitting(size=0.96)
+        clay([((0, 0.006, 0.09), 0.078, (1, 1, 0.98)), ((0, -0.012, 0.195), 0.064, (1.04, 1, 0.96)), *limb((0, 0, 0.13), (0, -0.01, 0.17), 0.05, 0.046)], fur(down), o)
+        clay([((0, 0.05, 0.1), 0.056, (1.1, 0.8, 1.05)), ((0, 0.018, 0.225), 0.05, (0.8, 0.9, 0.7)), *limb((0, 0.045, 0.14), (0, 0.03, 0.2), 0.034, 0.034)], fur(back), o)
+        for s in (-1, 1):
+            clay([((s * 0.074, 0.01, 0.096), 0.036, (0.42, 0.95, 1.1))], fur(back), o)
+            eye(o, (s * 0.031, -0.067, 0.207), 0.0125)
+            if dark:
+                clay(limb((s * 0.04, -0.056, 0.206), (s * 0.058, -0.02, 0.212), 0.008, 0.007, 5), fur(dark), o)
+            for k in (-1, 0, 1):
+                ball(mat(bill, 0.5), 0.0095, (s * 0.032 + k * 0.014, -0.062, 0.008), o, (0.8, 1.7, 0.8), n=14)
+        clay([((0, -0.083, 0.184), 0.017, (1.25, 1.3, 0.5))], mat(bill, 0.45, coat=0.4), o)
+
+    return made
+
+
+YOUNG = {
+    "moose-bare": young(lambda: moose(False), {"5c4030": "a4683c", "b7a08a": "d9b48c"}),
+    "roe-deer": young(roe_deer, {"8f7a66": "a8683a", "a98a63": None}, spots=True),
+    "red-deer": young(red_deer, {"a8623a": "b0703e", "d3b489": None, "7d4427": "b0703e"}, spots=True),
+    "boar": young(lambda: boar(False), {"4d3d33": "8a5a34", "7a6353": "c79a68", "fbf3df": None}, stripes=True),
+    "wolf": young(wolf, {"7d7f86": "6d6259", "e9e4d8": "c9b9a2"}),
+    "fox": young(fox, {"d9561e": "b86a35"}),
+    "bear": young(bear, {"7a4a2c": "5f3a24", "d9aa74": "e3c08e"}),
+    "lynx": young(lynx, {"c9985f": "d2ab78"}),
+    "hare-brown": young(lambda: hare_in_summer()),
+    "beaver": young(beaver, {"6e4327": "85532f"}),
+    "hedgehog": young(hedgehog, {"5a3a26": "94765a", "6e4a30": "a98a6a", "8a623e": "c4a884"}),
+    "badger": young(badger),
+    "raccoon-dog": young(raccoon_dog),
+    "otter": young(otter, {"6a4a33": "8a6749"}),
+    "marten": young(marten, {"6b4327": "8a5c39"}),
+    "stoat": young(stoat(False)),
+    "mouse": young(mouse, {"8f95a3": "a3a8b3"}),
+    "flying-squirrel": young(flying_squirrel),
+    "owl": young(owl, {"8a5f3c": "c9c2b6", "6d4629": "b3aa9c", "f0d9b0": "f1ece1", "b98a58": "d6cfc2"}),
+    "duck": chick("f2cf5b", "7d6236", "8a6a48", "5b4526"),
+    "capercaillie": chick("e9c98a", "a8743f", "8d7f70"),
+}
 ALL = {
+    **{f"young-{name}": draw for name, draw in YOUNG.items()},
     "hedgehog": hedgehog,
     "rabbit": rabbit,
     "frog": frog,
@@ -1005,6 +1100,10 @@ LIVING = {
     **{name: (name, alive.POSES, False) for name in FOREST},
     **{f"{name}-walk": (name, alive.STEPS, False) for name in ("mouse", *WALKERS)},
     **{f"{name}-walk-right": (name, alive.STEPS, True) for name in ("bear", *WALKERS)},
+    # The young look one way and run both.
+    **{f"young-{name}": (f"young-{name}", alive.POSES, False) for name in YOUNG},
+    **{f"young-{name}-walk": (f"young-{name}", alive.STEPS, False) for name in YOUNG},
+    **{f"young-{name}-walk-right": (f"young-{name}", alive.STEPS, True) for name in YOUNG},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
 SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "sign": (240, 240, 1, 0.3), "train": (300, 240, 1, 0.1)}
@@ -1021,7 +1120,7 @@ if __name__ == "__main__":  # objects.py draws some of these too
         ALL[who]()
         pose = frames and alive.living(who, frames, right)
         # A strip is drawn at 2.5 pixels a unit where a single picture has 3.
-        w, h, part, up = SIZES.get(name, (240, 240, 2.5 / 3 if frames else 1, 0.1))
+        w, h, part, up = SIZES.get(name, (180, 180, 2.5 / 3, 0.075) if name.startswith("young-") else (240, 240, 2.5 / 3 if frames else 1, 0.1))
         flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
         stands = not name.startswith(AIRY)
         if stands:

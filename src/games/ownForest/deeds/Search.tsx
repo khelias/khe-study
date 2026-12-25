@@ -31,6 +31,8 @@ const PRINTS = 9;
 interface NightProps extends DeedProps {
   month: number;
   lately: readonly string[];
+  /** Who asked, and is surely out there. */
+  id: string;
   onMet: (ids: string[]) => void;
 }
 
@@ -38,10 +40,10 @@ interface NightProps extends DeedProps {
 type Fate = 'hides' | 'runs' | 'again' | 'found';
 
 export const Search: React.FC<NightProps> = (props) => {
-  const { month, level, lately } = props;
+  const { month, level, lately, id: asker } = props;
   const season = seasonOf(month);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const [sought] = useState(() => dealNight(level, month, lately, createRng(seed)));
+  const [sought] = useState(() => dealNight(level, month, lately, createRng(seed), asker));
   const ready = useLoaded(
     `night ${season}`,
     () =>
@@ -75,7 +77,7 @@ function placeOf(layout: ForestLayout, hide: number) {
 
 const Dark: React.FC<
   NightProps & { size: Size; season: Season; sought: readonly Hidden[]; seed: number }
-> = ({ size, season, sought, seed, soundEnabled, onAgain, onQuit, onMet }) => {
+> = ({ size, season, sought, seed, soundEnabled, onAgain, onQuit, onMet, onHelped }) => {
   const layout = useMemo(() => layForest(size, { left: 0, top: 0, ...size }), [size]);
   const { unit, dock } = layout;
   // On a low screen a row at the bottom would cover those who hide in front.
@@ -176,6 +178,7 @@ const Dark: React.FC<
   const all = fates.every((fate) => fate === 'found');
   useEffect(() => {
     if (!all) return;
+    onHelped(sought.map(({ who }) => who.id));
     playMoment('roundEnd', soundEnabled, 0.8);
     const timer = setTimeout(() => setOver(true), 2200);
     return () => clearTimeout(timer);
@@ -189,7 +192,8 @@ const Dark: React.FC<
     if (finger.current === event.pointerId) finger.current = null;
   };
   const shine = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.type === 'pointerdown') finger.current = event.pointerId;
+    if (event.type === 'pointerdown' || (finger.current === null && event.buttons > 0))
+      finger.current = event.pointerId;
     else if (event.pointerType !== 'mouse' && finger.current !== event.pointerId) return;
     const from = event.currentTarget.getBoundingClientRect();
     // Over the finger, which would cover what is lit.

@@ -8,7 +8,9 @@
 }
 
 .deed-prompt {
+  display: grid;
   flex: 1;
+  align-content: center;
   max-width: 620px;
   min-height: 48px;
   margin: 0 auto;
@@ -458,54 +460,358 @@
   }
 }
 
-.deed-new {
+/* The forest: who asks, and the book at the bottom. */
+.deed-dawns {
+  animation: deed-dawns 0.9s ease-out;
+}
+
+@keyframes deed-dawns {
+  from {
+    opacity: 0;
+  }
+}
+
+.deed-bubble {
   position: absolute;
-  left: -5px;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #fff;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 62px;
+  margin-left: -36px;
+  border: 3px solid var(--sun);
+  border-radius: 22px; /* design-lint-allow radius: a thought bubble */
+  background: #fff;
+  animation: deed-bobs 2.6s ease-in-out infinite;
+}
+
+.deed-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 3px solid var(--sun);
   border-radius: 50%;
-  background: var(--sun);
+  background: #fff;
+}
+
+@keyframes deed-bobs {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.deed-shade {
+  filter: brightness(0);
+  opacity: 0.45;
+}
+
+.deed-torch {
+  color: var(--ink);
+}
+
+.deed-foot {
+  position: absolute;
+  inset: auto 10px 12px;
+  z-index: 5000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   pointer-events: none;
 }
 
-.deed-doors {
-  position: absolute;
-  z-index: 4000;
+.deed-foot > * {
+  pointer-events: auto;
+}
+
+.deed-shelf {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  color: var(--ink);
+  font-size: 20px;
+  text-align: left;
+}
+
+.deed-shelf i {
+  display: block;
+  width: 150px;
+  height: 12px;
+  margin-top: 4px;
+  overflow: clip;
+  border-radius: 8px;
+  background: var(--rule);
+}
+
+.deed-shelf u {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--sun);
+  animation: deed-fills 1s 0.3s ease-out backwards;
+}
+
+@keyframes deed-fills {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.deed-on {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 20px;
+  background: var(--sun);
+  font-size: 20px;
+}
+
+.deed-task {
+  width: min(440px, 100%);
+}
+
+.deed-promise,
+.deed-gain > p {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.deed-gain {
+  display: grid;
+  gap: 8px;
+}
+
+/* The book. */
+.deed-dots {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 2px;
+}
+
+.deed-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+  opacity: 0.55;
+}
+
+.deed-dots .on {
+  background: var(--sun);
+  opacity: 1;
+}
+
+.deed-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+  overflow: auto;
+}
+
+.deed-part {
+  padding: 10px 12px;
+  border-radius: 14px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+  background: var(--sunken);
+  font-size: 18px;
+  line-height: 1.3;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.deed-part h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.deed-part-missing {
+  border: 2px dashed var(--rule-strong);
+  background: none;
+  color: var(--muted);
+}
+
+.deed-family {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 10px;
+}
+
+.deed-family dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.deed-family dt {
+  width: 34px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.deed-family dd {
+  font-weight: 700;
+}
+
+.deed-soil {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+  min-height: 92px;
+  margin-bottom: 6px;
+  padding: 7px;
+  border-radius: 12px;
+}
+
+.deed-tells {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
-.deed-door {
+/* A trail. */
+.deed-prompt-sign {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: 4px 4px 8px;
-  border-radius: 14px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
-  background-color: var(--surface);
-  color: var(--ink);
-  font-size: clamp(14px, 1.7vw, 19px);
-  font-weight: 700;
-  line-height: 1.1;
+  justify-content: center;
+  gap: 12px;
 }
 
-.deed-doors-low {
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 56px;
+.deed-mark {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
 }
 
-.deed-doors-low .deed-door {
-  flex: 1;
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 6px;
-  width: 100%;
-  min-height: 0;
-  padding: 2px 8px;
-  text-align: left;
+.deed-pad {
+  position: absolute;
+  inset: 0;
+}
+
+.deed-mark-lit::before,
+.deed-mark-flash::before,
+.deed-mark-next::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: var(--sun);
+  opacity: 0.62;
+  animation: deed-lights 0.3s ease-out;
+}
+
+.deed-mark-flash::before {
+  background: #fff;
+  opacity: 0.75;
+}
+
+.deed-mark-next::before {
+  animation: deed-glows 1s ease-in-out infinite alternate;
+}
+
+@keyframes deed-lights {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+@keyframes deed-glows {
+  from {
+    transform: scale(0.7);
+    opacity: 0.25;
+  }
+}
+
+/* What some leave is no print: slime, a cone, a pellet, droppings. */
+.deed-tint-snail,
+.deed-tint-snail svg {
+  color: #8fb3c4;
+  opacity: 0.9;
+}
+
+.deed-tint-woodpecker,
+.deed-tint-woodpecker svg {
+  color: #8a5528;
+  opacity: 1;
+}
+
+.deed-tint-owl,
+.deed-tint-owl svg {
+  color: #77706a;
+  opacity: 1;
+}
+
+.deed-tint-flying-squirrel,
+.deed-tint-flying-squirrel svg {
+  color: #e2b324;
+  opacity: 1;
+}
+
+.deed-lens {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  margin: -52px;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  outline: 3px solid var(--ink);
+  background: #eef3fb;
+  pointer-events: none;
+}
+
+.deed-moonlit {
+  opacity: 0.55;
+}
+
+.deed-from-left {
+  animation: deed-slides 0.6s ease-out;
+
+  --from: -100%, 0;
+}
+
+.deed-from-right {
+  animation: deed-slides 0.6s ease-out;
+
+  --from: 100%, 0;
+}
+
+.deed-from-near {
+  animation: deed-slides 0.6s ease-out;
+
+  --from: 0, 60%;
+}
+
+.deed-from-far {
+  animation: deed-slides 0.6s ease-out;
+
+  --from: 0, -60%;
+}
+
+@keyframes deed-slides {
+  from {
+    transform: translate(var(--from));
+    opacity: 0;
+  }
 }
 
 @media (max-height: 480px) and (orientation: landscape) {
@@ -517,6 +823,22 @@
   .deed-end-card .ui-title {
     font-size: 24px;
   }
+
+  .deed-task {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    width: min(620px, 100%);
+  }
+
+  .deed-task-who {
+    grid-row: span 4;
+  }
+
+  .deed-foot {
+    justify-content: flex-end;
+    left: auto;
+    max-width: 290px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -524,7 +846,10 @@
   .deed-jet,
   .deed-splash,
   .deed-snows i,
-  .deed-shakes {
+  .deed-shakes,
+  .deed-bubble,
+  .deed-dawns,
+  .deed-mark-next::before {
     animation: none;
   }
 }
