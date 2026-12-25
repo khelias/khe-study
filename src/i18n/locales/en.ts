@@ -1200,8 +1200,7 @@ export const en = {
       desc: 'Make homes for animals and see who comes',
       gameDescription:
         'Someone has been in your forest. Look at the tracks and work out who it was. Give it a home and food, and it moves into your forest. Come back tomorrow, there may be someone new.',
-      whoseTrack: 'Who was here?',
-      whoseSign: 'Who left this?',
+      whoCame: 'Who was here?',
       whoAmI: 'Who am I?',
       whereLives: 'Where does the {who} live?',
       whatEats: 'What does the {who} eat?',

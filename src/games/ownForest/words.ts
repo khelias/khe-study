@@ -63,7 +63,7 @@ export function ask(
     case 'sign': {
       const { riddle, signName } = ANIMAL_ITEMS[animal];
       if (task.clue === 'riddle') return [riddle[locale], text.whoAmI];
-      return task.clue === 'track' ? [text.whoseTrack] : [text.whoseSign, signName?.[locale]];
+      return [text.whoCame, task.clue === 'sign' ? signName?.[locale] : undefined];
     }
     case 'home':
     case 'food': {

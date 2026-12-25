@@ -55,21 +55,21 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'hiir', en: 'mouse' },
     says: {
       home: {
-        et: 'Hiir elab vana kännu all urus.',
+        et: 'Hiire urg on vana kännu all.',
         en: 'The mouse lives in a hole under an old stump.',
       },
       cold: {
-        et: 'Hiir sööb talvel pähkleid, mille ta sügisel tallele pani.',
+        et: 'Talvel sööb hiir pähkleid, mida ta sügisel kogus.',
         en: 'In winter the mouse eats the nuts it stored in autumn.',
       },
       warm: { et: 'Hiir sööb pähkleid ja seemneid.', en: 'The mouse eats nuts and seeds.' },
     },
     fact: {
-      et: 'Hiir peidab oma talvevaru mõnikord linnu pesakasti.',
+      et: 'Mõnikord peidab hiir oma talvevarud linnu pesakasti.',
       en: 'A mouse sometimes hides its winter store in a nest box.',
     },
     riddle: {
-      et: 'Olen pisike ja pika sabaga. Pähklisse närin ümmarguse augu.',
+      et: 'Olen pisike ja pika sabaga. Närin pähkli sisse ümmarguse augu.',
       en: 'I am tiny with a long tail. I gnaw a round hole in a nut.',
     },
     signName: { et: 'ümmarguse auguga pähkel', en: 'a nut with a round hole' },
@@ -88,11 +88,11 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'orav', en: 'squirrel' },
     says: {
       home: {
-        et: 'Orav ehitab kuuse otsa okstest pesa.',
+        et: 'Orav ehitab endale okstest pesa kuuse otsa.',
         en: 'The squirrel builds a nest of twigs up in a spruce.',
       },
       cold: {
-        et: 'Orav sööb talvel kõige rohkem kuuseseemneid.',
+        et: 'Talvel sööb orav kõige rohkem kuusekäbide seemneid.',
         en: 'In winter the squirrel eats mostly spruce seeds.',
       },
       warm: {
@@ -101,11 +101,11 @@ const ANIMALS: readonly AnimalItem[] = [
       },
     },
     fact: {
-      et: 'Orav kasutab magades oma saba tekina.',
+      et: 'Magades katab orav end sabaga nagu tekiga.',
       en: 'A squirrel sleeps with its tail as a blanket.',
     },
     riddle: {
-      et: 'Närin puu otsas käbisid. Mu saba on suur ja kohev.',
+      et: 'Istun puu otsas ja närin käbisid. Mu saba on suur ja kohev.',
       en: 'I gnaw cones up in a tree. My tail is big and bushy.',
     },
     signName: { et: 'näritud käbi', en: 'a gnawed cone' },
@@ -124,21 +124,21 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'jänes', en: 'hare' },
     says: {
       home: {
-        et: 'Jänes elab metsas, kus on tihedad kuused.',
+        et: 'Jänes elab tihedas kuusikus.',
         en: 'The hare lives where the spruces are thick.',
       },
       cold: {
-        et: 'Jänes närib talvel haava ja paju koort.',
+        et: 'Talvel närib jänes haava- ja pajukoort.',
         en: 'In winter the hare gnaws the bark of aspens and willows.',
       },
-      warm: { et: 'Jänes sööb suvel rohtu.', en: 'In summer the hare eats grass.' },
+      warm: { et: 'Suvel sööb jänes rohtu.', en: 'In summer the hare eats grass.' },
     },
     fact: {
-      et: 'Valgejänesel jäävad ka talvel kõrvaotsad mustaks.',
+      et: 'Valgejänese kõrvaotsad on ka talvel mustad.',
       en: 'Even in its white winter coat the hare has black ear tips.',
     },
     riddle: {
-      et: 'Talvel olen valge ja suvel pruun, aga kõrvaotsad on alati mustad.',
+      et: 'Talvel olen valge ja suvel pruun, aga kõrvaotsad on mul alati mustad.',
       en: 'I am white in winter and brown in summer, but my ear tips are always black.',
     },
     sources: [`${BIO}Imetajad/valgej2nes2.htm`, TRACKS, SIGNS],
@@ -156,27 +156,27 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'rähn', en: 'woodpecker' },
     says: {
       home: {
-        et: 'Rähn raiub oma pesa vana puu sisse.',
+        et: 'Rähn raiub endale pesa vana puu sisse.',
         en: 'The woodpecker carves its nest into an old tree.',
       },
       cold: {
-        et: 'Rähn sööb talvel kõige rohkem käbiseemneid.',
+        et: 'Talvel sööb rähn kõige rohkem käbide seemneid.',
         en: 'In winter the woodpecker eats mostly seeds from cones.',
       },
       warm: {
-        et: 'Rähn otsib suvel vana puu seest putukaid.',
+        et: 'Suvel otsib rähn vanast puust putukaid.',
         en: 'In summer the woodpecker looks for insects in an old tree.',
       },
     },
     fact: {
-      et: 'Rähn kiilub käbi puuprakku ja toksib seemned välja.',
+      et: 'Rähn surub käbi puuprakku kinni ja toksib seemned välja.',
       en: 'A woodpecker wedges a cone into a crack and pecks out the seeds.',
     },
     riddle: {
-      et: 'Taon nokaga vastu puud ja raiun endale puu sisse pesa.',
+      et: 'Toksin nokaga vastu puutüve ja raiun sinna endale pesa.',
       en: 'I hammer a tree with my beak and carve my nest inside it.',
     },
-    signName: { et: 'puuprakku kiilutud käbi', en: 'a cone wedged into a crack' },
+    signName: { et: 'puuprakku surutud käbi', en: 'a cone wedged into a crack' },
     sources: [
       `${BIO}Linnud/DENMAJ2.htm`,
       SIGNS,
@@ -196,11 +196,11 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'rebane', en: 'fox' },
     says: {
       home: {
-        et: 'Rebase pojad kasvavad maa sees urus.',
+        et: 'Rebase pojad kasvavad suureks maa-aluses urus.',
         en: 'Fox cubs grow up in a den under the ground.',
       },
       cold: {
-        et: 'Rebane püüab talvel palju hiiri.',
+        et: 'Talvel püüab rebane palju hiiri.',
         en: 'In winter the fox catches many mice.',
       },
       warm: {
@@ -209,11 +209,11 @@ const ANIMALS: readonly AnimalItem[] = [
       },
     },
     fact: {
-      et: 'Rebane hiilib saagi juurde vaikselt nagu kass.',
+      et: 'Rebane hiilib saagile ligi vaikselt nagu kass.',
       en: 'A fox creeps up on its prey as quietly as a cat.',
     },
     riddle: {
-      et: 'Mu kasukas on punakas ja saba kohev. Pojad kasvatan urus.',
+      et: 'Mul on punakas kasukas ja kohev saba. Oma poegi kasvatan urus.',
       en: 'My coat is red and my tail is bushy. I raise my cubs in a den.',
     },
     sources: [
@@ -235,15 +235,15 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'kobras', en: 'beaver' },
     says: {
       home: {
-        et: 'Kobras elab vee ääres ja tema pesa uks on vee all.',
+        et: 'Kobras elab vee ääres ja tema koduuks on vee all.',
         en: 'The beaver lives by the water, and its door is under it.',
       },
       cold: {
-        et: 'Kobras sööb talvel haava ja paju koort.',
+        et: 'Talvel sööb kobras haava- ja pajukoort.',
         en: 'In winter the beaver eats the bark of aspens and willows.',
       },
       warm: {
-        et: 'Kobras sööb suvel rohtu ja veetaimi.',
+        et: 'Suvel sööb kobras rohtu ja veetaimi.',
         en: 'In summer the beaver eats herbs and water plants.',
       },
     },
@@ -252,7 +252,7 @@ const ANIMALS: readonly AnimalItem[] = [
       et: 'Langetan hammastega puid. Mu saba on lai ja lapik.',
       en: 'I fell trees with my teeth. My tail is wide and flat.',
     },
-    signName: { et: 'teravaks näritud puu', en: 'a tree gnawed to a point' },
+    signName: { et: 'teravaks näritud puutüvi', en: 'a tree gnawed to a point' },
     sources: [`${BIO}Imetajad/CASFIB2.htm`, TRACKS, 'https://eelis.ee/getdok/-1095064676'],
   },
   {
@@ -275,20 +275,20 @@ const ANIMALS: readonly AnimalItem[] = [
         en: 'The moose likes a damp forest near water.',
       },
       cold: {
-        et: 'Põder sööb talvel haava ja paju oksi.',
+        et: 'Talvel sööb põder haava- ja pajuoksi.',
         en: 'In winter the moose eats the twigs of aspens and willows.',
       },
       warm: {
-        et: 'Põder sööb suvel haava ja paju lehti.',
+        et: 'Suvel sööb põder haava- ja pajulehti.',
         en: 'In summer the moose eats the leaves of aspens and willows.',
       },
     },
     fact: {
-      et: 'Põder sukeldub vahel vee alla, et taimi süüa.',
+      et: 'Mõnikord sukeldub põder vee alla taimi sööma.',
       en: 'A moose sometimes dives to eat plants under water.',
     },
     riddle: {
-      et: 'Mul on pikad jalad ja sõrad. Isane heidab talve hakul sarved maha.',
+      et: 'Mul on sõrad ja pikad jalad. Talve alguses heidavad meie isased sarved maha.',
       en: 'I have long legs and hooves. The male drops his antlers as winter begins.',
     },
     sources: [
@@ -310,17 +310,17 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'kakk', en: 'owl' },
     says: {
       home: {
-        et: 'Kakk pesitseb vana puu suures õõnsuses.',
+        et: 'Kaku pesa on vana puu suures õõnsuses.',
         en: 'The owl nests in the large hollow of an old tree.',
       },
       warm: { et: 'Kakk püüab öösel hiiri.', en: 'The owl catches mice at night.' },
     },
     fact: {
-      et: 'Kakk neelab hiire tervelt alla ning oksendab karvad ja luud välja.',
+      et: 'Kakk neelab hiire tervelt alla, kuid karvad ja luud oksendab ta pärast välja.',
       en: 'An owl swallows a mouse whole and spits out the fur and bones.',
     },
     riddle: {
-      et: 'Mul on tiivad ja ma püüan öösel hiiri.',
+      et: 'Mul on tiivad ja öösiti püüan ma hiiri.',
       en: 'I have wings and catch mice at night.',
     },
     signName: { et: 'karvadest ja luudest tomp', en: 'a pellet of fur and bones' },
@@ -343,24 +343,24 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'lendorav', en: 'flying squirrel' },
     says: {
       home: {
-        et: 'Lendorav elab rähni raiutud vanas õõnsuses.',
+        et: 'Lendorav elab rähni vanas pesas.',
         en: 'The flying squirrel lives in an old hollow made by a woodpecker.',
       },
       cold: {
-        et: 'Lendorav sööb talvel kase ja lepa urbi.',
+        et: 'Talvel sööb lendorav kase- ja lepaurbi.',
         en: 'In winter the flying squirrel eats birch and alder catkins.',
       },
       warm: {
-        et: 'Lendorav sööb suvel kase ja haava lehti.',
+        et: 'Suvel sööb lendorav kase- ja haavalehti.',
         en: 'In summer the flying squirrel eats birch and aspen leaves.',
       },
     },
     fact: {
-      et: 'Lendorav ei lenda, vaid liugleb puult puule.',
+      et: 'Lendorav ei lenda päriselt, ta liugleb puult puule.',
       en: 'A flying squirrel does not fly, it glides from tree to tree.',
     },
     riddle: {
-      et: 'Liuglen öösel puult puule, aga tiibu mul ei ole.',
+      et: 'Öösel liuglen puult puule, aga tiibu mul ei ole.',
       en: 'I glide from tree to tree at night, but I have no wings.',
     },
     signName: { et: 'kollased pabulad puu all', en: 'yellow droppings under a tree' },
@@ -374,7 +374,7 @@ const ANIMALS: readonly AnimalItem[] = [
     kind: 'animal',
     id: 'lynx',
     species: 'ilves (Lynx lynx)',
-    homes: ['windthrow', 'mound', 'spruce', 'stones'],
+    homes: ['windthrow', 'mound', 'spruce', 'stones', 'oldtree', 'stump'],
     food: { warm: ['rabbit', 'mouse'] },
     hours: 'night',
     track: true,
@@ -383,17 +383,17 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'ilves', en: 'lynx' },
     says: {
       home: {
-        et: 'Ilvese pojad sünnivad peidus puujuurte all.',
+        et: 'Ilvese pojad sünnivad peidupaigas puujuurte all.',
         en: 'Lynx kittens are born hidden under the roots of a tree.',
       },
       warm: { et: 'Ilves püüab metskitsi ja jäneseid.', en: 'The lynx hunts roe deer and hares.' },
     },
     fact: {
-      et: 'Ilvesel on talvel isegi käpaalused karvased.',
+      et: 'Talvel on ilvesel isegi käpaalused karvased.',
       en: 'In winter even the soles of a lynx are furry.',
     },
     riddle: {
-      et: 'Olen metsas elav suur kass. Mu kõrvade otsas on tutid.',
+      et: 'Olen suur kass ja elan metsas. Kõrvade otsas on mul tutid.',
       en: 'I am a big cat of the forest. My ears have tufts.',
     },
     sources: [`${BIO}Imetajad/FELLYN2.htm`, TRACKS],
@@ -413,20 +413,20 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'konn', en: 'frog' },
     says: {
       home: {
-        et: 'Konnal peab olema tiik, kuhu kudeda.',
-        en: 'The frog needs a pond to spawn in.',
+        et: 'Kevadel läheb konn tiiki kudema.',
+        en: 'In spring the frog goes to a pond to spawn.',
       },
-      warm: { et: 'Konn püüab rohu seest putukaid.', en: 'The frog catches insects in the grass.' },
+      warm: { et: 'Konn püüab rohus putukaid.', en: 'The frog catches insects in the grass.' },
     },
     fact: {
-      et: 'Rohukonn magab talve veekogu põhjas.',
+      et: 'Rohukonn magab talveund veekogu põhjas.',
       en: 'The common frog sleeps the winter at the bottom of a pond.',
     },
     riddle: {
-      et: 'Kevadel koen tiiki ja talve magan vee põhjas.',
+      et: 'Kevadel käin tiigis kudemas ja talvel magan vee põhjas.',
       en: 'In spring I spawn in a pond, and I sleep the winter at its bottom.',
     },
-    signName: { et: 'konnakudu vees', en: 'frogspawn in the water' },
+    signName: { et: 'sültjas kudu vees', en: 'eggs like jelly in the water' },
     sources: [
       `${BIO}2paiksed/RANTEM2.htm`,
       'https://looduskalender.ee/vana/en/node/25300.html',
@@ -448,7 +448,7 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'siil', en: 'hedgehog' },
     says: {
       home: {
-        et: 'Siil magab talve lehehunnikus.',
+        et: 'Siil magab talveund lehehunnikus.',
         en: 'The hedgehog sleeps the winter in a pile of leaves.',
       },
       warm: {
@@ -457,11 +457,11 @@ const ANIMALS: readonly AnimalItem[] = [
       },
     },
     fact: {
-      et: 'Siili okkad on tegelikult muutunud karvad.',
-      en: "A hedgehog's spines are really changed hairs.",
+      et: 'Siili okkad on tegelikult kõvaks muutunud karvad.',
+      en: "A hedgehog's spines are really hairs that have turned hard.",
     },
     riddle: {
-      et: 'Mu seljas on okkad. Talve magan maha lehtede all.',
+      et: 'Mul on seljas okkad ja talveund magan lehtede all.',
       en: 'I have spines on my back. I sleep the winter under leaves.',
     },
     sources: [
@@ -476,7 +476,7 @@ const ANIMALS: readonly AnimalItem[] = [
     species: 'kiritigu (Arianta arbustorum)',
     homes: ['stones', 'leaves', 'stump', 'windthrow', 'pond'],
     food: {
-      warm: ['meadow', 'leaves', 'berries', 'aspens', 'birches'],
+      warm: ['meadow', 'leaves', 'berries', 'aspens', 'birches', 'pond', 'stones'],
     },
     awake: [4, 9],
     sleepsWinter: true,
@@ -493,11 +493,11 @@ const ANIMALS: readonly AnimalItem[] = [
       warm: { et: 'Tigu sööb rohelisi taimi.', en: 'The snail eats green plants.' },
     },
     fact: {
-      et: 'Kiritigu liigub aastas tavaliselt vaid kümmekond meetrit.',
+      et: 'Kiritigu jõuab aastaga tavaliselt ainult kümmekond meetrit edasi.',
       en: 'A copse snail usually moves only some ten metres in a year.',
     },
     riddle: { et: 'Kannan oma maja seljas.', en: 'I carry my house on my back.' },
-    signName: { et: 'läikiv limarada', en: 'a shiny trail of slime' },
+    signName: { et: 'läikiv limajälg', en: 'a shiny trail of slime' },
     sources: ['https://et.wikipedia.org/wiki/Kiritigu', 'https://core.ac.uk/download/85209632.pdf'],
   },
   {
@@ -520,11 +520,11 @@ const ANIMALS: readonly AnimalItem[] = [
       },
     },
     fact: {
-      et: 'Äsja koorunud pardipojad lähevad vette ega naase enam pessa.',
+      et: 'Kui pardipojad on koorunud, lähevad nad vette ega tule enam pessa tagasi.',
       en: 'Newly hatched ducklings go to the water and never return to the nest.',
     },
     riddle: {
-      et: 'Mu varvaste vahel on ujunahk. Kui tiik jäätub, lendan ära.',
+      et: 'Mul on varvaste vahel ujunahk. Kui tiik jäätub, lendan ära.',
       en: 'I have webbed feet. When the pond freezes, I fly away.',
     },
     sources: [`${BIO}Linnud/ANAPLA2.htm`, TRACKS, 'https://et.wikipedia.org/wiki/Sinikael-part'],
@@ -547,7 +547,7 @@ const ANIMALS: readonly AnimalItem[] = [
         en: 'The bat sleeps by day in the hollow of an old tree.',
       },
       warm: {
-        et: 'Nahkhiir püüab õhtul aasa kohal putukaid.',
+        et: 'Õhtul püüab nahkhiir aasa kohal putukaid.',
         en: 'In the evening the bat catches insects over the meadow.',
       },
     },
@@ -556,10 +556,10 @@ const ANIMALS: readonly AnimalItem[] = [
       en: 'The noctule is a bat that flies south in autumn.',
     },
     riddle: {
-      et: 'Magan päeval ja lendan öösel, aga lind ma ei ole.',
+      et: 'Päeval magan ja öösel lendan, aga lind ma ei ole.',
       en: 'I sleep by day and fly by night, but I am no bird.',
     },
-    signName: { et: 'tiibade vari õhtutaevas', en: 'dark wings against the evening sky' },
+    signName: { et: 'tumedad tiivad õhtutaevas', en: 'dark wings against the evening sky' },
     sources: [
       `${BIO}Imetajad/NYCNOC2.htm`,
       'https://www.keskkonnaamet.ee/sites/default/files/documents/2021-05/nahkhiirlaste_tk_lisa1.pdf',
@@ -582,17 +582,17 @@ const ANIMALS: readonly AnimalItem[] = [
     name: { et: 'karu', en: 'bear' },
     says: {
       home: {
-        et: 'Karu magab talve vahel tuulemurru all.',
+        et: 'Mõnikord teeb karu oma talvepesa langenud puu alla.',
         en: 'A bear sometimes sleeps the winter under a fallen tree.',
       },
-      warm: { et: 'Karu sööb sügisel palju marju.', en: 'In autumn the bear eats many berries.' },
+      warm: { et: 'Sügisel sööb karu palju marju.', en: 'In autumn the bear eats many berries.' },
     },
     fact: {
       et: 'Karupojad sünnivad jaanuaris, kui ema on taliuinakus.',
       en: 'Bear cubs are born in January, in the middle of their mother’s winter sleep.',
     },
     riddle: {
-      et: 'Söön sügisel kõhu täis ja jään taliuinakusse.',
+      et: 'Sügisel söön kõhu täis ja siis jään taliuinakusse.',
       en: 'I eat my fill in autumn and doze the winter away.',
     },
     sources: [
@@ -606,18 +606,18 @@ const ANIMALS: readonly AnimalItem[] = [
 const THINGS: readonly ThingItem[] = [
   thing('spruce', ['kuusk', 'spruce'], ['käbid', 'cones']),
   thing('oldtree', ['vana puu', 'old tree'], ['putukad puu sees', 'insects in the wood']),
-  thing('hollow', ['rähni õõnsus', 'hollow'], ['rähni õõnsus', 'hollow']),
+  thing('hollow', ['rähni vana pesa', 'hollow'], ['rähni vana pesa', 'hollow']),
   thing('hazel', ['sarapuu', 'hazel'], ['pähklid', 'nuts']),
   thing('stump', ['vana känd', 'old stump'], ['kõdunev känd', 'rotting stump']),
   thing('leaves', ['lehehunnik', 'pile of leaves'], ['kuivad lehed', 'dry leaves']),
   thing('pond', ['tiik', 'pond'], ['veetaimed', 'water plants']),
-  thing('aspens', ['haavad ja pajud', 'aspens and willows'], ['haab ja paju', 'aspen and willow']),
+  thing('aspens', ['haab ja paju', 'aspens and willows'], ['haab ja paju', 'aspen and willow']),
   thing('birches', ['kased', 'birches'], ['kask', 'birch']),
   thing('berries', ['mustikad', 'bilberries'], ['mustikad', 'bilberries']),
   thing('meadow', ['aas', 'meadow'], ['rohi ja putukad', 'grass and insects']),
   thing('mound', ['urg künkas', 'den in a mound'], ['muld', 'soil']),
   thing('stones', ['samblased kivid', 'mossy stones'], ['sammal', 'moss']),
-  thing('windthrow', ['tuulemurd', 'fallen tree'], ['vana puit', 'old wood']),
+  thing('windthrow', ['langenud puu', 'fallen tree'], ['vana puit', 'old wood']),
 ];
 
 function thing(
@@ -633,7 +633,7 @@ export const NATURE_FOREST_PACK: ContentPack<ForestItem> = {
   skillId: NATURE_FOREST_ANIMALS_SKILL.id,
   locale: 'et',
   version: '1.0.0',
-  title: { et: 'Metsaloomad ja nende kodu', en: 'Forest animals and their homes' },
+  title: { et: 'Metsaloomad ja nende kodud', en: 'Forest animals and their homes' },
   items: [...ANIMALS, ...THINGS],
 };
 

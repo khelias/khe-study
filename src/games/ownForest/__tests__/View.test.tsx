@@ -59,11 +59,11 @@ describe('OwnForestView', () => {
     expect(prompt()).toBe('See oli part!');
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: false, item: 'sign duck' });
     pass(1600);
-    expect(prompt()).toContain('Kus elab part?');
+    expect(prompt()).toContain('Kus part elab?');
     fireEvent.click(rightCard());
     expect(forest().things).toEqual(['pond']);
     pass(3000);
-    expect(prompt()).toContain('Mida sööb part?');
+    expect(prompt()).toContain('Mida part sööb?');
     fireEvent.click(rightCard());
     // It is the learner's before anything has been told of it.
     expect(forest().homes).toEqual({ duck: '2026-06-10' });
@@ -76,12 +76,12 @@ describe('OwnForestView', () => {
 
   it('shows what a wrong one leaves, and the right answer then counts as shown', () => {
     const { onAnswer } = play(9, { ...EMPTY_FOREST, guests: [{ id: 'fox', step: 'home' }] });
-    expect(prompt()).toBe('Kus elab rebane?');
+    expect(prompt()).toBe('Kus rebane elab?');
     const wrong = wrongCard();
     fireEvent.click(wrong);
     expect(wrong).toBeDisabled();
     expect(onAnswer).toHaveBeenLastCalledWith(false, { item: 'home fox' });
-    expect(prompt()).toContain('Rebase pojad kasvavad maa sees urus.');
+    expect(prompt()).toContain('Rebase pojad kasvavad suureks maa-aluses urus.');
     fireEvent.click(rightCard());
     expect(onAnswer).toHaveBeenLastCalledWith(true, { revealed: true, item: 'home fox' });
   });
@@ -94,7 +94,7 @@ describe('OwnForestView', () => {
     expect(prompt()).toBe('See oli part!');
     view.rerender(show(false));
     pass(1600);
-    expect(prompt()).toContain('Kus elab part?');
+    expect(prompt()).toContain('Kus part elab?');
   });
 
   it('has a book of all sixteen, and looking into it is help', () => {
@@ -110,7 +110,7 @@ describe('OwnForestView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
     fireEvent.click(screen.getAllByTestId('forest-book-animal')[0]!);
     const page = screen.getByRole('dialog');
-    expect(page.textContent).toContain('Hiir elab vana kännu all urus.');
+    expect(page.textContent).toContain('Hiire urg on vana kännu all.');
     expect(page.textContent).not.toContain('pesakasti');
   });
 
@@ -199,7 +199,7 @@ describe('OwnForestView', () => {
     vi.setSystemTime(new Date(2026, 11, 11, 12));
     again();
     expect(screen.getByTestId('forest-scene').dataset.season).toBe('winter');
-    expect(prompt()).toBe('Kus elab rebane?');
+    expect(prompt()).toBe('Kus rebane elab?');
   });
 
   it('is judged by the view', () => {
