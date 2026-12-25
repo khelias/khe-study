@@ -189,10 +189,14 @@ describe('HomeScreen', () => {
       expect(names()).toEqual(expect.arrayContaining(left));
     });
 
-    it('says so when a camp takes its last thing', () => {
-      setCamps({ owed: 1, things: { ...createCamps().things, summer: [...CAMPS.summer.small] } });
+    it.each([
+      ['Laagri viimane asi!', CAMPS.summer.small.length],
+      ['Vali laagrisse uus asi!', CAMPS.summer.small.length - 1],
+    ])('says "%s" over the one thing left after %i', (says, count) => {
+      const summer = CAMPS.summer.small.slice(0, count);
+      setCamps({ owed: 1, things: { ...createCamps().things, summer } });
       renderHome();
-      expect(screen.getByRole('heading', { name: 'Laagri viimane asi!' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: says })).toBeInTheDocument();
       expect(within(screen.getByTestId('camp-pick')).getAllByRole('button')).toHaveLength(1);
     });
 

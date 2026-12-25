@@ -12,7 +12,7 @@ import { Thing } from '../../components/pictures/Thing';
 import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
-import type { CampPlace, CampThing, Landing } from '../../meta/camps';
+import { CAMPS, type CampPlace, type CampThing, type Landing } from '../../meta/camps';
 import type { GamePath } from '../../meta/types';
 import { breakable, gameTitle, playLabel } from './gameTitle';
 import { StageChoices } from './StageDialog';
@@ -96,7 +96,7 @@ export const Pick: React.FC<{
   return (
     <section data-testid="camp-pick" aria-labelledby="pick-title" className="text-center">
       <Says id="pick-title" asks>
-        {formatText(offer.length > 1 ? t.camp.pick : t.camp.pickLast)}
+        {formatText(offer.includes(CAMPS[place].big) ? t.camp.pickLast : t.camp.pick)}
       </Says>
       <div className="mt-3.5 flex justify-center gap-2.5">
         {offer.map((thing) => (
