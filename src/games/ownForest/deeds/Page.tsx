@@ -6,10 +6,11 @@ import { Fitted } from '../Fitted';
 import { optionDrawing, signDrawing, soilOf, type Drawing } from '../pictures';
 import { Print } from '../Print';
 import { CAST, member } from './cast';
+import { allFood, runs } from './foods';
 import { large, nameOf } from './names';
 import { countOf, hasPart, winnable, type Kept } from './needs';
 import { pageOf, type Part } from './pages';
-import { look, lookYoung, piece } from './pictures';
+import { foodDrawing, look, lookYoung } from './pictures';
 import { GAITS, tintOf, trackOf } from './prints';
 
 const HEADS: Readonly<Record<Part, { name: string; icon: typeof Users }>> = {
@@ -79,24 +80,31 @@ export const PartOf: React.FC<{ id: string; part: Part; season: Season }> = ({
           <p>{page.moves ?? (page.sign && `${large(page.sign)}.`)}</p>
         </>
       )}
-      {(part === 'food' || part === 'home') && (
+      {part === 'home' && (
         <div className="deed-tells">
-          <Fitted
-            drawing={
-              part === 'home'
-                ? picture(page.home.at[0]!, season)
-                : id === 'jay'
-                  ? piece('acorn')
-                  : picture(page.food.eats[0]!, season)
-            }
-            width={86}
-            height={72}
-          />
-          <p>
-            {part === 'home' ? page.home.says : page.food.says}
-            {part === 'food' && page.food.cold && ` ${page.food.cold}`}
-          </p>
+          <Fitted drawing={picture(page.home.at[0]!, season)} width={86} height={72} />
+          <p>{page.home.says}</p>
         </div>
+      )}
+      {part === 'food' && (
+        <>
+          <div className="deed-meal">
+            {allFood(id).map((food) => (
+              <Fitted
+                key={food}
+                drawing={foodDrawing(food, season)}
+                width={58}
+                height={50}
+                whole={!runs(food)}
+                act="stand"
+              />
+            ))}
+          </div>
+          <p>
+            {page.food.says}
+            {page.food.cold && ` ${page.food.cold}`}
+          </p>
+        </>
       )}
       {part === 'fact' && <p>{page.fact}</p>}
     </section>
@@ -158,9 +166,6 @@ export const Book: React.FC<{ kept: Kept; season: Season; onClose: () => void }>
                 <Missing key={part} id={open} part={part} />
               ),
             )}
-            {winnable(open).length === 0 && (
-              <p className="deed-fact">Selle looma mängud on alles tegemisel.</p>
-            )}
           </div>
         ) : (
           <>
@@ -213,19 +218,17 @@ const Dots: React.FC<{ all: number; won: number }> = ({ all, won }) => (
 function howTo(id: string, part: Part): string {
   switch (part) {
     case 'family':
-      return 'Selle saad, kui aitad tal oma lapse üles leida.';
+      return 'Selle saad, kui aitad tal lapse üles leida.';
     case 'track':
-      return `Selle saad, kui lähed ${GAITS[id]?.foot === 'sign' ? 'tema märke' : 'ta jälgi'} mööda.`;
+      return `Selle saad, kui lähed ${GAITS[id]?.foot === 'sign' ? 'tema märke' : id === 'snail' ? 'ta jälge' : 'ta jälgi'} mööda.`;
     case 'food':
-      return 'Selle saad, kui aitad tal toitu koguda.';
+      return 'Selle saad, kui aitad tal kõhu täis süüa.';
     case 'home':
-      return 'Selle saad, kui aitad tal kodu hoida.';
-    case 'fact': {
-      if (!member(id).dark) return 'Selle saad, kui aitad teda veel kord.';
-      return winnable(id).length === 1
-        ? 'Selle saad, kui leiad ta öösel.'
-        : 'Selle saad, kui aitad teda veel kord või leiad ta öösel.';
-    }
+      return id === 'beaver'
+        ? 'Selle saad, kui aitad tal tammi ehitada.'
+        : 'Selle saad, kui viid ta tormi eest koju.';
+    case 'fact':
+      return `Selle saad, kui lahendad tema mõistatused${member(id).dark ? ' või leiad ta öösel' : ''}.`;
   }
 }
 const Missing: React.FC<{ id: string; part: Part }> = ({ id, part }) => {

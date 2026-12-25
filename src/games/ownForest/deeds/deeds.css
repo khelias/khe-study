@@ -1,4 +1,12 @@
 /* Draft: the deeds of Oma mets. Night, water and snow are drawn colours of the scene, not of the shell. */
+.deed-stage {
+  -webkit-touch-callout: none;
+}
+
+.deed-stage img {
+  pointer-events: none;
+}
+
 .deed-top {
   position: absolute;
   inset: 8px 8px auto;
@@ -686,6 +694,18 @@
   gap: 10px;
 }
 
+.deed-meal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.deed-question {
+  color: var(--ink);
+  line-height: 1;
+}
+
 /* A trail. */
 .deed-prompt-sign {
   display: flex;
@@ -777,6 +797,478 @@
   outline: 3px solid var(--ink);
   background: #eef3fb;
   pointer-events: none;
+}
+
+/* Food that comes by, and who eats it. */
+.deed-food {
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 0 0 3px #fff; /* design-lint-allow shadow: the rim of a plate */
+}
+
+.deed-comes {
+  animation: deed-comes 0.35s ease-out;
+}
+
+@keyframes deed-comes {
+  from {
+    transform: scale(0.1);
+  }
+
+  70% {
+    transform: scale(1.15);
+  }
+}
+
+.deed-leaps {
+  animation: deed-leaps 1.5s ease-in-out infinite;
+}
+
+@keyframes deed-leaps {
+  0%,
+  100% {
+    transform: translateY(6px) rotate(24deg);
+  }
+
+  50% {
+    transform: translateY(-12px) rotate(-12deg);
+  }
+}
+
+.deed-crosses {
+  animation: deed-crosses linear both;
+}
+
+@keyframes deed-crosses {
+  from {
+    transform: translate(var(--from), var(--y));
+  }
+
+  to {
+    transform: translate(var(--to), var(--y));
+  }
+}
+
+.deed-bite {
+  pointer-events: none;
+  animation: deed-bites ease-in both;
+}
+
+@keyframes deed-bites {
+  60% {
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * 0.6 - 40px)) scale(1.1);
+  }
+
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+.deed-munch {
+  animation: deed-munches 0.42s ease-in-out;
+}
+
+@keyframes deed-munches {
+  25%,
+  75% {
+    transform: scale(1.06, 0.93);
+  }
+
+  50% {
+    transform: scale(0.97, 1.04);
+  }
+}
+
+.deed-no {
+  animation: deed-says-no 0.45s ease-in-out 2;
+}
+
+@keyframes deed-says-no {
+  25% {
+    transform: translateX(-9px);
+  }
+
+  75% {
+    transform: translateX(9px);
+  }
+}
+
+.deed-plates {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.deed-plates > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px dashed #fff;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 30%);
+}
+
+.deed-plates > .on {
+  border-style: solid;
+  border-color: var(--ok);
+  background: #fff;
+  animation: deed-pops 0.4s ease-out;
+}
+
+/* A storm that comes nearer, and the places to hide from it. */
+.deed-place-over {
+  filter: brightness(1.25) drop-shadow(0 0 5px #fff) drop-shadow(0 0 3px #fff); /* design-lint-allow shadow: light round a home */
+}
+
+.deed-place-right {
+  animation: deed-shines 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes deed-shines {
+  from {
+    filter: drop-shadow(0 0 2px var(--sun)); /* design-lint-allow shadow: light round a home */
+  }
+
+  to {
+    filter: brightness(1.3) drop-shadow(0 0 6px var(--sun)) drop-shadow(0 0 5px var(--sun)); /* design-lint-allow shadow: light round a home */
+  }
+}
+
+.deed-weather {
+  position: absolute;
+  inset: 0;
+  z-index: 3700;
+  overflow: clip;
+  pointer-events: none;
+  background: rgb(38 50 84 / 58%);
+  animation: deed-nears linear both;
+}
+
+@keyframes deed-nears {
+  from {
+    opacity: 0.12;
+  }
+}
+
+.deed-clears {
+  opacity: 0;
+  transition: opacity 1.6s;
+  animation: none;
+}
+
+.deed-breaks {
+  opacity: 1;
+  animation: none;
+}
+
+.deed-weather i {
+  position: absolute;
+  inset: -40% -30%;
+  animation: deed-falls 0.7s linear infinite;
+}
+
+.deed-weather i + i {
+  opacity: 0.6;
+  transform: scale(0.7);
+  animation-duration: 0.5s;
+}
+
+.deed-rain i {
+  /* prettier-ignore */
+  background: repeating-linear-gradient(104deg, transparent 0 34px, rgb(214 232 250 / 55%) 34px 36px, transparent 36px 61px); /* design-lint-allow gradient: rain */
+  /* prettier-ignore */
+  mask-image: repeating-linear-gradient(#000 0 26px, transparent 26px 60px); /* design-lint-allow gradient: rain falls in drops */
+}
+
+.deed-blizzard {
+  background: rgb(214 226 244 / 62%);
+}
+
+.deed-blizzard i {
+  /* prettier-ignore */
+  background: radial-gradient(circle, #fff 0 4px, transparent 5px) 0 0 / 60px 60px, radial-gradient(circle, #fff 0 3px, transparent 4px) 22px 34px / 60px 60px; /* design-lint-allow gradient: snowflakes */
+  animation-duration: 1.4s;
+}
+
+@keyframes deed-falls {
+  to {
+    translate: -60px 240px;
+  }
+}
+
+.deed-shape-small {
+  padding: 2px;
+}
+
+/* Riddles. */
+.deed-clues {
+  margin-top: 2px;
+  font-size: clamp(16px, 2.1vw, 21px);
+  font-weight: 400;
+}
+
+.deed-clues li {
+  animation: deed-dawns 0.6s ease-out;
+}
+
+.deed-clues li + li {
+  margin-top: 2px;
+}
+
+.deed-not {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  border-radius: 50%;
+  /* prettier-ignore */
+  background: linear-gradient(45deg, transparent 43%, var(--bad) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--bad) 43% 57%, transparent 57%); /* design-lint-allow gradient: a cross over one that it is not */
+  opacity: 0.8;
+}
+
+.deed-asks-riddle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 6px;
+}
+
+/* The fox's hunt. */
+.deed-squeak {
+  position: absolute;
+  z-index: 19;
+  width: 110px;
+  height: 66px;
+  margin: -33px -55px;
+  border: 4px solid #ffe27a;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: deed-squeaks 1.1s ease-out both;
+}
+
+@keyframes deed-squeaks {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.deed-bulge {
+  position: absolute;
+  border-radius: 50% 50% 50% 50% / 86% 86% 14% 14%; /* design-lint-allow radius: snow lifted by a mouse */
+  background: #f6f9ff;
+  /* prettier-ignore */
+  box-shadow: inset -9px -6px 0 rgb(150 172 210 / 45%), 0 3px 0 rgb(96 122 168 / 40%); /* design-lint-allow shadow: snow lifted by a mouse */
+  transform: translate(-50%, -62%);
+}
+
+.deed-rustles {
+  transform-origin: 0 0;
+  animation: deed-rustles 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes deed-rustles {
+  from {
+    transform: skewX(-9deg);
+  }
+
+  to {
+    transform: skewX(9deg);
+  }
+}
+
+.deed-pounces {
+  animation: deed-pounces ease-out both;
+}
+
+@keyframes deed-pounces {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 var(--up);
+  }
+}
+
+/* The way of the flying squirrel. */
+.deed-line circle {
+  fill: #fff;
+  opacity: 0.85;
+}
+
+.deed-ring {
+  position: absolute;
+  border: 5px solid var(--sun);
+  border-radius: 50%;
+  background: rgb(255 214 90 / 30%);
+  transform: translate(-50%, -50%);
+  animation: deed-breathes 1s ease-in-out infinite alternate;
+}
+
+@keyframes deed-breathes {
+  from {
+    opacity: 0.6;
+  }
+}
+
+.deed-climbs {
+  animation: deed-climbs 0.24s ease-in-out infinite alternate;
+}
+
+@keyframes deed-climbs {
+  from {
+    transform: rotate(-5deg);
+  }
+
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+.deed-wind {
+  position: absolute;
+  inset: 30% 0 30%;
+  z-index: 3660;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.deed-wind i {
+  position: absolute;
+  top: 20%;
+  width: 120px;
+  height: 5px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 60%);
+  animation: deed-blows 1.5s linear infinite;
+}
+
+.deed-wind i:nth-child(2) {
+  top: 48%;
+  animation-delay: -0.5s;
+}
+
+.deed-wind i:nth-child(3) {
+  top: 76%;
+  animation-delay: -1s;
+}
+
+.deed-wind-against i {
+  animation-direction: reverse;
+}
+
+@keyframes deed-blows {
+  from {
+    left: -130px;
+  }
+
+  to {
+    left: 100%;
+  }
+}
+
+/* Under the ground. */
+.deed-soil-deep {
+  /* prettier-ignore */
+  background: radial-gradient(circle, rgb(60 36 20 / 35%) 0 3px, transparent 4px) 0 0 / 46px 38px, radial-gradient(circle, rgb(196 150 104 / 40%) 0 2px, transparent 3px) 17px 21px / 58px 47px, linear-gradient(#93613b, #6b4327); /* design-lint-allow gradient: the soil */
+}
+
+.deed-turf {
+  position: absolute;
+  inset: 0 0 auto;
+  border-bottom: 14px solid #5e9a35;
+  /* prettier-ignore */
+  background: linear-gradient(#bfe0ee, #e2f1f2); /* design-lint-allow gradient: the sky over the ground */
+}
+
+.deed-soil-autumn .deed-turf {
+  border-color: #a98a34;
+}
+
+.deed-tunnel {
+  stroke: #3c2415;
+  stroke-linecap: round;
+}
+
+.deed-stone {
+  position: absolute;
+  border-radius: 46% 54% 50% 50%; /* design-lint-allow radius: a stone */
+  background: #a7a59f;
+  box-shadow: inset -5px -6px 0 rgb(70 70 78 / 35%); /* design-lint-allow shadow: a stone */
+}
+
+.deed-wriggles {
+  animation: deed-climbs 0.3s ease-in-out infinite alternate;
+}
+
+.deed-plates-top {
+  inset: auto 8px;
+}
+
+/* The bear and the bees. */
+.deed-hums {
+  animation: deed-says-no 0.16s linear infinite;
+}
+
+.deed-licks {
+  animation: deed-munches 0.5s ease-in-out infinite;
+}
+
+.deed-bee {
+  position: absolute;
+  pointer-events: none;
+  transform: rotate(var(--begin)) translateX(var(--far)) rotate(calc(-1 * var(--begin)));
+  animation: deed-circles linear infinite;
+}
+
+@keyframes deed-circles {
+  from {
+    transform: rotate(var(--begin)) translateX(var(--far)) rotate(calc(-1 * var(--begin)));
+  }
+
+  to {
+    transform: rotate(calc(var(--begin) - 360deg)) translateX(var(--far))
+      rotate(calc(360deg - var(--begin)));
+  }
+}
+
+.deed-pot {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  width: min(330px, 80%);
+  height: 46px;
+  transform: translateX(-50%);
+}
+
+.deed-pot i {
+  position: absolute;
+  inset: 11px 0 11px 56px;
+  overflow: clip;
+  border: 3px solid #fff;
+  border-radius: 14px; /* design-lint-allow radius: a gauge */
+  background: rgb(255 255 255 / 45%);
+}
+
+.deed-pot u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #f0a020;
+  transition: width 0.12s linear;
 }
 
 .deed-moonlit {
