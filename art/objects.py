@@ -10,8 +10,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from animals import frog, heap, hedgehog, magpie, sign  # noqa: E402
-from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, wood  # noqa: E402
+from animals import fox, frog, heap, hedgehog, magpie, sign  # noqa: E402
+from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, spruce, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, fin, glow, link, mat, sc, shoot, text, tube  # noqa: E402
 
 OUT, SAMPLES, PIXELS, *ONLY = sys.argv[sys.argv.index("--") + 1 :]
@@ -224,6 +224,12 @@ def magnifier():
     cyl(brass, 0.022, 0.04, (0, 0, -0.175), g)
 
 
+def own_forest():
+    for x, y, s, i in ((-0.15, 0.2, 1.55, 0), (0.17, 0.26, 1.25, 1)):
+        link(bpy.data.objects.new("t", spruce(("2f6b4a", "3a7a4c")[i], i)), None, (x, y, 0), (0, 0, i), (s, s, s))
+    put_under(grp((0.05, -0.08, 0), s=1.25), fox)
+
+
 def shape_dash():
     o = grp(rot=(0, 0, -0.2))
     box(dark_wood, (0.66, 0.2, 0.05), (0, 0, 0.025), o, bevel=0.012)
@@ -410,6 +416,7 @@ OBJECTS = [
     memory_math,
     picture_pairs,
     pattern,
+    own_forest,
     robo_path,
     sentence_logic,
     shape_dash,

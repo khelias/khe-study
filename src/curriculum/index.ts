@@ -45,6 +45,8 @@ import {
   MATH_DIVISION_FACTS_1_TO_5_SKILL,
   MATH_DIVISION_FACTS_1_TO_10_SKILL,
 } from './skills/math';
+import { NATURE_FOREST_ANIMALS_SKILL } from './skills/nature';
+import { NATURE_FOREST_PACK } from './packs/nature/forest';
 import { MATH_ADDITION_WITHIN_20_PACK } from './packs/math/addition_within_20';
 import { MATH_ADDITION_WITHIN_100_PACK } from './packs/math/addition_within_100';
 import { MATH_SUBTRACTION_WITHIN_20_PACK } from './packs/math/subtraction_within_20';
@@ -87,6 +89,9 @@ export function registerAll(): void {
   contentPackRegistry.register(LANGUAGE_VOCABULARY_EN_PACK);
   contentPackRegistry.register(LANGUAGE_LONG_VOCABULARY_ET_PACK);
   contentPackRegistry.register(LANGUAGE_LONG_VOCABULARY_EN_PACK);
+  // Nature
+  skillRegistry.register(NATURE_FOREST_ANIMALS_SKILL);
+  contentPackRegistry.register(NATURE_FOREST_PACK);
   // Math (one skill per focused pack; math_snake mechanic binds to each separately)
   skillRegistry.register(MATH_ADDITION_WITHIN_20_SKILL);
   skillRegistry.register(MATH_ADDITION_WITHIN_100_SKILL);

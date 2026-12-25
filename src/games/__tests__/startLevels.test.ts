@@ -120,11 +120,13 @@ describe('where a child begins', () => {
   });
 
   it('deals something else at every level that has news', () => {
-    // What a leaf or a snake meets is not in the deal; their own tests hold those levels.
+    // What a leaf or a snake meets is not in the deal, nor what grows in the forest; their own tests
+    // hold those levels.
     const onTheWay: Record<string, readonly number[]> = {
       word_cascade: [3, 4, 7, 8, 9, 11, 13, 15, 17, 19],
       word_cascade_long: [3, 4, 7, 8, 9, 11, 15, 17, 19],
       math_snake: [5, 6, 7, 9, 11, 19],
+      own_forest: [3, 5, 7, 9, 11, 13, 15],
     };
     const dealt = (game: string, level: number, variant?: string) => {
       const { generator, contentPackId } = gameRegistry.get(game)!;

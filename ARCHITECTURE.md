@@ -142,6 +142,7 @@ Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test 
 | `numberLadder.ts`   | Which sums, differences and products a level asks, in the school's order.          |
 | `mathSnake.ts`      | What Numbrimadu asks: its tasks, and whether a bite fits.                          |
 | `snakeMeadow.ts`    | How its snake crawls, eats and meets what is on the meadow.                        |
+| `ownForest.ts`      | Who comes to a learner's forest, what is asked, and what an answer brings there.   |
 | `leafFall.ts`       | How Sõnakosk's leaves fall, what is caught, and what a level shows of the word.    |
 | `blocks.ts`         | Klotsipildid's blocks: what each covers, how it turns and mirrors, when it fits.   |
 | `blockTasks.ts`     | Which figures a round asks for, the blocks in the tray, and the hint.              |
@@ -188,7 +189,7 @@ Central files:
 
 The **Skill × Mechanic × Content welding** called out as debt in ROADMAP §2 is paid down: content lives in curriculum packs, generators own placement, shuffling and runtime state. Fifteen content migrations have landed: constellations → `ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK` (Slice 1), syllables → `LANGUAGE_SYLLABIFICATION_{ET,EN}_PACK` (Slice 2), the snake family's arithmetic specs → six focused math packs (Slice 3), Shape Dash's checkpoint/gate question bank → `MATH_GEOMETRY_SHAPES_PACK` (Slice 5), Shape Shift's puzzle database, now Klotsipildid's figures → `GEOMETRY_FIGURES_PACK` (Slice 6), Sentence Logic's scene/sentence data → `LANGUAGE_SPATIAL_SENTENCES_PACK` (Slice 7), vocabulary words → `LANGUAGE_VOCABULARY_{ET,EN}_PACK` (Slice 8), Pattern Train's themes/templates → `MATH_PATTERN_SEQUENCES_PACK` (Slice 10), unit conversion definitions → `MATH_UNIT_CONVERSIONS_PACK` (Slice 11), Compare Sizes' level-stage specs → `MATH_COMPARE_NUMBERS_PACK` (Slice 12), Time Match's minute-precision stages → `MATH_TIME_READING_PACK` (Slice 13), Balance Scale's progression specs → `MATH_BALANCE_EQUATIONS_PACK` (Slice 14), Memory Math's card/sum progression → `MATH_ADDITION_MEMORY_PACK` (Slice 15), Robo Path's grid/obstacle progression → `MATH_GRID_NAVIGATION_PACK` (Slice 16), and BattleLearn's board/question progression → `MATH_BATTLELEARN_PACK` (Slice 17). Three shapes of pack consumption now exist:
 
-- **Static single-pack**: binding sets `contentPackId`; generator calls `getPackItems(id)`. Used by `star_mapper`, `shape_dash`, `shape_shift`, and `sentence_logic`.
+- **Static single-pack**: binding sets `contentPackId`; generator calls `getPackItems(id)`. Used by `star_mapper`, `shape_dash`, `shape_shift`, `sentence_logic` and `own_forest`.
 - **Multi-locale skill**: binding sets only `skillIds`; generator calls `getPackItemsForLocale(skillId, locale)`. Used by `syllable_builder` and the vocabulary-backed word games.
 - **Procedural DSL pack**: pack items are spec-recipes, not static instances. The engine owns range-scaling logic; specs carry op kind + optional per-spec overrides. Used by the six snake bindings. Multiple bindings point to different packs → appear under one mechanic card in the menu using the same underlying component.
 
@@ -413,6 +414,16 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 - **By level**: blocks to turn at 2, more of them at 3, a shadow without lines at 4, `mirror` at 5, a block too many at 7, up to nine blocks at 9, `copy` at 11, its mirror image at 13, on its side at 15, two too many at 17 and all of it at 19.
 - **The picture**: a block is SVG (`BlockPicture.tsx`), since one that turns needs its light anew. The meadow is the snake's. A tap turns a block, or takes a laid one back; laying takes a drag or the paid hint, so the keyboard alone cannot lay one.
 - **Tests.** `blocks.test.ts` deals every level over several seeds and finishes each figure by the hint alone; `packs.test.ts` checks that no figure's blocks overlap; `e2e/blocks.spec.ts` drags in a browser.
+
+## Oma mets (the learner's forest)
+
+`own_forest` (`src/games/ownForest/`): a track or another sign tells who came by, and that animal moves in once the child has given it its home and its food. The forest is the learner's (`forest` in its profile, store v18) and stays.
+
+- **The rules** are `src/engine/ownForest.ts`. `withGuest` says who waits: one that eats another brings that one first, and the flying squirrel comes the day after the woodpecker, whose hollow it lives in. `nextForestTask` asks about the guest, or about anyone once two have moved in that day (three on the first). A round is five right answers; the generator gives only a seed, since the tasks depend on the forest and the clock. `answerIn` returns the forest after an answer, which the view stores at once.
+- **The clock is real**: the month sets the season's pictures, the food asked for and who is asleep or away; the hour sets the night and who is up. A clock set back lets nobody lose anything.
+- **By level**: a fourth card and alike tracks at 3, the need read from a sentence at 5 and known by heart at 7, signs besides tracks at 9, who is awake at 11, riddles at 13 and who sleeps all winter at 15. What would be right too is never offered as wrong: of `homes` and `food` in the pack the first is asked for, and the rest only kept off the cards.
+- **The view**: `layout.ts` gives each thing and animal its place; `Scene.tsx` lets those who are up walk between their home and the grass; `tracks.ts` has the tracks' shapes; `Book.tsx` is the book of all sixteen, and looking into it while something is asked counts as the lamp's hint.
+- **Tests.** `ownForest.test.ts` plays every season until everyone has moved in, `forest.test.ts` holds every animal to its sources, `View.test.tsx` and `e2e/forest.spec.ts` play a round.
 
 ## Deployment
 

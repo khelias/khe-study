@@ -15,6 +15,7 @@ import {
 import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
+import type { Forest } from '../engine/ownForest';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
@@ -116,6 +117,8 @@ export interface GameStore {
   noteMoveShown: (gameType: string) => void;
   /** Whom the active learner races next in a game of Võidujooks. */
   setRace: (gameType: string, rung: number) => void;
+  /** The active learner's forest after a guest came or went one step further. */
+  setForest: (forest: Forest) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
@@ -392,6 +395,11 @@ export const useGameStore = create<GameStore>()(
         const mechanicId = getMechanicIdForGame(gameType);
         if (movesShown.includes(mechanicId)) return;
         set(withMeta(state, { movesShown: [...movesShown, mechanicId] }));
+      },
+
+      setForest: (forest: Forest) => {
+        const state = get();
+        set(commitActiveLearner(state, { ...state.activeLearnerProfile, forest }));
       },
 
       setRace: (gameType: string, rung: number) => {

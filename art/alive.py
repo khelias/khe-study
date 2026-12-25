@@ -13,7 +13,7 @@ from kit import ball, glow, mat, sc, shoot
 
 TAU = 2 * math.pi
 SIDE = ("snail", "duck", "rooster")  # built facing -x; the others face -y
-HOPS = ("rabbit", "frog")
+HOPS = ("rabbit", "hare", "hare-brown", "frog")
 # Where the head turns: how far forward and how high.
 NECK = {
     "duck": (0.085, 0.15),
@@ -68,7 +68,9 @@ def head(name, f, z):
         return up(0.02, 0.09, f)
     if name == "frog":
         return up(0.085, 0.13, z)
-    if name == "squirrel":  # its tail stands behind the head
+    if name in ("beaver", "moose", "moose-bare"):  # its teeth or its long nose hang lower than the rest
+        return np.maximum(up(0.14, 0.175, z), up(0.074, 0.088, f) * up(0.1, 0.118, z))
+    if name in ("squirrel", "flying-squirrel"):  # its tail stands behind the head
         return up(0.14, 0.175, z) * up(-0.075, -0.045, f)
     return up(0.14, 0.175, z)
 
@@ -175,18 +177,18 @@ def step(name, p, f, s, z, w):
         f, z = turn(f, z, lean * (1 - foot), 0.0, 0.03)
         f = f + np.interp(p, [0, 0.2, 0.6, 0.9, 1], [0, -0.055, -0.035, 0.035, 0]) * foot
         z = z + 0.012 * air * foot
-        ear = up(0.27, 0.39, z) * (name == "rabbit")
+        ear = up(0.27, 0.39, z) * (name in ("rabbit", "hare", "hare-brown"))
         return f - ear * np.interp(p, [0, 0.2, 0.5, 0.8, 1], [0, 0.06, 0.03, -0.02, 0]), s, z - 0.02 * ear * air
     leg = {"rooster": 0.09, "duck": 0.015}.get(name, 0.045)
     foot = np.clip(1 - z / leg, 0, 1) if name == "rooster" else 1 - up(leg * 0.45, leg, z)
     which = np.where(s > 0, 1, -1)
-    lift = 0.016 if name in ("owl", "duck", "hedgehog", "bear") else 0.01
+    lift = 0.016 if name in ("owl", "duck", "hedgehog", "bear", "moose", "moose-bare", "beaver") else 0.01
     stride = 0.042 if name == "rooster" else 0.03
     # The body rolls over the leg it stands on, and turns a little against the step.
     bs, bz = turn(s, z, {"duck": 0.13, "owl": 0.13, "rooster": 0.05}.get(name, 0.09) * -sn, 0, 0)
     bf, bs = turn(f, bs, 0 if side else 0.12 * cs * (up(0.03, 0.09, z) - 1.7 * w), 0, 0)
     bz = bz + lift + 0.008 * abs(sn)
-    tail = up(0.075, 0.13, np.abs(s)) * (name in ("fox", "mouse")) * (1 - w)
+    tail = up(0.075, 0.13, np.abs(s)) * (name in ("fox", "mouse", "beaver", "lynx")) * (1 - w)
     bf, bz = bf + 0.03 * sn * tail, bz + 0.014 * cs * tail
     if side:
         bf = bf + 0.018 * math.cos(2 * TAU * p) * w

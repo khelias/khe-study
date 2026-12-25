@@ -1,6 +1,7 @@
 import type { LocaleCode, SkillId } from '../curriculum/types';
 import type { SchoolStage } from './schoolStage';
 import type { Seen } from './seen';
+import type { Forest } from '../engine/ownForest';
 import type { Camps } from '../meta/camps';
 import type { LearnerMeta } from '../meta/types';
 
@@ -75,6 +76,8 @@ export interface LearnerProfile {
   meta: LearnerMeta;
   /** Beside `meta`, where a build that does not know them would drop them (store v17). */
   camps: Camps;
+  /** What has grown in Oma mets; here for the same reason (store v18). */
+  forest: Forest;
   createdAt: number;
   updatedAt: number;
 }

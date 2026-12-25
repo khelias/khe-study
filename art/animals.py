@@ -59,10 +59,12 @@ def body(o, coat, belly, more=(), wide=1.0, head=0.072, arms=True):
         clay([((0, -0.040 * wide, 0.083), 0.043 * wide, (0.88, 0.55, 1.25))], belly, o)
 
 
-def rabbit():
-    o, coat, light = sitting(), fur("cfc3b4"), mat("fbf3e6", 0.8)
+def rabbit(coat="cfc3b4", tips=None):
+    o, coat, light = sitting(), fur(coat), mat("fbf3e6", 0.8)
     ears = []
     for s in (-1, 1):
+        if tips:
+            ball(tips, 0.0175, (s * 0.0515, 0.0125, 0.383), o, (0.95, 0.95, 1.3), n=18)
         ears += limb((s * 0.028, 0, 0.262), (s * 0.052, 0.012, 0.385), 0.021, 0.015, 9)
         pinna = ball(mat("f0b3a0", 0.8), 0.05, (s * 0.043, -0.0145, 0.33), o, (0.24, 0.1, 0.9))
         pinna.rotation_euler = (0.08, s * 0.19, 0)
@@ -71,6 +73,16 @@ def rabbit():
     clay([((-0.012, -0.083, 0.18), 0.018, (1, 0.8, 0.8)), ((0.012, -0.083, 0.18), 0.018, (1, 0.8, 0.8))], light, o)
     face(o)
     ball(mat("d9706a", 0.4, coat=0.6), 0.0085, (0, -0.1, 0.193), o, (1.2, 0.8, 0.8))
+
+
+def hare():
+    """the mountain hare in its winter coat, white but for the tips of its ears"""
+    rabbit("f4f3f0", mat("1f1b1a", 0.8))
+
+
+def hare_in_summer():
+    """brown, with the same dark tips"""
+    rabbit("a07a55", mat("1f1b1a", 0.8))
 
 
 def mouse():
@@ -317,6 +329,98 @@ def magpie(up):
     return draw
 
 
+def beaver():
+    o, coat, light = sitting(size=1.06), fur("6e4327"), mat("c79a6b", 0.8)
+    ears = [((s * 0.064, 0.004, 0.255), 0.017, (1, 0.7, 1)) for s in (-1, 1)]
+    body(o, coat, light, [*ears, ((0, -0.066, 0.184), 0.036, (1.3, 0.9, 0.85))], wide=1.2, head=0.074)
+    clay([((s * 0.017, -0.092, 0.182), 0.02, (1.1, 0.8, 0.85)) for s in (-1, 1)], light, o)
+    face(o, z=0.217, half=0.037, y=-0.081)
+    ball(mat("241510", 0.3, coat=0.8), 0.0135, (0, -0.108, 0.197), o, (1.35, 0.8, 0.85))
+    for s in (-1, 1):  # a beaver's teeth are orange
+        box(mat("e98a2e", 0.35, coat=0.6), (0.0125, 0.007, 0.024), (s * 0.0068, -0.105, 0.156), o, bevel=0.003)
+    tail = ball(mat("3f2c24", 0.6, bump=0.9, scale=60), 1, (0.155, 0.045, 0.05), o, (0.092, 0.016, 0.047), n=30)
+    tail.rotation_euler = (0.15, -0.5, 0.1)
+
+
+def moose(antlers=True):
+    o, coat, light = sitting(size=1.3), fur("5c4030"), mat("b7a08a", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.056, 0.004, 0.238), (s * 0.108, 0.006, 0.252), 0.019, 0.007, 6)
+    # A long nose that hangs over the mouth, and the beard under it.
+    nose = limb((0, -0.052, 0.2), (0, -0.112, 0.157), 0.038, 0.034, 7)
+    body(o, coat, light, [*ears, *nose, *limb((0, -0.098, 0.145), (0, -0.1, 0.108), 0.013, 0.006, 6)], wide=1.12, head=0.066)
+    clay([((0, -0.124, 0.15), 0.031, (1.12, 0.7, 0.85))], light, o)
+    face(o, z=0.222, half=0.041, y=-0.071, cheeks=False)
+    for s in (-1, 1):
+        ball(mat("2a1a14", 0.5), 0.0062, (s * 0.0135, -0.1455, 0.158), o, (0.9, 0.6, 1.2), n=14)
+    horn = mat("cfae82", 0.6, bump=0.3, scale=60)
+    for s in (-1, 1) if antlers else ():
+        clay(limb((s * 0.03, 0.006, 0.258), (s * 0.085, 0.008, 0.3), 0.011, 0.014, 8), horn, o)
+        palm = [(0.07, 0.28), (0.1, 0.272), (0.142, 0.282), (0.176, 0.3), (0.158, 0.312), (0.186, 0.336), (0.163, 0.34), (0.18, 0.37), (0.152, 0.364), (0.156, 0.396), (0.128, 0.376), (0.114, 0.398), (0.1, 0.362), (0.086, 0.33)]
+        cut([(s * x, z) for x, z in (palm if s > 0 else palm[::-1])], 0.008, horn, o, th=0.005, bevel=0.006)
+
+
+def moose_in_winter():
+    """a bull drops its antlers as the winter begins"""
+    moose(antlers=False)
+
+
+def flying_squirrel():
+    o, coat, light = sitting(size=0.8), fur("a3a7ad"), mat("fbf7ee", 0.8)
+    ears = [((s * 0.047, 0.002, 0.266), 0.021, (0.9, 0.5, 1.15)) for s in (-1, 1)]
+    body(o, coat, light, [*ears, ((0, -0.066, 0.186), 0.027, (1.1, 0.9, 0.8))])
+    # The skin it glides on, folded along its sides.
+    for s in (-1, 1):
+        clay(limb((s * 0.066, -0.012, 0.14), (s * 0.077, -0.02, 0.035), 0.017, 0.021, 8), fur("8b9097"), o)
+    clay([((0.07 + 0.008 * i, 0.088, 0.03 + 0.0145 * i), 0.034 - 0.0011 * abs(i - 7), (1.2, 0.42, 1)) for i in range(15)], coat, o)
+    for s in (-1, 1):
+        eye(o, (s * 0.036, -0.0735, 0.212), 0.0215)
+        ball(pink, 0.011, (s * 0.06, -0.062, 0.182), o, (0.9, 0.45, 0.6))
+    ball(mat("d98a86", 0.4, coat=0.6), 0.0075, (0, -0.0935, 0.191), o, (1.2, 0.8, 0.8))
+
+
+def lynx():
+    o, coat, light, dark = sitting(size=1.08), fur("c9985f"), mat("fbf1df", 0.8), mat("2f211a", 0.75)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.045, 0, 0.25), (s * 0.062, 0.002, 0.312), 0.027, 0.009, 7)
+        tube([(s * 0.062, 0.002, 0.312), (s * 0.066, 0.004, 0.334), (s * 0.072, 0.008, 0.356)], 0.0046, dark, o)
+        inner = ball(light, 0.017, (s * 0.052, -0.0205, 0.272), o, (0.62, 0.35, 1.25))
+        inner.rotation_euler = (0.1, s * 0.25, 0)
+    # The ruff on its cheeks.
+    ruff = [p for s in (-1, 1) for p in limb((s * 0.062, -0.022, 0.196), (s * 0.09, -0.018, 0.142), 0.024, 0.008, 6)]
+    body(o, coat, light, [*ears, *ruff], wide=1.06)
+    clay([((s * 0.015, -0.083, 0.182), 0.0195, (1.05, 0.8, 0.8)) for s in (-1, 1)], light, o)
+    face(o, z=0.219, cheeks=False)
+    ball(mat("b5605a", 0.4, coat=0.6), 0.0095, (0, -0.1, 0.194), o, (1.25, 0.8, 0.85))
+    for x, z in ((-0.058, 0.12), (0.058, 0.112), (-0.07, 0.082), (0.071, 0.07), (-0.066, 0.045), (0.062, 0.145), (-0.018, 0.256), (0.018, 0.256)):
+        y = -math.sqrt(max(0.0004, 0.063**2 - min(abs(x), 0.06) ** 2)) * 0.8 if z < 0.2 else -0.048
+        ball(dark, 0.0085, (x * 0.96, y - 0.006, z), o, (0.8, 0.5, 1.35) if z < 0.2 else (0.55, 0.5, 1.5), n=12)
+    clay(limb((0.05, 0.05, 0.05), (0.115, 0.05, 0.075), 0.021, 0.018), coat, o)
+    ball(dark, 0.0205, (0.124, 0.05, 0.079), o, (0.9, 0.95, 1))
+
+
+def woodpecker():
+    o, ink, white = sitting(turn=-0.42, size=0.84), fur("23232b"), mat("f7f1e4", 0.8)
+    red = mat("d2322a", 0.6)
+    clay([((0, 0.004, 0.105), 0.066, (1, 0.95, 1.35)), ((0, -0.004, 0.212), 0.06, (1.06, 1, 0.95))], ink, o)
+    clay([((0, -0.03, 0.112), 0.05, (0.95, 0.75, 1.35)), *[((s * 0.032, -0.036, 0.202), 0.03, (0.95, 0.75, 0.75)) for s in (-1, 1)]], white, o)
+    clay([((0, -0.03, 0.05), 0.041, (1, 0.8, 0.75))], red, o)
+    clay([((0, 0.016, 0.252), 0.04, (1.12, 1, 0.6))], red, o)
+    for s in (-1, 1):
+        wing = ball(ink, 1, (s * 0.063, 0.016, 0.105), o, (0.019, 0.04, 0.078), n=26)
+        wing.rotation_euler = (0.1, s * -0.08, 0)
+        ball(white, 1, (s * 0.074, -0.006, 0.142), o, (0.01, 0.018, 0.03), n=18)
+        for k in range(3):
+            ball(white, 0.0072, (s * 0.0805, 0.004 + 0.008 * k, 0.098 - 0.022 * k), o, (0.6, 1.5, 0.6), n=10)
+        eye(o, (s * 0.035, -0.0555, 0.224), 0.0115)
+        for k in (-1, 0, 1):
+            tube([(s * 0.028, -0.02, 0.022), (s * 0.028 + k * 0.012, -0.052, 0.007)], 0.005, mat("6d6a66", 0.6), o, smooth=False)
+    cyl(mat("5a5a60", 0.35, coat=0.6), 0.0125, 0.075, (0, -0.093, 0.205), o, (P / 2 + 0.1, 0, 0), r2=0.002, n=18)
+    feather(o, (0, 0.05, 0.05), (0, 0.075, -0.0), 0.026, (0, -1, 0.2), ink)
+
+
 # --- the things of the meadow and of the river's day
 
 
@@ -448,6 +552,14 @@ ALL = {
     "fox": fox,
     "rooster": rooster,
     "bat": bat,
+    "beaver": beaver,
+    "moose": moose,
+    "moose-bare": moose_in_winter,
+    "hare": hare,
+    "hare-brown": hare_in_summer,
+    "flying-squirrel": flying_squirrel,
+    "lynx": lynx,
+    "woodpecker": woodpecker,
     "magpie-1": magpie(True),
     "magpie-2": magpie(False),
     "heap": heap,
@@ -461,12 +573,18 @@ ALL = {
 }
 # Those that blink, look round and sing, and those that walk: `-walk` to the left, `-walk-right` to the right.
 LIVELY = ("hedgehog", "rabbit", "frog", "mouse", "owl", "duck", "snail", "bear", "fox", "rooster")
+FOREST = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "flying-squirrel", "lynx", "woodpecker")
+WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx")
 LIVING = {
     **{name: (name, alive.POSES, False) for name in LIVELY},
     "bat": ("bat", alive.STEPS, False),
     **{f"{name}-walk": (name, alive.STEPS, False) for name in ("hedgehog", "frog", "bear", "fox")},
     **{f"{name}-right": (name, alive.POSES, True) for name in LIVELY},
     **{f"{name}-walk-right": (name, alive.STEPS, True) for name in LIVELY if name != "bear"},
+    # Those of Oma mets walk both ways and look one.
+    **{name: (name, alive.POSES, False) for name in FOREST},
+    **{f"{name}-walk": (name, alive.STEPS, False) for name in ("mouse", *WALKERS)},
+    **{f"{name}-walk-right": (name, alive.STEPS, True) for name in ("bear", *WALKERS)},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
 SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "sign": (240, 240, 1, 0.3), "train": (300, 240, 1, 0.1)}

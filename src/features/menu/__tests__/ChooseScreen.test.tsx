@@ -21,7 +21,14 @@ describe('ChooseScreen', () => {
 
   it('lists favourites, then every category', () => {
     renderChoose();
-    expect(sections()).toEqual(['Lemmikud', 'Keelemängud', 'Matemaatika', 'Nuputamine', 'Mälu']);
+    expect(sections()).toEqual([
+      'Lemmikud',
+      'Keelemängud',
+      'Matemaatika',
+      'Nuputamine',
+      'Mälu',
+      'Loodus',
+    ]);
   });
 
   it("shows a game by its thing and a mechanic's variant by the mechanic's", () => {

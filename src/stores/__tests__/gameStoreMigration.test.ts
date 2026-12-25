@@ -247,6 +247,35 @@ describe('gameStore persist migration', () => {
     expect(shown()).toEqual(['math_snake']);
   });
 
+  it('gives a v17 learner an empty forest, and leaves one an older build wrote back', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { forest: _, ...v17 } = createActiveLearnerProfile();
+    const learner = { ...v17, id: 'mia' };
+    const own = { things: ['pond'], homes: { duck: '2026-06-01' }, guests: [] };
+    const other = { ...learner, id: 'jaan', forest: own };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [learner, other],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: learner,
+        },
+        version: 17,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const forestOf = (id: string) =>
+      useGameStore.getState().learners.find((one) => one.id === id)?.forest;
+    expect(forestOf('mia')).toEqual({ things: [], homes: {}, guests: [] });
+    expect(forestOf('jaan')).toEqual(own);
+    const grown = { ...own, guests: [{ id: 'fox' as const, step: 'home' as const }] };
+    useGameStore.getState().setForest({ ...grown, things: ['pond'], homes: own.homes });
+    expect(forestOf('mia')).toEqual(grown);
+    expect(forestOf('jaan')).toEqual(own);
+  });
+
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };

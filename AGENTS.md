@@ -70,7 +70,7 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Keera kella
 snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`), and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+(`src/components/oak/`), Oma mets (`own_forest`), the learner's own forest by the real day and season, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Those are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
@@ -85,6 +85,9 @@ cut from d3-celestial at a pinned commit by `node scripts/build-sky-data.mjs`;
 rerun it rather than editing the JSON. A constellation's folk names and story
 in the locales need a source in
 `src/curriculum/packs/astronomy/folkSources.ts`, which `packs.test.ts` checks.
+What Oma mets says of an animal
+needs a source in `src/curriculum/packs/nature/forest.ts`; its forest is
+`forest` beside `meta` in the learner's profile (store v18).
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
 and their pictures anew (`stage.test.ts` compares them).

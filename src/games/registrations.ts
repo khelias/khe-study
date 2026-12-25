@@ -38,3 +38,4 @@ import './shapeDash/register';
 import './mathSnake/register';
 import './factDrill/register';
 import './battlelearn/register';
+import './ownForest/register';

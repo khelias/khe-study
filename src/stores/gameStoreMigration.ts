@@ -11,12 +11,13 @@ import {
   DEFAULT_FAVOURITE_GAME_IDS,
   readMechanicLevelProgress,
 } from './gameStoreHelpers';
+import { normalizeForest } from '../engine/ownForest';
 import { normalizeSeen } from '../learner/seen';
 import { afterSet, campsFromStickers, normalizeCamps } from '../meta/camps';
 import { isPathDone } from '../meta/path';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 17;
+export const GAME_STORE_VERSION = 18;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -299,7 +300,11 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   };
 
   // v9 -> v10: levels rise by rounds; seed each mechanic's highest level.
-  const upToDate = (learner: LearnerProfile) => withCamps(attachMeta(seedRoundProgress(learner)));
+  // v17 -> v18: each learner's forest starts empty.
+  const upToDate = (learner: LearnerProfile) => ({
+    ...withCamps(attachMeta(seedRoundProgress(learner))),
+    forest: normalizeForest(learner.forest),
+  });
   stateObj.activeLearnerProfile = upToDate(activeLearner);
   stateObj.learners = (stateObj.learners as LearnerProfile[]).map((l) =>
     l.id === activeLearner.id ? (stateObj.activeLearnerProfile as LearnerProfile) : upToDate(l),
