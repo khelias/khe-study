@@ -1,5 +1,6 @@
 import { createStats } from '../engine/stats';
 import type { Stats } from '../types/stats';
+import { isRecord } from '../utils/isRecord';
 import type { AlbumSticker, LearnerMeta, ParentFocus, GamePath } from './types';
 
 export function createLearnerMeta(): LearnerMeta {
@@ -19,9 +20,6 @@ export function createLearnerMeta(): LearnerMeta {
     focus: null,
   };
 }
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 export const nonNegative = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;

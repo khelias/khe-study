@@ -181,6 +181,14 @@ export interface WordBuilderProblem extends BaseProblem {
   preFilledPositions?: number[];
 }
 
+// Oma mets: the round is dealt from the learner's forest and the clock as it goes on
+export interface OwnForestProblem extends BaseProblem {
+  type: 'own_forest';
+  level: number;
+  /** For the round's own dealing. */
+  seed: number;
+}
+
 // Laulurong: a round of trains whose singers follow a pattern
 export interface PatternProblem extends BaseProblem {
   type: 'pattern';
@@ -584,6 +592,7 @@ export type Problem =
   | WordCascadeProblem
   | PatternProblem
   | SentenceLogicProblem
+  | OwnForestProblem
   | MemoryMathProblem
   | PicturePairsProblem
   | RoboPathProblem

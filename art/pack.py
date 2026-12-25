@@ -238,6 +238,26 @@ def animals():
     write_places(to, places)
 
 
+def forest():
+    """Oma mets' clearing and things by season, and the signs; the long shadows fade as the animals' do."""
+    to = folder("ownForest/art", source / "games")
+    marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
+    clearings = [path.stem for path in drawn.glob("clearing-*.png")]
+    scale = 3 if any(name.startswith("sign-") for name in marks) else 2  # as in art/README.md
+
+    def shade(name, pictures):
+        body = union(p.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox() for p in pictures)
+        end = (body[2] - pictures[0].width / 2) / scale
+        return end, end + 54
+
+    places = flat(to, scale, clearings, shade)
+    for name, box in places.items():
+        box[1] = round(box[1] - marks[name]["ground"], 1)
+    write_places(to, places)
+    for name in clearings:
+        background(name, to)
+
+
 def bridge():
     to = folder("unitConversion/art", source / "games")
     # A laid log is stretched to its length, so it keeps its ends; the share as SHARES in bridge.py.
@@ -445,6 +465,7 @@ SETS = (
     bridge,
     camps,
     fall,
+    forest,
     objects,
     oak,
     pieces,

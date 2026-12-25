@@ -1,3 +1,4 @@
+import { EMPTY_FOREST } from '../engine/ownForest';
 import { createCamps } from '../meta/camps';
 import { createLearnerMeta } from '../meta/learnerMeta';
 import { ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL } from '../curriculum/skills/astronomy';
@@ -7,6 +8,7 @@ import {
   LANGUAGE_SYLLABIFICATION_SKILL,
   LANGUAGE_VOCABULARY_SKILL,
 } from '../curriculum/skills/language';
+import { NATURE_FOREST_ANIMALS_SKILL } from '../curriculum/skills/nature';
 import {
   MATH_ADDITION_MEMORY_SKILL,
   MATH_ADDITION_WITHIN_20_SKILL,
@@ -51,6 +53,8 @@ export const LEGACY_GAME_SKILL_IDS: Record<string, readonly SkillId[]> = {
   letter_match: [LANGUAGE_VOCABULARY_SKILL.id],
   syllable_builder: [LANGUAGE_SYLLABIFICATION_SKILL.id],
   sentence_logic: [LANGUAGE_SPATIAL_SENTENCES_SKILL.id],
+  // Nature
+  own_forest: [NATURE_FOREST_ANIMALS_SKILL.id],
   // Math — snake family (one skill per binding)
   addition_snake: [MATH_ADDITION_WITHIN_20_SKILL.id],
   addition_big_snake: [MATH_ADDITION_WITHIN_100_SKILL.id],
@@ -240,6 +244,7 @@ export function createLearnerProfileFromLegacyProgress({
     seen: {},
     meta: createLearnerMeta(),
     camps: createCamps(),
+    forest: EMPTY_FOREST,
     createdAt: now,
     updatedAt: now,
   };

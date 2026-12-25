@@ -1,6 +1,6 @@
 # ADR-0002: Learner identity separates from difficulty tier
 
-- **Status:** Accepted (2026-04-23), amended 2026-12-24
+- **Status:** Accepted (2026-04-23), amended 2026-12-24 and 2026-12-25
 - **Supersedes:** none
 - **Superseded by:** none
 - **Related:** [ADR-0001](0001-bounded-contexts.md)
@@ -75,6 +75,8 @@ Four properties of this shape are load-bearing:
 4. **`id` is a uuid.** Not an incrementing integer, not a slug. Sync requires stability under rename; the same learner on two devices must share an id without collision.
 
 **What a learner has met is theirs (2026-12-24).** `seen` keeps, for each game, when each word, sum, figure or question was last asked and when it was missed, at most 200 a game, and 600 in the word games, whose pools are that large. A game with a fixed pool deals what was missed on an earlier day first, then what was never met, then what was met longest ago; one that makes its tasks up deals several and takes the best by the same order. Before, a list per device held the last items of three games and the rest was forgotten when the app closed, so siblings took each other's new tasks and yesterday's came back today. A library that schedules reviews (`ts-fsrs`) was set aside: it plans cards that somebody grades, while most tasks here are made up at a level when they are dealt.
+
+**A learner has a forest of their own (2026-12-25).** `forest`, beside `meta` as the camps are, keeps what stands in it, which animal lives there since which day, and the guests who wait (Oma mets, `src/engine/ownForest.ts`). It is state of its own and not a mastery: an animal that moved in stays, also when its facts are forgotten.
 
 ## Alternatives considered
 

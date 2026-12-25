@@ -5,7 +5,8 @@
  */
 
 import { createRng, seedOf, shuffle } from '../engine/rng';
-import { isRecord, nonNegative, stringIds } from './learnerMeta';
+import { isRecord } from '../utils/isRecord';
+import { nonNegative, stringIds } from './learnerMeta';
 
 /** Each place's small things and the big one that comes last, by itself; the names are the pictures'. */
 export const CAMPS = {

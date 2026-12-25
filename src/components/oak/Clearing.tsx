@@ -7,10 +7,15 @@ interface Fit {
   scale: number;
 }
 
-/** The clearing behind everything, laid by `fitClearing`. */
-export const Clearing: React.FC<Fit> = ({ left, top, scale }) => (
+/** The clearing behind everything, laid by `fitClearing`; another picture of it has its measures. */
+export const Clearing: React.FC<Fit & { url?: string }> = ({
+  left,
+  top,
+  scale,
+  url = CLEARING.url,
+}) => (
   <img
-    src={CLEARING.url}
+    src={url}
     alt=""
     draggable={false}
     className="absolute left-0 top-0 max-w-none origin-top-left"

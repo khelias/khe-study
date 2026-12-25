@@ -78,6 +78,19 @@ json beside it that says where the ground is; `pack.py` writes to
     uv run --with pillow python art/pack.py animals /tmp/animals
     npx prettier --write src/components/animals/art/places.json
 
+## The learner's forest
+
+Oma mets' clearing and the things in it, each in four seasons, and what the
+animals leave behind; `pack.py` writes to `src/games/ownForest/art/`. The
+clearing has the oak's measures. Things and signs are drawn at different scales,
+so each has a folder. All of it takes about half an hour. The animals are those above.
+
+    draw art/forest.py -- /tmp/forest 64 2
+    uv run --with pillow python art/pack.py forest /tmp/forest
+    draw art/signs.py -- /tmp/signs 64 3
+    uv run --with pillow python art/pack.py forest /tmp/signs
+    npx prettier --write src/games/ownForest/art/places.json
+
 ## The bridge
 
 Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;

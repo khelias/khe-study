@@ -69,7 +69,7 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Päev kellaga
 snake bindings), Sõnakosk (`word_cascade`), Tehtesprint (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Kujundaja (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`), and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+(`src/components/oak/`), Oma mets (`own_forest`), the learner's own forest by the real day and season, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Those are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
@@ -84,6 +84,9 @@ cut from d3-celestial at a pinned commit by `node scripts/build-sky-data.mjs`;
 rerun it rather than editing the JSON. A constellation's folk names and story
 in the locales need a source in
 `src/curriculum/packs/astronomy/folkSources.ts`, which `packs.test.ts` checks.
+What Oma mets says of an animal
+needs a source in `src/curriculum/packs/nature/forest.ts`; its forest is
+`forest` beside `meta` in the learner's profile (store v18).
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
 and their pictures anew (`stage.test.ts` compares them).
@@ -200,7 +203,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   needs its picture from `art/camp.py` (`src/components/camp/__tests__/`). Run 7's math quizzes have since
   moved to the lit world (`src/components/world/`, ADR 0008). Under the oak a wrong word costs a life
   and keeps its right blocks. Only a wrong answer costs a life in
-  Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu, Sõnakosk and Roborada, never a miss, a
+  Oma mets, Laevade uputamine, Kujundite jooks, Kiirem kui harakas, Numbrimadu, Sõnakosk and Roborada, never a miss, a
   fall, a row of cards that is too short, a late grab or a prick; in Päev kellaga hands left at a wrong time cost none
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a

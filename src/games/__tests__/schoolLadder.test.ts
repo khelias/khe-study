@@ -8,7 +8,14 @@ import { gameRegistry } from '../registry';
 import '../registrations';
 
 /** Those with an order of their own, and the races, whose rivals are their levels. */
-const NOT_SCHOOL = ['pattern', 'picture_pairs', 'robo_path', 'shape_shift', 'star_mapper'];
+const NOT_SCHOOL = [
+  'own_forest',
+  'pattern',
+  'picture_pairs',
+  'robo_path',
+  'shape_shift',
+  'star_mapper',
+];
 const SCHOOL = Object.keys(GAME_CONFIG).filter(
   (id) => ![...NOT_SCHOOL, 'word_cascade', 'fact_drill'].includes(getMechanicIdForGame(id)),
 );
