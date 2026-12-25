@@ -60,6 +60,25 @@ describe('a stand too high for a throw', () => {
   );
 });
 
+describe('a crate on the ice', () => {
+  it('is down on a heap of others too, once it is off the stand', () => {
+    const track = trackOf('ice-8-later');
+    const sim = createSim(track);
+    sim.replay([
+      { aim: { pull: 0.39, turn: 0.37 }, jumps: [] },
+      { aim: { pull: 0.32, turn: -0.11 }, jumps: [] },
+      { aim: { pull: 0.25, turn: 0.3 }, jumps: [] },
+    ]);
+    const { x, z, radius } = track.stands[0]!;
+    const beside = sim.crates.filter(
+      ({ body: { position } }) => Math.hypot(position.x - x, position.z - z) > radius,
+    );
+    expect(beside.some(({ body, low }) => body.position.y > low)).toBe(true);
+    expect(beside.filter(({ goneIn }) => goneIn === null)).toEqual([]);
+    expect(sim.left()).toBe(0);
+  });
+});
+
 describe('a throw', () => {
   const track = trackOf('bog-5');
   const aim = { pull: 0.4, turn: -0.1 };

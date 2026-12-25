@@ -395,10 +395,14 @@ export function createSim(track: Track): Sim {
     jumps = Math.max(jumps, 1);
   };
 
-  const loseCrates = () => {
+  const isDown = ({ body: { position: at }, low }: SimCrate) => at.y < (ice ? low : WATER + 0.1);
+  /** One that lies high on a heap of others beside the stands is down as well. */
+  const isBeside = ({ body: { position: at } }: SimCrate) =>
+    ice && track.stands.every(({ x, z, radius }) => Math.hypot(at.x - x, at.z - z) > radius);
+  const loseCrates = (isLost: (crate: SimCrate) => boolean) => {
     crates.forEach((one, index) => {
-      const { x, y, z } = one.body.position;
-      if (one.goneIn !== null || !(ice ? y < one.low : y < WATER + 0.1)) return;
+      const { x, z } = one.body.position;
+      if (one.goneIn !== null || !isLost(one)) return;
       one.goneIn = thrown;
       // In the water it floats on by itself and is in nobody's way.
       if (!ice) world.removeBody(one.body);
@@ -519,7 +523,7 @@ export function createSim(track: Track): Sim {
         lastUp = flown;
         throwsUp = 0;
       }
-      loseCrates();
+      loseCrates(isDown);
       if (phase === 'fly') {
         if (trick || !isOver()) return;
         phase = 'settle';
@@ -531,6 +535,7 @@ export function createSim(track: Track): Sim {
       }
       settled += TICK;
       if (settled < SETTLE.least || (settled < SETTLE.most && restless())) return;
+      loseCrates(isBeside);
       phase = 'wait';
       body.collisionFilterMask = FIXED | WOOD;
       home();
