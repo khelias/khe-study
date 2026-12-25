@@ -35,6 +35,21 @@ describe('ParentScreen', () => {
     expect(learners()).not.toContain('Mari');
   });
 
+  it('gives a learner a name later, and the stars stay', () => {
+    setLearnerMeta({ stars: 9 });
+    renderParent();
+    fireEvent.click(screen.getByRole('button', { name: 'Muuda nime: Õppija' }));
+    const field = screen.getByPlaceholderText('Nt. Mari');
+    expect(field).toHaveValue('');
+    fireEvent.change(field, { target: { value: 'Mari' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvesta' }));
+    expect(screen.getByRole('heading', { name: 'Mari' })).toBeInTheDocument();
+    expect(learnerMeta().stars).toBe(9);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Muuda nime: Mari' }));
+    expect(screen.getByPlaceholderText('Nt. Mari')).toHaveValue('Mari');
+  });
+
   it('switches the sound, the free stars and the language', () => {
     renderParent();
     fireEvent.click(screen.getByRole('switch', { name: 'Heli' }));

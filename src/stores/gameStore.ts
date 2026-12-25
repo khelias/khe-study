@@ -24,6 +24,7 @@ import type { Stats } from '../types/stats';
 import {
   applyMechanicLevelToLearner,
   commitActiveLearner,
+  commitLearner,
   createActiveLearnerProfile,
   DEFAULT_FAVOURITE_GAME_IDS,
   pathLearnerOf,
@@ -88,6 +89,8 @@ export interface GameStore {
   }) => string;
   /** The active learner's kindergarten or grade, which says where every game begins (`withSchoolStage`). */
   setSchoolStage: (stage: SchoolStage) => void;
+  /** Give a learner another name; the id and all progress stay. */
+  renameLearner: (id: string, displayName: string) => void;
   /** Remove a learner by id. Switches to the first remaining if the
    *  active one is removed; refuses to remove the last learner. */
   removeLearner: (id: string) => void;
@@ -576,6 +579,13 @@ export const useGameStore = create<GameStore>()(
         if (learner.preferences?.theme === themeId) return true;
         set(commitActiveLearner(state, withAppliedTheme(learner, themeId, Date.now())));
         return true;
+      },
+
+      renameLearner: (id, displayName) => {
+        const state = get();
+        const learner = state.learners.find((l) => l.id === id);
+        if (!learner) return;
+        set(commitLearner(state, { ...learner, displayName, updatedAt: Date.now() }));
       },
 
       removeLearner: (id: string) => {

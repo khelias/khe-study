@@ -10,9 +10,12 @@ export const gameTitle = (t: Translations, gameId: string): string =>
 export const breakable = (t: Translations, name: string): string =>
   name.replace(new RegExp(`(\\p{L})(${t.tileBreaks})`, 'gu'), '$1\u00AD$2');
 
+/** The name somebody gave a learner, empty while nobody has. */
+export const givenName = (name: string): string => (name === DEFAULT_LEARNER_NAME ? '' : name);
+
 /** A learner's name, and the word for a learner while nobody has given one. */
 export const learnerName = (t: Translations, name: string): string =>
-  name === DEFAULT_LEARNER_NAME ? t.menuSpecific.learnersHeading : name;
+  givenName(name) || t.menuSpecific.learnersHeading;
 
 /** A sticker's name. */
 export const stickerName = (t: Translations, id: string): string =>

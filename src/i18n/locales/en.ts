@@ -307,6 +307,7 @@ export const en = {
     addLearnerTitle: 'Add learner',
     addLearnerNamePrompt: 'Learner name:',
     addLearnerNamePlaceholder: 'E.g. Alex',
+    renameLearner: 'Change name',
     removeLearner: 'Delete learner',
     removeLearnerTitle: 'Delete learner',
     removeLearnerConfirm: 'Delete learner {name}?',

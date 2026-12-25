@@ -52,6 +52,15 @@ export function commitActiveLearner(
   };
 }
 
+/** `next` written over the learner with its id, the active one or another. */
+export function commitLearner(
+  state: { learners: LearnerProfile[]; activeLearnerId: string },
+  next: LearnerProfile,
+): { learners: LearnerProfile[]; activeLearnerProfile?: LearnerProfile } {
+  if (next.id === state.activeLearnerId) return commitActiveLearner(state, next);
+  return { learners: state.learners.map((l) => (l.id === next.id ? next : l)) };
+}
+
 /** `learner` (by default the active one) with `meta` patched, committed as the active learner. */
 export function withLearnerMeta(
   state: {

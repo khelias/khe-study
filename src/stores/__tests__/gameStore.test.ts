@@ -275,6 +275,23 @@ describe('gameStore', () => {
       expect(useGameStore.getState().activeLearnerId).toBe(before);
     });
 
+    it('renameLearner changes only the name, of the active learner and of another', () => {
+      const { addLearner, renameLearner } = useGameStore.getState();
+      const other = addLearner({ displayName: 'Sibling' });
+      const before = useGameStore.getState().activeLearnerProfile;
+      renameLearner(other, 'Mia');
+      expect(useGameStore.getState().activeLearnerProfile).toBe(before);
+      renameLearner(before.id, 'Mari');
+      const { activeLearnerProfile, learners } = useGameStore.getState();
+      expect(learners.map((l) => l.displayName)).toEqual(['Mari', 'Mia']);
+      expect(learners[0]).toBe(activeLearnerProfile);
+      expect(activeLearnerProfile).toEqual({
+        ...before,
+        displayName: 'Mari',
+        updatedAt: activeLearnerProfile.updatedAt,
+      });
+    });
+
     it('removeLearner falls back to the first remaining when the active one goes', () => {
       const id = useGameStore.getState().addLearner({ displayName: 'Sibling' });
       useGameStore.getState().setActiveLearner(id);

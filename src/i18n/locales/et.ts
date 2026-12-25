@@ -305,6 +305,7 @@ export const et = {
     addLearnerTitle: 'Lisa õppija',
     addLearnerNamePrompt: 'Õppija nimi:',
     addLearnerNamePlaceholder: 'Nt. Mari',
+    renameLearner: 'Muuda nime',
     removeLearner: 'Kustuta õppija',
     removeLearnerTitle: 'Kustuta õppija',
     removeLearnerConfirm: 'Kindlasti kustutada õppija {name}?',

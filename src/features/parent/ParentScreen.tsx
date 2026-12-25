@@ -1,19 +1,18 @@
 /** The parent's page: learners, today's focus, how it goes, and the settings a child does not need. */
 import React, { useState } from 'react';
-import { Check, ChevronRight, Plus, X } from 'lucide-react';
+import { Check, ChevronRight, Pencil, Plus, X } from 'lucide-react';
 import { InlinePrompt, Page, Switch } from '../../components/shared';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useUnlockedAchievementCopies } from '../../hooks/useUnlockedAchievementCopies';
 import { getLocale, setLocale, type SupportedLocale } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
-import { DEFAULT_LEARNER_NAME } from '../../stores/gameStoreHelpers';
 import { StageDialog } from '../menu/StageDialog';
 import { focusTopic } from '../menu/focusTopic';
 import { ParentModal } from '../modals/ParentModal';
 import { StatsModal } from '../modals/StatsModal';
 import { TutorialModal } from '../modals/TutorialModal';
-import { learnerName } from '../menu/gameTitle';
+import { givenName, learnerName } from '../menu/gameTitle';
 
 const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
   { locale: 'et', name: 'Eesti' },
@@ -21,10 +20,11 @@ const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
 ];
 
 const rowClass = 'ui-row flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-[17px]';
+const iconClass = 'flex h-14 w-14 shrink-0 items-center justify-center text-muted';
 
 type Dialog =
   | { kind: 'stage' | 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' }
-  | { kind: 'remove'; id: string; name: string };
+  | { kind: 'rename' | 'remove'; id: string; name: string };
 
 export const ParentScreen: React.FC = () => {
   const t = useTranslation();
@@ -78,6 +78,22 @@ export const ParentScreen: React.FC = () => {
                   <Check size={22} strokeWidth={3} aria-hidden className="shrink-0 text-study" />
                 )}
               </button>
+              <button
+                type="button"
+                aria-label={formatText(
+                  `${t.menuSpecific.renameLearner}: ${learnerName(t, learner.displayName)}`,
+                )}
+                onClick={() =>
+                  setDialog({
+                    kind: 'rename',
+                    id: learner.id,
+                    name: givenName(learner.displayName),
+                  })
+                }
+                className={iconClass}
+              >
+                <Pencil size={20} aria-hidden />
+              </button>
               {learners.length > 1 && (
                 <button
                   type="button"
@@ -91,7 +107,7 @@ export const ParentScreen: React.FC = () => {
                       name: learnerName(t, learner.displayName),
                     })
                   }
-                  className="flex h-14 w-14 shrink-0 items-center justify-center text-muted"
+                  className={iconClass}
                 >
                   <X size={20} aria-hidden />
                 </button>
@@ -113,7 +129,7 @@ export const ParentScreen: React.FC = () => {
 
       <section aria-labelledby="parent-practice" className="mb-6">
         <h2 id="parent-practice" className="ui-heading mb-2.5 truncate">
-          {activeName === DEFAULT_LEARNER_NAME ? t.parent.practice : formatText(activeName)}
+          {formatText(givenName(activeName) || t.parent.practice)}
         </h2>
         <div className="ui-card overflow-hidden">
           {opener(t.home.school, 'stage', stage === undefined ? undefined : t.home.stages[stage])}
@@ -188,6 +204,22 @@ export const ParentScreen: React.FC = () => {
           cancelLabel={formatText(t.common.cancel)}
           onConfirm={(name) => {
             store().setActiveLearner(store().addLearner({ displayName: name }));
+            close();
+          }}
+          onCancel={close}
+        />
+      )}
+      {dialog?.kind === 'rename' && (
+        <InlinePrompt
+          variant="input"
+          title={formatText(t.menuSpecific.renameLearner)}
+          message={formatText(t.menuSpecific.addLearnerNamePrompt)}
+          placeholder={formatText(t.menuSpecific.addLearnerNamePlaceholder)}
+          initialValue={dialog.name}
+          confirmLabel={formatText(t.common.save)}
+          cancelLabel={formatText(t.common.cancel)}
+          onConfirm={(name) => {
+            store().renameLearner(dialog.id, name);
             close();
           }}
           onCancel={close}
