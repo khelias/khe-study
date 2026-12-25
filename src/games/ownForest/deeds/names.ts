@@ -56,6 +56,7 @@ export const partName = (part: Part, id: string): string =>
   ({
     family: `${whose(id)} pere`,
     track: GAITS[id]?.foot === 'sign' ? `${whose(id)} märgid` : `${whose(id)} jälje`,
+    voice: `${whose(id)} hääle`,
     food: `${whose(id)} toidu`,
     home: `${whose(id)} kodu`,
     fact: `${whose(id)} kohta midagi põnevat`,

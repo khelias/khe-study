@@ -62,16 +62,19 @@ const buffers = new Map<string, AudioBuffer>();
 const onTheWay = new Set<string>();
 let audioContext: AudioContext | null = null;
 
-/** Fetches and decodes every sound that is not here yet; an offline context needs no tap for it. */
+/** Fetches and decodes one sound; an offline context needs no tap for it. */
+const decoded = (url: string): Promise<AudioBuffer> =>
+  fetch(url)
+    .then((response) => response.arrayBuffer())
+    .then((bytes) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes));
+
+/** Fetches every sound that is not here yet. */
 export function fetchSounds(): void {
   if (typeof OfflineAudioContext === 'undefined') return;
-  const decoder = new OfflineAudioContext(1, 1, 44100);
   for (const url of Object.values(FILES)) {
     if (buffers.has(url) || onTheWay.has(url)) continue;
     onTheWay.add(url);
-    fetch(url)
-      .then((response) => response.arrayBuffer())
-      .then((bytes) => decoder.decodeAudioData(bytes))
+    decoded(url)
       .then((buffer) => buffers.set(url, buffer))
       .catch(() => undefined)
       .finally(() => onTheWay.delete(url));
@@ -141,3 +144,48 @@ export const playChord = (active = true): void => {
     play('string', active, { rate: rateOf(step), delay: i * 0.05, volume: 0.6 });
   }
 };
+
+const recordings = new Map<string, Promise<AudioBuffer | undefined>>();
+/** Fetches a recording ahead of its turn; one that failed is tried again the next time. */
+export function fetchRecording(url: string): Promise<AudioBuffer | undefined> {
+  const here = recordings.get(url);
+  if (here) return here;
+  const coming =
+    typeof OfflineAudioContext === 'undefined'
+      ? Promise.resolve(undefined)
+      : decoded(url).catch(() => {
+          recordings.delete(url);
+          return undefined;
+        });
+  recordings.set(url, coming);
+  return coming;
+}
+
+/** A recording is listened to, so it is louder than what goes along with a game. */
+const LISTENED = 0.8;
+let stopRecording = (): void => undefined;
+/** Plays a recording as soon as it is here, one at a time; what it gives back stops it, also before it has begun. */
+export function playRecording(url: string, active = true): () => void {
+  stopRecording();
+  const ctx = active ? getAudioContext() : null;
+  if (!ctx) return () => undefined;
+  if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+  let source: AudioBufferSourceNode | null = null;
+  let stopped = false;
+  void fetchRecording(url).then((buffer) => {
+    if (!buffer || stopped) return;
+    source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = LISTENED;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(ctx.currentTime);
+  });
+  stopRecording = () => {
+    if (stopped) return;
+    stopped = true;
+    source?.stop();
+  };
+  return stopRecording;
+}

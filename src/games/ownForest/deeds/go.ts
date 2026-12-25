@@ -53,12 +53,14 @@ export function useEnd(
   onHelped: () => void,
   soundEnabled: boolean,
   ms = 2200,
+  /** When the closing tune begins, in seconds. */
+  tune = 0.7,
 ): boolean {
   const [over, setOver] = useState(false);
   useEffect(() => {
     if (!all) return;
     onHelped();
-    playMoment('roundEnd', soundEnabled, 0.7);
+    playMoment('roundEnd', soundEnabled, tune);
     const timer = setTimeout(() => setOver(true), ms);
     return () => clearTimeout(timer);
     // Once, when it is done.

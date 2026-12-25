@@ -6,6 +6,7 @@
 import { ANIMAL_ITEMS } from '../../../curriculum/packs/nature/forest';
 import { isAnimal, type ForestHome } from '../../../engine/ownForest';
 import { drawnYoung } from './pictures';
+import { hasVoice } from './calls';
 import { member } from './cast';
 import { trackOf } from './prints';
 
@@ -466,7 +467,7 @@ export function pageOf(id: string): Page {
 }
 
 /** What a page can hold; each is won by a game. */
-export const PARTS = ['family', 'track', 'food', 'home', 'fact'] as const;
+export const PARTS = ['family', 'track', 'voice', 'food', 'home', 'fact'] as const;
 export type Part = (typeof PARTS)[number];
 
 /** Whose track, or other sign, can be followed. */
@@ -476,5 +477,6 @@ export const hasTrail = (id: string): boolean => trackOf(id) !== undefined;
 export const partsOf = (id: string): readonly Part[] =>
   PARTS.filter((part) => {
     if (part === 'family') return drawnYoung(id);
+    if (part === 'voice') return hasVoice(id);
     return part !== 'track' || hasTrail(id);
   });

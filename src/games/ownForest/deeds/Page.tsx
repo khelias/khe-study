@@ -1,12 +1,25 @@
 /** Draft: the forest book: everyone on its shelves, and one animal's page with the parts that were won. */
-import React, { useState } from 'react';
-import { ArrowLeft, Footprints, House, Leaf, Lightbulb, Users, X } from 'lucide-react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Footprints,
+  House,
+  Leaf,
+  Lightbulb,
+  Play,
+  Users,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { isAnimal, isThing, type Season } from '../../../engine/ownForest';
+import { playRecording } from '../../../engine/audio';
 import { Fitted } from '../Fitted';
 import { optionDrawing, signDrawing, soilOf, type Drawing } from '../pictures';
 import { Print } from '../Print';
+import { CALLS, voiceUrl } from './calls';
 import { CAST, member } from './cast';
 import { allFood, runs } from './foods';
+import { SoundContext } from './Help';
 import { large, nameOf } from './names';
 import { countOf, hasPart, winnable, type Kept } from './needs';
 import { pageOf, type Part } from './pages';
@@ -16,6 +29,7 @@ import { GAITS, tintOf, trackOf } from './prints';
 const HEADS: Readonly<Record<Part, { name: string; icon: typeof Users }>> = {
   family: { name: 'Pere', icon: Users },
   track: { name: 'Jälg', icon: Footprints },
+  voice: { name: 'Hääl', icon: Volume2 },
   food: { name: 'Toit', icon: Leaf },
   home: { name: 'Kodu', icon: House },
   fact: { name: 'Kas teadsid?', icon: Lightbulb },
@@ -80,6 +94,7 @@ export const PartOf: React.FC<{ id: string; part: Part; season: Season }> = ({
           <p>{page.moves ?? (page.sign && `${large(page.sign)}.`)}</p>
         </>
       )}
+      {part === 'voice' && <Called id={id} />}
       {part === 'home' && (
         <div className="deed-tells">
           <Fitted drawing={picture(page.home.at[0]!, season)} width={86} height={72} />
@@ -108,6 +123,34 @@ export const PartOf: React.FC<{ id: string; part: Part; season: Season }> = ({
       )}
       {part === 'fact' && <p>{page.fact}</p>}
     </section>
+  );
+};
+
+/** Its voice, to be heard again. */
+const Called: React.FC<{ id: string }> = ({ id }) => {
+  const soundEnabled = useContext(SoundContext);
+  const stop = useRef<() => void>(() => undefined);
+  useEffect(() => () => stop.current(), []);
+  const { does, says } = CALLS[id]!;
+  return (
+    <>
+      {soundEnabled && (
+        <button
+          type="button"
+          className="ui-btn deed-play"
+          data-testid="deed-voice-again"
+          onClick={() => {
+            stop.current();
+            stop.current = playRecording(voiceUrl(id));
+          }}
+        >
+          <Play size={20} strokeWidth={3} fill="currentColor" aria-hidden /> Kuula
+        </button>
+      )}
+      <p>
+        {large(nameOf(id))} {does}. {says}
+      </p>
+    </>
   );
 };
 
@@ -221,6 +264,8 @@ function howTo(id: string, part: Part): string {
       return 'Selle saad, kui aitad tal lapse üles leida.';
     case 'track':
       return `Selle saad, kui lähed ${GAITS[id]?.foot === 'sign' ? 'tema märke' : id === 'snail' ? 'ta jälge' : 'ta jälgi'} mööda.`;
+    case 'voice':
+      return 'Selle saad, kui leiad ta hääle järgi üles.';
     case 'food':
       return 'Selle saad, kui aitad tal kõhu täis süüa.';
     case 'home':
