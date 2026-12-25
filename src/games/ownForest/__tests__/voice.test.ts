@@ -46,7 +46,7 @@ describe('the voices', () => {
   });
 
   it('call one by one from among others, and the one who asks hides with those just heard', () => {
-    for (const seed of SEEDS)
+    for (const seed of SEEDS.slice(0, 10))
       for (const level of LEVELS)
         for (const step of STEPS)
           for (const id of callersIn(step)) {

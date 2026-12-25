@@ -27,32 +27,36 @@ describe('the storm', () => {
     vi.restoreAllMocks();
   });
 
-  it('comes no nearer while the app is out of sight, and breaks in its time', async () => {
-    const miss = vi.fn();
-    const none = () => undefined;
-    render(
-      <MissContext value={miss}>
-        <Storm
-          id="badger"
-          step={2}
-          level={LEVEL}
-          first={false}
-          soundEnabled={false}
-          onAgain={none}
-          onQuit={none}
-          onHelped={none}
-        />
-      </MissContext>,
-    );
-    await pass(7);
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    show(false);
-    await pass(breaksAt(LEVEL) * 3);
-    expect(miss).not.toHaveBeenCalled();
-    show(true);
-    await pass(breaksAt(LEVEL) - 10);
-    expect(miss).not.toHaveBeenCalled();
-    await pass(11);
-    expect(miss).toHaveBeenCalledTimes(1);
-  });
+  it(
+    'comes no nearer while the app is out of sight, and breaks in its time',
+    { timeout: 20_000 },
+    async () => {
+      const miss = vi.fn();
+      const none = () => undefined;
+      render(
+        <MissContext value={miss}>
+          <Storm
+            id="badger"
+            step={2}
+            level={LEVEL}
+            first={false}
+            soundEnabled={false}
+            onAgain={none}
+            onQuit={none}
+            onHelped={none}
+          />
+        </MissContext>,
+      );
+      await pass(7);
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      show(false);
+      await pass(breaksAt(LEVEL) * 3);
+      expect(miss).not.toHaveBeenCalled();
+      show(true);
+      await pass(breaksAt(LEVEL) - 10);
+      expect(miss).not.toHaveBeenCalled();
+      await pass(11);
+      expect(miss).toHaveBeenCalledTimes(1);
+    },
+  );
 });

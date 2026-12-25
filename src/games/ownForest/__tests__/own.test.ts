@@ -15,12 +15,13 @@ describe('the glides', () => {
         for (const glide of dealGlides(level, createRng(seed))) {
           let [at, up] = [LOWEST, true];
           let right = 0;
+          let outside = 0;
           for (let i = 0; i < 400; i += 1) {
             ({ at, up } = climbed(at, up, 0.006));
-            expect(at).toBeGreaterThanOrEqual(LOWEST);
-            expect(at).toBeLessThanOrEqual(HIGHEST);
+            if (at < LOWEST || at > HIGHEST) outside += 1;
             if (isRight(at, glide)) right += 1;
           }
+          expect(outside).toBe(0);
           expect(right, `${seed} ${level}`).toBeGreaterThan(7);
           // At the pace it climbs, there is a fifth of a second at least, and more after each miss.
           expect(
@@ -42,8 +43,9 @@ describe('the ground', () => {
           if (cell === start || ground.stones.has(cell)) continue;
           const way = wayTo(ground, new Set([start]), start, cell);
           expect(way[way.length - 1]).toBe(cell);
-          for (const [i, one] of way.entries())
-            expect(nextTo(ground, i ? way[i - 1]! : start)).toContain(one);
+          expect(way.every((one, i) => nextTo(ground, i ? way[i - 1]! : start).includes(one))).toBe(
+            true,
+          );
         }
       }
   });

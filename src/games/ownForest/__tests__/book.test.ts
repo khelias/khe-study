@@ -64,8 +64,8 @@ describe('the pages', () => {
 describe('those who ask for help', () => {
   it('are three different animals that are about, with a kind each while there are three kinds', () => {
     for (const seed of SEEDS)
-      for (const step of STEPS)
-        for (const forest of [EMPTY_FOREST, play(5, seed), play(24, seed)]) {
+      for (const forest of [EMPTY_FOREST, play(5, seed), play(24, seed)])
+        for (const step of STEPS) {
           const needs = deal(forest, step, createRng(seed));
           expect(needs).toHaveLength(3);
           expect(new Set(needs.map(({ id }) => id)).size).toBe(3);
