@@ -11,14 +11,14 @@ import {
   DEFAULT_FAVOURITE_GAME_IDS,
   readMechanicLevelProgress,
 } from './gameStoreHelpers';
-import { normalizeBall } from '../engine/lallipall';
+import { normalizeBall, normalizeGolden } from '../engine/lallipall';
 import { normalizeForest } from '../engine/ownForest';
 import { normalizeSeen } from '../learner/seen';
 import { afterSet, campsFromStickers, normalizeCamps } from '../meta/camps';
 import { isPathDone } from '../meta/path';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 19;
+export const GAME_STORE_VERSION = 20;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -307,10 +307,12 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // v9 -> v10: levels rise by rounds; seed each mechanic's highest level.
   // v17 -> v18: each learner's forest starts empty.
   // v18 -> v19: so do the tracks cleared in Lallipall.
+  // v19 -> v20: and its golden crates.
   const upToDate = (learner: LearnerProfile) => ({
     ...withCamps(attachMeta(seedRoundProgress(learner)), version),
     forest: normalizeForest(learner.forest),
     ball: normalizeBall(learner.ball),
+    golden: normalizeGolden(learner.golden),
   });
   stateObj.activeLearnerProfile = upToDate(activeLearner);
   stateObj.learners = (stateObj.learners as LearnerProfile[]).map((l) =>

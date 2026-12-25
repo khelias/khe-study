@@ -20,6 +20,10 @@ export const REACH = {
   crane: { reach: 1.1, mid: 1.7 },
 } as const;
 
+/** The turn from one way to another, the shorter way round. */
+export const turnBetween = (from: number, to: number): number =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
 export interface Point {
   x: number;
   y: number;

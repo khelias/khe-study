@@ -1,12 +1,19 @@
 /** A round of Lallipall as it goes on: which track, the throws made on it, and what comes after each. */
 import type { Hat } from '../../engine/lallipall';
-import type { Throw } from './stage/sim';
+import type { Again, Throw } from './stage/sim';
 
 /**
- * He waits to be thrown (`aim`), is in the air (`fly`) or on his way home (`back`); then there is `joy`
- * over a cleared track, a new `hat`, or the track is `lost`.
+ * A throw: he waits for it (`aim`), is in the air (`fly`), waits in a frog's mouth to be pulled back once
+ * more (`again`) or on a crane's bill for a tap (`swing`), and is on his way home (`back`).
  */
-export type Phase = 'aim' | 'fly' | 'back' | 'joy' | 'hat' | 'lost';
+export type Flight = 'aim' | 'fly' | 'again' | 'swing' | 'back';
+/** Then there is `joy` over a cleared track, a new `hat`, or the track is `lost`. */
+export type Phase = Flight | 'joy' | 'hat' | 'lost';
+/** He can be pulled back. */
+export const isAimed = (phase: string): boolean => phase === 'aim' || phase === 'again';
+/** What an animal that has him waits for, as a phase. */
+export const waitingFor = (waits: 'pull' | 'tap' | null): 'again' | 'swing' | 'fly' =>
+  waits === 'pull' ? 'again' : waits === 'tap' ? 'swing' : 'fly';
 
 export interface Play {
   phase: Phase;
@@ -35,9 +42,14 @@ export const freshPlay = (turn: number, laid = 0): Play => ({
   laid,
 });
 
-/** A jump at a tick of the flight belongs to the last throw. */
-export const withJump = (throws: readonly Throw[], tick: number): Throw[] =>
-  throws.map((one, i) => (i === throws.length - 1 ? { ...one, jumps: [...one.jumps, tick] } : one));
+const withLast = (throws: readonly Throw[], change: (one: Throw) => Throw): Throw[] =>
+  throws.map((one, i) => (i === throws.length - 1 ? change(one) : one));
+/** A tap at a tick of the flight belongs to the last throw. */
+export const withTap = (throws: readonly Throw[], tick: number): Throw[] =>
+  withLast(throws, (one) => ({ ...one, taps: [...one.taps, tick] }));
+/** So does a pull from a frog's mouth: it is no throw of its own. */
+export const withAgain = (throws: readonly Throw[], again: Again): Throw[] =>
+  withLast(throws, (one) => ({ ...one, again: [...(one.again ?? []), again] }));
 
 /** What comes once the crates have come to rest and he is home. */
 export const afterThrow = (left: number, made: number, most: number): 'joy' | 'aim' | 'lost' =>
@@ -68,7 +80,7 @@ export const winnerOf = ([green, red]: readonly [number, number]): 0 | 1 | null 
 
 /** A game for two. */
 export interface Match {
-  phase: 'aim' | 'fly' | 'back' | 'end';
+  phase: Flight | 'end';
   /** The place, and who began: both change from game to game. */
   game: number;
   throws: readonly Throw[];

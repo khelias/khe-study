@@ -12,11 +12,15 @@ export interface Free {
 }
 /** How far under the middle of the picture he may stand, and how far over it a crate, of its half. */
 const LOWEST = 0.72;
+/** The same with an animal, which stands under him and is to be seen too. */
+const LOWEST_HELD = 0.46;
 const HIGHEST = 0.36;
+const STUMP: Point = { x: 0, y: 0, z: 0 };
 const WHOLE: Free = { left: 0, top: 0, width: 1, height: 1 };
 
 export type Watch =
-  | { at: 'home'; pull: number }
+  /** Behind him, on his stump or with the animal that has him. */
+  | { at: 'home'; pull: number; from?: Point }
   /** `caught`: an animal has him, and is to be seen with him. `behind`: he lies low behind a wall. */
   | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean }
   | { at: 'face' };
@@ -90,21 +94,25 @@ export function makeEye() {
   /**
    * Behind him, so far that he and the highest crate are both in sight, the crate below the signs.
    */
-  const home = (pull: number) => {
+  const home = (pull: number, { x: hx, y: hy, z: hz }: Point) => {
     const [back, up, ahead, down] = tall ? [-7.4, 6.3, 6.2, 0.1] : [-7.6, 4.7, 6.5, 1.1];
     const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const [below, above] = [Math.atan(LOWEST * half), Math.atan(HIGHEST * half)];
+    const [below, above] = [
+      Math.atan((hy > 0 ? LOWEST_HELD : LOWEST) * half),
+      Math.atan(HIGHEST * half),
+    ];
     let [x, y] = [back, up];
     let [his, theirs] = [0, 0];
-    for (let far = 1; far < 2.4; far += 0.05) {
+    // With an animal he stands higher, and what lies to both sides is to be seen.
+    for (let far = hy > 0 ? 1.22 : 1; far < (hy > 0 ? 3 : 2.4); far += 0.05) {
       [x, y] = [back * far, up * far];
-      his = Math.atan2(0.6 - y, -x);
-      theirs = Math.atan2(highest.y - y, highest.x - x);
+      his = Math.atan2(0.6 + hy - y, -x);
+      theirs = Math.atan2(highest.y - y, Math.max(3, highest.x - hx) - x);
       if (theirs - his <= below + above) break;
     }
     const pitch = clamp(Math.atan2(down - up, ahead - back), theirs - above, his + below);
-    toPlace.set(x - pull * 0.9, y, 0);
-    toLook.set(ahead, y + Math.tan(pitch) * (ahead - x), 0);
+    toPlace.set(hx + x - pull * 0.9, y, hz);
+    toLook.set(hx + ahead, y + Math.tan(pitch) * (ahead - x), hz * 0.6);
   };
 
   return {
@@ -128,7 +136,7 @@ export function makeEye() {
     tick: (dt: number, watch: Watch) => {
       if (watch.at === 'face') face();
       else if (watch.at === 'flight') flight(watch);
-      else home(watch.pull);
+      else home(watch.pull, watch.from ?? STUMP);
       const k = cut ? 1 : 1 - Math.exp(-dt * (watch.at === 'flight' ? 4.5 : 3));
       cut = false;
       place.lerp(toPlace, k);

@@ -184,6 +184,45 @@ test('the hats, the signs and the prompt are in reach on every screen', async ({
   await waits(page);
 });
 
+test('a cleared track is played again by itself, from the frog too, for its golden crate', async ({
+  page,
+}) => {
+  await openGame(page, { ball: { cleared: ['bog-1', 'bog-2'] }, level: 2 });
+  await page.getByRole('button', { name: 'Rajad' }).click();
+  const tracks = page.getByTestId('lalli-tracks');
+  await expect(
+    tracks.getByRole('button', { name: 'Rada 3, veel läbimata' }).first(),
+  ).toBeDisabled();
+  for (const viewport of SCREENS) {
+    await page.setViewportSize(viewport);
+    const open = '[data-testid="lalli-tracks"] button:not(:disabled)';
+    await expect.poll(() => outOfReach(page, open, 44)).toEqual([]);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tracks.getByRole('button', { name: 'Rada 2', exact: true }).click();
+  const solo = page.getByTestId('lalli-solo');
+  await expect(solo).toHaveAttribute('data-phase', 'aim', SLOW);
+  await throwByKeys(page, -2, 0);
+  await expect(solo).toHaveAttribute('data-phase', 'again', SLOW);
+  await throwByKeys(page, 8, 5);
+  await expect(solo).toHaveAttribute('data-phase', 'golden', SLOW);
+  await expect(page.getByText('Kuldne! Kõik ühe viskega!')).toBeVisible();
+  await page.getByRole('button', { name: 'Tagasi' }).click();
+  await expect(tracks.getByRole('button', { name: 'Rada 2, kuldne kast' })).toBeVisible();
+  await expect(tracks).toContainText('1 / 24');
+  await page.getByRole('button', { name: 'Tagasi' }).click();
+  await waits(page);
+  await expect(hearts(page)).toHaveAccessibleName(/3/);
+});
+
+test('the frog waits for a second pull of the finger in a round', async ({ page }) => {
+  await openGame(page, { level: 2 });
+  await pull(page, 110);
+  await expect(round(page)).toHaveAttribute('data-phase', 'again', SLOW);
+  await pull(page, 190, -40);
+  await expect(round(page)).toHaveAttribute('data-phase', 'fly');
+});
+
 test('plays with little movement and no sound', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGame(page, { soundEnabled: false });

@@ -1,4 +1,4 @@
-/** What a learner has won in Lallipall: the tracks cleared, and the hats they bring. */
+/** What a learner has won in Lallipall: the tracks cleared, the hats they bring, and golden crates. */
 
 export const HATS = [
   'none',
@@ -57,12 +57,21 @@ export function clearTrack(before: BallState, track: string): { ball: BallState;
   return { ball: hat ? withHat(ball, hat) : ball, hat };
 }
 
+/** The tracks cleared with as few throws as a golden crate asks, each once. */
+export type Golden = readonly string[];
+export const NO_GOLD: Golden = [];
+export const withGold = (golden: Golden, track: string): Golden =>
+  golden.includes(track) ? golden : [...golden, track];
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? [...new Set(value.filter((one) => typeof one === 'string'))] : [];
+export const normalizeGolden = (value: unknown): Golden => strings(value);
+
 const isHat = (value: unknown): value is Hat => HATS.includes(value as Hat);
 
 export function normalizeBall(value: unknown): BallState {
   if (!value || typeof value !== 'object') return EMPTY_BALL;
   const { cleared, hat } = value as Record<string, unknown>;
-  const tracks = Array.isArray(cleared) ? cleared.filter((one) => typeof one === 'string') : [];
-  const ball: BallState = { cleared: [...new Set(tracks)], hat: 'none' };
+  const ball: BallState = { cleared: strings(cleared), hat: 'none' };
   return isHat(hat) ? withHat(ball, hat) : ball;
 }

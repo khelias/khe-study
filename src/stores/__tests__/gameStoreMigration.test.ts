@@ -305,6 +305,33 @@ describe('gameStore persist migration', () => {
     expect(ballOf('jaan')).toEqual(own);
   });
 
+  it('gives a v19 learner no golden crates, and keeps each one once', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { golden: _, ...v19 } = createActiveLearnerProfile();
+    const learner = { ...v19, id: 'mia' };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [learner, { ...learner, id: 'jaan', golden: ['bog-2', 'bog-2', 7] }],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: learner,
+        },
+        version: 19,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const goldenOf = (id: string) =>
+      useGameStore.getState().learners.find((one) => one.id === id)?.golden;
+    expect(goldenOf('mia')).toEqual([]);
+    expect(goldenOf('jaan')).toEqual(['bog-2']);
+    useGameStore.getState().winGold('ice-1');
+    useGameStore.getState().winGold('ice-1');
+    expect(goldenOf('mia')).toEqual(['ice-1']);
+    expect(goldenOf('jaan')).toEqual(['bog-2']);
+  });
+
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };

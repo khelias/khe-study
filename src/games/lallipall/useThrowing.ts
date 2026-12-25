@@ -1,8 +1,8 @@
-/** How he is thrown, the same in the round and in the game for two: what `Pad` tells goes to the field. */
+/** How he is thrown, the same in all that is played: what `Pad` tells goes to the field. */
 import { useState } from 'react';
 import { playSound } from '../../engine/audio';
 import type { OnField } from './act';
-import { withJump } from './play';
+import { withAgain, withTap } from './play';
 import { callHim } from './sounds';
 import type { Aim, Throw } from './stage/sim';
 
@@ -21,16 +21,18 @@ export function useThrowing({ fieldRef, soundEnabled, made, change, onLaunched }
   };
   const onLaunch = () => {
     setHeld(false);
-    const aim = fieldRef.current?.launch();
-    if (!aim) return;
+    const launched = fieldRef.current?.launch();
+    if (!launched) return;
     onLaunched?.();
-    change({ phase: 'fly', throws: [...made(), { aim, jumps: [] }] });
+    const { aim, at } = launched;
+    const throws = at === null ? [...made(), { aim, taps: [] }] : withAgain(made(), { at, aim });
+    change({ phase: 'fly', throws });
     playSound('puff', soundEnabled);
     callHim(soundEnabled);
   };
   const onTap = () => {
-    const at = fieldRef.current?.jump() ?? null;
-    if (at !== null) change({ throws: withJump(made(), at) });
+    const at = fieldRef.current?.tap() ?? null;
+    if (at !== null) change({ throws: withTap(made(), at) });
   };
   return { held, pad: { onAim, onLaunch, onTap } };
 }

@@ -37,6 +37,7 @@ export function useField(actRef: React.RefObject<Act | null>) {
       onEvent: (event) => actRef.current?.onEvent?.(event),
       onStill: (left) => actRef.current?.onStill?.(left),
       onHome: () => actRef.current?.onHome?.(),
+      onWaits: (waits) => actRef.current?.onWaits?.(waits),
     };
     import('./stage')
       .then(({ openField }) => openField(canvas, heard, calm))

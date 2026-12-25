@@ -1,17 +1,19 @@
 /** Two play on one device, in turns on one field: who takes more crates down. Free, and outside the round. */
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
-import { playMoment, playSound } from '../../engine/audio';
+import { playMoment } from '../../engine/audio';
 import { usePhases } from '../../hooks/usePhases';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { fill } from '../../utils/fill';
 import { useAct, type OnField } from './act';
+import { Back } from './Back';
 import { Throws, type Side } from './Counter';
 import { Pad } from './Pad';
 import {
   EACH,
   freshMatch,
+  isAimed,
   restedMatch,
   sideOf,
   thrownBy,
@@ -19,7 +21,8 @@ import {
   withDown,
   type Match,
 } from './play';
-import { callAll, playEvent } from './sounds';
+import { callAll } from './sounds';
+import { heardBy, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 import { cratesOn, DUELS, PLACES } from './tracks';
 
@@ -74,28 +77,26 @@ export const Duel: React.FC<DuelProps> = ({
     if (side !== null) field?.jumper(WOOL[SIDES[side]!]);
     if (next.phase === 'end') field?.setMood('joy');
   };
-  const layRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    layRef.current = () => {
-      const field = fieldRef.current;
-      if (!field) return;
+  useLaying({
+    fieldRef,
+    made,
+    again: game,
+    change,
+    lay: (field) => {
+      const { game: number, throws: done } = nowRef.current;
       field.wear(hat, true);
-      goOn(field.lay(trackOf(nowRef.current.game), nowRef.current.throws));
-    };
-  });
-  useEffect(() => {
-    layRef.current();
-  }, [made, game]);
-
-  useAct(actRef, {
-    onEvent: (event) => {
-      playEvent(event, soundEnabled);
-      if (event.what !== 'gone') return;
-      change({ score: withDown(nowRef.current, 1), left: event.left });
+      // Whose throw is played again, also when it waits with an animal.
+      field.jumper(WOOL[SIDES[sideOf(number, Math.max(0, done.length - 1))]!]);
+      return field.lay(trackOf(number), done);
     },
-    onStill: () => {
-      change({ phase: 'back' });
-      playSound('hop', soundEnabled);
+    onLaid: goOn,
+  });
+  const heard = heardBy(soundEnabled, change);
+  useAct(actRef, {
+    ...heard,
+    onEvent: (event) => {
+      heard.onEvent(event);
+      if (event.what === 'gone') change({ score: withDown(nowRef.current, 1) });
     },
     onHome: () => {
       goOn(nowRef.current.left);
@@ -115,19 +116,16 @@ export const Duel: React.FC<DuelProps> = ({
         : text.draw
       : phase === 'aim' && !held
         ? text.sides[side][throws.length === 0 ? 'begins' : 'turn']
-        : '';
+        : phase === 'again' && !held
+          ? text.again_pull
+          : phase === 'swing'
+            ? text.swing
+            : '';
   return (
     <div data-testid="lalli-duel" data-phase={phase} data-turn={side} className="absolute inset-0">
-      <Pad label={text.field} aims={phase === 'aim'} off={paused || phase === 'end'} {...pad} />
+      <Pad label={text.field} aims={isAimed(phase)} off={paused || phase === 'end'} {...pad} />
       <div className="lalli-top">
-        <button
-          type="button"
-          className="ui-icon-btn shrink-0"
-          aria-label={text.back}
-          onClick={onQuit}
-        >
-          <ArrowLeft size={26} strokeWidth={2.8} aria-hidden />
-        </button>
+        <Back onClick={onQuit} />
         {SIDES.map((one, i) => (
           <div
             key={one}
@@ -138,12 +136,7 @@ export const Duel: React.FC<DuelProps> = ({
             <span className="sr-only">
               {fill(text.score, { name: text.sides[one].name, count: score[i]! })}
             </span>
-            <Throws
-              left={EACH - thrown[i]!}
-              all={EACH}
-              side={one}
-              label={fill(text.throws, { count: EACH - thrown[i]! })}
-            />
+            <Throws left={EACH - thrown[i]!} all={EACH} side={one} />
             <b aria-hidden>{score[i]}</b>
           </div>
         ))}

@@ -78,7 +78,7 @@ Four properties of this shape are load-bearing:
 
 **A learner has a forest of their own (2026-12-25).** `forest`, beside `meta` as the camps are, keeps where its year is, who asks for help, which parts of each animal's page are won, how often each kind of help is done, and what the child has built or grown there (Oma mets, `src/engine/ownForest.ts`). It is state of its own and not a mastery: a part once won stays, also when the fact is forgotten.
 
-**And what they won in Lallipall (2026-12-25).** `ball`, beside `forest` (store v19), keeps the tracks cleared, each once, and the hat he wears; which hats are won follows from the number of tracks (`src/engine/lallipall.ts`).
+**And what they won in Lallipall (2026-12-25).** `ball`, beside `forest` (store v19), keeps the tracks cleared, each once, and the hat he wears; which hats are won follows from the number of tracks (`src/engine/lallipall.ts`). `golden` (store v20, 2026-12-26) keeps the tracks cleared with as few throws as a golden crate asks. It stands beside `ball` and not in it, since a build from before it writes `ball` back without what it does not know.
 
 ## Alternatives considered
 

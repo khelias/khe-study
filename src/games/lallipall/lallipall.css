@@ -27,6 +27,11 @@
   stroke-linecap: round;
 }
 
+.lalli-crate.lalli-golden {
+  fill: #f6c343;
+  stroke: #a86a00;
+}
+
 .lalli-throw {
   fill: #eda57c;
   stroke: var(--ink);
@@ -46,6 +51,10 @@
 
 .lalli-throw.lalli-red {
   fill: #cf4a3f;
+}
+
+.lalli-throw.lalli-counts {
+  fill: #f6c343;
 }
 
 .lalli-throw.lalli-spent {
@@ -181,7 +190,9 @@
 }
 
 .lalli-said > .world-say {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border-radius: 12px;
   padding: 4px 16px;
   font-size: 21px;
@@ -197,5 +208,120 @@
     width: 22rem;
     justify-content: center;
     padding-right: calc(16px + env(safe-area-inset-right));
+  }
+}
+
+/* The page of the tracks. */
+.lalli-page {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+
+.lalli-page > * {
+  flex: none;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.lalli-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lalli-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 92px;
+  border: 3px solid transparent;
+  border-radius: 20px; /* design-lint-allow radius: the lit world's soft cards, ADR 0009 */
+  background: var(--tile);
+  color: var(--ink);
+}
+
+.lalli-in-bog {
+  --tile: #bfdcae;
+}
+
+.lalli-in-ice {
+  --tile: #cfe8f2;
+}
+
+.lalli-in-beach {
+  --tile: #f3dfae;
+}
+
+.lalli-tile:disabled {
+  background: color-mix(in srgb, var(--tile) 45%, var(--paper));
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.lalli-tile.lalli-is-golden {
+  border-color: #f6c343;
+  background: color-mix(in srgb, var(--tile) 55%, #fff3c9);
+}
+
+.lalli-tile > b {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.lalli-tile-beasts {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 62px;
+}
+
+/* The place of the golden crate that is still to be won. */
+.lalli-tile:not(.lalli-is-golden) .lalli-crate {
+  opacity: 0.6;
+}
+
+.lalli-tile:not(.lalli-is-golden) .lalli-crate > * {
+  fill: none;
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+}
+
+.lalli-tile-crate {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: flex;
+}
+
+@media (min-width: 640px) {
+  .lalli-tiles {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) and (min-height: 640px) {
+  .lalli-page > * {
+    max-width: 66rem;
+  }
+
+  .lalli-tile {
+    height: 132px;
+  }
+
+  .lalli-tile-beasts {
+    transform: scale(1.4);
   }
 }

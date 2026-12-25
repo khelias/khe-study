@@ -1,8 +1,16 @@
 /** How many throws are left and how many crates still stand, as pictures; and a crate on its way there. */
 import React from 'react';
+import { useTranslation } from '../../i18n/useTranslation';
+import { fill } from '../../utils/fill';
 
-export const CrateIcon: React.FC<{ size: number }> = ({ size }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="lalli-crate shrink-0">
+export const CrateIcon: React.FC<{ size: number; golden?: boolean }> = ({ size, golden }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    aria-hidden
+    className={`lalli-crate shrink-0 ${golden ? 'lalli-golden' : ''}`}
+  >
     <rect x="2" y="2" width="20" height="20" rx="3" />
     <path d="M6 18 18 6" />
     <rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" />
@@ -11,13 +19,17 @@ export const CrateIcon: React.FC<{ size: number }> = ({ size }) => (
 
 export type Side = 'green' | 'red';
 /** A throw: his face, or for one of two players the side's own shape in its colour. */
-const ThrowIcon: React.FC<{ left: boolean; side?: Side }> = ({ left, side }) => (
+const ThrowIcon: React.FC<{ left: boolean; side?: Side; golden?: boolean }> = ({
+  left,
+  side,
+  golden,
+}) => (
   <svg
     width={22}
     height={22}
     viewBox="0 0 24 24"
     aria-hidden
-    className={`lalli-throw shrink-0 ${side ? `lalli-${side}` : ''} ${left ? '' : 'lalli-spent'}`}
+    className={`lalli-throw shrink-0 ${side ? `lalli-${side}` : ''} ${left ? '' : 'lalli-spent'} ${golden ? 'lalli-counts' : ''}`}
   >
     {side === 'red' ? <path d="M12 2.500 22.500 21h-21Z" /> : <circle cx="12" cy="12" r="10" />}
     {!side && <path className="lalli-grin" d="M7 13.500q5 5 10 0M8.700 9v.1M15.300 9v.1" />}
@@ -27,26 +39,27 @@ const ThrowIcon: React.FC<{ left: boolean; side?: Side }> = ({ left, side }) => 
 export const Throws: React.FC<{
   left: number;
   all: number;
-  label: string;
   side?: Side;
-}> = ({ left, all, label, side }) => (
+  /** So many of the first ones bring a golden crate. */
+  gold?: number;
+}> = ({ left, all, side, gold = 0 }) => (
   <span
     role="img"
-    aria-label={label}
+    aria-label={fill(useTranslation().games.lallipall.throws, { count: left })}
     data-testid="lalli-throws"
     data-left={left}
     className="inline-flex gap-1"
   >
     {Array.from({ length: all }, (_, i) => (
-      <ThrowIcon key={i} left={i < left} side={side} />
+      <ThrowIcon key={i} left={i >= all - left} side={side} golden={i < gold} />
     ))}
   </span>
 );
 
-export const Crates: React.FC<{ left: number; label: string }> = ({ left, label }) => (
+export const Crates: React.FC<{ left: number }> = ({ left }) => (
   <span
     role="img"
-    aria-label={label}
+    aria-label={fill(useTranslation().games.lallipall.crates, { count: left })}
     data-testid="lalli-crates"
     data-left={left}
     className="inline-flex items-center gap-1.5 tabular-nums"

@@ -38,6 +38,8 @@ export interface Track {
   id: string;
   place: Place;
   throws: number;
+  /** Cleared with no more throws than this, it is golden. */
+  gold: number;
   /** Metres a second it pushes him to the right every second. */
   wind: number;
   stands: readonly Stand[];
@@ -59,8 +61,6 @@ export const HIGH = 4.8;
 const PAIR: Rows = [2, 1];
 const PYRAMID: Rows = [3, 2, 1];
 const TWO: Rows = [1, 1];
-const THREE: Rows = [1, 1, 1];
-const CASTLE: Rows = [4, 4, 3, 2, 1];
 const KEEP: Rows = [3, 3, 2, 1];
 
 const stand = (x: number, z: number, radius: number, top: number, rows: Rows): Stand => ({
@@ -79,98 +79,123 @@ type Laid = Partial<Omit<Track, 'id' | 'place' | 'stands'>> & Pick<Track, 'stand
 const LAID: Readonly<Record<Place, readonly Laid[]>> = {
   bog: [
     { stands: [stand(8.5, 0, 1.12, -0.1, PAIR)] },
-    { stands: [stand(11.5, 1.6, 1.12, 0.5, PAIR)], beasts: [beast('frog', 6.4, -1.4)] },
+    { stands: [stand(14, 1.4, 1.12, HIGH, PAIR)], beasts: [beast('frog', 6.4, 0)] },
     {
       throws: MORE_THROWS,
-      stands: [stand(8.5, -2.3, 1.12, -0.1, PAIR), stand(10, 2.3, 1.12, 0.2, PAIR)],
+      stands: [stand(10, -2.5, 1.12, -0.1, PAIR), stand(10, 2.5, 1.12, -0.1, PAIR)],
+      beasts: [beast('hedgehog', 5.6, 0)],
     },
     { stands: [stand(12.5, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
     {
-      throws: MORE_THROWS,
-      stands: [stand(12, -2.4, 1.1, 0.3, THREE), stand(12, 2.4, 1.1, 0.3, THREE)],
-      beasts: [beast('hedgehog', 6.8, 0)],
+      gold: 2,
+      throws: MOST_THROWS,
+      stands: [stand(9, -3, 1.12, -0.1, PAIR), stand(14, 2.4, 1.12, HIGH, PAIR)],
+      beasts: [beast('frog', 6.6, 1.2)],
     },
     {
       stands: [stand(12.8, 0, 1.4, 1.2, PYRAMID)],
       walls: [wall(9.6, 0, 4.2, 2.8)],
-      beasts: [beast('moose', 5.8, -2.3)],
+      beasts: [beast('moose', 5.8, 0)],
     },
     {
       throws: MORE_THROWS,
       stands: [
-        stand(8.5, -2.7, 1, -0.1, TWO),
-        stand(10.8, 0, 1.12, 1.4, PAIR),
-        stand(8.5, 2.7, 1, -0.1, TWO),
+        stand(9.4, -2.7, 1, -0.1, TWO),
+        stand(11.2, 0, 1.12, -0.1, PAIR),
+        stand(9.4, 2.7, 1, -0.1, TWO),
       ],
-      beasts: [beast('bear', 14.8, 0)],
+      beasts: [beast('hedgehog', 5.4, 0)],
     },
     {
+      gold: 2,
       throws: MOST_THROWS,
-      stands: [stand(13, 0, 1.9, 0.7, CASTLE)],
-      bouncers: [bouncer(7.4, 0, 1.15)],
-      beasts: [beast('frog', 7.4, -3.1), beast('hedgehog', 7.4, 3.1)],
+      stands: [stand(14.6, 2.1, 1.9, 0.7, KEEP), stand(14, -4, 1.12, HIGH, PAIR)],
+      bouncers: [bouncer(7.2, 1, 1.2)],
+      beasts: [beast('frog', 6.6, -2)],
     },
   ],
   ice: [
     { stands: [stand(9.5, 0, 1.12, 0, PAIR)] },
     {
-      throws: MORE_THROWS,
-      stands: [stand(9, -2.4, 0.85, 0.1, TWO), stand(9, 2.4, 0.85, 0.1, TWO)],
+      stands: [stand(10, 0, 0.85, 0.1, TWO), stand(13, 0, 0.85, 0.1, TWO)],
+      beasts: [beast('hare', 6.2, 0)],
     },
-    { stands: [stand(12.5, 0, 1.12, HIGH, PAIR)], beasts: [beast('hare', 6.6, 0)] },
+    {
+      stands: [stand(12.8, 0, 1.12, 1, PAIR)],
+      walls: [wall(9.6, 0, 3.1, 2.4)],
+      beasts: [beast('moose', 5.8, 0)],
+    },
     {
       stands: [stand(12, 0, 1.4, 0.2, PYRAMID)],
       walls: [wall(8, -3.8, 2.1, 0.7), wall(8, 3.8, 2.1, 0.7)],
     },
     { stands: [stand(12.8, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.4, 0, 1.55)] },
     {
-      throws: MORE_THROWS,
-      stands: [stand(12, -2.8, 1.2, 0.8, THREE), stand(12, 2.8, 1.2, 0.8, THREE)],
-      beasts: [beast('moose', 6.8, 0)],
-    },
-    {
-      throws: MORE_THROWS,
-      stands: [stand(8.6, -3, 0.85, 0.1, TWO), stand(12, 1.2, 1.12, 0.4, PAIR)],
-      beasts: [beast('hare', 6.6, 0.6)],
-    },
-    {
+      gold: 2,
       throws: MOST_THROWS,
-      stands: [stand(13, 0, 1.8, 0.4, CASTLE)],
-      beasts: [beast('moose', 7, -3), beast('hare', 7, 3)],
+      stands: [
+        stand(10.6, -2.5, 0.85, 0.1, TWO),
+        stand(13.8, -3.3, 0.85, 0.1, TWO),
+        stand(9.6, 2.8, 1.12, 0, PAIR),
+      ],
+      beasts: [beast('hare', 6.4, -1.5)],
+    },
+    {
+      gold: 2,
+      throws: MOST_THROWS,
+      stands: [
+        stand(12.4, -2.9, 1.12, 1, PAIR),
+        stand(10, 2.6, 0.85, 0.1, TWO),
+        stand(13, 3.4, 0.85, 0.1, TWO),
+      ],
+      walls: [wall(9.4, -3, 1.7, 2.4)],
+      beasts: [beast('moose', 5.8, -1.5), beast('hare', 6.4, 1.6)],
+    },
+    {
+      gold: 2,
+      throws: MOST_THROWS,
+      stands: [
+        stand(12.4, -3.2, 1.4, 0.6, PYRAMID),
+        stand(10.4, 2.6, 0.85, 0.1, TWO),
+        stand(13.4, 3.4, 0.85, 0.1, TWO),
+      ],
+      beasts: [beast('moose', 5.8, -1.5), beast('hare', 6.4, 1.6)],
     },
   ],
   beach: [
-    { wind: 2.2, stands: [stand(9, 0, 1.12, -0.1, PAIR)] },
-    { stands: [stand(12.4, 1.8, 1.12, 0.8, PAIR)], beasts: [beast('crane', 6.6, -1.2)] },
+    { stands: [stand(9, 0, 1.12, -0.1, PAIR)] },
+    { stands: [stand(12.2, -2.6, 1.12, 0.2, PAIR)], beasts: [beast('crane', 6.6, 0.4)] },
     {
-      throws: MORE_THROWS,
-      wind: -3.2,
+      gold: 2,
+      throws: MOST_THROWS,
+      wind: -3,
       stands: [stand(8.8, -2.2, 1.12, -0.1, PAIR), stand(10.6, 2.2, 1.12, 0.2, PAIR)],
     },
     { stands: [stand(12.8, 0, 1.4, HIGH, PYRAMID)], bouncers: [bouncer(6.2, 0, 1.5)] },
     {
-      throws: MORE_THROWS,
-      wind: 3,
-      stands: [stand(12, -2.6, 1.1, 0.3, THREE), stand(9.6, 2.8, 1.1, -0.1, TWO)],
-      beasts: [beast('hedgehog', 7, -0.4)],
-    },
-    {
-      throws: MORE_THROWS,
-      stands: [stand(9.4, -2.4, 1.12, -0.1, PAIR), stand(9.4, 2.4, 1.12, -0.1, PAIR)],
-      beasts: [beast('bear', 13.6, 0)],
-    },
-    {
-      throws: MORE_THROWS,
-      wind: -2,
-      stands: [stand(12.6, -1.7, 1.12, HIGH, PAIR), stand(12.6, 1.7, 1.12, HIGH, PAIR)],
-      walls: [wall(9.2, 0, 4.2, 1.2)],
-      bouncers: [bouncer(5.6, 0, 1.4)],
-    },
-    {
+      gold: 2,
       throws: MOST_THROWS,
-      wind: 2.5,
-      stands: [stand(13, 0, 1.9, 0.6, CASTLE)],
-      beasts: [beast('crane', 7, -2.7), beast('hedgehog', 7, 2.7), beast('bear', 17, 0)],
+      wind: 3.5,
+      stands: [stand(12, -2.8, 1.12, 0.2, PAIR), stand(12, 2.8, 1.12, 0.2, PAIR)],
+      beasts: [beast('crane', 6.6, 0)],
+    },
+    {
+      stands: [stand(10.4, 0, 1.12, 0.7, PAIR)],
+      walls: [wall(7.4, 0, 3, 1.5)],
+      beasts: [beast('bear', 14.6, 0)],
+    },
+    {
+      gold: 2,
+      throws: MOST_THROWS,
+      stands: [stand(12.3, -3.1, 1.12, HIGH, PAIR), stand(12.3, 3.1, 1.12, HIGH, PAIR)],
+      bouncers: [bouncer(6, -1.5, 1.2), bouncer(6, 1.5, 1.2)],
+    },
+    {
+      gold: 2,
+      throws: MOST_THROWS,
+      stands: [stand(13, -2.2, 1.4, 0.6, PYRAMID), stand(12.4, 3.4, 1.12, HIGH, PAIR)],
+      bouncers: [bouncer(6.2, 1.7, 1.2)],
+      beasts: [beast('crane', 7, -1.2)],
     },
   ],
 };
@@ -179,6 +204,7 @@ const whole = (place: Place, id: string, laid: Laid): Track => ({
   id,
   place,
   throws: THROWS,
+  gold: 1,
   wind: 0,
   bouncers: [],
   walls: [],
@@ -224,6 +250,22 @@ export function dealTracks(level: number, rested: Rested, rng: RngFunction): str
   });
 }
 
+/** The track of the first time round: one laid the other way round brings the same golden crate. */
+export const firstOf = (id: string): string => id.replace(/-later$/, '');
+/** The tracks of a place as they are shown to choose from. */
+export const tracksIn = (place: Place): readonly Track[] =>
+  BY_PLACE[place].filter(({ id }) => firstOf(id) === id);
+
+/** All of them, in that order. */
+export const SHOWN: readonly Track[] = PLACES.flatMap(tracksIn);
+/** Those that can be played again, of the tracks cleared either way round. */
+export const openOf = (cleared: readonly string[]): ReadonlySet<string> =>
+  new Set(cleared.map(firstOf));
+
+export const isGolden = ({ gold }: Track, throws: number): boolean => throws <= gold;
+/** How many throws a golden crate allows, as a form of the texts. */
+export const fewOf = ({ gold }: Track): 'one' | 'two' => (gold === 1 ? 'one' : 'two');
+
 /** How many crates a track has. */
 export const cratesOn = ({ stands }: Track): number =>
   stands.flatMap(({ rows }) => rows).reduce((sum, row) => sum + row, 0);
@@ -231,24 +273,23 @@ export const cratesOn = ({ stands }: Track): number =>
 /** Where two play against each other, a field for each place. */
 export const DUELS: Readonly<Record<Place, Track>> = {
   bog: whole('bog', 'bog-duel', {
-    stands: [
-      stand(8.6, -3, 1.12, 0, PAIR),
-      stand(8.6, 3, 1.12, 0, PAIR),
-      stand(13, 0, 2, 0.8, KEEP),
-    ],
-    beasts: [beast('frog', 7.2, 0), beast('bear', 17, 0)],
+    stands: [stand(9, -3, 1.12, 0, PAIR), stand(9, 3, 1.12, 0, PAIR), stand(14, 0, 1.9, 0.8, KEEP)],
+    beasts: [beast('frog', 6.6, 0)],
   }),
   ice: whole('ice', 'ice-duel', {
-    stands: [stand(9, -3, 1.12, 0, PAIR), stand(9, 3, 1.12, 0, PAIR), stand(13, 0, 1.8, 0.4, KEEP)],
-    beasts: [beast('hare', 7, 0)],
+    stands: [
+      stand(9.6, -3, 1.12, 0, PAIR),
+      stand(9.6, 3, 1.12, 0, PAIR),
+      stand(13, 0, 1.8, 0.4, KEEP),
+    ],
+    beasts: [beast('hare', 6.6, 0)],
   }),
   beach: whole('beach', 'beach-duel', {
-    wind: 2,
     stands: [
-      stand(8.8, -3, 1.12, 0, PAIR),
-      stand(8.8, 3, 1.12, 0, PAIR),
-      stand(13, 0, 2, 0.8, KEEP),
+      stand(12, -2.9, 1.12, 0.2, PAIR),
+      stand(12, 2.9, 1.12, 0.2, PAIR),
+      stand(14, 0, 1.8, 0.4, KEEP),
     ],
-    beasts: [beast('crane', 7.2, 0), beast('bear', 17, 0)],
+    beasts: [beast('crane', 6.6, 0)],
   }),
 };

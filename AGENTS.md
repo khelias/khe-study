@@ -219,7 +219,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19). In Kaalud
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20). In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves

@@ -1,7 +1,7 @@
 /**
  * Lallipall (ADR 0007, 0008): a grinning ball is pulled back and let go, bounces, and knocks crates down
  * in three places. The view holds the live 3D, and what is played on it takes turns: the round, a game
- * for two, and the hats.
+ * for two, a cleared track by itself, and the hats.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -14,6 +14,8 @@ import { Duel } from './Duel';
 import { Hats } from './Hats';
 import type { Act, OnField } from './act';
 import type { Match } from './play';
+import { Solo } from './Solo';
+import { TrackPage } from './TrackPage';
 import { Round } from './Round';
 import { fetchCalls } from './sounds';
 import { useField } from './useField';
@@ -34,13 +36,17 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   paused = false,
 }) => {
   const text = useTranslation().games.lallipall;
-  const [at, setAt] = useState<'round' | 'two' | 'hats'>('round');
+  const [at, setAt] = useState<'round' | 'two' | 'hats' | 'tracks'>('round');
+  /** The track played again from the page of them. */
+  const [solo, setSolo] = useState<string | null>(null);
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made, calm } = useField(actRef);
   const hat = useGameStore((state) => state.activeLearnerProfile.ball.hat);
 
   useEffect(fetchCalls, []);
-  useGameLoop(status === 'ready' && !paused, (dt) => {
+  // The page of tracks covers the field, which rests meanwhile.
+  const isCovered = at === 'tracks' && !solo;
+  useGameLoop(status === 'ready' && !paused && !isCovered, (dt) => {
     actRef.current?.onFrame?.(dt);
     fieldRef.current?.frame(dt);
   });
@@ -52,7 +58,7 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     setAt('round');
   };
   return (
-    // The hats and the game for two lie over the game's bar, since each has a way out of its own.
+    // All but the round lies over the game's bar, since each has a way out of its own.
     <div
       data-testid="lallipall"
       data-at={at}
@@ -90,10 +96,17 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           spendStars={spendStars}
           onTwo={() => setAt('two')}
           onHats={() => setAt('hats')}
+          onTracks={() => setAt('tracks')}
         />
       )}
       {status === 'ready' && at === 'two' && (
         <Duel {...common} matchRef={matchRef} onQuit={leave} />
+      )}
+      {status === 'ready' && at === 'tracks' && solo && (
+        <Solo key={solo} {...common} id={solo} onPick={setSolo} />
+      )}
+      {status === 'ready' && at === 'tracks' && !solo && (
+        <TrackPage soundEnabled={soundEnabled} onPick={setSolo} onQuit={leave} />
       )}
       {status === 'ready' && at === 'hats' && <Hats {...common} onQuit={leave} />}
     </div>

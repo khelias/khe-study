@@ -10,10 +10,19 @@ import {
   sideOf,
   thrownBy,
   winnerOf,
-  withJump,
+  withAgain,
+  withTap,
 } from '../play';
 import { aimedBy, fullPull, pullOf } from '../pull';
-import { dealTracks, PLACES, TRACKS } from '../tracks';
+import { dealTracks, firstOf, PLACES, TRACKS, tracksIn } from '../tracks';
+
+describe('the page of tracks', () => {
+  it('has each once, and the one from the other side brings the same golden crate', () => {
+    const shown = PLACES.flatMap(tracksIn).map(({ id }) => id);
+    expect(shown).toHaveLength(24);
+    expect(new Set(TRACKS.map(({ id }) => firstOf(id)))).toEqual(new Set(shown));
+  });
+});
 
 describe('the deal', () => {
   it('has every track of a place by its level, one place after another', () => {
@@ -34,7 +43,7 @@ describe('the deal', () => {
 });
 
 describe('a round', () => {
-  const thrown = { aim: { pull: 0.5, turn: 0 }, jumps: [] };
+  const thrown = { aim: { pull: 0.5, turn: 0 }, taps: [] };
 
   it('goes on after a throw, until the crates or the throws are gone', () => {
     expect(afterThrow(2, 1, 3)).toBe('aim');
@@ -42,8 +51,10 @@ describe('a round', () => {
     expect(afterThrow(0, 3, 3)).toBe('joy');
   });
 
-  it('keeps a jump with the last throw', () => {
-    expect(withJump([thrown, thrown], 40)).toEqual([thrown, { ...thrown, jumps: [40] }]);
+  it('keeps a tap and a pull from the frog with the last throw', () => {
+    expect(withTap([thrown, thrown], 40)).toEqual([thrown, { ...thrown, taps: [40] }]);
+    const again = { at: 90, aim: { pull: 1, turn: 0.1 } };
+    expect(withAgain([thrown, thrown], again)).toEqual([thrown, { ...thrown, again: [again] }]);
   });
 
   it('goes on where it was left', () => {

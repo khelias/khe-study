@@ -2,7 +2,16 @@
 import type { Track, Place } from '../tracks';
 import { TICK, WATER, type Point } from './measures';
 import type { Mood, Scene } from './scene';
-import { createSim, foresight, type Aim, type Sim, type SimEvent, type Throw } from './sim';
+import {
+  createSim,
+  foresight,
+  type Aim,
+  type Foresight,
+  type Sim,
+  type SimEvent,
+  type Throw,
+  type Way,
+} from './sim';
 
 export interface FieldListener {
   /** Everything that happens in the air, for sounds and counters. */
@@ -11,11 +20,13 @@ export interface FieldListener {
   onStill: (left: number) => void;
   /** He is back on his stump. */
   onHome: () => void;
+  /** An animal has him: he can be pulled back again, or sent off by a tap; `null` once he is off. */
+  onWaits: (waits: Sim['waits']) => void;
 }
 
 export interface Field extends Pick<
   Scene,
-  'resize' | 'wear' | 'jumper' | 'bounce' | 'leave' | 'locate' | 'dispose'
+  'resize' | 'wear' | 'jumper' | 'gild' | 'bounce' | 'leave' | 'locate' | 'dispose'
 > {
   /** Lays a track as the throws made on it have left it; how many crates still stand. */
   lay: (track: Track, throws?: readonly Throw[]) => number;
@@ -25,10 +36,17 @@ export interface Field extends Pick<
   setAim: (aim: Aim | null) => void;
   /** Shows the way past the first bounce too. */
   setPast: (past: boolean) => void;
-  /** Lets him go as he is aimed; what the throw was, or null when he cannot be thrown now. */
-  launch: () => Aim | null;
-  /** The tick of the flight at which he jumped, or null when he cannot. */
-  jump: () => number | null;
+  /**
+   * Lets him go as he is aimed, or null when he cannot be thrown now; `at` is the tick of the flight if
+   * it was from a frog's mouth.
+   */
+  launch: () => { aim: Aim; at: number | null } | null;
+  /** The tick of the flight at which the child's tap did something, or null. */
+  tap: () => number | null;
+  /** What an animal that has him waits for. */
+  waits: () => Sim['waits'];
+  /** Where he is pulled back from. */
+  he: () => Point;
   frame: (dt: number) => void;
   /** Where the crates that stand are, for what points at them. */
   crates: () => Point[];
@@ -40,9 +58,9 @@ const SLOW = { lasts: 0.55, pace: 0.35 };
 
 export function createField(scene: Scene, listener: FieldListener, calm: boolean): Field {
   let sim: Sim | null = null;
-  let see: ReturnType<typeof foresight> | null = null;
+  let see: Foresight | null = null;
   let aim: Aim | null = null;
-  let way: ReturnType<ReturnType<typeof foresight>> | null = null;
+  let way: Way | null = null;
   let past = false;
   let stale = false;
   let mood: Mood = 'waits';
@@ -50,6 +68,8 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
   let owed = 0;
   let back: number | null = null;
   let slow = 0;
+  let waits: Sim['waits'] = null;
+  let moved = false;
 
   const rest = () => {
     aim = null;
@@ -61,8 +81,10 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
   const flies = () => sim !== null && sim.phase !== 'wait';
   const look = () => {
     see ??= sim && foresight(sim);
-    way = aim && see ? see(aim, past) : null;
-    stale = false;
+    if (waits === 'tap') way = see?.sent() ?? null;
+    else way = aim && see ? see.thrown(aim, past) : null;
+    // What the crane shows changes all the time.
+    stale = waits === 'tap';
   };
   const run = (dt: number) => {
     if (!sim) return;
@@ -73,7 +95,10 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       sim.tick();
       for (const event of sim.events()) {
         scene.react(event);
-        if (event.what === 'gone' && event.left === 0 && !calm) slow = SLOW.lasts;
+        if (event.what === 'gone') {
+          see = null;
+          if (event.left === 0 && !calm) slow = SLOW.lasts;
+        }
         listener.onEvent(event);
         if (event.what !== 'still') continue;
         see = null;
@@ -93,6 +118,7 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       mood = 'waits';
       sim = createSim(track);
       sim.replay(throws);
+      waits = sim.waits;
       scene.lay(sim, track.place);
       return sim.left();
     },
@@ -107,7 +133,7 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       mood = next;
     },
     setAim: (next) => {
-      aim = !flies() && back === null ? next : null;
+      aim = waits === 'pull' || (!flies() && back === null) ? next : null;
       stale = true;
     },
     setPast: (on) => {
@@ -115,17 +141,19 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       stale = true;
     },
     launch: () => {
-      if (!sim || !aim || flies()) return null;
-      const made = aim;
+      if (!sim || !aim || (flies() && waits !== 'pull')) return null;
+      const made = { aim, at: waits === 'pull' ? sim.flown : null };
       rest();
-      sim.launch(made);
+      sim.launch(made.aim);
       return made;
     },
-    jump: () => {
+    tap: () => {
       if (!sim) return null;
       const at = sim.flown;
-      return sim.jump() ? at : null;
+      return sim.tap() ? at : null;
     },
+    waits: () => waits,
+    he: () => (waits === 'pull' && sim?.trick ? sim.trick.leaving().at : { x: 0, y: 0.75, z: 0 }),
     crates: () =>
       (sim?.crates ?? []).flatMap(({ goneIn, body: { position: p } }) =>
         goneIn === null && p.y > WATER ? [{ x: p.x, y: p.y, z: p.z }] : [],
@@ -141,6 +169,22 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
         }
       }
       run(dt * pace);
+      const now = sim?.waits ?? null;
+      if (now !== waits) {
+        waits = now;
+        // The crates may have moved since he was thrown.
+        see = null;
+        way = null;
+        stale = now === 'tap';
+        listener.onWaits(now);
+      }
+      // While an animal waits crates may still fall, and what is seen ahead must not stand on them.
+      const moves = !!now && !!sim?.restless;
+      if (moved && !moves) {
+        see = null;
+        stale = true;
+      }
+      moved = moves;
       if (stale) look();
       scene.draw(dt, {
         at: face ? 'face' : back !== null ? 'back' : flies() ? 'fly' : 'home',
@@ -150,7 +194,10 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
         between: owed / TICK,
         back: back ?? 0,
         // With no crate left there is nothing to jump for.
-        jumps: sim !== null && sim.canJump && sim.left() > 0,
+        taps:
+          sim !== null &&
+          sim.left() > 0 &&
+          (sim.canJump || (waits === 'tap' && way?.crate != null)),
         slow: pace,
       });
     },

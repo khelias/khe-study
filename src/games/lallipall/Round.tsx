@@ -22,16 +22,17 @@ import { fill } from '../../utils/fill';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
 import { useAct, type OnField } from './act';
-import { Crates, Goal, Throws } from './Counter';
+import { CrateIcon, Crates, Goal, Throws } from './Counter';
 import { Flights } from './Flights';
 import { useFlights } from './useFlights';
+import { heardBy, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 import { HatIcon } from './HatIcon';
 import { Pad } from './Pad';
 import { fullPull } from './pull';
-import { afterThrow, freshPlay, goOn, type Phase, type Play } from './play';
-import { callAll, playEvent } from './sounds';
-import { trackOf, type Track } from './tracks';
+import { afterThrow, freshPlay, goOn, isAimed, type Phase, type Play } from './play';
+import { callAll } from './sounds';
+import { fewOf, firstOf, isGolden, trackOf, type Track } from './tracks';
 
 /** Seconds: how long joy lasts, when a lost track is told of, and when it is laid again. */
 const LASTS = { joy: 2.1, tells: 0.9, lost: 2.9 };
@@ -45,6 +46,7 @@ interface RoundProps extends OnField {
   spendStars?: (count: number) => boolean;
   onTwo: () => void;
   onHats: () => void;
+  onTracks: () => void;
 }
 
 interface Marks {
@@ -68,6 +70,7 @@ export const Round: React.FC<RoundProps> = ({
   spendStars,
   onTwo,
   onHats,
+  onTracks,
 }) => {
   const t = useTranslation();
   const text = t.games.lallipall;
@@ -75,6 +78,8 @@ export const Round: React.FC<RoundProps> = ({
   const toShow = useFirstMove();
   const hints = GAME_CONFIG.lallipall?.paidHints ?? [];
   const changeBall = useGameStore((state) => state.changeBall);
+  const winGold = useGameStore((state) => state.winGold);
+  const hasCleared = useGameStore((state) => state.activeLearnerProfile.ball.cleared.length > 0);
   const begun = usePlaySessionStore(({ round }) => !round || round.answered > 0 || round.lostLife);
   const { now, nowRef, sinceRef, change } = usePhases<Play>(
     () => {
@@ -110,6 +115,10 @@ export const Round: React.FC<RoundProps> = ({
       changeBall(() => ball);
       change({ phase: 'joy', left: leftNow, hat: brought ?? nowRef.current.hat });
       field?.setMood('joy');
+      if (isGolden(track, nowRef.current.throws.length)) {
+        winGold(firstOf(tracks[nowRef.current.turn]!));
+        field?.gild();
+      }
       playMoment('right', soundEnabled);
       callAll(soundEnabled);
     } else if (next === 'lost') {
@@ -120,23 +129,25 @@ export const Round: React.FC<RoundProps> = ({
 
   // The field is laid by the throws made on it: anew for each track, and again for a child who comes
   // back or when the graphics were lost.
-  const layRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    layRef.current = () => {
-      const field = fieldRef.current;
-      if (!field) return;
+  useLaying({
+    fieldRef,
+    made,
+    again: laid,
+    change,
+    lay: (field) => {
       const { throws: done, past: sees, turn: at } = nowRef.current;
-      const here = trackOf(tracks[at]!);
       field.jumper(null);
       field.wear(hat, true);
-      const stand = field.lay(here, done);
+      const stand = field.lay(trackOf(tracks[at]!), done);
       field.setPast(sees);
-      enter(done.length === 0 ? 'aim' : afterThrow(stand, done.length, here.throws), stand);
-    };
+      return stand;
+    },
+    onLaid: (stand) => {
+      const { throws: done, turn: at } = nowRef.current;
+      const most = trackOf(tracks[at]!).throws;
+      enter(done.length === 0 ? 'aim' : afterThrow(stand, done.length, most), stand);
+    },
   });
-  useEffect(() => {
-    layRef.current();
-  }, [made, laid]);
 
   const next = () => {
     const { turn: at, laid: times } = nowRef.current;
@@ -152,7 +163,7 @@ export const Round: React.FC<RoundProps> = ({
     if (!field) return;
     const spots = field.crates().map((crate) => field.locate(crate));
     if (spots.length === 0) return;
-    const { x, y } = field.locate({ x: 0, y: 0.75, z: 0 });
+    const { x, y } = field.locate(field.he());
     const [xs, ys] = [spots.map((spot) => spot.x), spots.map((spot) => spot.y)];
     const [near, high] = [Math.min(...xs) - 26, Math.min(...ys) - 26];
     const crates = {
@@ -166,19 +177,23 @@ export const Round: React.FC<RoundProps> = ({
     setMarks((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
   };
 
+  const heard = heardBy(soundEnabled, change);
   useAct(actRef, {
     onEvent: (event) => {
-      playEvent(event, soundEnabled);
+      heard.onEvent(event);
       if (event.what !== 'gone') return;
-      change({ left: event.left });
       const from = fieldRef.current?.locate({ x: event.x, y: 0, z: event.z });
       if (from) fly(from);
     },
+    onWaits: (waits) => {
+      heard.onWaits(waits);
+      // The marks come once the camera is there.
+      lookedRef.current = 0.5;
+    },
     onStill: (stands) => {
-      change({ phase: 'back', left: stands });
-      const over = afterThrow(stands, nowRef.current.throws.length, track.throws);
-      if (over === 'lost') fieldRef.current?.setMood('sad');
-      playSound('hop', soundEnabled);
+      heard.onStill(stands);
+      if (afterThrow(stands, nowRef.current.throws.length, track.throws) === 'lost')
+        fieldRef.current?.setMood('sad');
     },
     onHome: () => {
       const { left: stands, throws: done } = nowRef.current;
@@ -188,13 +203,13 @@ export const Round: React.FC<RoundProps> = ({
     onFrame: (dt) => {
       const since = (sinceRef.current += dt);
       const { phase: at, told, hat: brought, turn: which, laid: times } = nowRef.current;
-      if (at === 'aim') {
+      if (isAimed(at)) {
         if ((lookedRef.current -= dt) <= 0) {
           lookedRef.current = LOOKS;
           look();
         }
         // While the hand shows the pull, the dots show what it does.
-        if (toShow && !held) {
+        if (toShow && !held && at === 'aim') {
           demoRef.current += dt;
           const pull = 0.24 - 0.24 * Math.cos((demoRef.current * Math.PI * 2) / 2.6);
           fieldRef.current?.setAim({ pull, turn: 0 });
@@ -225,8 +240,8 @@ export const Round: React.FC<RoundProps> = ({
     if (!toShow) fieldRef.current?.setAim(null);
   }, [toShow, fieldRef]);
 
-  const waits = phase === 'aim' && !held;
-  const opens = waits && !begun && turn === 0 && throws.length === 0;
+  const waits = isAimed(phase) && !held;
+  const opens = phase === 'aim' && waits && !begun && turn === 0 && throws.length === 0;
   const line = formatText(saying(now, track, toShow, text));
   const shownThrows = track.throws - throws.length;
   return (
@@ -247,12 +262,8 @@ export const Round: React.FC<RoundProps> = ({
                   </p>
                 )}
                 <p ref={counterRef} className="flex items-center justify-center gap-4">
-                  <Throws
-                    left={shownThrows}
-                    all={track.throws}
-                    label={fill(text.throws, { count: shownThrows })}
-                  />
-                  <Crates left={left} label={fill(text.crates, { count: left })} />
+                  <Throws left={shownThrows} all={track.throws} />
+                  <Crates left={left} />
                 </p>
               </div>
             )
@@ -276,7 +287,7 @@ export const Round: React.FC<RoundProps> = ({
           {(screen, safe) => (
             <div className="absolute inset-0 select-none">
               {phase !== 'hat' && (
-                <Pad label={text.field} aims={phase === 'aim'} off={paused} {...pad} />
+                <Pad label={text.field} aims={isAimed(phase)} off={paused} {...pad} />
               )}
               {waits && marks && (
                 <>
@@ -312,12 +323,19 @@ export const Round: React.FC<RoundProps> = ({
               )}
               {opens && !toShow && (
                 <div
-                  className="pointer-events-none absolute flex justify-between"
+                  className="pointer-events-none absolute flex items-end justify-between"
                   style={{ left: safe.left + 12, width: safe.width - 24, bottom: 18 }}
                 >
-                  <SideSign label={text.hats} onClick={onHats}>
-                    <HatIcon size={36} />
-                  </SideSign>
+                  <div className="flex flex-col gap-3 low:flex-row">
+                    {hasCleared && (
+                      <SideSign label={text.tracks} onClick={onTracks}>
+                        <CrateIcon size={34} golden />
+                      </SideSign>
+                    )}
+                    <SideSign label={text.hats} onClick={onHats}>
+                      <HatIcon size={36} />
+                    </SideSign>
+                  </div>
                   <SideSign label={text.two} onClick={onTwo}>
                     <Users size={32} strokeWidth={2.6} aria-hidden />
                   </SideSign>
@@ -370,13 +388,17 @@ const SideSign: React.FC<{ label: string; onClick: () => void; children: React.R
 /** What to do now, or what has happened; nothing while he is in the air. */
 function saying(
   { phase, throws, left }: Play,
-  { place, wind, beasts, bouncers }: Track,
+  track: Track,
   toShow: boolean,
   text: ReturnType<typeof useTranslation>['games']['lallipall'],
 ): string {
+  const { place, wind, beasts, bouncers } = track;
   const on = place === 'ice' ? 'ice' : 'water';
   const count = (one: string, other: string) => (left === 1 ? one : fill(other, { count: left }));
-  if (phase === 'joy') return text.cleared[on];
+  if (phase === 'joy')
+    return isGolden(track, throws.length) ? text.golden[fewOf(track)] : text.cleared[on];
+  if (phase === 'again') return text.again_pull;
+  if (phase === 'swing') return text.swing;
   if (phase === 'lost') return count(text.stayed_one, text.stayed_other);
   if (phase !== 'aim') return '';
   if (throws.length > 0) return count(text.left_one, text.left_other);

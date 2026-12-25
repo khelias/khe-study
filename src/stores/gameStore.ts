@@ -15,7 +15,7 @@ import {
 import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
-import type { BallState } from '../engine/lallipall';
+import { withGold, type BallState } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
@@ -122,6 +122,8 @@ export interface GameStore {
   changeForest: (how: (forest: Forest) => Forest) => void;
   /** The same for what the learner has won in Lallipall. */
   changeBall: (how: (ball: BallState) => BallState) => void;
+  /** The learner has a golden crate for a track of Lallipall. */
+  winGold: (track: string) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
@@ -163,7 +165,7 @@ const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
-function withOwn<K extends 'forest' | 'ball'>(
+function withOwn<K extends 'forest' | 'ball' | 'golden'>(
   state: LearnerState,
   key: K,
   how: (own: LearnerProfile[K]) => LearnerProfile[K],
@@ -416,6 +418,9 @@ export const useGameStore = create<GameStore>()(
       },
       changeBall: (how) => {
         set((state) => withOwn(state, 'ball', how));
+      },
+      winGold: (track) => {
+        set((state) => withOwn(state, 'golden', (golden) => withGold(golden, track)));
       },
 
       setRace: (gameType: string, rung: number) => {

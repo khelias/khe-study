@@ -1,4 +1,7 @@
-/** The way he will go, as dots, and a ring where he comes down on something other than a crate. */
+/**
+ * The way he will go, as dots, and a ring where he comes down on something other than a crate. The way a
+ * helper sends him on is in smaller ones.
+ */
 import {
   BackSide,
   Group,
@@ -14,7 +17,7 @@ import {
 import { SHORE, WATER } from '../measures';
 import type { Way } from '../sim';
 
-const MOST = 40;
+const MOST = 60;
 const APART = 0.62;
 const INK = '#1b2b26';
 
@@ -55,12 +58,17 @@ export function makeWay(scene: Scene) {
       let left = 1.1;
       const from = way.points[0]!;
       at.set(from.x, from.y, from.z);
-      for (const { x, y, z } of way.points.slice(1)) {
+      const own = way.points.length;
+      for (const [i, { x, y, z }] of [...way.points, ...way.on].entries()) {
+        if (i === 0) continue;
         next.set(x, y, z);
+        // From where a helper lets him go.
+        if (i === own) at.copy(next);
         let far = at.distanceTo(next);
         while (far >= left && count < MOST) {
           at.lerp(next, left / far);
-          matrix.makeScale(1 - count * 0.012, 1 - count * 0.012, 1 - count * 0.012);
+          const size = (1 - count * 0.012) * (i < own ? 1 : 0.7);
+          matrix.makeScale(size, size, size);
           matrix.setPosition(at);
           dots.setMatrixAt(count, matrix);
           count++;

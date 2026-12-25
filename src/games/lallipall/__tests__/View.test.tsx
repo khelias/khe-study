@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EMPTY_BALL, type BallState } from '../../../engine/lallipall';
+import { EMPTY_BALL, NO_GOLD, type BallState } from '../../../engine/lallipall';
 import { createRound } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -30,10 +30,10 @@ const PROBLEM = {
   uid: 'lalli',
   tracks: ['bog-1', 'ice-1', 'beach-1'],
 };
-const show = async () => {
+const show = async (problem = PROBLEM) => {
   render(
     <LallipallView
-      problem={PROBLEM}
+      problem={problem}
       onAnswer={onAnswer}
       soundEnabled
       stars={3}
@@ -64,6 +64,8 @@ const throwHim = async ({ pull, turn }: Aim) => {
   fireEvent.keyDown(document.body, { key: ' ' });
   await wait(50);
 };
+/** Clears the first track of the bog and of the ice at once. */
+const SURE: Aim = { pull: 0.58, turn: 0.04 };
 const AWAY: Aim = { pull: 0.1, turn: 0.74 };
 /** Three throws beside the crates. */
 const lose = async () => {
@@ -89,6 +91,9 @@ describe('LallipallView', () => {
     createScene.mockImplementation(() => Promise.resolve(stillScene()));
     localStorage.clear();
     own(EMPTY_BALL);
+    useGameStore.setState((state) => ({
+      activeLearnerProfile: { ...state.activeLearnerProfile, golden: NO_GOLD },
+    }));
     onAnswer.mockReset();
     // The round hears of a lost life and goes on.
     usePlaySessionStore.setState({
@@ -176,7 +181,7 @@ describe('LallipallView', () => {
     for (let i = 0; i < 6; i++) {
       await until(() => duel().phase === 'aim');
       expect(duel().turn).toBe(i % 2 === 0 ? 'green' : 'red');
-      await throwHim(i === 0 ? { pull: 0.5, turn: 0 } : AWAY);
+      await throwHim(i === 0 ? { pull: 0.58, turn: -0.32 } : AWAY);
     }
     await until(() => duel().phase === 'end');
     expect(screen.getByTestId('lalli-duel-end')).toBeInTheDocument();
@@ -187,6 +192,49 @@ describe('LallipallView', () => {
     expect(track()).toBe('bog-1');
     expect(onAnswer).not.toHaveBeenCalled();
     expect(ball()).toEqual(EMPTY_BALL);
+  });
+
+  const solo = () => screen.getByTestId('lalli-solo').dataset;
+  const golden = () => useGameStore.getState().activeLearnerProfile.golden;
+
+  it('brings a golden crate for a track cleared at once, in the round and on its own', async () => {
+    own({ cleared: ['ice-1', 'bog-2-later'], hat: 'none' });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Rajad' }));
+    const tiles = [...screen.getByTestId('lalli-tracks').querySelectorAll('[data-track]')];
+    expect(tiles).toHaveLength(24);
+    const open = tiles.filter((tile) => !(tile as HTMLButtonElement).disabled);
+    expect(open.map((tile) => tile.getAttribute('data-track'))).toEqual(['bog-2', 'ice-1']);
+
+    fireEvent.click(open[1]!);
+    await until(() => solo().phase === 'aim');
+    await throwHim(AWAY);
+    await until(() => solo().phase === 'aim');
+    fireEvent.click(screen.getByRole('button', { name: 'Uuesti' }));
+    await throwHim(SURE);
+    await until(() => solo().phase === 'golden');
+    expect(golden()).toEqual(['ice-1']);
+    expect(onAnswer).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
+    expect(track()).toBe('bog-1');
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(golden()).toEqual(['ice-1', 'bog-1']);
+  });
+
+  it('waits at the frog for a second pull, also for a child who was away', async () => {
+    await show({ ...PROBLEM, tracks: ['bog-2', 'ice-1', 'beach-1'] });
+    await throwHim({ pull: 0.42, turn: 0 });
+    await until(() => phase() === 'again');
+    cleanup();
+    await show({ ...PROBLEM, tracks: ['bog-2', 'ice-1', 'beach-1'] });
+    expect(phase()).toBe('again');
+    await throwHim({ pull: 0.82, turn: 0.2 });
+    expect(phase()).toBe('fly');
+    await until(() => phase() === 'joy');
+    expect(golden()).toEqual(['bog-2']);
   });
 
   it('shows every hat, and he wears only one that is won', async () => {
@@ -233,14 +281,14 @@ describe('LallipallView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kahekesi' }));
     const duel = () => screen.queryByTestId('lalli-duel')?.dataset;
     const crates = () => Number(screen.getByTestId('lalli-green').dataset.score);
-    await throwHim({ pull: 0.66, turn: -0.04 });
+    await throwHim({ pull: 0.58, turn: -0.32 });
     await until(() => duel()?.phase === 'aim');
     const played = crates();
     expect(played).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Kahekesi' }));
     expect(crates()).toBe(0);
-    await throwHim({ pull: 0.66, turn: -0.04 });
+    await throwHim({ pull: 0.58, turn: -0.32 });
     loseGraphics();
     await until(() => duel()?.phase === 'aim');
     expect(duel()?.turn).toBe('red');

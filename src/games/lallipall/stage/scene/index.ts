@@ -58,8 +58,8 @@ export interface Shot {
   between: number;
   /** How much of the way home is behind him, 0 to 1. */
   back: number;
-  /** He can be made to jump. */
-  jumps: boolean;
+  /** A tap does something now: he jumps, or the crane sends him at a crate. */
+  taps: boolean;
   /** Time in the picture goes slower than on the clock. */
   slow: number;
 }
@@ -75,6 +75,8 @@ export interface Scene {
   wear: (hat: Hat, his: boolean) => void;
   /** The jumper's colour; olive when nobody plays against anybody. */
   jumper: (color: string | null) => void;
+  /** The crates turn to gold. */
+  gild: () => void;
   bounce: () => void;
   leave: (part: Free | null) => void;
   /** Where a point of the field is on the screen, in its pixels. */
@@ -158,11 +160,21 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const lit = wood.clone();
   lit.emissive.set('#ff9d00');
   lit.emissiveIntensity = 0.5;
-  const shared = new Set<BufferGeometry | Material>([box, wood, lit, ...Object.values(models)]);
+  const gold = clay('#f6c343', { roughness: 0.28, metalness: 0.35 });
+  gold.emissive.set('#a86a00');
+  gold.emissiveIntensity = 0.35;
+  const shared = new Set<BufferGeometry | Material>([
+    box,
+    wood,
+    lit,
+    gold,
+    ...Object.values(models),
+  ]);
 
   let laid = new Group();
   stage.add(laid);
   let sim: Sim | null = null;
+  let gilded = false;
   let crates: Mesh[] = [];
   let beasts: LiveBeast[] = [];
   let bouncers: { thing: Group; since: number }[] = [];
@@ -186,6 +198,14 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const from = new Vector3();
   const at = new Vector3();
   const before = { ball: START.clone(), crates: [] as { at: Vector3; turn: Quaternion }[] };
+  /** How far he is up out of the frog's mouth. */
+  let risen = 0;
+  /** Pulled back from where he is, with a face to it. */
+  const drawBack = ({ pull, turn }: Aim) => {
+    ball.root.position.x -= Math.cos(turn) * pull * 0.62;
+    ball.root.position.z -= Math.sin(turn) * pull * 0.62;
+    ball.face({ wide: 1 + pull * 0.24, brow: pull, x: -turn * 0.8, y: 0.35 });
+  };
   const facing = new Quaternion();
   const wanted = new Quaternion();
   const roll = new Quaternion();
@@ -242,6 +262,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     places.go(place, next?.track.wind ?? 0);
     addStand(laid, place, { x: 0, z: 0, radius: 1.5, top: 0 });
     crates = [];
+    gilded = false;
     beasts = [];
     bouncers = [];
     dots.show(null);
@@ -291,7 +312,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     if (where === 'fly' && sim) {
       at.set(sim.body.position.x, sim.body.position.y, sim.body.position.z);
       root.position.lerpVectors(before.ball, at, between);
-      much = sim.size;
+      much = sim.waits === 'pull' ? 1 : sim.size;
       const speed = sim.body.velocity.length();
       if (!calm) rolled -= Math.min(speed, 14) * dt * slow * 0.75;
       if (sim.trick) ball.face({ open: 1, wide: 1.32, brow: 1 });
@@ -305,11 +326,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         ball.face(mood === 'sad' ? FACES.sad : { open: 1, wide: 1.1, brow: 0.6 });
       } else {
         root.position.copy(START);
-        if (aim) {
-          root.position.x -= Math.cos(aim.turn) * aim.pull * 0.62;
-          root.position.z -= Math.sin(aim.turn) * aim.pull * 0.62;
-          ball.face({ wide: 1 + aim.pull * 0.24, brow: aim.pull, x: -aim.turn * 0.8, y: 0.35 });
-        } else if (mood === 'waits' && where === 'home')
+        if (aim) drawBack(aim);
+        else if (mood === 'waits' && where === 'home')
           ball.face({ x: Math.sin(time * 0.7) * 0.35, y: 0.05 });
         else ball.face(FACES[mood]);
       }
@@ -334,8 +352,18 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     if (rests) root.position.y -= RADIUS * (squash - breathe);
     const trick = where === 'fly' ? sim?.trick : null;
     const frog = trick?.beast === 'frog' && trick.time >= 0.2 ? beasts[trick.index]?.root : null;
-    throat.visible = !!frog;
+    throat.visible = !!frog && !trick?.waits;
+    if (!trick?.waits) risen = 0;
     if (!frog || !trick) return;
+    if (trick.waits) {
+      // He looks out of its mouth, and is pulled back from there as from his stump.
+      const { x: mx, y: my, z: mz } = trick.leaving().at;
+      // By the clock, since the time of the trick stands still.
+      risen = Math.min(1, risen + dt * 4);
+      root.position.set(mx, my - 1.2 * (1 - risen), mz);
+      if (aim) drawBack(aim);
+      return;
+    }
     const { x: fx, z: fz } = frog.position;
     const wobble = Math.sin(trick.time * 19) * 0.07;
     const out = Math.min(1, (trick.time - 0.2) / 0.15);
@@ -351,7 +379,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
   const drawCrates = (between: number, way: Way | null) => {
     if (!sim) return;
-    const hit = way?.hit?.on === 'crate' ? sim.crates[way.hit.index]?.body.position : undefined;
+    const hit = way?.crate != null ? sim.crates[way.crate]?.body.position : undefined;
     sim.crates.forEach(({ body: { position, quaternion }, goneIn }, i) => {
       const crate = crates[i]!;
       const was = before.crates[i]!;
@@ -359,12 +387,19 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       crate.quaternion.set(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
       crate.quaternion.slerp(was.turn, 1 - between);
       const near = hit && goneIn === null && hit.distanceTo(position) < 1.2;
-      crate.material = near ? lit : wood;
+      crate.material = gilded ? gold : near ? lit : wood;
     });
   };
 
   const watchOf = ({ at: where, aim }: Shot): Watch => {
     if (where === 'face') return { at: 'face' };
+    const helper = where === 'fly' && sim?.waits && sim.track.beasts[sim.trick!.index];
+    if (helper && !calm)
+      return {
+        at: 'home',
+        pull: aim?.pull ?? 0,
+        from: { ...helper, y: sim?.waits === 'tap' ? 2 : 0.9 },
+      };
     if (where === 'fly' && !calm) {
       const { position: he } = ball.root;
       const behind = !!sim?.track.walls.some(
@@ -440,7 +475,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       drawCrates(shot.between, shot.way);
       const trick = sim?.trick ?? null;
       beasts.forEach((beast, i) =>
-        beast.tick(dt, ball.root.position, trick?.index === i ? trick : null),
+        beast.tick(dt, ball.root.position, trick?.index === i ? trick : null, shot.aim?.pull ?? 0),
       );
       if (trick?.beast === 'hedgehog' && Math.random() < 0.22) bits.air(ball.root.position);
       for (const one of bouncers) {
@@ -449,8 +484,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         one.thing.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6);
       }
       dots.show(shot.way);
-      ring.visible = shot.jumps;
-      if (shot.jumps) {
+      ring.visible = shot.taps;
+      if (shot.taps) {
         ring.position.copy(ball.root.position);
         ring.quaternion.copy(eye.camera.quaternion);
         ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
@@ -483,6 +518,9 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       });
     },
     jumper: (color) => ball.wear(color ?? OLIVE),
+    gild: () => {
+      gilded = true;
+    },
     bounce: () => {
       squashing = 8;
     },

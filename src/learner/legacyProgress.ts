@@ -1,4 +1,4 @@
-import { EMPTY_BALL } from '../engine/lallipall';
+import { EMPTY_BALL, NO_GOLD } from '../engine/lallipall';
 import { EMPTY_FOREST } from '../engine/ownForest';
 import { createCamps } from '../meta/camps';
 import { createLearnerMeta } from '../meta/learnerMeta';
@@ -249,6 +249,7 @@ export function createLearnerProfileFromLegacyProgress({
     camps: createCamps(),
     forest: EMPTY_FOREST,
     ball: EMPTY_BALL,
+    golden: NO_GOLD,
     createdAt: now,
     updatedAt: now,
   };

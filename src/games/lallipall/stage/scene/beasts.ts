@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { clamp } from '../../../../utils/clamp';
 import type { Beast, Dweller } from '../../tracks';
-import { SHORE, type Point } from '../measures';
+import { SHORE, turnBetween, type Point } from '../measures';
 import type { Trick, TrickMoment } from '../tricks';
 
 const FILES = import.meta.glob<string>('../beasts/*.bin', {
@@ -65,6 +65,8 @@ export async function loadModels(): Promise<Models> {
 }
 
 /** What a moment pushes the springy body by: down above 0, up below it. */
+/** How hard he presses the frog down as he is pulled back in its mouth. */
+const PRESSES = 189;
 const POKES: Partial<Record<TrickMoment, number>> = {
   gulp: 5,
   spit: -7,
@@ -100,13 +102,14 @@ export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolea
     poke: (moment: TrickMoment) => {
       speed += POKES[moment] ?? 0;
     },
-    tick: (dt: number, ball: Point, trick: Trick | null) => {
+    tick: (dt: number, ball: Point, trick: Trick | null, pull: number) => {
       clock += dt;
       speed += (-spring * 210 - speed * 7) * dt;
       spring = clamp(spring + speed * dt, -0.4, 0.4);
       const time = trick?.time ?? 0;
       // With him in its throat the frog shakes now here, now there.
-      const full = trick && beast === 'frog' && time > 0.2;
+      const full = trick && beast === 'frog' && time > 0.2 && !trick.waits;
+      if (trick?.waits === 'pull') speed += pull * PRESSES * dt;
       swell += ((full ? 0.14 : 0) - swell) * (1 - Math.exp(-dt * 12));
       const wobble = full ? Math.sin(time * 19) * 0.07 : 0;
       const nods = trick && beast === 'moose' && time > 0.22;
@@ -124,10 +127,10 @@ export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolea
       inner.rotation.set(nod, spin, full ? Math.sin(time * 13) * 0.09 : 0);
       // A small hop now and then.
       inner.position.y = calm || trick ? 0 : Math.max(0, Math.sin(clock * 1.3) - 0.93) * 4;
-      if (trick) return;
-      const wants = Math.atan2(ball.x - x, ball.z - z) - root.rotation.y;
-      const turn = Math.atan2(Math.sin(wants), Math.cos(wants));
-      root.rotation.y += turn * (1 - Math.exp(-dt * 6));
+      if (trick && !trick.waits) return;
+      // While he is aimed it looks where he will go.
+      const looks = trick ? Math.PI / 2 : Math.atan2(ball.x - x, ball.z - z);
+      root.rotation.y += turnBetween(root.rotation.y, looks) * (1 - Math.exp(-dt * 6));
     },
   };
 }
