@@ -30,6 +30,16 @@ export function look(id: string, season: Season, going: Going = null): Drawing {
   return steps && steps.url ? steps : named(name);
 }
 
+const YOUNG: Readonly<Record<string, string>> = { moose: 'moose-bare', rabbit: 'hare-brown' };
+const youngName = (id: string, going: Going = null) =>
+  `young-${YOUNG[id] ?? id}${going ? `-walk${going === 'right' ? '-right' : ''}` : ''}` as AnimalName;
+export const drawnYoung = (id: string): boolean => animalUrl(youngName(id)) !== '';
+/** Its young one, standing or running. */
+export function lookYoung(id: string, going: Going = null): Drawing {
+  const name = animalUrl(youngName(id, going)) ? youngName(id, going) : youngName(id);
+  return { url: animalUrl(name), box: animalBox(name) };
+}
+
 const sets = new Map<string, PictureSet>();
 /** What a deed shows, kept in memory by its key; it starts when all of it is there. */
 export function useLoaded(

@@ -1,26 +1,53 @@
-/** Draft: the forest that leads to the deeds. Who is about is drawn anew each visit, by the real month and light. */
-import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
-import { isLow } from '../../../components/world/fit';
+/** Draft: the forest where three ask for help at a time, and the book that each help adds to. */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Flashlight, Moon, Play, Sun, X } from 'lucide-react';
 import { FlatPiece } from '../../../components/world/FlatPiece';
-import { playSound } from '../../../engine/audio';
+import { playMoment, playSound } from '../../../engine/audio';
 import { createRng, shuffle } from '../../../engine/rng';
 import { isAnimal, isNight, seasonOf, type Season } from '../../../engine/ownForest';
 import { Fitted } from '../Fitted';
 import { layForest, onGround, THING_AT } from '../layout';
 import { callOut, useForestTime } from '../useOwnForest';
 import { Beaver } from './Beaver';
-import { aboutIn, CAST, member, type Haunt } from './cast';
+import { aboutIn, CAST, member, type Haunt, type Member } from './cast';
+import { GainContext, type Gain } from './Help';
 import { Jay } from './Jay';
-import { Search } from './Search';
+import { large, nameOf, partName, whose } from './names';
+import {
+  allHelped,
+  brings,
+  countOf,
+  hasPart,
+  helped,
+  levelOf,
+  movedOn,
+  opened,
+  readKept,
+  YEAR,
+  type Kept,
+  type Kind,
+  type Need,
+} from './needs';
 import { HIDES } from './night';
-import { look, piece, useLoaded } from './pictures';
-import { Ground, NameTag, Stage, Walker, type Size } from './Stage';
+import { Book, Trace } from './Page';
+import { look, lookYoung, piece, useLoaded } from './pictures';
+import { GAITS } from './prints';
+import { Search } from './Search';
+import { Ground, Hand, NameTag, Stage, Walker, type Size } from './Stage';
 import { allThings } from './things';
+import { Trail } from './Trail';
+import { Young } from './Young';
 import './deeds.css';
 
-const VISITORS = 10;
-/** Open places on the grass, as shares of its width and depth. */
+/** Those who only pass by, besides the three who ask. */
+const VISITORS = 7;
+/** Where the three stand, on the grass's width and depth. */
+const ASKERS: readonly (readonly [number, number])[] = [
+  [0.2, 0.62],
+  [0.5, 0.36],
+  [0.8, 0.72],
+];
+/** Open places on the grass for the others. */
 const OPEN: readonly (readonly [number, number])[] = [
   [0.24, 0.24],
   [0.5, 0.2],
@@ -34,104 +61,161 @@ const OPEN: readonly (readonly [number, number])[] = [
   [0.9, 0.64],
 ];
 
-/** What stays from one visit to the next, in this browser. */
-interface Kept {
-  met: string[];
-  /** Whom the last nights brought. */
-  lately: string[];
-  oaks: number;
-  lodge: boolean;
-}
-const KEY = 'oma-mets-draft';
-const NOTHING: Kept = { met: [], lately: [], oaks: 0, lodge: false };
-function readKept(): Kept {
+const KEY = 'oma-mets-raamat';
+const BEFORE = 'oma-mets-draft';
+const rngNow = () => createRng(Math.floor(Math.random() * 2 ** 31));
+function read(): Kept {
   try {
-    return { ...NOTHING, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>) };
+    return readKept(localStorage.getItem(KEY), localStorage.getItem(BEFORE));
   } catch {
-    return NOTHING;
+    return readKept(null, null);
   }
 }
 
-type Deed = 'night' | 'beaver' | 'jay';
-const DEEDS: readonly { deed: Deed; who: string; name: string }[] = [
-  { deed: 'night', who: 'owl', name: 'Öine mets' },
-  { deed: 'beaver', who: 'beaver', name: 'Kopratamm' },
-  { deed: 'jay', who: 'jay', name: 'Peidetud tõrud' },
-];
+interface Task {
+  title: string;
+  text: string;
+}
+const taskOf = ({ id, kind }: Need): Task => {
+  const who = large(nameOf(id));
+  const tasks: Record<Kind, Task> = {
+    tracks: {
+      title: `Kuhu ${nameOf(id)} läks?`,
+      text:
+        GAITS[id]?.foot !== 'sign'
+          ? `Mine ${whose(id)} ${id === 'snail' ? 'jälge' : 'jälgi'} mööda ja leia ta üles.`
+          : 'Mine mööda märke, mis ta maha jättis, ja leia ta üles.',
+    },
+    young: {
+      title: `${who} otsib oma last`,
+      text: 'Loomapojad on laiali. Vii igaüks oma pere juurde.',
+    },
+    night: {
+      title: `${who} on peidus`,
+      text: 'Otsi taskulambiga üles kõik, kes end pimedas peidavad.',
+    },
+    dam: { title: 'Kobras ehitab tammi', text: 'Aita tal vesi kinni pidada.' },
+    acorns: {
+      title: 'Pasknäär kogub tõrusid',
+      text: 'Peida tõrud ja leia nad talvel jälle üles.',
+    },
+  };
+  return tasks[kind];
+};
 
 export const Forest: React.FC<{
-  level: number;
+  /** One level for every game, to try it out; else each kind has its own. */
+  level?: number;
   soundEnabled?: boolean;
   children?: React.ReactNode;
 }> = ({ level, soundEnabled = true, children }) => {
   const time = useForestTime();
-  const [kept, setKept] = useState(readKept);
-  const [deed, setDeed] = useState<Deed | null>(null);
-  const [go, setGo] = useState(0);
-  const keep = (change: (one: Kept) => Kept) =>
-    setKept((one) => {
-      const next = change(one);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // A browser that keeps nothing forgets the forest.
-      }
-      return next;
-    });
-  const meet = (ids: readonly string[]) =>
-    keep((one) => ({ ...one, met: [...new Set([...one.met, ...ids])] }));
-  const common = {
-    level,
-    soundEnabled,
-    onAgain: () => setGo((n) => n + 1),
-    onQuit: () => setDeed(null),
+  const [kept, setKept] = useState(() => opened(read(), time.month, isNight(time), rngNow()));
+  /** What is being played; its level stays as it was when it began, though the help itself raises it. */
+  const [playing, setPlaying] = useState<{
+    need: Need;
+    gain: Gain | null;
+    go: number;
+    level: number;
+    first: boolean;
+  } | null>(null);
+  /** The go that has been counted already. */
+  const counted = useRef(-1);
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(kept));
+    } catch {
+      // A browser that keeps nothing forgets the forest.
+    }
+  }, [kept]);
+  const keep = (change: (one: Kept) => Kept) => setKept(change);
+  const begin = (need: Need) => {
+    const part = brings(kept, need);
+    setPlaying((now) => ({
+      need,
+      gain: part && { id: need.id, part },
+      go: (now?.go ?? counted.current) + 1,
+      level: level ?? levelOf(kept, need.kind),
+      first: (kept.helps[need.kind] ?? 0) === 0,
+    }));
   };
-  if (deed === 'night')
+  if (!playing)
     return (
-      <Search
-        key={go}
-        {...common}
-        month={time.month}
-        lately={kept.lately}
-        onMet={(ids) => {
-          meet(ids);
-          keep((one) => ({ ...one, lately: [...new Set([...ids, ...one.lately])].slice(0, 8) }));
-        }}
-      />
+      <Home
+        // Each season has its own pictures to wait for.
+        key={seasonOf(YEAR[kept.step ?? 0]!.month)}
+        kept={kept}
+        soundEnabled={soundEnabled}
+        onMeet={(id) => keep((one) => ({ ...one, met: [...new Set([...one.met, id])] }))}
+        onBegin={begin}
+        onMoveOn={() => keep((one) => movedOn(one, rngNow()))}
+      >
+        {children}
+      </Home>
     );
-  if (deed === 'beaver')
-    return <Beaver key={go} {...common} onHeld={() => keep((one) => ({ ...one, lodge: true }))} />;
-  if (deed === 'jay')
-    return (
+  const { need, gain, go, first } = playing;
+  const { id, kind } = need;
+  const step = kept.step ?? 0;
+  const common = {
+    level: playing.level,
+    soundEnabled,
+    onAgain: () => begin(need),
+    onQuit: () => {
+      counted.current = Math.max(counted.current, go);
+      setPlaying(null);
+    },
+    onHelped: (found?: readonly string[]) => {
+      if (counted.current >= go) return;
+      counted.current = go;
+      const fresh = found?.find((one) => !hasPart(kept, one, 'fact'));
+      if (fresh && !gain) setPlaying({ ...playing, gain: { id: fresh, part: 'fact' } });
+      keep((one) => helped(one, need, found));
+    },
+  };
+  const games: Record<Kind, () => React.ReactNode> = {
+    tracks: () => <Trail {...common} id={id} step={step} first={first} />,
+    young: () => <Young {...common} id={id} step={step} first={first} />,
+    night: () => (
+      <Search
+        {...common}
+        id={id}
+        month={YEAR[step]!.month}
+        lately={kept.lately}
+        onMet={(ids) =>
+          keep((one) => ({
+            ...one,
+            met: [...new Set([...one.met, ...ids])],
+            lately: [...new Set([...ids, ...one.lately])].slice(0, 8),
+          }))
+        }
+      />
+    ),
+    dam: () => <Beaver {...common} onHeld={() => keep((one) => ({ ...one, lodge: true }))} />,
+    acorns: () => (
       <Jay
-        key={go}
         {...common}
         onGrown={(count) => keep((one) => ({ ...one, oaks: Math.min(12, one.oaks + count) }))}
       />
-    );
+    ),
+  };
   return (
-    <Home
-      time={time}
-      kept={kept}
-      soundEnabled={soundEnabled}
-      onMeet={(id) => meet([id])}
-      onDeed={setDeed}
-    >
-      {children}
-    </Home>
+    <GainContext.Provider key={go} value={gain}>
+      {games[kind]()}
+    </GainContext.Provider>
   );
 };
 
 const Home: React.FC<{
-  time: ReturnType<typeof useForestTime>;
   kept: Kept;
   soundEnabled: boolean;
   onMeet: (id: string) => void;
-  onDeed: (deed: Deed) => void;
+  onBegin: (need: Need) => void;
+  onMoveOn: () => void;
   children?: React.ReactNode;
-}> = ({ time, kept, soundEnabled, onMeet, onDeed, children }) => {
-  const season = seasonOf(time.month);
-  const night = isNight(time);
+}> = ({ kept, soundEnabled, onMeet, onBegin, onMoveOn, children }) => {
+  const step = kept.step ?? 0;
+  const { month, dark } = YEAR[step]!;
+  const season = seasonOf(month);
   const ready = useLoaded(
     `forest ${season}`,
     () => [
@@ -140,94 +224,238 @@ const Home: React.FC<{
         ...(walks ? [look(id, season, 'left'), look(id, season, 'right')] : []),
       ]),
       piece('sprout'),
+      piece('acorn'),
+      piece('dam-2'),
     ],
     [season],
   );
   const [book, setBook] = useState(false);
+  const [task, setTask] = useState<Need | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  // Drawn once a visit: those who were never met come first, and the rest by chance.
-  const [met] = useState(kept.met);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
+  const [seen] = useState({ met: kept.met, last: kept.last });
+  // Those just helped stay on; then come those who were never met, and the rest by chance.
   const about = useMemo(() => {
-    const rng = createRng(seed);
-    const all = shuffle(aboutIn(time.month, night), rng);
-    const order = [...all.filter(({ id }) => !met.includes(id)).slice(0, 5), ...all];
-    const trees = shuffle(
-      HIDES.filter(({ haunt }) => haunt === 'tree'),
+    const rng = createRng(seed + step);
+    const all = shuffle(aboutIn(month, dark), rng).filter(
+      ({ id }) => !kept.needs.some((one) => one.id === id),
+    );
+    const order = [
+      ...all.filter(({ id }) => seen.last.slice(0, 3).some((one) => one.id === id)),
+      ...all.filter(({ id }) => !seen.met.includes(id)).slice(0, 3),
+      ...all,
+    ];
+    const hides = (haunt: Haunt) =>
+      shuffle(
+        HIDES.filter((one) => one.haunt === haunt),
+        rng,
+      );
+    const [trees, water] = [hides('tree'), hides('water')];
+    const grass = shuffle(
+      OPEN.filter(([x, y]) => ASKERS.every(([u, v]) => Math.hypot(x - u, (y - v) * 0.8) > 0.17)),
       rng,
     );
-    const water = shuffle(
-      HIDES.filter(({ haunt }) => haunt === 'water'),
-      rng,
-    );
-    const grass = shuffle([...OPEN], rng);
     const taken = new Set<string>();
     return order.flatMap((who) => {
       if (taken.size >= VISITORS || taken.has(who.id)) return [];
-      const from: Record<Haunt, () => (typeof trees)[number] | (typeof grass)[number] | undefined> =
-        {
-          tree: () => trees.pop(),
-          water: () => water.pop(),
-          ground: () => grass.pop(),
-        };
-      const place = from[who.haunt]();
+      const place =
+        who.haunt === 'tree' ? trees.pop() : who.haunt === 'water' ? water.pop() : grass.pop();
       if (!place) return [];
       taken.add(who.id);
       return [{ who, place }];
     });
-  }, [seed, time.month, night, met]);
+  }, [seed, step, month, dark, kept.needs, seen]);
 
+  const { won, all } = countOf(kept);
+  const isFirst = Object.keys(kept.helps).length === 0;
+  const done = allHelped(kept);
+  const next = YEAR[(step + 1) % YEAR.length]!;
+  const comes = next.dark ? 'Läheb pimedaks' : COMES[seasonOf(next.month)];
+  const helpedNow = open && kept.needs.find(({ id, done: is }) => id === open && is);
+  const told = open && (hasPart(kept, open, 'fact') || helpedNow);
   return (
     <>
       <Stage className="deed-forest">
         {(size) =>
           ready && (
             <Scene
+              key={step}
               size={size}
               season={season}
-              night={night}
+              night={dark}
               kept={kept}
               about={about}
               open={open}
+              needs={isFirst ? kept.needs.slice(0, 1) : kept.needs}
+              hand={isFirst && !task && !book}
+              onAsk={(need) => {
+                setOpen(null);
+                setTask(need);
+                playSound('hop', soundEnabled);
+              }}
               onTap={(id) => {
                 setOpen(id);
                 onMeet(id);
                 if (isAnimal(id)) callOut(id, soundEnabled);
                 else playSound('hop', soundEnabled);
               }}
-              onDeed={onDeed}
             />
           )
         }
       </Stage>
       <div className="deed-top" style={{ zIndex: 5000 }}>
-        <button
-          type="button"
-          className="ui-icon-btn shrink-0"
-          aria-label="Metsaraamat"
-          data-testid="deed-book"
-          onClick={() => setBook(true)}
-        >
-          <BookOpen size={26} strokeWidth={2.5} aria-hidden />
-        </button>
         <div className="deed-prompt" role="status">
-          {open ? (
-            <p className="deed-says">{member(open).fact}</p>
-          ) : (
-            <p>
-              Kohatud loomi: {kept.met.length} / {CAST.length}
-            </p>
-          )}
+          <div>
+            {open ? (
+              <>
+                <p>See on {nameOf(open)}.</p>
+                {told && <p className="deed-more">{member(open).fact}</p>}
+              </>
+            ) : done ? (
+              <p>Aitasid kõiki!</p>
+            ) : (
+              <>
+                <p>{isFirst ? 'Metsaloomad vajavad sinu abi!' : 'Kellele läheme appi?'}</p>
+                {isFirst && (
+                  <p className="deed-more">Nii õpid neid tundma ja täidad oma metsaraamatu.</p>
+                )}
+              </>
+            )}
+          </div>
         </div>
         {children}
       </div>
-      {book && <Book season={season} met={kept.met} onClose={() => setBook(false)} />}
+      <div className="deed-foot">
+        <button
+          type="button"
+          className="ui-card deed-shelf"
+          data-testid="deed-book"
+          data-won={won}
+          onClick={() => setBook(true)}
+        >
+          <BookOpen size={32} strokeWidth={2.4} aria-hidden />
+          <span>
+            <b>Metsaraamat</b>
+            <i>
+              <u key={won} style={{ width: `${Math.max(won ? 4 : 0, (won / all) * 100)}%` }} />
+            </i>
+          </span>
+        </button>
+        {done && (
+          <button
+            type="button"
+            className="ui-btn deed-on"
+            data-testid="deed-on"
+            onClick={() => {
+              setOpen(null);
+              onMoveOn();
+              playMoment('star', soundEnabled);
+            }}
+          >
+            {next.dark ? (
+              <Moon size={28} strokeWidth={2.6} aria-hidden />
+            ) : (
+              <Sun size={28} strokeWidth={2.6} aria-hidden />
+            )}
+            {comes}
+          </button>
+        )}
+      </div>
+      {task && (
+        <TaskCard
+          need={task}
+          kept={kept}
+          season={season}
+          onClose={() => setTask(null)}
+          onBegin={() => onBegin(task)}
+        />
+      )}
+      {book && <Book kept={kept} season={season} onClose={() => setBook(false)} />}
     </>
+  );
+};
+const COMES: Readonly<Record<Season, string>> = {
+  winter: 'Tuleb talv',
+  spring: 'Tuleb kevad',
+  summer: 'Tuleb suvi',
+  autumn: 'Tuleb sügis',
+};
+
+/** What the help is about, as a picture. */
+const Wish: React.FC<{ need: Need; season: Season; size: number }> = ({
+  need: { id, kind },
+  season,
+  size,
+}) => {
+  if (kind === 'tracks')
+    return <Trace id={id} size={size * 0.9} className={`forest-print-${season} deed-print`} />;
+  if (kind === 'young')
+    return (
+      <span className="deed-shade">
+        <Fitted drawing={lookYoung(id)} width={size} height={size} act="stand" />
+      </span>
+    );
+  if (kind === 'night')
+    return <Flashlight size={size * 0.72} strokeWidth={2.2} aria-hidden className="deed-torch" />;
+  return (
+    <Fitted drawing={piece(kind === 'dam' ? 'dam-2' : 'acorn')} width={size} height={size} whole />
+  );
+};
+
+const TaskCard: React.FC<{
+  need: Need;
+  kept: Kept;
+  season: Season;
+  onClose: () => void;
+  onBegin: () => void;
+}> = ({ need, kept, season, onClose, onBegin }) => {
+  const { title, text } = taskOf(need);
+  const part = brings(kept, need);
+  return (
+    <div className="deed-end" role="dialog" aria-label={title} data-testid="deed-task">
+      <div className="ui-card deed-end-card deed-task">
+        <div className="deed-task-who flex items-end justify-center gap-4">
+          <Fitted drawing={look(need.id, season)} width={132} height={124} act="stand" />
+          <Wish need={need} season={season} size={78} />
+        </div>
+        <h2 className="ui-title">{title}</h2>
+        <p className="deed-fact">{text}</p>
+        <p className="deed-promise">
+          <BookOpen size={22} strokeWidth={2.4} aria-hidden className="shrink-0" />
+          {part
+            ? `Raamatusse saad ${partName(part, need.id)}.`
+            : need.kind === 'night'
+              ? 'Kas leiad kellegi, keda sa veel ei tunne?'
+              : 'See osa on sul raamatus juba olemas.'}
+        </p>
+        <div className="flex items-center justify-center gap-5">
+          <button
+            type="button"
+            className="ui-sign"
+            style={{ width: 60, height: 60 }}
+            aria-label="Tagasi"
+            onClick={onClose}
+          >
+            <X size={28} strokeWidth={3} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="ui-sign ui-sign-main"
+            style={{ width: 84, height: 84 }}
+            aria-label="Mängima"
+            data-testid="deed-play"
+            onClick={onBegin}
+          >
+            <Play size={40} strokeWidth={3} fill="currentColor" aria-hidden />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };
 
 type About = readonly {
-  who: ReturnType<typeof member>;
+  who: Member;
   place: (typeof HIDES)[number] | (typeof OPEN)[number];
 }[];
 
@@ -238,12 +466,14 @@ const Scene: React.FC<{
   kept: Kept;
   about: About;
   open: string | null;
+  needs: readonly Need[];
+  /** The first bubble of all has a hand on it. */
+  hand: boolean;
+  onAsk: (need: Need) => void;
   onTap: (id: string) => void;
-  onDeed: (deed: Deed) => void;
-}> = ({ size, season, night, kept, about, open, onTap, onDeed }) => {
+}> = ({ size, season, night, kept, about, open, needs, hand, onAsk, onTap }) => {
   const layout = useMemo(() => layForest(size, { left: 0, top: 0, ...size }), [size]);
-  const { unit, dock } = layout;
-  const low = isLow(size);
+  const { unit } = layout;
   /** Those that walk go to and fro. */
   const [strays, setStrays] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -255,9 +485,12 @@ const Scene: React.FC<{
     }, 1900);
     return () => clearInterval(timer);
   }, [about]);
-  const tile = Math.min((dock.width - 20) / 3, 210);
   return (
-    <div className="absolute inset-0 isolate" data-testid="deed-forest" data-night={night}>
+    <div
+      className="deed-dawns absolute inset-0 isolate"
+      data-testid="deed-forest"
+      data-night={night}
+    >
       <Ground
         layout={layout}
         season={season}
@@ -304,84 +537,61 @@ const Scene: React.FC<{
               style={{ left: -tall / 2, top: -tall * 0.9, width: tall, height: tall }}
               onClick={() => onTap(who.id)}
             />
-            {!kept.met.includes(who.id) && (
-              <i aria-hidden className="deed-new" style={{ top: -tall - 6 }} />
-            )}
             {open === who.id && <NameTag name={who.name} up={tall + 26} />}
           </Walker>
         );
       })}
       {night && <div aria-hidden className="forest-night" />}
-      <div
-        className={`deed-doors ${low ? 'deed-doors-low' : ''}`}
-        style={{ left: dock.left, top: dock.top, width: dock.width, height: dock.height }}
-      >
-        {DEEDS.map(({ deed, who, name }) => (
-          <button
-            key={deed}
-            type="button"
-            data-testid={`deed-door-${deed}`}
-            className="forest-card deed-door"
-            style={low ? undefined : { width: tile }}
-            onClick={() => onDeed(deed)}
+      {needs.map((need) => {
+        const who = member(need.id);
+        const spot = onGround(layout, ASKERS[kept.needs.indexOf(need)]!);
+        const scale = unit * spot.scale * who.size;
+        const tall = Math.max(52, 104 * scale);
+        // One that flies is drawn off the ground.
+        const y = spot.y - (who.id === 'bat' ? 40 * unit : 0);
+        const tap = () => (need.done ? onTap(who.id) : onAsk(need));
+        return (
+          <Walker
+            key={who.id}
+            id={who.id}
+            season={season}
+            x={spot.x}
+            y={y}
+            size={scale}
+            z={3600 + Math.round(spot.y)}
+            act={need.done ? 'sing' : 'idle'}
           >
-            <Fitted
-              drawing={look(who, season)}
-              width={low ? 70 : tile - 16}
-              height={low ? (dock.height - 90) / 3 : Math.max(54, dock.height - 52)}
-            />
-            <span>{name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-const Book: React.FC<{ season: Season; met: readonly string[]; onClose: () => void }> = ({
-  season,
-  met,
-  onClose,
-}) => {
-  const [open, setOpen] = useState<string | null>(null);
-  const one = open ? member(open) : null;
-  return (
-    <div className="deed-end" role="dialog" aria-label="Metsaraamat">
-      <div className="ui-card deed-book">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="ui-title">Metsaraamat</h2>
-          <button type="button" className="ui-icon-btn" aria-label="Sulge" onClick={onClose}>
-            <X size={24} strokeWidth={3} aria-hidden />
-          </button>
-        </div>
-        <p className="deed-fact min-h-[3.2em]">
-          {one
-            ? met.includes(one.id)
-              ? one.fact
-              : 'Seda looma sa ei ole veel kohanud.'
-            : `${met.length} / ${CAST.length}`}
-        </p>
-        <ul className="deed-pages">
-          {CAST.map(({ id, name }) => {
-            const has = met.includes(id);
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-pressed={id === open}
-                  className={`deed-face w-full ${id === open ? 'deed-face-on' : ''}`}
-                  onClick={() => setOpen(id)}
-                >
-                  <span className={has ? '' : 'forest-unmet'}>
-                    <Fitted drawing={look(id, season)} width={70} height={66} act="stand" />
-                  </span>
-                  <span>{has ? name : '?'}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+            <button
+              type="button"
+              data-testid={need.done ? 'deed-helped' : 'deed-asks'}
+              data-kind={need.kind}
+              data-who={who.id}
+              aria-label={need.done ? who.name : taskOf(need).title}
+              className="absolute rounded-full"
+              style={{
+                left: -tall * 0.6,
+                top: -tall * 1.1 - (need.done ? 0 : 74),
+                width: tall * 1.2,
+                height: tall * 1.15 + (need.done ? 0 : 74),
+              }}
+              onClick={tap}
+            >
+              {!need.done && (
+                <span className="deed-bubble">
+                  <Wish need={need} season={season} size={50} />
+                </span>
+              )}
+            </button>
+            {open === who.id && <NameTag name={who.name} up={tall + 26} />}
+          </Walker>
+        );
+      })}
+      {hand &&
+        needs.slice(0, 1).map((need) => {
+          const spot = onGround(layout, ASKERS[0]!);
+          const tall = Math.max(52, 104 * unit * spot.scale * member(need.id).size);
+          return <Hand key={need.id} from={{ x: spot.x + 8, y: spot.y - tall - 34 }} z={4700} />;
+        })}
     </div>
   );
 };

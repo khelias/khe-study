@@ -50,6 +50,8 @@ export function dealNight(
   month: number,
   lately: readonly string[],
   rng: RngFunction,
+  /** One that has to be there. */
+  must?: string,
 ): Hidden[] {
   const about = shuffle(aboutIn(month, true), rng);
   const fresh = about.filter(({ id }) => !lately.includes(id));
@@ -62,7 +64,12 @@ export function dealNight(
     return i < 0 ? undefined : free.splice(i, 1)[0];
   };
   const hidden: Hidden[] = [];
-  for (const who of [...fresh, ...about.filter((one) => !fresh.includes(one))]) {
+  const order = [
+    ...about.filter(({ id }) => id === must),
+    ...fresh,
+    ...about.filter((one) => !fresh.includes(one)),
+  ];
+  for (const who of new Set(order)) {
     if (hidden.length === soughtAt(level)) break;
     const at = take(who.haunt);
     if (at !== undefined) hidden.push({ who, at });

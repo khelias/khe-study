@@ -235,7 +235,7 @@ const ROWS: readonly Row[] = [
   [
     'crane',
     'sookurg',
-    'Sügisel koguneb Matsalu lahele mõnel õhtul ööbima kuni 20 000 sookurge.',
+    'Mõnel sügisõhtul koguneb Matsalu lahele ööbima kuni 20 000 sookurge.',
     'water',
     0.95,
     'light',
@@ -264,11 +264,11 @@ const ROWS: readonly Row[] = [
   [
     'hawk',
     'kanakull',
-    'Kanakull ei söö ainult kanu, enamasti püüab ta pisinärilisi ja väiksemaid linde.',
+    'Kanakull ei söö ainult kanu, enamasti püüab ta metsalinde.',
     'tree',
     0.76,
     'light',
-    `${BIO}Linnud/ACCGEN2.htm`,
+    'https://hirundo.eoy.ee/files/Hirundo_2024_1_Vali.pdf',
   ],
   [
     'adder',

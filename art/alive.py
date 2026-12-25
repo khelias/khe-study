@@ -197,12 +197,32 @@ def step(name, p, f, s, z, w):
     return f, bs * (1 - foot) + s * foot, z
 
 
+def grow(name, part):
+    """a young one's head is large for its body"""
+    nf, nz = NECK.get(name, (0.012, 0.15))
+    v, c = part["v"], part["c"]
+    w = head(name, -v[:, 1], v[:, 2])
+    # An eye or a nose grows as one piece, with the head it sits on.
+    whole = np.abs(v - c).max() < 0.05
+    if whole or (part["eye"] > 0).all():
+        w = head(name, -c[:, 1], c[:, 2])
+    by, neck = (1 + (0.0 if name == "chick" else 0.24) * w)[:, None], np.array((0, -nf, nz))
+    part["v"], part["c"] = neck + (v - neck) * by, neck + (c - neck) * by
+
+
 def living(name, frames, right=False):
     """Takes what was just drawn as `name` and gives back a function that bends it into frame `i`. It faces left as
     drawn, or right; in a walk it turns further round, to go where it looks."""
+    young, name = name.startswith("young-"), name.removeprefix("young-")
+    if young and name in ("duck", "capercaillie"):  # a chick is built as the others are, facing us
+        name = "chick"
     empties = [o for o in sc.collection.objects if o.type == "EMPTY"]
     root = next((o for o in empties if o.name.startswith("squirrel")), None)
     place, parts = bake(name, root or next(o for o in empties if not o.parent))
+    if young:
+        place = place @ Matrix.Scale(0.68, 4)
+        for p in parts:
+            grow(name, p)
     walks = "walk" in frames[-1] and name != "bat"
     angle = 0 if name in (*SIDE, "bat", "squirrel") else 0.95 if walks else 0.6 if right else 0
     outer = Matrix.Rotation(angle if right else -angle, 4, "Z") @ Matrix.Diagonal((-1 if right else 1, 1, 1, 1))
