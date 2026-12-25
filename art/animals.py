@@ -421,6 +421,396 @@ def woodpecker():
     feather(o, (0, 0.05, 0.05), (0, 0.075, -0.0), 0.026, (0, -1, 0.2), ink)
 
 
+def wolf():
+    o, coat, light, dark = sitting(size=1.1), fur("7d7f86"), mat("e9e4d8", 0.8), mat("4a4a52", 0.75)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.046, 0, 0.25), (s * 0.06, 0.004, 0.31), 0.029, 0.009, 7)
+        inner = ball(mat("c9b3a4", 0.8), 0.018, (s * 0.051, -0.0225, 0.27), o, (0.6, 0.35, 1.2))
+        inner.rotation_euler = (0.1, s * 0.22, 0)
+    ruff = [q for s in (-1, 1) for q in limb((s * 0.062, -0.018, 0.19), (s * 0.082, -0.012, 0.148), 0.028, 0.012, 6)]
+    body(o, coat, light, [*ears, *ruff, *limb((0, -0.06, 0.196), (0, -0.118, 0.18), 0.036, 0.02)], wide=1.05)
+    clay([((s * 0.036, -0.06, 0.176), 0.027, (1.1, 0.8, 0.8)) for s in (-1, 1)] + limb((0, -0.075, 0.172), (0, -0.114, 0.17), 0.022, 0.015), light, o)
+    face(o, z=0.222, half=0.034, cheeks=False)
+    ball(mat("1c1412", 0.3, coat=0.8), 0.0125, (0, -0.137, 0.186), o, (1.2, 0.9, 0.9))
+    clay([((0.055 + 0.024 * i, 0.055, 0.035 + 0.006 * i), r, (1, 0.9, 1)) for i, r in enumerate((0.024, 0.032, 0.036, 0.034))], coat, o)
+    clay([((0.152, 0.053, 0.061), 0.026, (1.1, 0.9, 1))], dark, o)
+
+
+def boar():
+    dark = mat("4d3d33", 0.85, bump=0.9, scale=150)
+    o, light = sitting(size=1.14), mat("7a6353", 0.85)
+    ears = [q for s in (-1, 1) for q in limb((s * 0.05, 0, 0.245), (s * 0.078, 0.006, 0.292), 0.023, 0.008, 6)]
+    # The bristles that stand along its neck.
+    mane = [((0, 0.03 + 0.013 * i, 0.278 - 0.017 * i), 0.019, (0.6, 1, 1.3)) for i in range(8)]
+    snout = limb((0, -0.05, 0.196), (0, -0.128, 0.166), 0.043, 0.027, 8)
+    body(o, dark, light, [*ears, *mane, *snout], wide=1.22, head=0.074)
+    pad = cyl(mat("b98274", 0.5, coat=0.4), 0.0265, 0.012, (0, -0.15, 0.158), o, (P / 2 + 0.25, 0, 0), n=26)
+    pad.scale = (1.08, 0.9, 1)
+    for s in (-1, 1):
+        ball(mat("4a2a24", 0.5), 0.0055, (s * 0.0095, -0.1575, 0.16), o, (0.9, 0.6, 1.3), n=12)
+        tube([(s * 0.027, -0.114, 0.152), (s * 0.038, -0.123, 0.158), (s * 0.039, -0.124, 0.177)], 0.0052, mat("fbf3df", 0.35, coat=0.6), o)
+    face(o, z=0.224, half=0.036, y=-0.079, r=0.0115, cheeks=False)
+    tube([(0.06, 0.05, 0.06), (0.09, 0.055, 0.07), (0.102, 0.05, 0.052), (0.106, 0.05, 0.036)], 0.0052, dark, o)
+
+
+def roe_deer():
+    o, coat, light = sitting(size=1.08), fur("8f7a66"), mat("e8dccb", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.052, 0.004, 0.245), (s * 0.1, 0.006, 0.292), 0.024, 0.01, 7)
+        inner = ball(mat("e6cdbb", 0.8), 0.02, (s * 0.08, -0.0135, 0.272), o, (0.6, 0.3, 1.25))
+        inner.rotation_euler = (0, s * 0.8, 0)
+    body(o, coat, light, [*ears, *limb((0, -0.055, 0.198), (0, -0.104, 0.176), 0.032, 0.021)], head=0.066)
+    clay([((0, -0.106, 0.166), 0.0195, (1.05, 0.8, 0.75))], light, o)
+    face(o, z=0.219, half=0.039, y=-0.07, r=0.0155, cheeks=False)
+    ball(mat("1c1412", 0.3, coat=0.8), 0.0125, (0, -0.1225, 0.181), o, (1.25, 0.8, 0.85))
+    horn = mat("a98a63", 0.6, bump=0.4, scale=60)
+    for s in (-1, 1):
+        clay(limb((s * 0.022, 0.004, 0.26), (s * 0.032, 0.006, 0.352), 0.0085, 0.006, 9) + limb((s * 0.029, 0.004, 0.312), (s * 0.05, -0.006, 0.338), 0.006, 0.004, 5), horn, o)
+
+
+def marten():
+    o, coat, light = sitting(size=0.88), fur("6b4327"), mat("f3cf7e", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears.append(((s * 0.056, 0.002, 0.262), 0.024, (1, 0.5, 1.05)))
+        ball(mat("e8d3b4", 0.8), 0.0155, (s * 0.056, -0.0105, 0.262), o, (1, 0.4, 1))
+    body(o, coat, None, [*ears, *limb((0, -0.058, 0.19), (0, -0.099, 0.182), 0.031, 0.018)], wide=0.94)
+    # The yellow bib that tells it from the stone marten.
+    clay([((0, -0.044, 0.142), 0.031, (1.15, 0.7, 0.9)), ((0, -0.047, 0.11), 0.025, (1, 0.6, 1.1))], light, o)
+    face(o, z=0.215, half=0.031, y=-0.0775, cheeks=False)
+    ball(mat("241510", 0.3, coat=0.8), 0.0095, (0, -0.116, 0.186), o, (1.2, 0.85, 0.85))
+    clay([((0.05 + 0.021 * i, 0.055, 0.028 + 0.0024 * i * i), r, (1, 0.9, 1)) for i, r in enumerate((0.02, 0.027, 0.032, 0.034, 0.032, 0.026))], fur("523019"), o)
+
+
+def songbird(turn, size, back, breast, head, cap, wing, bar):
+    """a small bird on its two feet; gives its root back for what only it has"""
+    o = sitting(turn=turn, size=size)
+    clay([((0, 0.006, 0.09), 0.068, (1.04, 1, 1.05)), *limb((0, 0.05, 0.075), (0, 0.12, 0.045), 0.026, 0.014, 7)], back, o)
+    clay([((0, -0.022, 0.092), 0.0625, (1.02, 0.86, 1.08))], breast, o)
+    clay([((0, -0.006, 0.182), 0.0615, (1.08, 1, 0.95))], head, o)
+    clay([((0, -0.0045, 0.2025), 0.0595, (1.08, 1.01, 0.76))], cap, o)
+    for s in (-1, 1):
+        one = ball(wing, 1, (s * 0.063, 0.02, 0.096), o, (0.015, 0.05, 0.045), n=26)
+        one.rotation_euler = (-0.35, s * -0.1, 0)
+        ball(bar, 1, (s * 0.0745, 0.004, 0.104), o, (0.007, 0.008, 0.024), n=16)
+        for k in (-1, 0, 1):
+            tube([(s * 0.026, -0.012, 0.022), (s * 0.026 + k * 0.012, -0.044, 0.006)], 0.0046, mat("6d5a4c", 0.6), o, smooth=False)
+    return o
+
+
+def tit():
+    ink, white, yellow = fur("20242e"), mat("fbf7ec", 0.8), fur("f2c72e")
+    o = songbird(-0.36, 0.74, fur("7f8f4a"), yellow, ink, ink, fur("6f8aa0"), white)
+    for s in (-1, 1):
+        ball(white, 1, (s * 0.0405, -0.036, 0.176), o, (0.027, 0.028, 0.0215), n=24)
+        eye(o, (s * 0.033, -0.058, 0.2045), 0.0115)
+    clay([((0, -0.056, 0.146), 0.018, (1.4, 0.7, 0.8)), *limb((0, -0.072, 0.135), (0, -0.0735, 0.05), 0.0105, 0.007, 9)], ink, o)
+    cyl(mat("33343a", 0.35, coat=0.6), 0.0105, 0.03, (0, -0.075, 0.185), o, (P / 2 + 0.1, 0, 0), r2=0.002, n=16)
+
+
+def bullfinch():
+    ink, white, red = fur("1f2027"), mat("fbf7ec", 0.8), fur("e0523c")
+    o = songbird(-0.3, 0.82, fur("8b94a3"), red, red, ink, ink, white)
+    clay([((0, -0.053, 0.182), 0.022, (1.2, 0.7, 1))], ink, o)
+    for s in (-1, 1):
+        eye(o, (s * 0.0335, -0.0585, 0.202), 0.0115)
+    cyl(mat("2b2b30", 0.35, coat=0.6), 0.0175, 0.026, (0, -0.072, 0.179), o, (P / 2 + 0.15, 0, 0), r2=0.003, n=20)
+
+
+def badger():
+    o, coat, light, ink = sitting(size=1.0), fur("8a8b8f"), mat("f7f3ea", 0.8), mat("26262b", 0.75)
+    ears = [((s * 0.06, 0.004, 0.256), 0.0185, (1, 0.6, 1)) for s in (-1, 1)]
+    body(o, coat, ink, [], wide=1.22, head=0.07)
+    clay([((0, -0.0165, 0.206), 0.072, (1.1, 1, 0.92)), *limb((0, -0.06, 0.192), (0, -0.112, 0.178), 0.034, 0.018)], light, o)
+    clay(ears, ink, o)
+    for s in (-1, 1):  # the two dark stripes through its eyes
+        clay(limb((s * 0.042, 0.012, 0.268), (s * 0.039, -0.062, 0.232), 0.019, 0.02, 6) + limb((s * 0.039, -0.066, 0.222), (s * 0.02, -0.095, 0.186), 0.018, 0.009, 5), ink, o)
+        eye(o, (s * 0.038, -0.0865, 0.219), 0.0125)
+    ball(mat("1c1412", 0.3, coat=0.8), 0.0125, (0, -0.128, 0.184), o, (1.2, 0.9, 0.9))
+
+
+def raccoon_dog():
+    o, coat, light, ink = sitting(size=0.98), fur("84705a"), mat("e3d6bf", 0.8), mat("2f2723", 0.75)
+    ears = [((s * 0.058, 0.004, 0.258), 0.021, (1, 0.6, 1)) for s in (-1, 1)]
+    ruff = [q for s in (-1, 1) for q in limb((s * 0.066, -0.012, 0.2), (s * 0.084, -0.006, 0.15), 0.031, 0.017, 6)]
+    body(o, coat, ink, [*ears, *ruff], wide=1.2, head=0.07)
+    clay([((0, -0.062, 0.18), 0.03, (1.15, 1, 0.8)), *limb((0, -0.07, 0.186), (0, -0.108, 0.18), 0.02, 0.012), ((0, -0.05, 0.236), 0.024, (1.3, 0.7, 0.7))], light, o)
+    for s in (-1, 1):  # its mask
+        clay([((s * 0.036, -0.06, 0.208), 0.023, (1.25, 0.75, 0.95)), ((s * 0.056, -0.043, 0.188), 0.018, (1, 0.8, 1))], ink, o)
+        eye(o, (s * 0.034, -0.081, 0.212), 0.0115)
+    ball(mat("1c1412", 0.3, coat=0.8), 0.0105, (0, -0.121, 0.184), o, (1.2, 0.9, 0.9))
+    clay([((0.06 + 0.02 * i, 0.05, 0.036 + 0.006 * i), r, (1, 0.95, 1)) for i, r in enumerate((0.028, 0.036, 0.038, 0.03))], coat, o)
+
+
+def otter():
+    o, coat, light = sitting(size=1.0), smooth("6a4a33", 0.5), mat("d9c3a4", 0.7)
+    ears = [((s * 0.066, 0.004, 0.235), 0.0135, (1, 0.7, 1)) for s in (-1, 1)]
+    body(o, coat, light, ears, wide=0.96, head=0.07)
+    clay([((0, -0.071, 0.182), 0.031, (1.5, 0.75, 0.75)), ((0, -0.05, 0.158), 0.034, (1.2, 0.7, 0.7))], light, o)
+    face(o, z=0.217, half=0.035, y=-0.079, cheeks=False)
+    ball(mat("2a1a16", 0.3, coat=0.8), 0.0135, (0, -0.099, 0.197), o, (1.35, 0.8, 0.8))
+    for s in (-1, 1):
+        for k in (-1, 0, 1):
+            tube([(s * 0.034, -0.088, 0.183 + 0.006 * k), (s * 0.074, -0.088, 0.184 + 0.014 * k)], 0.0011, mat("f4ecdc", 0.6), o, smooth=False)
+    clay(limb((0.04, 0.05, 0.03), (0.21, 0.05, 0.012), 0.032, 0.01, 12), coat, o)
+
+
+def stoat(white):
+    def draw():
+        coat, light = (fur("f6f3ec"), None) if white else (fur("a5673a"), mat("fbf5e6", 0.8))
+        o = sitting(size=0.72)
+        ears = [((s * 0.05, 0.002, 0.258), 0.0225, (1, 0.5, 1)) for s in (-1, 1)]
+        for s in (-1, 1):
+            ball(mat("e9b9a6", 0.8), 0.014, (s * 0.05, -0.0105, 0.258), o, (1, 0.4, 1))
+        body(o, coat, light, [*ears, ((0, -0.066, 0.186), 0.028, (1.1, 0.9, 0.8))], wide=0.86, head=0.066)
+        face(o, z=0.213, half=0.031, y=-0.0735)
+        ball(mat("c8736a" if white else "2a1a16", 0.3, coat=0.8), 0.0085, (0, -0.0935, 0.191), o, (1.2, 0.8, 0.8))
+        clay(limb((0.04, 0.05, 0.03), (0.125, 0.05, 0.07), 0.019, 0.015, 8), coat, o)
+        # Its tail's tip is black in winter too.
+        clay(limb((0.128, 0.05, 0.073), (0.165, 0.05, 0.1), 0.0165, 0.008, 6), mat("1f1c1e", 0.75), o)
+
+    return draw
+
+
+def mole():
+    o, coat, skin = sitting(size=0.72), fur("33323a"), mat("eeb0a0", 0.65)
+    clay([((0, 0, 0.085), 0.082, (1.05, 0.98, 1.05)), ((0, -0.016, 0.16), 0.066, (1.05, 1, 0.95)), *limb((0, -0.06, 0.158), (0, -0.108, 0.148), 0.034, 0.016)], coat, o)
+    ball(skin, 0.0165, (0, -0.124, 0.147), o, (1, 0.9, 0.9))
+    for s in (-1, 1):
+        eye(o, (s * 0.027, -0.076, 0.184), 0.0062)
+        paw = [((s * 0.083, -0.045, 0.092), 0.03, (0.75, 1, 1.1))]
+        paw += [q for k in range(4) for q in limb((s * 0.088, -0.056, 0.104 - 0.012 * k), (s * (0.118 - 0.004 * k), -0.074, 0.122 - 0.02 * k), 0.0085, 0.0035, 5)]
+        clay(paw, skin, o)
+        ball(skin, 0.02, (s * 0.04, -0.06, 0.012), o, (0.9, 1.5, 0.6))
+
+
+def red_deer():
+    o, coat, light = sitting(size=1.24), fur("a8623a"), mat("e6cda9", 0.8)
+    ears = []
+    for s in (-1, 1):
+        ears += limb((s * 0.054, 0.004, 0.238), (s * 0.108, 0.006, 0.258), 0.021, 0.008, 7)
+    neck = [((0, -0.018, 0.13), 0.052, (1.15, 0.9, 0.9))]
+    body(o, coat, light, [*ears, *limb((0, -0.055, 0.198), (0, -0.108, 0.174), 0.033, 0.023)], head=0.065)
+    clay(neck, fur("7d4427"), o)
+    clay([((0, -0.108, 0.163), 0.021, (1.05, 0.8, 0.75))], light, o)
+    face(o, z=0.219, half=0.038, y=-0.069, r=0.0145, cheeks=False)
+    ball(mat("1c1412", 0.3, coat=0.8), 0.013, (0, -0.1275, 0.18), o, (1.25, 0.8, 0.85))
+    horn = mat("d3b489", 0.6, bump=0.3, scale=60)
+    for s in (-1, 1):
+        beam = [(0.026, 0.262), (0.062, 0.3), (0.088, 0.35), (0.09, 0.405)]
+        for (x0, z0), (x1, z1) in zip(beam, beam[1:]):
+            clay(limb((s * x0, 0.004, z0), (s * x1, 0.004, z1), 0.0095, 0.0085, 8), horn, o)
+        for (x0, z0), (x1, z1) in (((0.045, 0.28), (0.034, 0.318)), ((0.08, 0.334), (0.128, 0.352)), ((0.09, 0.385), (0.126, 0.415)), ((0.09, 0.4), (0.07, 0.436))):
+            clay(limb((s * x0, 0.002, z0), (s * x1, -0.008, z1), 0.0075, 0.0035, 7), horn, o)
+
+
+def big_bird(turn, size, coat, breast, wing, head=0.055, neck=0.0, legs="6d5a4c", tail=None):
+    """a bird taller than a songbird; `neck` lifts its head"""
+    o = sitting(turn=turn, size=size)
+    z = 0.215 + neck
+    clay([((0, 0.006, 0.11), 0.078, (1.02, 1, 1.12)), ((0, -0.006, z), head, (1.02, 1.02, 0.98)), *limb((0, 0, 0.16), (0, -0.004, z - 0.02), 0.052 if not neck else 0.034, 0.042 if not neck else 0.026, 9)], coat, o)
+    clay([((0, -0.026, 0.108), 0.066, (1, 0.86, 1.12))], breast, o)
+    for s in (-1, 1):
+        one = ball(wing, 1, (s * 0.074, 0.02, 0.112), o, (0.017, 0.056, 0.066), n=26)
+        one.rotation_euler = (-0.3, s * -0.08, 0)
+        for k in (-1, 0, 1):
+            tube([(s * 0.03, -0.012, 0.03), (s * 0.03 + k * 0.015, -0.05, 0.007)], 0.0056, mat(legs, 0.6), o, smooth=False)
+    if tail:
+        clay(limb((0, 0.06, 0.08), (0, 0.13, 0.05), 0.034, 0.02, 7), tail, o)
+    return o, z
+
+
+def beak(o, z, colour, thick=0.0145, long=0.045, y=-0.058, dip=0.12):
+    return cyl(mat(colour, 0.35, coat=0.6), thick, long, (0, y - long * 0.42, z - 0.006), o, (P / 2 + dip, 0, 0), r2=0.0025, n=18)
+
+
+def capercaillie():
+    ink, brown = fur("23262d"), fur("4d3526")
+    o, z = big_bird(-0.32, 1.12, ink, smooth("1e5a4c", 0.45), brown, 0.054, 0.03, "8d7f70")
+    # The tail stands up as a fan.
+    for i in range(9):
+        a = (i - 4) * 0.27
+        feather(o, (0, 0.062, 0.1), (0.15 * math.sin(a), 0.088, 0.1 + 0.165 * math.cos(a)), 0.034, (0, -1, 0), ink)
+    for s in (-1, 1):
+        ball(mat("d8322b", 0.6), 0.0125, (s * 0.031, -0.044, z + 0.024), o, (1.2, 0.7, 0.65))
+        eye(o, (s * 0.031, -0.051, z + 0.008), 0.011)
+    beak(o, z, "efe3c4", 0.0165, 0.04)
+    clay(limb((0, -0.05, z - 0.03), (0, -0.056, z - 0.062), 0.014, 0.006, 5), ink, o)
+
+
+def raven():
+    ink = smooth("20222b", 0.4)
+    o, z = big_bird(-0.36, 0.98, ink, fur("272a35"), smooth("1a1c26", 0.35), 0.06, 0, "2a2a2e", ink)
+    for s in (-1, 1):
+        eye(o, (s * 0.034, -0.053, z + 0.012), 0.0125)
+    beak(o, z, "2e2f36", 0.0185, 0.062, dip=0.2)
+    clay(limb((0, -0.044, z - 0.035), (0, -0.05, z - 0.07), 0.022, 0.012, 5), ink, o)
+
+
+def jay():
+    coat, white, ink = fur("c79a80"), mat("fbf5ea", 0.8), fur("26242a")
+    o, z = big_bird(-0.34, 0.86, coat, fur("d8b09a"), ink, 0.06, 0, "a97f63", ink)
+    clay([((0, -0.045, z - 0.03), 0.024, (1.1, 0.7, 0.8))], white, o)
+    for s in (-1, 1):
+        clay(limb((s * 0.02, -0.056, z - 0.018), (s * 0.034, -0.05, z - 0.046), 0.012, 0.008, 5), ink, o)
+        eye(o, (s * 0.034, -0.053, z + 0.01), 0.0115)
+        for k in range(4):  # the blue on its wing
+            ball(smooth(("2f8fe0", "bfe2fb")[k % 2], 0.35), 1, (s * 0.0885, -0.008 + 0.003 * k, 0.142 - 0.0125 * k), o, (0.007, 0.022, 0.0062), n=14)
+    for x in (-0.018, 0, 0.018):
+        ball(ink, 0.006, (x, -0.036, z + 0.05), o, (0.8, 1.6, 0.5), n=10)
+    beak(o, z, "33302f", 0.0145, 0.04)
+
+
+def crane():
+    grey_, ink, white = fur("a9adb4"), fur("2a2c33"), mat("f7f4ec", 0.8)
+    o = sitting(turn=-0.5, size=1.06)
+    leg = mat("4a4a50", 0.6)
+    for s in (-1, 1):
+        tube([(s * 0.026, 0.01, 0.13), (s * 0.026, 0.004, 0.07), (s * 0.026, 0, 0.008)], 0.0062, leg, o, smooth=False)
+        for k in (-1, 0, 1):
+            tube([(s * 0.026, 0, 0.01), (s * 0.026 + k * 0.016, -0.034, 0.006)], 0.0046, leg, o, smooth=False)
+    clay([((0, 0.02, 0.17), 0.066, (1, 1.2, 0.86)), *limb((0, -0.03, 0.19), (0, -0.05, 0.3), 0.036, 0.02, 9)], grey_, o)
+    clay([*limb((0, -0.05, 0.27), (0, -0.054, 0.322), 0.0215, 0.022, 6), ((0, -0.058, 0.338), 0.034, (1, 1.1, 0.95))], ink, o)
+    ball(mat("d8322b", 0.6), 0.02, (0, -0.056, 0.362), o, (1, 1.05, 0.55))
+    for s in (-1, 1):
+        clay(limb((s * 0.025, -0.045, 0.345), (s * 0.02, -0.032, 0.29), 0.0125, 0.008, 6), white, o)
+        eye(o, (s * 0.024, -0.082, 0.345), 0.0095)
+        one = ball(grey_, 1, (s * 0.06, 0.03, 0.175), o, (0.016, 0.066, 0.045), n=24)
+        one.rotation_euler = (-0.25, 0, 0)
+    for i in range(7):  # the drooping feathers over its tail
+        clay(limb((0.014 * (i - 3), 0.08, 0.18), (0.024 * (i - 3), 0.13, 0.12), 0.019, 0.008, 6), fur("6e727b"), o)
+    cyl(mat("8b8f70", 0.4, coat=0.5), 0.0105, 0.06, (0, -0.116, 0.333), o, (P / 2 + 0.12, 0, 0), r2=0.002, n=16)
+
+
+def cuckoo():
+    grey_, white, ink = fur("8d97a5"), mat("f4f0e6", 0.8), mat("4a4d57", 0.8)
+    o, z = big_bird(-0.36, 0.82, grey_, white, fur("6b7482"), 0.056, 0, "e5b32e", ink)
+    for row in range(5):  # the bars across its breast
+        h = 0.155 - 0.022 * row
+        half = 0.043 - 0.0035 * abs(row - 1.5)
+        tube([(x * half, -0.0235 - math.sqrt(max(0.0, 1 - (x * half / 0.067) ** 2 - ((h - 0.108) / 0.0745) ** 2)) * 0.0585, h) for x in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 0.0032, ink, o)
+    for s in (-1, 1):
+        ball(mat("f0c030", 0.4), 0.014, (s * 0.032, -0.047, z + 0.01), o, (1, 0.6, 1))
+        eye(o, (s * 0.0325, -0.053, z + 0.01), 0.0098)
+    beak(o, z, "3c3a3a", 0.0115, 0.034)
+
+
+def crossbill():
+    red, brown = fur("c8452f"), fur("5a4238")
+    o = songbird(-0.34, 0.82, brown, red, red, red, brown, mat("7a5a48", 0.8))
+    for s in (-1, 1):
+        eye(o, (s * 0.0335, -0.0585, 0.202), 0.0115)
+    horn = mat("6b625a", 0.4, coat=0.5)
+    # The two halves of its beak cross.
+    tube([(0.002, -0.062, 0.187), (0.004, -0.088, 0.188), (0.01, -0.106, 0.172)], 0.0088, horn, o)
+    tube([(-0.002, -0.062, 0.176), (-0.004, -0.086, 0.174), (-0.011, -0.102, 0.187)], 0.0075, horn, o)
+
+
+def hawk():
+    slate, white, ink = fur("5c6673"), mat("f5f1e8", 0.8), mat("5a606b", 0.8)
+    o, z = big_bird(-0.34, 1.08, slate, white, fur("4c5562"), 0.056, 0, "e5b32e", slate)
+    for row in range(6):
+        h = 0.168 - 0.021 * row
+        half = 0.046 - 0.004 * abs(row - 2)
+        tube([(x * half, -0.0235 - math.sqrt(max(0.0, 1 - (x * half / 0.067) ** 2 - ((h - 0.108) / 0.0745) ** 2)) * 0.0585, h) for x in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 0.0026, ink, o)
+    for s in (-1, 1):
+        clay(limb((s * 0.012, -0.05, z + 0.028), (s * 0.05, -0.024, z + 0.036), 0.0085, 0.0085, 6), white, o)
+        ball(mat("f0b21e", 0.3, coat=0.8), 0.015, (s * 0.031, -0.048, z + 0.008), o, (1, 0.6, 1))
+        eye(o, (s * 0.0315, -0.0545, z + 0.008), 0.0102)
+    hook = mat("33343a", 0.3, coat=0.7)
+    ball(mat("e8b93a", 0.4), 0.0145, (0, -0.056, z - 0.004), o, (1, 0.8, 0.8))
+    tube([(0, -0.06, z - 0.003), (0, -0.082, z - 0.006), (0, -0.09, z - 0.026)], 0.0095, hook, o)
+
+
+def adder():
+    o = group(rot=(0, 0, -0.2), size=1.0)
+    skin, ink = mat("9a9384", 0.6, bump=0.4, scale=140), mat("2c2826", 0.7)
+    # It lies in three bends, and lifts its head.
+    way = [(0.19 - 0.0046 * i, 0.062 * math.sin(i * 0.2) + 0.02, 0.026) for i in range(48)]
+    x, y, z = way[-1]
+    way += [(x + (-0.045 - x) * t, y + (-0.07 - y) * t, z + 0.165 * t**1.3) for t in [k / 14 for k in range(1, 15)]]
+    clay([(q, 0.008 + 0.019 * min(1, i / 16) - 0.006 * max(0, i - 50) / 12, (1, 1, 1)) for i, q in enumerate(way)], skin, o)
+    clay([((-0.045, -0.078, 0.196), 0.037, (1.05, 1.25, 0.8))], skin, o)
+    zig = [(x, y - 0.009 + 0.0075 * (1 if i % 2 else -1), z - 0.002 + 0.0068 + 0.0185 * min(1, (2 * i + 3) / 16)) for i, (x, y, z) in enumerate(way[3:50:2])]
+    tube(zig, 0.0052, ink, o, smooth=False)
+    for s in (-1, 1):
+        ball(mat("c9502e", 0.3, coat=0.8), 0.0105, (-0.045 + s * 0.026, -0.107, 0.207), o)
+        eye(o, (-0.045 + s * 0.0265, -0.1125, 0.207), 0.0085)
+    for s in (-1, 1):
+        tube([(-0.045, -0.122, 0.187), (-0.045, -0.143, 0.183), (-0.045 + 0.007 * s, -0.156, 0.181)], 0.0017, mat("c43a34", 0.5), o, smooth=False)
+
+
+def lizard():
+    o = group(rot=(0, 0, -0.35), size=0.92)
+    skin, light, ink = mat("8a6a43", 0.6, bump=0.4, scale=140), mat("d9b878", 0.7), mat("4c3521", 0.75)
+    clay([*limb((0.1, 0.01, 0.038), (-0.05, 0, 0.044), 0.03, 0.036, 10), *limb((-0.05, 0, 0.046), (-0.112, 0, 0.076), 0.03, 0.026, 7), ((-0.137, 0, 0.083), 0.0305, (1.35, 1, 0.82)), *limb((0.1, 0.01, 0.036), (0.2, 0.05, 0.014), 0.026, 0.012, 9), *limb((0.2, 0.05, 0.014), (0.265, 0.01, 0.01), 0.012, 0.004, 9)], skin, o)
+    clay(limb((0.07, -0.018, 0.026), (-0.115, -0.014, 0.05), 0.019, 0.018, 12), light, o)
+    for x in (-0.055, 0.075):
+        for s in (-1, 1):
+            clay(limb((x, s * 0.026, 0.036), (x - 0.02, s * 0.066, 0.026), 0.0125, 0.0095, 6) + limb((x - 0.02, s * 0.066, 0.026), (x - 0.036, s * 0.072, 0.007), 0.0095, 0.008, 5), skin, o)
+            for k in (-1, 0, 1):
+                tube([(x - 0.036, s * 0.072, 0.007), (x - 0.055, s * 0.072 + 0.011 * k, 0.004)], 0.003, skin, o, smooth=False)
+    for i in range(9):
+        ball(ink, 0.0072, (0.09 - 0.02 * i, -0.027 - 0.003 * (i % 2), 0.055 + 0.002 * (i % 3)), o, (1.4, 0.7, 0.8), n=10)
+    for s in (-1, 1):
+        eye(o, (-0.149, s * 0.0265, 0.095), 0.0095, out=(0, s))
+
+
+def ant():
+    o = group(rot=(0, 0, -0.3), size=0.86)
+    red, ink = smooth("a5402a", 0.35), smooth("2a1d1c", 0.3)
+    clay([((0.09, 0, 0.092), 0.056, (1.25, 0.95, 0.95))], ink, o)
+    clay([((0.012, 0, 0.082), 0.026, (1.2, 0.9, 1)), ((-0.03, 0, 0.09), 0.03, (1.15, 0.95, 1))], red, o)
+    clay([((-0.092, 0, 0.112), 0.047, (1, 1.05, 1))], red, o)
+    for s in (-1, 1):
+        for x, far in ((-0.045, -0.07), (-0.012, 0.0), (0.02, 0.07)):
+            tube([(x, s * 0.02, 0.078), (x + far * 0.45, s * 0.062, 0.1), (x + far, s * 0.092, 0.005)], 0.0052, ink, o, smooth=False)
+        tube([(-0.12, s * 0.02, 0.145), (-0.145, s * 0.036, 0.182), (-0.185, s * 0.042, 0.172)], 0.004, ink, o, smooth=False)
+        tube([(-0.127, s * 0.018, 0.09), (-0.148, s * 0.016, 0.084), (-0.152, s * 0.003, 0.081)], 0.0055, ink, o)
+        eye(o, (-0.112, s * 0.037, 0.126), 0.0115, out=(-0.4, s))
+
+
+def ladybird():
+    o = group(rot=(0, 0, -0.35), size=0.8)
+    red, ink = smooth("d92e22", 0.22), smooth("1d1a1d", 0.3)
+    ball(red, 1, (0.02, 0, 0.055), o, (0.1, 0.086, 0.075), n=44)
+    ball(ink, 1, (0.018, 0, 0.05), o, (0.0985, 0.0835, 0.05), n=40)
+    clay([((-0.083, 0, 0.055), 0.04, (0.9, 1.15, 0.95))], ink, o)
+    tube([(0.02 + 0.1 * math.cos(a) * 1.004, 0, 0.055 + 0.075 * math.sin(a) * 1.004) for a in [0.15 + 0.11 * i for i in range(26)]], 0.0026, ink, o)
+    for s in (-1, 1):
+        for x, up_ in ((-0.03, 0.75), (0.035, 0.95), (0.075, 0.6)):
+            c = Vector(((x - 0.02) / 0.1, s * math.sqrt(max(0.02, 1 - ((x - 0.02) / 0.1) ** 2 - up_**2 * 0.7)), up_ * 0.8))
+            c.normalize()
+            ball(ink, 1, (0.02 + 0.1 * c.x, 0.086 * c.y, 0.055 + 0.075 * c.z), o, (0.016, 0.014, 0.014), n=18)
+        ball(mat("fbf7ec", 0.6), 0.0125, (-0.1, s * 0.026, 0.074), o, (0.7, 1, 0.8), n=14)
+        eye(o, (-0.1145, s * 0.0215, 0.058), 0.0088, out=(-0.6, s * 0.6))
+        tube([(-0.108, s * 0.012, 0.085), (-0.13, s * 0.024, 0.108), (-0.146, s * 0.026, 0.107)], 0.003, ink, o)
+        for x in (-0.045, 0.01, 0.06):
+            tube([(x, s * 0.06, 0.03), (x - 0.008, s * 0.102, 0.022), (x - 0.012, s * 0.112, 0.004)], 0.0048, ink, o, smooth=False)
+    ball(ink, 1, (-0.052, 0, 0.1125), o, (0.017, 0.014, 0.011), n=18)
+
+
+def butterfly():
+    """a peacock with its wings open towards whoever looks"""
+    o = group(rot=(0.12, 0, -0.25), size=0.9)
+    rust, ink = mat("b9402a", 0.7), mat("2b1e1c", 0.75)
+    clay(limb((0, 0, 0.06), (0, -0.004, 0.175), 0.0105, 0.013, 10) + [((0, -0.006, 0.192), 0.0165, (1, 1, 1))], ink, o)
+    for s in (-1, 1):
+        for shape, y in (([(0, 0.17), (0.035, 0.225), (0.1, 0.262), (0.142, 0.256), (0.138, 0.215), (0.122, 0.165), (0.06, 0.125), (0, 0.115)], 0.004), ([(0, 0.135), (0.06, 0.13), (0.112, 0.128), (0.12, 0.09), (0.098, 0.052), (0.06, 0.036), (0.022, 0.06), (0, 0.09)], 0.009)):
+            pts = [(s * x, z) for x, z in shape]
+            cut(pts if s < 0 else pts[::-1], y, rust, o, th=0.003, bevel=0.004)
+        for x, z, r in ((0.11, 0.222, 0.026), (0.086, 0.083, 0.021)):
+            for q, (c, k) in enumerate((("f0cf7a", 1), ("2f3f8f", 0.72), ("7fb4ee", 0.42), ("241a22", 0.24))):
+                ball(mat(c, 0.6), 1, (s * x, -0.0035 - 0.0012 * q, z), o, (r * k, 0.0026, r * k), n=22)
+        for k in range(3):
+            ball(ink, 1, (s * (0.045 + 0.016 * k), -0.0035, 0.222 + 0.009 * k), o, (0.0065, 0.0028, 0.011), n=14)
+        tube([(s * 0.006, -0.01, 0.204), (s * 0.024, -0.016, 0.24), (s * 0.04, -0.016, 0.262)], 0.0018, ink, o)
+        ball(ink, 0.0044, (s * 0.04, -0.016, 0.263), o, n=10)
+        eye(o, (s * 0.0085, -0.02, 0.195), 0.0068)
+
+
 # --- the things of the meadow and of the river's day
 
 
@@ -560,6 +950,31 @@ ALL = {
     "flying-squirrel": flying_squirrel,
     "lynx": lynx,
     "woodpecker": woodpecker,
+    "wolf": wolf,
+    "boar": boar,
+    "roe-deer": roe_deer,
+    "marten": marten,
+    "tit": tit,
+    "bullfinch": bullfinch,
+    "badger": badger,
+    "raccoon-dog": raccoon_dog,
+    "otter": otter,
+    "stoat": stoat(False),
+    "stoat-white": stoat(True),
+    "mole": mole,
+    "red-deer": red_deer,
+    "capercaillie": capercaillie,
+    "raven": raven,
+    "jay": jay,
+    "crane": crane,
+    "cuckoo": cuckoo,
+    "crossbill": crossbill,
+    "hawk": hawk,
+    "adder": adder,
+    "lizard": lizard,
+    "ant": ant,
+    "ladybird": ladybird,
+    "butterfly": butterfly,
     "magpie-1": magpie(True),
     "magpie-2": magpie(False),
     "heap": heap,
@@ -573,8 +988,13 @@ ALL = {
 }
 # Those that blink, look round and sing, and those that walk: `-walk` to the left, `-walk-right` to the right.
 LIVELY = ("hedgehog", "rabbit", "frog", "mouse", "owl", "duck", "snail", "bear", "fox", "rooster")
-FOREST = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "flying-squirrel", "lynx", "woodpecker")
-WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx")
+FOREST = (
+    "beaver", "hare", "hare-brown", "moose", "moose-bare", "flying-squirrel", "lynx", "woodpecker",
+    "wolf", "boar", "roe-deer", "marten", "tit", "bullfinch", "badger", "raccoon-dog",
+    "otter", "stoat", "stoat-white", "mole", "red-deer", "capercaillie", "raven", "jay",
+    "cuckoo", "crossbill", "hawk",
+)
+WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "marten")
 LIVING = {
     **{name: (name, alive.POSES, False) for name in LIVELY},
     "bat": ("bat", alive.STEPS, False),

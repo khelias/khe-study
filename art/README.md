@@ -91,6 +91,14 @@ so each has a folder. All of it takes about half an hour. The animals are those 
     uv run --with pillow python art/pack.py forest /tmp/signs
     npx prettier --write src/games/ownForest/art/places.json
 
+What the animals' deeds need besides, the beaver's stream, dam and trees and the
+jay's acorns, is `deeds.py`; `pack.py` writes it to
+`src/games/ownForest/deeds/art/`.
+
+    draw art/deeds.py -- /tmp/deeds 64 3
+    uv run --with pillow python art/pack.py deeds /tmp/deeds
+    npx prettier --write src/games/ownForest/deeds/art/places.json
+
 ## The bridge
 
 Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;
