@@ -36,7 +36,12 @@ export const Stage: React.FC<{
     return () => watch.disconnect();
   }, []);
   return (
-    <div ref={box} className={`absolute inset-0 select-none overflow-clip ${className}`}>
+    <div
+      ref={box}
+      // A finger held down is a move here, and no wish to save a picture.
+      className={`deed-stage absolute inset-0 select-none overflow-clip ${className}`}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       {size && size.width > 0 && children(size)}
     </div>
   );
@@ -46,12 +51,23 @@ export const Stage: React.FC<{
 export const Ground: React.FC<{
   layout: Pick<ForestLayout, 'clearing' | 'unit'>;
   season: Season;
-  things: readonly { thing: ForestThing; x: number; y: number; scale: number; shape?: Shape }[];
+  things: readonly {
+    thing: ForestThing;
+    x: number;
+    y: number;
+    scale: number;
+    shape?: Shape;
+    className?: string;
+  }[];
 }> = ({ layout, season, things }) => (
   <>
     <Clearing url={clearingUrl(season)} {...layout.clearing} />
-    {things.map(({ thing, x, y, scale, shape = thing }) => (
-      <span key={thing} className="absolute left-0 top-0" style={{ zIndex: Math.round(y) }}>
+    {things.map(({ thing, x, y, scale, shape = thing, className = '' }) => (
+      <span
+        key={thing}
+        className={`absolute left-0 top-0 ${className}`}
+        style={{ zIndex: Math.round(y) }}
+      >
         <FlatPiece {...thingDrawing(shape, season)} x={x} y={y} size={layout.unit * scale} />
       </span>
     ))}

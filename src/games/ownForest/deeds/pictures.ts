@@ -3,6 +3,7 @@ import { animalBox, animalUrl, type AnimalName } from '../../../components/anima
 import { byName, pictureSet, type PictureSet } from '../../../components/world/pictureSet';
 import { FOREST_THINGS, isAnimal, type Season } from '../../../engine/ownForest';
 import { clearingUrl, figure, thingDrawing, type Drawing, type Going } from '../pictures';
+import { runs, type Food } from './foods';
 import places from './art/places.json';
 
 const URLS = byName(
@@ -29,6 +30,12 @@ export function look(id: string, season: Season, going: Going = null): Drawing {
   const steps = going && named(`${name}-walk${going === 'right' ? '-right' : ''}`);
   return steps && steps.url ? steps : named(name);
 }
+
+/** A food as it lies there, or an animal that is caught as it runs by. */
+export const foodDrawing = (food: Food, season: Season, going: Going = null): Drawing =>
+  runs(food)
+    ? look(food, season, going)
+    : piece(food === 'acorn' ? 'acorn' : (`food-${food}` as DeedPiece));
 
 const YOUNG: Readonly<Record<string, string>> = { moose: 'moose-bare', rabbit: 'hare-brown' };
 const youngName = (id: string, going: Going = null) =>

@@ -23,7 +23,13 @@ export type Food = string;
 export interface Page {
   family?: Family;
   home: { says: string; at: readonly ForestHome[] };
-  food: { says: string; cold?: string; eats: readonly Food[]; coldEats?: readonly Food[] };
+  food: {
+    says: string;
+    cold?: string;
+    spring?: string;
+    eats: readonly Food[];
+    coldEats?: readonly Food[];
+  };
   /** How it goes, for one with tracks to follow. */
   moves?: string;
   fact: string;
@@ -259,7 +265,7 @@ const OTHERS: Readonly<Record<string, Living>> = {
     home: 'Saarma urg on vee ääres kaldas.',
     at: ['pond'],
     food: 'Saarmas püüab kalu ja konni.',
-    cold: 'Talvel otsib saarmas vett, mis ei ole jäätunud.',
+    cold: 'Talvel püüab saarmas kalu seal, kus vesi ei ole jäätunud.',
     eats: ['pond', 'frog', 'mouse', 'duck'],
     coldEats: ['pond', 'frog', 'mouse'],
     sources: [
@@ -343,7 +349,7 @@ const OTHERS: Readonly<Record<string, Living>> = {
     ],
   },
   cuckoo: {
-    home: 'Kägu elab metsas ja vee ääres tihnikus.',
+    home: 'Kägu elab vee ääres tihnikus.',
     at: ['pond'],
     food: 'Kägu sööb karvaseid liblikaröövikuid.',
     eats: ['butterfly', 'berries'],
@@ -414,6 +420,11 @@ const OTHERS: Readonly<Record<string, Living>> = {
   },
 };
 
+/** What it eats in spring, where its sentence tells of another season. */
+const SPRING: Readonly<Record<string, string | undefined>> = {
+  bear: 'Kevadel sööb karu rohtu ja teisi rohelisi taimi.',
+};
+
 export function pageOf(id: string): Page {
   const names = FAMILIES[id];
   const family = names && {
@@ -429,7 +440,13 @@ export function pageOf(id: string): Page {
     return {
       family,
       home: { says: says.home.et, at: homes },
-      food: { says: says.warm.et, cold: says.cold?.et, eats: food.warm, coldEats: food.cold },
+      food: {
+        says: says.warm.et,
+        cold: says.cold?.et,
+        spring: SPRING[id],
+        eats: food.warm,
+        coldEats: food.cold,
+      },
       moves: MOVES[id],
       fact,
       sign: signName?.et,

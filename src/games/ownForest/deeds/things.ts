@@ -12,6 +12,13 @@ export const allThings = (layout: ForestLayout, shapes: Partial<Record<ForestThi
     ...onGround(layout, THING_AT[thing]),
   }));
 
+/** All of the grass, and what stands on it drawn as large as it has room for. */
+export function layNear(size: { width: number; height: number }): ForestLayout {
+  const wide = layWide(size);
+  const { width, height } = wide.ground;
+  return { ...wide, unit: Math.max(wide.unit, Math.min(width / 480, height / 290, 1.5)) };
+}
+
 /** The ground without room for cards below: all of the grass, as wide as the screen or `broad` times as deep. */
 export function layWide(size: { width: number; height: number }, broad = Infinity): ForestLayout {
   const whole = layForest(size, { left: 0, top: 0, ...size });

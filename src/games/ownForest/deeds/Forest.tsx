@@ -1,6 +1,6 @@
 /** Draft: the forest where three ask for help at a time, and the book that each help adds to. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Flashlight, Moon, Play, Sun, X } from 'lucide-react';
+import { BookOpen, CloudLightning, Flashlight, Moon, Play, Sun, Utensils, X } from 'lucide-react';
 import { FlatPiece } from '../../../components/world/FlatPiece';
 import { playMoment, playSound } from '../../../engine/audio';
 import { createRng, shuffle } from '../../../engine/rng';
@@ -10,8 +10,13 @@ import { layForest, onGround, THING_AT } from '../layout';
 import { callOut, useForestTime } from '../useOwnForest';
 import { Beaver } from './Beaver';
 import { aboutIn, CAST, member, type Haunt, type Member } from './cast';
+import { Glide } from './Glide';
 import { GainContext, type Gain } from './Help';
+import { Honey } from './Honey';
+import { Hungry } from './Hungry';
+import { Hunt } from './Hunt';
 import { Jay } from './Jay';
+import { Mole } from './Mole';
 import { large, nameOf, partName, whose } from './names';
 import {
   allHelped,
@@ -32,8 +37,10 @@ import { HIDES } from './night';
 import { Book, Trace } from './Page';
 import { look, lookYoung, piece, useLoaded } from './pictures';
 import { GAITS } from './prints';
+import { Riddle } from './Riddle';
 import { Search } from './Search';
 import { Ground, Hand, NameTag, Stage, Walker, type Size } from './Stage';
+import { Storm } from './Storm';
 import { allThings } from './things';
 import { Trail } from './Trail';
 import { Young } from './Young';
@@ -90,6 +97,18 @@ const taskOf = ({ id, kind }: Need): Task => {
       title: `${who} otsib oma last`,
       text: 'Loomapojad on laiali. Vii igaüks oma pere juurde.',
     },
+    storm: {
+      title: `${who} kardab tormi`,
+      text: 'Vii loomad koju, enne kui torm kohale jõuab.',
+    },
+    hungry: {
+      title: `${who} on näljane`,
+      text: 'Puuduta seda, mida ta sööb.',
+    },
+    riddle: {
+      title: `${who} küsib mõistatusi`,
+      text: 'Loe vihjeid ja puuduta looma, kellest need räägivad.',
+    },
     night: {
       title: `${who} on peidus`,
       text: 'Otsi taskulambiga üles kõik, kes end pimedas peidavad.',
@@ -97,8 +116,12 @@ const taskOf = ({ id, kind }: Need): Task => {
     dam: { title: 'Kobras ehitab tammi', text: 'Aita tal vesi kinni pidada.' },
     acorns: {
       title: 'Pasknäär kogub tõrusid',
-      text: 'Peida tõrud ja leia nad talvel jälle üles.',
+      text: 'Peida tõrud ja leia need talvel jälle üles.',
     },
+    hunt: { title: 'Rebane jahib hiirt', text: 'Aita tal õigesse kohta hüpata.' },
+    glide: { title: 'Lendorav läheb koju', text: 'Aita tal puult puule liuelda.' },
+    dig: { title: 'Mutt otsib vihmausse', text: 'Kaeva käike, kuhu ussid sisse kukuvad.' },
+    honey: { title: 'Karu maiustab meega', text: 'Söö mett ja ära mesilasi vihasta.' },
   };
   return tasks[kind];
 };
@@ -175,6 +198,9 @@ export const Forest: React.FC<{
   const games: Record<Kind, () => React.ReactNode> = {
     tracks: () => <Trail {...common} id={id} step={step} first={first} />,
     young: () => <Young {...common} id={id} step={step} first={first} />,
+    storm: () => <Storm {...common} id={id} step={step} first={first} />,
+    hungry: () => <Hungry {...common} id={id} step={step} first={first} />,
+    riddle: () => <Riddle {...common} id={id} step={step} first={first} />,
     night: () => (
       <Search
         {...common}
@@ -190,6 +216,10 @@ export const Forest: React.FC<{
         }
       />
     ),
+    hunt: () => <Hunt {...common} step={step} first={first} />,
+    glide: () => <Glide {...common} step={step} first={first} />,
+    dig: () => <Mole {...common} step={step} first={first} />,
+    honey: () => <Honey {...common} step={step} first={first} />,
     dam: () => <Beaver {...common} onHeld={() => keep((one) => ({ ...one, lodge: true }))} />,
     acorns: () => (
       <Jay
@@ -225,6 +255,9 @@ const Home: React.FC<{
       ]),
       piece('sprout'),
       piece('acorn'),
+      piece('glider'),
+      piece('food-worm'),
+      piece('food-honey'),
       piece('dam-2'),
     ],
     [season],
@@ -381,6 +414,13 @@ const COMES: Readonly<Record<Season, string>> = {
   autumn: 'Tuleb sügis',
 };
 
+const WISHED = {
+  dam: 'dam-2',
+  acorns: 'acorn',
+  glide: 'glider',
+  dig: 'food-worm',
+  honey: 'food-honey',
+} as const;
 /** What the help is about, as a picture. */
 const Wish: React.FC<{ need: Need; season: Season; size: number }> = ({
   need: { id, kind },
@@ -395,11 +435,23 @@ const Wish: React.FC<{ need: Need; season: Season; size: number }> = ({
         <Fitted drawing={lookYoung(id)} width={size} height={size} act="stand" />
       </span>
     );
+  if (kind === 'storm')
+    return (
+      <CloudLightning size={size * 0.8} strokeWidth={2.2} aria-hidden className="deed-torch" />
+    );
+  if (kind === 'hungry')
+    return <Utensils size={size * 0.68} strokeWidth={2.4} aria-hidden className="deed-torch" />;
+  if (kind === 'riddle')
+    return (
+      <b className="deed-question" style={{ fontSize: size * 0.8 }}>
+        ?
+      </b>
+    );
   if (kind === 'night')
     return <Flashlight size={size * 0.72} strokeWidth={2.2} aria-hidden className="deed-torch" />;
-  return (
-    <Fitted drawing={piece(kind === 'dam' ? 'dam-2' : 'acorn')} width={size} height={size} whole />
-  );
+  if (kind === 'hunt')
+    return <Fitted drawing={look('mouse', season)} width={size} height={size} act="stand" />;
+  return <Fitted drawing={piece(WISHED[kind])} width={size} height={size} whole />;
 };
 
 const TaskCard: React.FC<{

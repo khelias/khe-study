@@ -5,10 +5,24 @@
 import { seasonOf, type Season } from '../../../engine/ownForest';
 import type { RngFunction } from '../../../types/game';
 import { aboutIn, CAST } from './cast';
+import { dietOf } from './foods';
 import { hasTrail, PARTS, partsOf, type Part } from './pages';
 import { drawnYoung } from './pictures';
 
-export const KINDS = ['tracks', 'young', 'night', 'dam', 'acorns'] as const;
+export const KINDS = [
+  'tracks',
+  'young',
+  'storm',
+  'hungry',
+  'riddle',
+  'night',
+  'dam',
+  'acorns',
+  'hunt',
+  'glide',
+  'dig',
+  'honey',
+] as const;
 export type Kind = (typeof KINDS)[number];
 
 export interface Need {
@@ -21,12 +35,21 @@ export interface Need {
 export const BRINGS: Readonly<Record<Kind, Part>> = {
   tracks: 'track',
   young: 'family',
+  storm: 'home',
+  hungry: 'food',
+  riddle: 'fact',
   night: 'fact',
   dam: 'home',
   acorns: 'food',
+  hunt: 'food',
+  glide: 'home',
+  dig: 'food',
+  honey: 'food',
 };
+/** Games of one animal alone; each is rarely in turn, so it goes before the others then. */
+const OWN: readonly Kind[] = ['dam', 'acorns', 'hunt', 'glide', 'dig', 'honey'];
 /** The child leads an animal by the finger in these; one such among three is enough. */
-const LEADS: readonly Kind[] = ['young'];
+const LEADS: readonly Kind[] = ['young', 'storm'];
 
 /** A month for each season in which everyone of that season is about, first by day and then in the dark. */
 export const YEAR: readonly { month: number; dark: boolean }[] = [1, 5, 7, 9].flatMap((month) => [
@@ -77,12 +100,25 @@ export const canPlay = (kind: Kind, id: string, step: number): boolean => {
       return hasTrail(id);
     case 'young':
       return drawnYoung(id) && (month === 5 || month === 7);
+    case 'storm':
+    case 'riddle':
+      return true;
+    case 'hungry':
+      return dietOf(id, month).eats.length > 0;
     case 'night':
       return dark;
     case 'dam':
       return id === 'beaver';
     case 'acorns':
       return id === 'jay' && month === 9;
+    case 'hunt':
+      return id === 'fox';
+    case 'glide':
+      return id === 'flying-squirrel';
+    case 'dig':
+      return id === 'mole' && month !== 1;
+    case 'honey':
+      return id === 'bear' && month > 5;
   }
 };
 
@@ -138,7 +174,8 @@ export function deal(
           id,
           kind,
           weight:
-            (brings(kept, { id, kind }) ? 100 : 0) -
+            (brings(kept, { id, kind }) ? 100 : 0) +
+            (OWN.includes(kind) && !kept.helps[kind] ? 35 : 0) -
             (lastKind < 0 ? 0 : Math.max(0, 40 - lastKind * 12)) -
             (lastWho < 0 ? 0 : Math.max(0, 40 - lastWho * 6)) +
             rng() * 30,

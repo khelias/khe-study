@@ -92,10 +92,13 @@ so each has a folder. All of it takes about half an hour. The animals are those 
     npx prettier --write src/games/ownForest/art/places.json
 
 What the animals' deeds need besides, the beaver's stream, dam and trees and the
-jay's acorns, is `deeds.py`; `pack.py` writes it to
+jay's acorns, is `deeds.py`; what they eat is `foods.py`; the bee, the hive and
+the gliding flying squirrel are `own.py`. `pack.py` writes them to
 `src/games/ownForest/deeds/art/`.
 
     draw art/deeds.py -- /tmp/deeds 64 3
+    draw art/foods.py -- /tmp/deeds 64 3
+    draw art/own.py -- /tmp/deeds 64 3
     uv run --with pillow python art/pack.py deeds /tmp/deeds
     npx prettier --write src/games/ownForest/deeds/art/places.json
 
