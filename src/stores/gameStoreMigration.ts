@@ -94,7 +94,7 @@ function seedRoundProgress(learner: LearnerProfile): LearnerProfile {
  * brings its own. The games of a finished path count as played on its day. A learner that has camps (a
  * store written back by an older build) keeps them, and the last path finished in that build brings its pick.
  */
-function withCamps(learner: LearnerProfile): LearnerProfile {
+function withCamps(learner: LearnerProfile, version: number): LearnerProfile {
   const { path, album, pathDays } = learner.meta;
   const finished = path !== null && isPathDone(path);
   const games = finished ? path.slots.map((slot) => slot.gameId) : [];
@@ -102,7 +102,11 @@ function withCamps(learner: LearnerProfile): LearnerProfile {
   const meta = { ...learner.meta, pathDays: { ...pathDays, ...days } };
   if (learner.camps) {
     const camps = normalizeCamps(learner.camps);
-    const counted = games.length === 0 || camps.recent.slice(-games.length).join() === games.join();
+    // From v17 on the build that finished it has counted it.
+    const counted =
+      version >= 17 ||
+      games.length === 0 ||
+      camps.recent.slice(-games.length).join() === games.join();
     return { ...learner, meta, camps: counted ? camps : afterSet(camps, games).camps };
   }
   const open = path && !finished ? path.slots.filter((slot) => slot.done).length : 0;
@@ -302,7 +306,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // v9 -> v10: levels rise by rounds; seed each mechanic's highest level.
   // v17 -> v18: each learner's forest starts empty.
   const upToDate = (learner: LearnerProfile) => ({
-    ...withCamps(attachMeta(seedRoundProgress(learner))),
+    ...withCamps(attachMeta(seedRoundProgress(learner)), version),
     forest: normalizeForest(learner.forest),
   });
   stateObj.activeLearnerProfile = upToDate(activeLearner);
