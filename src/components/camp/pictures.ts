@@ -1,5 +1,6 @@
 /** The four camps along the river and the map of it, drawn by `art/camp.py` and `art/map.py`. */
 import type { CampAnimal, CampPlace, CampThing } from '../../meta/camps';
+import type { Guest } from '../../meta/guests';
 import { byName } from '../world/pictureSet';
 import drawn from './art/places.json';
 import river from './art/map.json';
@@ -49,6 +50,37 @@ export const SPOTS = Object.fromEntries(
 
 /** Lallipall's place in every camp, before everything a child has put there. */
 export const HIS_PLACE = { x: 254, y: 626, size: 0.86 };
+
+/** Where a camp's guests stand, in the order they come, among all that a full camp holds. */
+export const GUEST_SPOTS: readonly { x: number; y: number }[] = [
+  { x: 345, y: 500 },
+  { x: 368, y: 622 },
+  { x: 108, y: 622 },
+  { x: 62, y: 560 },
+  { x: 212, y: 598 },
+];
+export const GUEST_SIZES: Record<Guest, number> = {
+  moose: 0.95,
+  lynx: 0.85,
+  badger: 0.8,
+  'roe-deer': 0.9,
+  mole: 0.7,
+  boar: 0.85,
+  beaver: 0.8,
+  marten: 0.8,
+  otter: 0.8,
+  'raccoon-dog': 0.8,
+  'red-deer': 0.9,
+  stoat: 0.8,
+  wolf: 0.95,
+  capercaillie: 0.8,
+  woodpecker: 0.75,
+  raven: 0.75,
+  jay: 0.75,
+  duck: 0.7,
+  rooster: 0.75,
+  mouse: 0.7,
+};
 
 /** A point of the map, and how large things are there beside the first landing. */
 export interface MapPoint {

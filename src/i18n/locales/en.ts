@@ -735,22 +735,37 @@ export const en = {
     gameDone: 'done',
     progress: '{count} of three games done',
     nextRound: 'Next game',
+    /** The place whose game the child picks, on home and to a parent. */
+    free: 'You choose!',
+    freeForParent: "one game of the child's own choice",
     pick: 'Now you can pick something new for the camp!',
+    guest: 'Now you can ask somebody over!',
     stars: 'Every camp is ready, you got {count} stars!',
     /** What the open set still brings, by how many games are left. */
     brings: {
       /** Over the first set, before anything is in the camp. */
       camp: 'This is our camp!',
       first: "Let's play three games, then you pick the first thing for it!",
-      whole: "Let's play three games, then you pick something new for the camp!",
-      left: {
-        2: 'Two more games, then something new for the camp!',
-        1: 'One more game, then something new for the camp!',
+      pick: {
+        whole: "Let's play three games, then you pick something new for the camp!",
+        left: {
+          2: 'Two more games, then something new for the camp!',
+          1: 'One more game, then something new for the camp!',
+        },
       },
-      starsWhole: "Let's play three games, then you get {count} stars!",
-      starsLeft: {
-        2: 'Two more games, then {count} stars!',
-        1: 'One more game, then {count} stars!',
+      guest: {
+        whole: "Let's play three games, then we ask somebody over!",
+        left: {
+          2: 'Two more games, then we ask somebody over!',
+          1: 'One more game, then we ask somebody over!',
+        },
+      },
+      stars: {
+        whole: "Let's play three games, then you get {count} stars!",
+        left: {
+          2: 'Two more games, then {count} stars!',
+          1: 'One more game, then {count} stars!',
+        },
       },
     },
     focusLine: 'Practising: {topic}',
@@ -758,6 +773,29 @@ export const en = {
   camp: {
     pick: 'What shall we put in the camp?',
     pickLast: 'The last thing for this camp!',
+    invite: 'Whom shall we ask over?',
+    guests: {
+      moose: 'Moose',
+      lynx: 'Lynx',
+      badger: 'Badger',
+      'roe-deer': 'Roe deer',
+      mole: 'Mole',
+      boar: 'Wild boar',
+      beaver: 'Beaver',
+      marten: 'Marten',
+      otter: 'Otter',
+      'raccoon-dog': 'Raccoon dog',
+      'red-deer': 'Red deer',
+      stoat: 'Stoat',
+      wolf: 'Wolf',
+      capercaillie: 'Caper\u00ADcaillie',
+      woodpecker: 'Wood\u00ADpecker',
+      raven: 'Raven',
+      jay: 'Jay',
+      duck: 'Duck',
+      rooster: 'Rooster',
+      mouse: 'Mouse',
+    },
     full: 'Our camp is ready!',
     /** Where the raft goes from a full camp. */
     next: {
@@ -812,6 +850,18 @@ export const en = {
       boards: 'Surfboards',
       lighthouse: 'Lighthouse',
     },
+  },
+  /** The songs a child has made and kept in Laulurong. */
+  songs: {
+    mine: 'My song',
+    all: 'My songs',
+    play: 'Sing',
+    stop: 'Stop the song',
+    song: 'Song {n}: {singers}',
+    remove: 'Throw the song away',
+    removeAsk: 'Throw this song away?',
+    removeYes: 'Throw away',
+    keep: 'Keep it',
   },
   album: {
     title: 'My stickers',
@@ -1030,6 +1080,10 @@ export const en = {
       13: 'three alike in a row',
       15: 'a pattern five cars long',
     },
+    // From grade 2 on, in place of the same levels above: the last song is repeated.
+    'pattern:grade2': {
+      13: 'three alike in a row, and you repeat a song by ear',
+    },
     memory_math: {
       3: 'sums up to ten',
       4: 'the magpie swaps heaps more often',
@@ -1158,6 +1212,26 @@ export const en = {
     levelPassed: 'You have passed this level already.',
     roundsToLevel_one: '{count} more round to level {level}.',
     roundsToLevel_other: '{count} more rounds to level {level}.',
+    /** The child's own best (`src/meta/records.ts`): broken, what it was, and else what it is. */
+    record: {
+      snake: {
+        broken: 'Your longest snake!',
+        before: 'Before it was {count} links.',
+        is: 'Your longest snake: {count} links',
+        full: 'Your snake is as long as they get!',
+      },
+      race: {
+        broken: 'Your fastest race!',
+        unit: 'leaps a minute',
+        before: 'Before it was {count}.',
+        is: 'Your fastest race: {count} leaps a minute',
+      },
+      echo: {
+        broken: 'The longest song you have repeated!',
+        before: 'Before it was {count} animals.',
+        is: 'The longest song you have repeated: {count} animals',
+      },
+    },
     raceNext: 'Next you race the {rival}.',
     raceFaster: 'The fox is coming back, faster still.',
     raceLost: 'Try again!',
@@ -1202,7 +1276,9 @@ export const en = {
       title: 'Song Train',
       desc: 'Get the train to sing in order',
       gameDescription:
-        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. The note lets you make a song of your own. Later a magpie swaps one animal, and you find who is in the wrong car.',
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. The note lets you make a song of your own and keep it. Later a magpie swaps one animal, and you find who is in the wrong car.',
+      gameDescriptionGrade2:
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. Later a magpie swaps one animal, and you find who is in the wrong car. The last song you sing after the animals, and it gets longer each time. The note lets you make a song of your own and keep it, and the ear lets you repeat a song at once.',
       hintPlace: 'Show a right place',
       listen: 'Listen to the song!',
       repeats: 'Notice how it repeats.',
@@ -1220,6 +1296,19 @@ export const en = {
       hear: 'Hear it again',
       go: 'Go!',
       goOn: 'Next',
+      kept: 'Your song waits for you in the camp!',
+      shelfFull: 'There is no room for more songs. Throw one away on the stickers page!',
+      place: 'Place {n}, height {height}',
+      board: 'The song board',
+      echo: 'Listen and sing it back!',
+      yourTurn: 'Now sing it back!',
+      grows: 'Right! One more animal joins.',
+      wasNext: 'The {who} sang here.',
+      remembered: 'You remembered {count} animals!',
+      echoNow: 'Now {count}',
+      echoBest: 'Your record {count}',
+      echoDone: 'That is enough',
+      hiddenCar: 'Somebody is under the leaves in car {n}',
     },
     lallipall: {
       title: 'Fly, Lallipall!',

@@ -10,7 +10,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { focusSubjectsFor, subjectOfSkill } from '../../games/pathCandidates';
-import { sameFocus } from '../../meta/path';
+import { isOpenFree, sameFocus } from '../../meta/path';
 import { stageOf } from '../../learner';
 import { checkPin, createPin, PIN_LENGTH } from '../../meta/pin';
 import type { ParentFocus } from '../../meta/types';
@@ -171,7 +171,11 @@ const FocusChooser: React.FC = () => {
             </p>
           )}
           <p className="text-[15px] text-ink-2">
-            {path.slots.map((slot) => formatText(gameTitle(t, slot.gameId))).join(', ')}
+            {path.slots
+              .map((slot) =>
+                formatText(isOpenFree(slot) ? t.path.freeForParent : gameTitle(t, slot.gameId)),
+              )
+              .join(', ')}
           </p>
         </div>
       )}

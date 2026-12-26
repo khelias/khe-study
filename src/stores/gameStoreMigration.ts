@@ -13,12 +13,15 @@ import {
 } from './gameStoreHelpers';
 import { normalizeBall, normalizeGolden } from '../engine/lallipall';
 import { normalizeForest } from '../engine/ownForest';
+import { normalizeSongs } from '../engine/song';
 import { normalizeSeen } from '../learner/seen';
 import { afterSet, campsFromStickers, normalizeCamps } from '../meta/camps';
+import { normalizeGuests } from '../meta/guests';
 import { isPathDone } from '../meta/path';
+import { normalizeRecords } from '../meta/records';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 20;
+export const GAME_STORE_VERSION = 21;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -108,7 +111,7 @@ function withCamps(learner: LearnerProfile, version: number): LearnerProfile {
       version >= 17 ||
       games.length === 0 ||
       camps.recent.slice(-games.length).join() === games.join();
-    return { ...learner, meta, camps: counted ? camps : afterSet(camps, games).camps };
+    return { ...learner, meta, camps: counted ? camps : afterSet(camps, games) };
   }
   const open = path && !finished ? path.slots.filter((slot) => slot.done).length : 0;
   return { ...learner, meta, camps: campsFromStickers(album.length - open) };
@@ -308,11 +311,15 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // v17 -> v18: each learner's forest starts empty.
   // v18 -> v19: so do the tracks cleared in Lallipall.
   // v19 -> v20: and its golden crates.
+  // v20 -> v21: and the kept songs, the records and the guests.
   const upToDate = (learner: LearnerProfile) => ({
     ...withCamps(attachMeta(seedRoundProgress(learner)), version),
     forest: normalizeForest(learner.forest),
     ball: normalizeBall(learner.ball),
     golden: normalizeGolden(learner.golden),
+    songs: normalizeSongs(learner.songs),
+    records: normalizeRecords(learner.records),
+    guests: normalizeGuests(learner.guests),
   });
   stateObj.activeLearnerProfile = upToDate(activeLearner);
   stateObj.learners = (stateObj.learners as LearnerProfile[]).map((l) =>

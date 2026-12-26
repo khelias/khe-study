@@ -17,8 +17,11 @@ import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '..
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
 import { withGold, type BallState } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
+import type { Songs } from '../engine/song';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
+import { askOver, type Guest } from '../meta/guests';
+import { withRecord, type RecordKind } from '../meta/records';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
 import { pathCandidates } from '../games/pathCandidates';
@@ -124,12 +127,18 @@ export interface GameStore {
   changeBall: (how: (ball: BallState) => BallState) => void;
   /** The learner has a golden crate for a track of Lallipall. */
   winGold: (track: string) => void;
+  /** The same as `changeForest` for the songs the learner has kept. */
+  changeSongs: (how: (songs: Songs) => Songs) => void;
+  /** The active learner made `value` in a game with a record; kept when it is the best. */
+  keepRecord: (kind: RecordKind, gameType: string, value: number) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
-  /** A round from slot `slot` of the path reached its goal; the last one brings a pick, or stars. */
+  /** A round from slot `slot` of the path reached its goal; the last one brings a pick, a guest or stars. */
   completePathSlot: (slot: number, gameId: string, now?: number) => SlotResult | null;
   /** Puts a thing on offer into the active learner's camp; false when it was not on offer. */
   pickCampThing: (thing: CampThing) => boolean;
+  /** Asks an animal on offer over to the full camps; false when it was not on offer. */
+  askGuest: (guest: Guest) => boolean;
   /** The map has shown the raft sail on from a full camp. */
   sailOn: () => void;
   /** The active learner's focus; the path's open rounds follow it at once. */
@@ -165,7 +174,7 @@ const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
-function withOwn<K extends 'forest' | 'ball' | 'golden'>(
+function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests'>(
   state: LearnerState,
   key: K,
   how: (own: LearnerProfile[K]) => LearnerProfile[K],
@@ -422,6 +431,20 @@ export const useGameStore = create<GameStore>()(
       winGold: (track) => {
         set((state) => withOwn(state, 'golden', (golden) => withGold(golden, track)));
       },
+      changeSongs: (how) => {
+        set((state) => withOwn(state, 'songs', how));
+      },
+      keepRecord: (kind, gameType, value) => {
+        if (kind === 'snake') {
+          get().updateStats((stats) =>
+            value > (stats.maxSnakeLength || 0) ? { ...stats, maxSnakeLength: value } : stats,
+          );
+          return;
+        }
+        set((state) =>
+          withOwn(state, 'records', (records) => withRecord(records, kind, gameType, value)),
+        );
+      },
 
       setRace: (gameType: string, rung: number) => {
         const state = get();
@@ -440,10 +463,11 @@ export const useGameStore = create<GameStore>()(
 
       completePathSlot: (slot, gameId, now = Date.now()) => {
         const state = get();
-        const { meta, camps } = state.activeLearnerProfile;
-        const result = completeSlot(meta, camps, slot, gameId, localDay(now));
+        const learner = state.activeLearnerProfile;
+        const result = completeSlot(learner, slot, gameId, localDay(now));
         if (!result) return null;
-        set(withMeta(state, result.meta, { ...state.activeLearnerProfile, camps: result.camps }));
+        const { meta, camps, guests } = result;
+        set(withMeta(state, meta, { ...learner, camps, guests }));
         return result;
       },
 
@@ -452,6 +476,13 @@ export const useGameStore = create<GameStore>()(
         const camps = pickThing(learner.camps, learner.id, thing);
         if (camps) set(withCamps(get(), camps));
         return camps !== null;
+      },
+
+      askGuest: (guest) => {
+        const { id, camps, guests } = get().activeLearnerProfile;
+        const next = askOver(camps, guests, id, guest);
+        if (next) set((state) => withOwn(state, 'guests', () => next));
+        return next !== null;
       },
 
       sailOn: () => {

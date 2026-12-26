@@ -11,16 +11,21 @@ import {
   type Page,
 } from './fixtures';
 import { APP_KEY, GAME_CONFIG } from '../src/games/data';
-import { CAMPS, createCamps } from '../src/meta/camps';
+import { CAMP_PLACES, CAMPS, createCamps } from '../src/meta/camps';
+import { NO_GUESTS } from '../src/meta/guests';
 import { localDay } from '../src/meta/path';
 
 function seedLearner(
   page: Page,
   meta: Record<string, unknown>,
-  { camps = createCamps(), play = false }: { camps?: unknown; play?: boolean } = {},
+  {
+    camps = createCamps(),
+    guests = NO_GUESTS,
+    play = false,
+  }: { camps?: unknown; guests?: unknown; play?: boolean } = {},
 ) {
   const base = learnerProfile('Mia', 'mia');
-  const learner = { ...base, meta: { ...base.meta, ...meta }, camps };
+  const learner = { ...base, meta: { ...base.meta, ...meta }, camps, guests };
   const state = { learners: [learner], activeLearnerId: 'mia', activeLearnerProfile: learner };
   return (play ? seedForPlay : seedStore)(page, state, { once: true });
 }
@@ -117,6 +122,67 @@ test.describe('phone', () => {
     await expect(page.locator('[data-camp-thing]')).toHaveCount(8);
     await page.getByRole('link', { name: 'Tagasi' }).click();
     await expect(page.getByRole('heading', { name: 'Minu kleepsud' })).toBeVisible();
+  });
+
+  test("the free place is reached from a round's end and filled by the game the child picks", async ({
+    page,
+  }) => {
+    test.slow();
+    const slots = [
+      { gameId: 'balance_scale', done: true },
+      { gameId: 'letter_match', done: false },
+      { gameId: 'pattern', done: false, free: true },
+    ];
+    const camps = { ...createCamps(), sets: 1 };
+    await seedLearner(page, { path: { day: localDay(Date.now()), slots } }, { camps, play: true });
+    await page.goto('/study/');
+    await expect(page.getByTestId('path-slot-2')).toContainText('Vali ise!');
+    await playNext(page);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    const progress = page.getByTestId('round-end').getByTestId('path-progress');
+    await expect(progress.locator('[data-state="done"]')).toHaveCount(2, { timeout: 5_000 });
+
+    // Once more the same game leaves the place open.
+    await page.getByRole('button', { name: 'Mängi uuesti' }).click();
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
+    await page.goto('/study/');
+    await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
+
+    await playNext(page);
+    await expect(page).toHaveURL(/\/choose\?path=2/);
+    await expect(page.getByRole('heading', { name: 'Vali ise!' })).toBeVisible();
+    await page.getByRole('button', { name: /^Tähedetektiiv/ }).click();
+    await expect(page).toHaveURL(/letter-match\?path=2/);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await expect(progress).toContainText('Nüüd saad laagrisse uue asja valida!', {
+      timeout: 5_000,
+    });
+  });
+
+  test('a guest is asked over to the full camps and stands there after a reload', async ({
+    page,
+  }) => {
+    const things = Object.fromEntries(
+      CAMP_PLACES.map((place) => [place, [...CAMPS[place].small, CAMPS[place].big]]),
+    );
+    await seedLearner(
+      page,
+      {},
+      { camps: { ...createCamps(), things, at: 3 }, guests: { here: [], owed: 1 } },
+    );
+    await page.goto('/study/');
+    const sheet = page.getByTestId('camp-pick');
+    await expect(sheet).toContainText('Kelle kutsume külla?');
+    await sheet.getByRole('button').first().click();
+    await expect(sheet).toHaveCount(0, { timeout: 6_000 });
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
+
+    await page.getByRole('link', { name: 'Kleepsud' }).click();
+    await page.getByRole('link', { name: 'Merelaager' }).click();
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
   });
 
   test('stickers of the time before the camps are picks now, and stay in the album', async ({

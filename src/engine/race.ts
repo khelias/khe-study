@@ -149,6 +149,13 @@ export const isAhead = ({ leaps, rival, seconds }: Race): boolean =>
   leaps / rival.answers >= seconds / RACE_S;
 export const isLost = ({ seconds }: Race): boolean => seconds >= RACE_S;
 
+/**
+ * Leaps a minute in a won race. The clock starts with the first leap, so the time is that of the ones
+ * after it, and an even pace is the same against every rival, though their ways are not equally long.
+ */
+export const paceOf = ({ rival, seconds }: Race): number =>
+  seconds > 0 ? Math.round(((rival.answers - 1) / seconds) * 60) : 0;
+
 /** The race after an answer: a leap and the next fact, or a stumble over this one. */
 export function answerFact(
   race: Race,

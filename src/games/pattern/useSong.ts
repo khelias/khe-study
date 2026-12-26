@@ -1,13 +1,20 @@
 /**
  * A round of Laulurong: four trains whose empty cars the child fills, a song of its own, and three
- * trains where the magpie swapped a singer. All its time is the game loop's, so a sheet stops it.
+ * trains where the magpie swapped a singer. From grade 2 on (`grown`) the own song has high and low
+ * notes, and the last train is one whose song the child repeats (`engine/echo.ts`). All its time is
+ * the game loop's, so a sheet stops it.
  */
-import { useRef } from 'react';
-import { playMoment, playSinger, playSound } from '../../engine/audio';
+import { useRef, useState } from 'react';
+import { playMoment, playNote, playSinger, playSound } from '../../engine/audio';
+import { ECHO_FIRST, ECHO_MOST, echoBeat, firstEcho, withOneMore } from '../../engine/echo';
+import { createRng } from '../../engine/rng';
+import { BEAT, OWN_HEIGHT, songOf, withSong } from '../../engine/song';
 import {
   CARS,
   FILLS,
   seatsOf,
+  SINGERS,
+  SWAPS,
   withSinger,
   type Seats,
   type Singer,
@@ -15,6 +22,7 @@ import {
 } from '../../engine/songTrain';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
+import { useGameStore } from '../../stores/gameStore';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { PatternProblem } from '../../types/game';
 import { smooth } from '../../utils/smooth';
@@ -26,9 +34,34 @@ import { eased } from './layout';
  * singer brings the train to a `halt` and it rolls `home`; a song that fits ends in `joy`. The magpie
  * `covers` the cars with leaves, the child has to `find` whom it swapped, and one who is right says
  * so (`nope`) before that one is put right (`mend`).
+ *
+ * A song to repeat `sounds`, the child `echoes` it, it `grows` by one, and at the first `slip` or when
+ * no more fit in it (`whole`) it ends.
  */
 type Phase =
-  'listen' | 'seat' | 'ride' | 'halt' | 'home' | 'joy' | 'covers' | 'find' | 'nope' | 'mend';
+  | 'listen'
+  | 'seat'
+  | 'ride'
+  | 'halt'
+  | 'home'
+  | 'joy'
+  | 'covers'
+  | 'find'
+  | 'nope'
+  | 'mend'
+  | EchoPhase;
+type EchoPhase = 'sounds' | 'echoes' | 'grows' | 'slip' | 'whole';
+
+/** The song the child repeats. */
+export interface Echo {
+  song: readonly Singer[];
+  /** The place in it that sounds now, or that the child sings next. */
+  at: number;
+  /** After a slip: whoever it was has shown itself. */
+  shown: boolean;
+  /** Who sings inside the rails, and which note of it this is. */
+  voice: { who: Singer; note: number } | null;
+}
 
 export interface Song {
   phase: Phase;
@@ -38,6 +71,14 @@ export interface Song {
   /** The train left for it, when the child began it before its turn. */
   left: Seats | null;
   seats: Seats;
+  /** Of the own song on the board: how high each place's singer sings, and whom a tap puts there. */
+  heights: readonly number[];
+  picked: Singer;
+  /** The board's place that sounds now, an empty one too. */
+  lit: number | null;
+  /** What came of keeping the own song, until it changes. */
+  said: 'kept' | 'full' | null;
+  echo: Echo | null;
   /** The car whose singer sings now. */
   sings: number | null;
   /** The cars whose singers hop off. */
@@ -54,8 +95,7 @@ export interface Song {
   puffs: number[];
 }
 
-/** Seconds: from one singer to the next, past an empty car, and from the whistle to the start. */
-const BEAT = 0.42;
+/** Seconds: past an empty car, and from the whistle to the start. */
 const PAST = 0.16;
 const WHISTLE = 0.5;
 const LAP = CARS * BEAT + 0.5;
@@ -64,16 +104,35 @@ const HALT = { hop: 0.7, all: 1.2 };
 const COVERS = { on: 0.5, off: 1.5, all: 2.3 };
 const MEND = { hop: 0.45, all: 1.2 };
 const LASTS = { joy: 1.2, nope: 1.5 };
+/** After a song repeated until the longer one, and after a slip until the right one sings and all is over. */
+const GROWS = 1.1;
+const SLIP = { shows: 0.6, all: 2.4 };
+const WHOLE = 1.8;
 const HINTS = 4;
 /** From when a train came to its first singer. */
 const FIRST = 0.5;
 
-const fresh = (tasks: readonly SongTask[], turn: number): Song => ({
-  phase: 'listen',
+const level = (): number[] => Array<number>(CARS).fill(OWN_HEIGHT);
+
+const anEcho = (song: readonly Singer[]): Echo => ({ song, at: 0, shown: false, voice: null });
+/** Another one each time, also when it is opened again in the same round. */
+const newEcho = (): Echo => anEcho(firstEcho(createRng(Date.now())));
+
+/** For the older ones the last train is a song to repeat. */
+const isEcho = (tasks: readonly SongTask[], turn: number, grown: boolean): boolean =>
+  grown && turn === FILLS + SWAPS - 1 && turn === tasks.length - 1;
+
+const fresh = (tasks: readonly SongTask[], turn: number, grown: boolean): Song => ({
+  phase: isEcho(tasks, turn, grown) ? 'sounds' : 'listen',
   turn,
   own: false,
   left: null,
   seats: seatsOf(tasks[turn]!),
+  heights: level(),
+  picked: SINGERS[0],
+  lit: null,
+  said: null,
+  echo: isEcho(tasks, turn, grown) ? newEcho() : null,
   sings: null,
   leaving: [],
   tapped: null,
@@ -89,6 +148,12 @@ export const mineOf = ({ own, seats }: Song, task: SongTask): number[] => {
   return task.kind === 'fill' ? task.empty : [];
 };
 
+/** How many animals' song the child has repeated in this one; 0 before the first whole one. */
+export const repeatedOf = ({ song, at }: Echo): number => {
+  if (at === song.length) return at;
+  return song.length > ECHO_FIRST ? song.length - 1 : 0;
+};
+
 /** Whether the train can go: every car is taken, or in the child's own song any of them. */
 export const isFull = ({ own, seats }: Song): boolean =>
   own ? seats.some(Boolean) : seats.every(Boolean);
@@ -96,22 +161,30 @@ export const isFull = ({ own, seats }: Song): boolean =>
 const nobody = (): Seats => Array<null>(CARS).fill(null);
 
 /** After the last train to fill the child makes a song of its own, and then the magpie comes. */
-const following = (song: Song, tasks: readonly SongTask[]): Song =>
+const following = (song: Song, tasks: readonly SongTask[], grown: boolean): Song =>
   song.turn === FILLS - 1 && !song.own
-    ? { ...song, phase: 'seat', own: true, seats: nobody() }
-    : fresh(tasks, song.turn + 1);
+    ? { ...song, phase: 'seat', own: true, seats: nobody(), heights: level() }
+    : fresh(tasks, song.turn + 1, grown);
 
 /** A round left before its end: a train that was right is over, and one that halted is mended. */
-const goOn = (song: Song, tasks: readonly SongTask[]): Song => {
-  const { phase, turn, own, seats } = song;
+const goOn = (song: Song, tasks: readonly SongTask[], grown: boolean): Song => {
+  const { phase, turn, own, seats, echo, left } = song;
   const task = tasks[turn]!;
-  const rests = { sings: null, leaving: [], puffs: [] };
+  const rests = { sings: null, leaving: [], puffs: [], lit: null };
+  if (echo) {
+    // The same song once more, unless it is over or the child is at another school stage by now.
+    const over = phase === 'slip' || phase === 'whole' || !grown;
+    if (!over) return { ...song, ...rests, phase: 'sounds', echo: anEcho(echo.song) };
+    return left
+      ? { ...song, ...rests, phase: 'seat', echo: null, left: null, seats: left }
+      : fresh(tasks, turn, grown);
+  }
   if (own) return { ...song, ...rests, phase: 'seat' };
   if (phase === 'listen' || phase === 'covers')
-    return { ...fresh(tasks, turn), seats: phase === 'listen' ? seats : task.right };
+    return { ...fresh(tasks, turn, grown), seats: phase === 'listen' ? seats : task.right };
   if (phase === 'find' || phase === 'nope')
     return { ...song, ...rests, phase: 'find', tapped: null };
-  if (phase === 'joy' || task.kind === 'swap') return following(song, tasks);
+  if (phase === 'joy' || task.kind === 'swap') return following(song, tasks, grown);
   const halted = phase === 'halt' || phase === 'home';
   return {
     ...song,
@@ -128,11 +201,14 @@ export function useSong(
     ready,
     paused,
     soundEnabled,
+    grown,
     onAnswer,
   }: {
     ready: boolean;
     paused: boolean;
     soundEnabled: boolean;
+    /** From grade 2 on. */
+    grown: boolean;
     onAnswer: GameViewProps['onAnswer'];
   },
   roll: (share: number) => void,
@@ -145,17 +221,18 @@ export function useSong(
   } = usePhases(
     () => {
       const kept = keptOf<Song>('round', uid);
-      return kept ? goOn(kept, tasks) : fresh(tasks, 0);
+      return kept ? goOn(kept, tasks, grown) : fresh(tasks, 0, grown);
     },
     (now) => usePlaySessionStore.getState().keep('round', uid, now),
   );
   /** Whose turn it is to sing next, and in how many seconds; null when nobody sings. */
   const notesRef = useRef<{ next: number; wait: number } | null>(
-    song.phase === 'listen' ? { next: 0, wait: FIRST } : null,
+    song.phase === 'listen' || song.phase === 'sounds' ? { next: 0, wait: FIRST } : null,
   );
   /** Seconds until whoever sings closes its mouth. */
   const mouthRef = useRef(0);
   const shareRef = useRef(0);
+  const [rng] = useState(() => createRng(Date.now()));
   const taskNow = () => tasks[songRef.current.turn]!;
 
   const sing = (car: number, flat = false) => {
@@ -163,6 +240,36 @@ export function useSong(
     mouthRef.current = BEAT;
     change({ sings: who ? car : null });
     if (who) playSinger(who, soundEnabled, flat);
+  };
+  /** A place of the board sounds. */
+  const singPlace = (place: number) => {
+    const { seats, heights } = songRef.current;
+    const who = seats[place];
+    mouthRef.current = BEAT;
+    change({ sings: who ? place : null });
+    if (who) playNote({ who, height: heights[place]! }, soundEnabled);
+  };
+  /** Someone sings inside the rails, in the song to repeat. */
+  const voice = (who: Singer, more: Partial<Echo> = {}, flat = false) => {
+    const echo = songRef.current.echo!;
+    mouthRef.current = BEAT;
+    change({ echo: { ...echo, ...more, voice: { who, note: (echo.voice?.note ?? 0) + 1 } } });
+    playSinger(who, soundEnabled, flat);
+  };
+  /**
+   * The end of a song to repeat. The last train's step is done, but not as an answer: it says nothing of
+   * the patterns the game is to teach. One opened at another train only leads back to it.
+   */
+  const reportEcho = () => {
+    if (!songRef.current.left) onAnswer(true, { revealed: true });
+  };
+  const leaveEcho = () => {
+    const { left } = songRef.current;
+    if (!left) return;
+    notesRef.current = null;
+    change({ phase: 'seat', echo: null, left: null, seats: left, sings: null });
+    playSound('hop', soundEnabled);
+    usePlaySessionStore.getState().restartProblemTimer();
   };
   const right = () => {
     playMoment('right', soundEnabled);
@@ -175,7 +282,7 @@ export function useSong(
   };
   const next = () => {
     if (songRef.current.turn === tasks.length - 1) return;
-    change(following(songRef.current, tasks));
+    change(following(songRef.current, tasks, grown));
     if (songRef.current.own) return;
     notesRef.current = { next: 0, wait: FIRST };
     playSound('hop', soundEnabled);
@@ -188,6 +295,29 @@ export function useSong(
     playSound('whistle', soundEnabled);
   };
 
+  /** The child's song on the board, where an empty place is a rest. */
+  const singBoard = (notes: { next: number; wait: number }) => {
+    const { seats } = songRef.current;
+    if (!seats.slice(notes.next).some(Boolean)) {
+      notesRef.current = null;
+      return change({ lit: null, sings: null });
+    }
+    change({ lit: notes.next });
+    singPlace(notes.next);
+    notesRef.current = { next: notes.next + 1, wait: notes.wait + BEAT };
+  };
+  const singEcho = (notes: { next: number; wait: number }) => {
+    const echo = songRef.current.echo!;
+    const who = echo.song[notes.next];
+    if (!who) {
+      notesRef.current = null;
+      change({ phase: 'echoes', echo: { ...echo, at: 0, voice: null } });
+      return usePlaySessionStore.getState().restartProblemTimer();
+    }
+    voice(who, { at: notes.next });
+    notesRef.current = { next: notes.next + 1, wait: notes.wait + echoBeat(echo.song.length) };
+  };
+
   /** The song from the first car on; in a train that rides it stops at the first who is wrong. */
   const singOn = (dt: number) => {
     const notes = notesRef.current;
@@ -195,6 +325,8 @@ export function useSong(
     notes.wait -= dt;
     if (notes.wait > 0) return;
     const { phase, seats, own } = songRef.current;
+    if (phase === 'sounds') return singEcho(notes);
+    if (own && grown) return singBoard(notes);
     const car = notes.next;
     if (car === CARS) {
       notesRef.current = null;
@@ -225,7 +357,9 @@ export function useSong(
     const since = (sinceRef.current += dt);
     const passes = (at: number) => before < at && since >= at;
     singOn(dt);
-    if (songRef.current.sings !== null && (mouthRef.current -= dt) <= 0) change({ sings: null });
+    const { sings, echo } = songRef.current;
+    if ((sings !== null || echo?.voice) && (mouthRef.current -= dt) <= 0)
+      change({ sings: null, ...(echo && { echo: { ...echo, voice: null } }) });
     if (songRef.current.phase !== phase) return;
     switch (phase) {
       case 'ride': {
@@ -289,6 +423,20 @@ export function useSong(
       case 'nope':
         if (since < LASTS.nope || usePlaySessionStore.getState().round?.status === 'lost') return;
         return change({ phase: 'find', tapped: null, sings: null });
+      case 'grows':
+        if (since < GROWS) return;
+        change({ phase: 'sounds', echo: anEcho(withOneMore(songRef.current.echo!.song, rng)) });
+        notesRef.current = { next: 0, wait: FIRST };
+        return;
+      case 'slip': {
+        const { song: whole, at } = songRef.current.echo!;
+        if (passes(SLIP.shows)) voice(whole[at]!, { shown: true });
+        if (since >= SLIP.all) leaveEcho();
+        return;
+      }
+      case 'whole':
+        if (since >= WHOLE) leaveEcho();
+        return;
       case 'mend':
         if (task.kind !== 'swap') return;
         if (passes(MEND.hop)) {
@@ -309,7 +457,7 @@ export function useSong(
   const seat = (who: Singer, car = firstEmpty()) => {
     if (car === undefined) return;
     notesRef.current = null;
-    change({ phase: 'seat', seats: swap(car, who) });
+    change({ phase: 'seat', seats: swap(car, who), said: null });
     sing(car);
   };
 
@@ -326,7 +474,7 @@ export function useSong(
       if (!seats[car]) return;
       if (waits('listen', 'seat')) {
         if (!mineOf(songRef.current, task).includes(car)) return sing(car);
-        change({ phase: 'seat', seats: swap(car, null), sings: null });
+        change({ phase: 'seat', seats: swap(car, null), sings: null, said: null });
         playSound('take', soundEnabled);
         return;
       }
@@ -343,18 +491,100 @@ export function useSong(
       wrong();
     },
     go: () => {
-      if (waits('seat') && isFull(songRef.current)) depart();
+      if (!waits('seat') || !isFull(songRef.current)) return;
+      if (songRef.current.own && grown) notesRef.current = { next: 0, wait: 0 };
+      else depart();
+    },
+    /** On the board: whom a tap puts there. */
+    pick: (who: Singer) => {
+      if (!waits('seat')) return;
+      change({ picked: who });
+      playSinger(who, soundEnabled);
+    },
+    /** Puts the picked singer there, or takes away the one who is there. */
+    place: (place: number, height: number) => {
+      const { own, seats, heights, picked } = songRef.current;
+      if (!waits('seat') || !own) return;
+      notesRef.current = null;
+      if (seats[place] && heights[place] === height) {
+        change({ seats: swap(place, null), sings: null, lit: null, said: null });
+        return playSound('take', soundEnabled);
+      }
+      change({
+        seats: swap(place, picked),
+        heights: heights.map((one, i) => (i === place ? height : one)),
+        lit: null,
+        said: null,
+      });
+      singPlace(place);
+    },
+    /** Keeps the own song with the learner, if there is room for it. */
+    keepSong: () => {
+      const { own, seats, heights } = songRef.current;
+      if (!waits('seat') || !own || !isFull(songRef.current)) return;
+      const { changeSongs, activeLearnerProfile } = useGameStore.getState();
+      const songs = withSong(activeLearnerProfile.songs, songOf(seats, heights));
+      if (songs) changeSongs(() => songs);
+      change({ said: songs ? 'kept' : 'full' });
+      if (songs) playMoment('star', soundEnabled);
+    },
+    /** Leaves a train to fill for a song to repeat. */
+    echoNow: () => {
+      const { own, echo, seats } = songRef.current;
+      if (!grown || own || echo || !waits('listen', 'seat') || taskNow().kind !== 'fill') return;
+      change({ phase: 'sounds', echo: newEcho(), left: seats, sings: null });
+      notesRef.current = { next: 0, wait: FIRST };
+      playSound('hop', soundEnabled);
+    },
+    /** The child sings one of the song. */
+    echoes: (who: Singer) => {
+      const { echo } = songRef.current;
+      if (!waits('echoes') || !echo) return;
+      const next = echo.at + 1;
+      if (echo.song[echo.at] !== who) {
+        voice(who, {}, true);
+        change({ phase: 'slip' });
+        return reportEcho();
+      }
+      voice(who, { at: next });
+      if (next < echo.song.length) return;
+      usePlaySessionStore.getState().noteRecord(next);
+      playMoment('right', soundEnabled, BEAT);
+      if (next < ECHO_MOST) return change({ phase: 'grows' });
+      change({ phase: 'whole' });
+      reportEcho();
+    },
+    /** Enough of repeating: the best is kept already. */
+    echoDone: () => {
+      const { echo, left } = songRef.current;
+      if (!echo || !repeatedOf(echo) || !waits('sounds', 'echoes', 'grows')) return;
+      notesRef.current = null;
+      if (left) return leaveEcho();
+      change({ phase: 'whole', echo: { ...echo, voice: null } });
+      reportEcho();
     },
     /** Sings the train that stands there once more. */
     hear: () => {
       if (waits('seat', 'find')) notesRef.current = { next: 0, wait: 0 };
+      const { echo } = songRef.current;
+      if (!waits('echoes') || !echo) return;
+      change({ phase: 'sounds', echo: anEcho(echo.song) });
+      notesRef.current = { next: 0, wait: 0 };
     },
     /** Leaves a train to fill for a song of the child's own. */
     singFree: () => {
-      const { own, seats } = songRef.current;
-      if (own || !waits('listen', 'seat') || taskNow().kind !== 'fill') return;
+      const { own, seats, echo } = songRef.current;
+      if (own || echo || !waits('listen', 'seat') || taskNow().kind !== 'fill') return;
       notesRef.current = null;
-      change({ phase: 'seat', own: true, left: seats, seats: nobody(), sings: null });
+      change({
+        phase: 'seat',
+        own: true,
+        left: seats,
+        seats: nobody(),
+        heights: level(),
+        sings: null,
+        said: null,
+      });
       playSound('hop', soundEnabled);
     },
     /** Ends the child's own song; a train left for it comes back as it was. */
@@ -363,15 +593,15 @@ export function useSong(
       if (!waits('seat') || !own) return;
       if (!left) return next();
       notesRef.current = null;
-      change({ own: false, left: null, seats: left, sings: null });
+      change({ own: false, left: null, seats: left, sings: null, lit: null });
       playSound('hop', soundEnabled);
       usePlaySessionStore.getState().restartProblemTimer();
     },
     /** Seats one who belongs, or tells some who are in the right place, if `pay` goes through. */
     help: (pay: () => boolean) => {
       const task = taskNow();
-      const { own, seats, known } = songRef.current;
-      if (own) return;
+      const { own, seats, known, echo } = songRef.current;
+      if (own || echo) return;
       if (task.kind === 'fill') {
         const car = task.empty.find((i) => seats[i] !== task.right[i]);
         if (!waits('listen', 'seat') || car === undefined || !pay()) return;

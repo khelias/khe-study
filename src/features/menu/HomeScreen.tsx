@@ -4,30 +4,47 @@
  */
 import React, { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Music } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useSongPlayer } from '../../hooks/useSongPlayer';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { playMoment } from '../../engine/audio';
 import { hopAndCall } from '../../games/lallipall/sounds';
-import { campOffer, isBare, placeOf, sailsTo, type CampThing } from '../../meta/camps';
+import { singersOf } from '../../engine/song';
+import {
+  campOffer,
+  CAMPS,
+  isBare,
+  sailsTo,
+  type CampPlace,
+  type CampThing,
+} from '../../meta/camps';
+import { campNow, guestOffer, type Guest } from '../../meta/guests';
 import { nextSlot } from '../../meta/path';
+import { Animal } from '../../components/animals/Animal';
+import { animalBox, animalUrl } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
-import { HIS_PLACE } from '../../components/camp/pictures';
+import { cardUrl, HIS_PLACE, thingLayer } from '../../components/camp/pictures';
+import { usePictures } from '../../components/world/pictureSet';
 import logoUrl from '../../components/lallipall/logo.svg';
 import { Scene } from '../../components/scenes/Scene';
 import { useHeight } from '../../components/scenes/useHeight';
 import { Thing } from '../../components/pictures/Thing';
-import { pathRoundUrl } from '../../utils/gameSlug';
+import { chooseUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { ShopModal } from '../modals/ShopModal';
 import { focusTopic } from './focusTopic';
 import { learnerName, setLine } from './gameTitle';
-import { CampFull, NextGames, Pick, StageQuestion } from './HomePanel';
+import { CampFull, NextGames, Pick, StageQuestion, type Offered } from './HomePanel';
 import { LearnerDialog } from './LearnerDialog';
 
 /** A picked thing and who comes with it have the screen for themselves this long. */
 const ARRIVES_MS = 2000;
+
+/** The singers come before the first note. */
+const CHOIR_COMES_MS = 700;
 
 /** Between the panel and the camp, and under a panel that floats. */
 const PANEL_GAP = 16;
@@ -37,8 +54,11 @@ const PHONE = '(max-width: 639px)';
 
 /** What was just picked, among what, and by whom. */
 interface Fresh {
-  picked: CampThing;
-  offer: readonly CampThing[];
+  picked: CampThing | Guest;
+  title: string;
+  offer: readonly Offered<CampThing | Guest>[];
+  /** The camp it came to, which stays on the screen meanwhile. */
+  place: CampPlace;
   /** The picks owed when it was asked. */
   owed: number;
   by: string;
@@ -54,10 +74,13 @@ export const HomeScreen: React.FC = () => {
   const { formatText } = useProfileText();
   const { path, focus, stars } = useGameStore((state) => state.activeLearnerProfile.meta);
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
+  const guests = useGameStore((state) => state.activeLearnerProfile.guests);
+  const song = useGameStore(({ activeLearnerProfile: { songs } }) => songs[songs.length - 1]);
   const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const learnerId = useGameStore((state) => state.activeLearnerId);
   const ensurePath = useGameStore((state) => state.ensurePath);
   const pickCampThing = useGameStore((state) => state.pickCampThing);
+  const askGuest = useGameStore((state) => state.askGuest);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const { playClick } = useGameAudio(soundEnabled);
   const [open, setOpen] = useState<'shop' | 'learner' | null>(null);
@@ -80,15 +103,54 @@ export const HomeScreen: React.FC = () => {
   const [panel, panelHeight] = useHeight();
   const sheet = useMediaQuery(PHONE);
 
-  const place = placeOf(camps);
-  const offer = campOffer(camps, learnerId);
-  // While the thing drops into the camp the question stays, so the panel keeps its height.
-  const asked = fresh ?? { offer, owed: camps.owed };
+  const { playing, play: sing, stop } = useSongPlayer(soundEnabled);
+  // Another child has another song.
+  const singing = playing?.song === song ? playing : null;
+  usePictures(song ? singersOf(song).map(animalUrl) : []);
+
+  const place = fresh?.place ?? campNow(camps, guests);
+  const things = campOffer(camps, learnerId).map((thing): Offered<CampThing | Guest> => ({
+    id: thing,
+    take: () => pickCampThing(thing),
+    name: t.camp.things[thing],
+    url: thingLayer(place, thing).url,
+    picture: (
+      <img
+        src={cardUrl(place, thing)}
+        alt=""
+        draggable={false}
+        className="max-h-24 squat:max-h-16"
+      />
+    ),
+  }));
+  const offer =
+    things.length > 0
+      ? things
+      : guestOffer(camps, guests, learnerId).map((guest): Offered<CampThing | Guest> => ({
+          id: guest,
+          take: () => askGuest(guest),
+          name: t.camp.guests[guest],
+          url: animalUrl(guest),
+          picture: <GuestPicture name={guest} />,
+        }));
+  const title =
+    things.length === 0
+      ? t.camp.invite
+      : things.some(({ id }) => id === CAMPS[place].big)
+        ? t.camp.pickLast
+        : t.camp.pick;
+  const owed = camps.owed + guests.owed;
+  // While what was picked comes to the camp the question stays, so the panel keeps its height.
+  const asked = fresh ?? { title, offer, owed };
   const sailTo = sailsTo(camps);
   const asksStage = stageless && !stageAsked.has(learnerId);
   const play = (slot: number, gameId: string) => {
     playClick();
     void navigate(pathRoundUrl(gameId, slot));
+  };
+  const choose = (slot: number) => {
+    playClick();
+    void navigate(chooseUrl(slot));
   };
   const sail = () => {
     playClick();
@@ -98,10 +160,10 @@ export const HomeScreen: React.FC = () => {
     playClick();
     setOpen(what);
   };
-  const pick = (thing: CampThing) => {
-    if (!pickCampThing(thing)) return;
+  const pick = ({ id, take }: Offered<CampThing | Guest>) => {
+    if (!take()) return;
     playMoment('star', soundEnabled, 0.25);
-    setFresh({ picked: thing, offer, owed: camps.owed, by: learnerId });
+    setFresh({ picked: id, title, offer, owed, place, by: learnerId });
   };
 
   const pill =
@@ -122,7 +184,11 @@ export const HomeScreen: React.FC = () => {
             <span
               className="home-says"
               style={
-                { '--x': `${left}px`, '--y': `${top}px`, '--below': `${below}px` } as CSSProperties
+                {
+                  '--x': `${left}px`,
+                  '--y': `${top}px`,
+                  '--below': `${below}px`,
+                } as CSSProperties
               }
             />
           );
@@ -131,7 +197,9 @@ export const HomeScreen: React.FC = () => {
         <Camp
           camps={camps}
           place={place}
+          guests={guests}
           fresh={fresh?.picked ?? null}
+          singing={singing}
           onTouchHim={() => hopAndCall(soundEnabled)}
         />
       </Scene>
@@ -166,6 +234,19 @@ export const HomeScreen: React.FC = () => {
             {formatText(t.path.focusLine.replace('{topic}', focusTopic(t, focus)))}
           </p>
         )}
+        {/* Up here it covers nobody in the camp, also when all its guests have come. */}
+        {song && (
+          <button
+            type="button"
+            data-testid="my-song"
+            aria-label={formatText(singing ? t.songs.stop : t.songs.mine)}
+            onClick={() => (singing ? stop() : sing(song, CHOIR_COMES_MS))}
+            className="ui-btn mt-2 min-h-12 whitespace-nowrap px-4 text-[17px] max-[359px]:min-h-11 max-[359px]:px-3 max-[359px]:text-[15px]"
+          >
+            <Music size={24} strokeWidth={2.5} aria-hidden />
+            {formatText(t.songs.mine)}
+          </button>
+        )}
       </div>
 
       <div ref={panel} data-testid="home-panel" className="home-panel">
@@ -178,7 +259,7 @@ export const HomeScreen: React.FC = () => {
           // A new question each time, so the focus comes to it again.
           <Pick
             key={asked.owed}
-            place={place}
+            title={asked.title}
             offer={asked.offer}
             picked={fresh?.picked}
             onPick={pick}
@@ -190,9 +271,10 @@ export const HomeScreen: React.FC = () => {
             <NextGames
               path={path}
               next={nextSlot(path)}
-              line={formatText(setLine(t, path, camps))}
+              line={formatText(setLine(t, path, camps, guests))}
               welcome={isBare(camps) ? formatText(t.path.brings.camp) : null}
               onPlay={play}
+              onChoose={choose}
               onGo={playClick}
             />
           )
@@ -202,5 +284,16 @@ export const HomeScreen: React.FC = () => {
       {open === 'shop' && <ShopModal onClose={() => setOpen(null)} />}
       {open === 'learner' && <LearnerDialog onClose={() => setOpen(null)} />}
     </div>
+  );
+};
+
+/** A guest on its card, as large as the things on theirs. */
+const GuestPicture: React.FC<{ name: Guest }> = ({ name }) => {
+  const [, up = -1] = animalBox(name);
+  const size = Math.min(0.95, 90 / -up);
+  return (
+    <span className="relative block h-24 w-20 squat:h-16 squat:[zoom:0.67]">
+      <Animal name={name} x={36} y={92} size={size} />
+    </span>
   );
 };

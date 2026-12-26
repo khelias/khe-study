@@ -7,9 +7,12 @@
 import { createRng, seedOf, shuffle } from '../engine/rng';
 import { STAGE, type SchoolStage } from '../learner/schoolStage';
 import { afterSet, type Camps } from './camps';
-import type { GamePath, LearnerMeta, ParentFocus } from './types';
+import { nextBrings, type Guests, type SetBrings } from './guests';
+import type { GamePath, LearnerMeta, ParentFocus, PathSlot } from './types';
 
 export const PATH_LENGTH = 3;
+/** The place where the child picks the game itself, once it has finished a set. */
+const FREE_SLOT = PATH_LENGTH - 1;
 /** A skill is weak below this share of right answers, once there are a few. */
 const WEAK = { below: 0.9, answers: 5 };
 /** A game that practises a weak skill comes back after this many days at the soonest. */
@@ -190,14 +193,18 @@ export function pickPath(
   return (first ? [first, ...picked.filter((c) => c !== first)] : picked).map((c) => c.gameId);
 }
 
-/** The learner's next path. */
+/** The learner's next path. The free place is dealt last, so it takes nothing from the other two. */
 export const dealPath = (
   learner: PathLearner,
   candidates: readonly PathCandidate[],
   day: string,
 ): GamePath => ({
   day,
-  slots: pickPath(learner, candidates, day).map((gameId) => ({ gameId, done: false })),
+  slots: pickPath(learner, candidates, day).map((gameId, slot) => ({
+    gameId,
+    done: false,
+    ...(slot === FREE_SLOT && learner.sets > 0 && { free: true as const }),
+  })),
 });
 
 /** The first slot not yet done, or null when the path is finished. */
@@ -206,9 +213,20 @@ export function nextSlot(path: GamePath): number | null {
   return index === -1 ? null : index;
 }
 
+/** Whether the child has still to pick this place's game. */
+export const isOpenFree = (slot: PathSlot | undefined): boolean => !!slot?.free && !slot.done;
+
+/** The path's place a won round fills: the free one if it was begun from there, else where its game waits. */
+export const filledBy = (
+  path: GamePath | null,
+  gameId: string,
+  begunFrom: number | null,
+): number | null =>
+  begunFrom !== null && isOpenFree(path?.slots[begunFrom]) ? begunFrom : openSlotOf(path, gameId);
+
 /** Where a game still waits on the path, for a round of it begun from the picker; null when nowhere. */
 export function openSlotOf(path: GamePath | null, gameId: string): number | null {
-  const index = path?.slots.findIndex((s) => !s.done && s.gameId === gameId) ?? -1;
+  const index = path?.slots.findIndex((s) => !s.done && !s.free && s.gameId === gameId) ?? -1;
   return index === -1 ? null : index;
 }
 
@@ -218,42 +236,54 @@ export const isPathDone = (path: GamePath): boolean =>
 export interface SlotResult {
   meta: LearnerMeta;
   camps: Camps;
-  /** Set when this round finished the path: a thing to pick for the camp, or stars when all are full. */
-  brings: 'pick' | 'stars' | null;
+  guests: Guests;
+  /** Set when this round finished the path. */
+  brings: SetBrings | null;
 }
 
 /**
  * A round of the game in slot `slot` reached its goal. The last slot finishes the path, which stays
- * finished until the next is dealt. Null when the slot is not open (one already done, another game).
+ * finished until the next is dealt. A free slot takes any game and keeps which it was. Null when the
+ * slot is not open (one already done, another game).
  */
 export function completeSlot(
-  meta: LearnerMeta,
-  camps: Camps,
+  { meta, camps, guests }: Omit<SlotResult, 'brings'>,
   slot: number,
   gameId: string,
   day: string,
 ): SlotResult | null {
   const target = meta.path?.slots[slot];
-  if (!meta.path || !target || target.done || target.gameId !== gameId) return null;
-  const slots = meta.path.slots.map((s, i) => (i === slot ? { ...s, done: true } : s));
+  if (!meta.path || !target || target.done || !(target.free || target.gameId === gameId))
+    return null;
+  const slots = meta.path.slots.map((s, i) => (i === slot ? { ...s, gameId, done: true } : s));
   const path: GamePath = { ...meta.path, slots };
-  if (!isPathDone(path)) return { meta: { ...meta, path }, camps, brings: null };
-  const games = slots.map((s) => s.gameId);
+  if (!isPathDone(path)) return { meta: { ...meta, path }, camps, guests, brings: null };
+  const games = [...new Set(slots.map((s) => s.gameId))];
   const pathDays = { ...meta.pathDays, ...Object.fromEntries(games.map((id) => [id, day])) };
-  return { meta: { ...meta, path, pathDays }, ...afterSet(camps, games) };
+  const brings = nextBrings(camps, guests);
+  return {
+    meta: { ...meta, path, pathDays },
+    camps: afterSet(camps, games),
+    guests: brings === 'guest' ? { ...guests, owed: guests.owed + 1 } : guests,
+    brings,
+  };
 }
+
+/** The path's own games already won, without the one the child chose. */
+const doneGames = (path: GamePath): string[] =>
+  path.slots.filter((s) => s.done && !s.free).map((s) => s.gameId);
 
 /**
  * The path after a parent changed the focus: rounds already done stay,
- * the open ones take the new pick's games in order.
+ * the open ones take the new pick's games in order. What the child chose itself takes no game from them.
  */
 export function refocusPath(path: GamePath, picked: readonly string[]): GamePath {
-  const done = new Set(path.slots.filter((s) => s.done).map((s) => s.gameId));
+  const done = new Set(doneGames(path));
   const fresh = picked.filter((gameId) => !done.has(gameId));
   return {
     ...path,
     slots: path.slots.map((slot) =>
-      slot.done ? slot : { gameId: fresh.shift() ?? slot.gameId, done: false },
+      slot.done ? slot : { ...slot, gameId: fresh.shift() ?? slot.gameId },
     ),
   };
 }
@@ -269,11 +299,12 @@ export function parsePathSlot(param: string | null): number | null {
 export type AfterRound =
   | { kind: 'home' }
   | { kind: 'slot'; slot: number; gameId: string }
+  | { kind: 'choose'; slot: number }
   | { kind: 'again'; pathSlot: number | null };
 
 /**
  * After a round: a finished path leads home, where its thing is picked, a filled slot leads to the
- * path's next round, and otherwise the same game plays again, a lost path
+ * path's next round or to the page of games when that one is the child's choice, and otherwise the same game plays again, a lost path
  * round on its own slot.
  */
 export function nextAfterRound(round: {
@@ -285,7 +316,10 @@ export function nextAfterRound(round: {
 }): AfterRound {
   if (round.pathDone) return { kind: 'home' };
   const slot = round.filled && round.path ? nextSlot(round.path) : null;
-  if (slot !== null) return { kind: 'slot', slot, gameId: round.path!.slots[slot]!.gameId };
+  if (slot !== null) {
+    const next = round.path!.slots[slot]!;
+    return next.free ? { kind: 'choose', slot } : { kind: 'slot', slot, gameId: next.gameId };
+  }
   return { kind: 'again', pathSlot: round.reached ? null : round.pathSlot };
 }
 
@@ -297,8 +331,7 @@ export function pathAfterFocus(
   day: string,
 ): GamePath | null {
   if (!meta.path || isPathDone(meta.path)) return meta.path;
-  const done = meta.path.slots.filter((s) => s.done).map((s) => s.gameId);
-  return refocusPath(meta.path, pickPath(learner, candidates, day, done));
+  return refocusPath(meta.path, pickPath(learner, candidates, day, doneGames(meta.path)));
 }
 
 /**
@@ -316,6 +349,8 @@ export function waitingPath(
   const begun = path?.slots.some((s) => s.done);
   if (!path || isPathDone(path) || (learner.focus && !begun && path.day !== day))
     return dealPath(learner, candidates, day);
-  const gone = path.slots.some((s) => !s.done && !candidates.some((c) => c.gameId === s.gameId));
+  const gone = path.slots.some(
+    (s) => !s.done && !s.free && !candidates.some((c) => c.gameId === s.gameId),
+  );
   return gone ? pathAfterFocus(meta, learner, candidates, day)! : path;
 }

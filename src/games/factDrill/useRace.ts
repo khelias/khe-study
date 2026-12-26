@@ -9,6 +9,7 @@ import {
   isLost,
   isWon,
   nextRung,
+  paceOf,
   RACE_S,
   rivalAt,
   runOn,
@@ -88,7 +89,9 @@ export function useRace(
     show({ race, over: won ? 'won' : 'lost' });
     const next = nextRung(rung, won, race.seconds / RACE_S);
     useGameStore.getState().setRace(gameType, next);
-    usePlaySessionStore.getState().noteRace({ rival: race.rival, next: rivalAt(next) });
+    const { noteRace, noteRecord } = usePlaySessionStore.getState();
+    noteRace({ rival: race.rival, next: rivalAt(next) });
+    if (won) noteRecord(paceOf(race));
     onTimeUp?.(won);
   };
 

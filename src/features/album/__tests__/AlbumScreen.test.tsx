@@ -3,9 +3,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { ACHIEVEMENTS } from '../../../engine/achievements';
+import { useGameStore } from '../../../stores/gameStore';
 import { AlbumScreen } from '../AlbumScreen';
 import { CAMPS, createCamps } from '../../../meta/camps';
-import { setCamps, setLearnerMeta } from '../../../test/utils';
+import { setCamps, setLearner, setLearnerMeta } from '../../../test/utils';
 
 const DAY = 86_400_000;
 
@@ -13,6 +14,7 @@ describe('AlbumScreen', () => {
   beforeEach(() => {
     setLocale('et');
     setCamps(createCamps());
+    setLearner({ songs: [] });
   });
 
   it('shows each path sticker with its game and day, after the achievements', () => {
@@ -45,6 +47,33 @@ describe('AlbumScreen', () => {
     expect(screen.getByTestId('album-achievement')).toHaveTextContent('Esimene mäng');
     expect(screen.getByRole('link', { name: 'Tagasi avalehele' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('region', { name: 'Valmis laagrid' })).toBeNull();
+  });
+
+  it('begins with the songs the child kept, and asks before it throws one away', () => {
+    const owl = [{ who: 'owl', height: 4 }] as const;
+    setLearner({ songs: [[{ who: 'bear', height: 0 }], owl] });
+    render(
+      <MemoryRouter>
+        <AlbumScreen />
+      </MemoryRouter>,
+    );
+    const rows = () =>
+      screen.queryAllByTestId('my-song-row').map((row) => row.getAttribute('aria-label'));
+    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Minu laulud');
+    expect(rows()).toEqual(['2. laul: öökull', '1. laul: karu']);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Laula' })[0]!);
+    expect(screen.getByRole('button', { name: 'Lõpeta laul' })).toBeInTheDocument();
+
+    const bin = () =>
+      fireEvent.click(screen.getAllByRole('button', { name: 'Viska laul ära' })[1]!);
+    bin();
+    expect(screen.queryByRole('button', { name: 'Lõpeta laul' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tühista' })[0]!);
+    expect(rows()).toHaveLength(2);
+    bin();
+    fireEvent.click(screen.getByRole('button', { name: 'Viska ära' }));
+    expect(useGameStore.getState().activeLearnerProfile.songs).toEqual([owl]);
+    expect(rows()).toEqual(['1. laul: öökull']);
   });
 
   it('leads to the camps that are full', () => {

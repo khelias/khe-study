@@ -17,3 +17,7 @@ export function stageOf({
   if (ageHint < 7) return STAGE.kindergarten;
   return ageHint < 8 ? STAGE.grade1 : ageHint < 9 ? STAGE.grade2 : STAGE.grade3;
 }
+
+/** From grade 2 on, where a game may have more in it than for the younger ones. */
+export const isGrown = (learner: Parameters<typeof stageOf>[0]): boolean =>
+  (stageOf(learner) ?? STAGE.kindergarten) >= STAGE.grade2;

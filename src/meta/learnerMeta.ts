@@ -75,6 +75,7 @@ function normalizePath(value: unknown): GamePath | null {
             gameId: slot.gameId,
             // Before the camps a done round had its sticker here.
             done: slot.done === true || typeof slot.stickerId === 'string',
+            ...(slot.free === true && { free: true as const }),
           },
         ]
       : [],

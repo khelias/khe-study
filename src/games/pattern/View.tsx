@@ -1,30 +1,46 @@
 /**
  * Laulurong in the lit world (ADR 0008): a train of singers goes round a clearing and their pattern
  * is its song, so a wrong one is heard as well as seen. The child fills the empty cars, makes a song
- * of its own, and finds whom the magpie swapped.
+ * of its own, and finds whom the magpie swapped. From grade 2 on its own song is laid on a board of
+ * high and low notes, and the last train sings one to repeat.
  */
 import React, { useRef } from 'react';
-import { Music, Volume2 } from 'lucide-react';
+import { Ear, Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
 import { markAsked, markNudge, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons, SignButton } from '../../components/shared';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
-import { SINGERS, type Singer, type SongTask } from '../../engine/songTrain';
+import { songOf } from '../../engine/song';
+import { BY_EAR_FROM, trainfulOf } from '../../engine/echo';
+import { CARS, SINGERS, type Singer, type SongTask } from '../../engine/songTrain';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { getLocale } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
+import { isGrown } from '../../learner';
+import { useGameStore } from '../../stores/gameStore';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { PatternProblem } from '../../types/game';
+import { fill } from '../../utils/fill';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
-import { BESIDE, carAt, layTrain, laySingers, streakFoot, type TrainLayout } from './layout';
+import { Board } from './Board';
+import {
+  BESIDE,
+  carAt,
+  layBoard,
+  layTrain,
+  laySingers,
+  streakFoot,
+  type TrainLayout,
+} from './layout';
 import { pictureUrl, RAILWAY } from './pictures';
 import { SingerButton } from './Singers';
 import { paintTrain } from './paintTrain';
-import { Steam, Train } from './Train';
-import { isFull, mineOf, useSong, type Song } from './useSong';
+import { Steam, Train, type CarState } from './Train';
+import { isFull, mineOf, repeatedOf, useSong, type Echo, type Song } from './useSong';
 
 interface PatternViewProps extends Omit<GameViewProps, 'problem'> {
   problem: PatternProblem;
@@ -34,6 +50,7 @@ interface PatternViewProps extends Omit<GameViewProps, 'problem'> {
 
 export const PatternView: React.FC<PatternViewProps> = ({
   problem,
+  level = 1,
   onAnswer,
   soundEnabled,
   stars = 0,
@@ -55,19 +72,17 @@ export const PatternView: React.FC<PatternViewProps> = ({
     if (trainRef.current && layoutRef.current)
       paintTrain(trainRef.current, layoutRef.current, still ? 0 : share);
   };
-  const { song, shareRef, seat, tapCar, go, hear, singFree, goOn, help } = useSong(
-    problem,
-    { ready, paused, soundEnabled, onAnswer },
-    roll,
-  );
-  const { phase, turn, own, seats, sings, leaving, known, leaves, puffs } = song;
+  const grown = useGameStore((state) => isGrown(state.activeLearnerProfile));
+  const best = usePlaySessionStore((state) => state.best);
+  const play = useSong(problem, { ready, paused, soundEnabled, grown, onAnswer }, roll);
+  const { song, shareRef, seat, tapCar, go, hear, singFree, goOn, help } = play;
+  const { phase, turn, own, seats, sings, leaving, known, leaves, puffs, echo, said } = song;
   const task = problem.tasks[turn]!;
   const mine = mineOf(song, task);
   const picks = phase === 'listen' || phase === 'seat';
   const seating = picks && mine.length > 0;
-  const kinds: readonly Singer[] = own
-    ? SINGERS
-    : SINGERS.filter((who) => task.right.includes(who));
+  const kinds: readonly Singer[] =
+    own || echo ? SINGERS : SINGERS.filter((who) => task.right.includes(who));
 
   /** The car a new child is shown to fill. */
   const shown = useFirstMove() && phase === 'seat' ? mine.find((i) => !seats[i]) : undefined;
@@ -75,43 +90,92 @@ export const PatternView: React.FC<PatternViewProps> = ({
   const nameOf = (who: Singer) => animalName(who, locale);
   const labelOf = (who: Singer | null, i: number) =>
     (who ? text.car.replace('{who}', nameOf(who)) : text.emptyCar).replace('{n}', String(i + 1));
-  const [first = '', more = ''] = saying(song, task, text, nameOf).map((line) => formatText(line));
+  const onBoard = own && grown;
+  /** Whoever sings a song to repeat hops, but not for the older ones, who go by ear if they hear. */
+  const unseen = phase === 'sounds' && level >= BY_EAR_FROM && soundEnabled;
+  const voice = echo?.voice && !unseen ? echo.voice : null;
+  const over = phase === 'slip' || phase === 'whole';
+  const record = Math.max(best?.before ?? 0, best?.made ?? 0);
+  const count = (line: string, of: number) => (of > 0 ? fill(line, { count: of }) : '');
+  const counts = echo
+    ? [count(text.echoNow, repeatedOf(echo)), count(text.echoBest, record)].filter(Boolean)
+    : [];
+  const [first = '', ...rest] = saying(song, task, text, nameOf).map((line) => formatText(line));
+  const more = [...rest, ...counts.map((line) => formatText(line))];
   const buyHint = () => {
     const cost = hints[0]?.cost;
     if (cost) help(() => spendStars?.(cost) ?? false);
   };
 
-  const button = 'pointer-events-auto rounded-full font-bold text-ink active:scale-95';
+  const cars = onBoard
+    ? EMPTY_TRAIN
+    : echo
+      ? echoCars(echo, phase, text, labelOf)
+      : seats.map((who, i) => ({
+          who,
+          label: labelOf(who, i),
+          empty: picks && !who,
+          sings: sings === i || phase === 'joy',
+          leaves: leaving.includes(i),
+          known: known.includes(i) && phase === 'find',
+          first: i === shown,
+          covered: leaves === 'on',
+          stirs: false,
+          blown: leaves === 'off',
+        }));
+
+  const button =
+    'pointer-events-auto rounded-full font-bold text-ink active:scale-95 disabled:opacity-50';
+  const round = `${button} world-say grid size-12 place-items-center`;
+  const keep = own && (
+    <button
+      type="button"
+      data-testid="song-keep"
+      aria-label={formatText(t.songs.keep)}
+      disabled={phase !== 'seat' || !isFull(song) || said !== null}
+      onClick={play.keepSong}
+      className={`${button} world-say flex h-12 min-w-12 items-center justify-center gap-2 px-4 max-[359px]:px-3 ${grown ? 'low:order-last' : ''}`}
+    >
+      <Music size={24} strokeWidth={2.5} aria-hidden />
+      <span className="max-[359px]:hidden">{formatText(t.songs.keep)}</span>
+    </button>
+  );
 
   return (
     <div
       className="absolute inset-0 isolate"
       data-qa-goal={
         import.meta.env.DEV
-          ? `${phase} ${task.kind === 'swap' ? task.bad : task.right.join()}`
+          ? `${phase} ${echo ? echo.song.join() : task.kind === 'swap' ? task.bad : task.right.join()}`
           : undefined
       }
     >
       <WorldFrame
         taskKey={`${problem.uid} ${turn} ${own}`}
         ready={ready}
-        status={[first, more].filter(Boolean).join(' ')}
+        status={[first, ...more].filter(Boolean).join(' ')}
         prompt={null}
         // Its own words stand in the middle of the ring on a low screen, and else under the bar.
         taskFoot={streakFoot}
         hint={
-          <PaidHintButtons
-            hints={hints}
-            stars={stars}
-            isOff={() => own || !(seating || (phase === 'find' && known.length === 0))}
-            onHintClick={buyHint}
-            placement="inline"
-          />
+          onBoard || echo ? null : (
+            <PaidHintButtons
+              hints={hints}
+              stars={stars}
+              isOff={() => own || !(seating || (phase === 'find' && known.length === 0))}
+              onHintClick={buyHint}
+              placement="inline"
+            />
+          )
         }
       >
         {(screen, safe) => {
           const layout = layTrain(screen, safe);
-          const { size, ring, back, buttons, middle, loop, low, words } = layout;
+          const { size, ring, back, buttons, middle, loop, low } = layout;
+          const board = onBoard ? layBoard(safe) : null;
+          const words = board?.words ?? layout.words;
+          const row = board ? board.signs : buttons;
+          const wraps = board ? board.beside : low ? BESIDE : null;
           const cells = laySingers(layout, kinds.length);
           return (
             <HandOver layout={layout} layoutRef={layoutRef} paint={() => roll(shareRef.current)}>
@@ -128,31 +192,45 @@ export const PatternView: React.FC<PatternViewProps> = ({
                     />
                   ),
               )}
-              <Train
-                trainRef={trainRef}
-                layout={layout}
-                turn={`${turn} ${own}`}
-                cars={seats.map((who, i) => ({
-                  who,
-                  label: labelOf(who, i),
-                  empty: picks && !who,
-                  sings: sings === i || phase === 'joy',
-                  leaves: leaving.includes(i),
-                  known: known.includes(i) && phase === 'find',
-                  first: i === shown,
-                  covered: leaves === 'on',
-                  blown: leaves === 'off',
-                }))}
-                onCar={tapCar}
-              />
+              <div inert={onBoard}>
+                <Train
+                  trainRef={trainRef}
+                  layout={layout}
+                  turn={`${turn} ${own} ${echo ? trainfulOf(echo.at) : ''}`}
+                  cars={cars}
+                  onCar={tapCar}
+                />
+              </div>
+              {board && (
+                <Board
+                  layout={board}
+                  notes={songOf(seats, song.heights)}
+                  picked={song.picked}
+                  lit={song.lit}
+                  sings={sings}
+                  nameOf={nameOf}
+                  onPick={play.pick}
+                  onPlace={play.place}
+                />
+              )}
               <div
                 data-testid="world-prompt"
                 {...markAsked}
-                className="world-say world-prompt pointer-events-none absolute z-[1070] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-xl px-4 py-1.5 text-center font-bold leading-tight text-ink max-[359px]:px-2.5 max-[359px]:py-1 md:px-6 md:py-2 low:px-3 low:py-1"
-                style={{ left: words.x, top: words.top, maxWidth: words.most }}
+                className="world-say world-prompt pointer-events-none absolute z-[1510] grid min-h-11 w-max -translate-x-1/2 place-content-center rounded-xl px-4 py-1.5 text-center font-bold leading-tight text-ink max-[359px]:px-2.5 max-[359px]:py-1 md:px-6 md:py-2 low:px-3 low:py-1"
+                style={{
+                  left: words.x,
+                  top: words.top,
+                  maxWidth: echo ? safe.width - 16 : words.most,
+                }}
               >
                 <p className="text-balance">{first}</p>
-                {more && <p className="world-prompt-sub text-balance">{more}</p>}
+                {more.length > 0 && (
+                  <p className="world-prompt-sub flex flex-wrap justify-center gap-x-4 text-balance">
+                    {more.map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </p>
+                )}
               </div>
               {!still && <Steam layout={layout} puffs={puffs} />}
               {phase === 'covers' && (
@@ -172,6 +250,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
                 </div>
               )}
               {seating &&
+                !onBoard &&
                 kinds.map((who, i) => (
                   <SingerButton
                     key={`${turn} ${own} ${who}`}
@@ -186,50 +265,88 @@ export const PatternView: React.FC<PatternViewProps> = ({
                     }}
                   />
                 ))}
-              {(seating || phase === 'find') && (
+              {echo &&
+                kinds.map((who, i) => (
+                  <SingerButton
+                    key={who}
+                    who={who}
+                    name={nameOf(who)}
+                    cell={cells[i]!}
+                    first={false}
+                    sings={voice?.who === who}
+                    note={voice?.note}
+                    onPick={() => play.echoes(who)}
+                    onDrop={() => play.echoes(who)}
+                  />
+                ))}
+              {(seating || phase === 'find' || (echo && !over)) && (
                 <div
-                  className={`pointer-events-none absolute z-[1060] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 ${low ? 'flex-wrap' : ''}`}
+                  className={`pointer-events-none absolute z-[1510] flex w-max -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 ${wraps ? 'flex-wrap' : ''}`}
                   style={{
-                    left: buttons.x,
-                    top: buttons.y,
-                    width: low ? BESIDE : undefined,
+                    left: row.x,
+                    top: row.y,
+                    width: wraps ?? undefined,
                   }}
                 >
-                  <button
-                    type="button"
-                    data-testid="train-hear"
-                    aria-label={text.hear}
-                    onClick={hear}
-                    className={`${button} world-say grid size-12 place-items-center`}
-                  >
-                    <Volume2 size={26} aria-hidden />
-                  </button>
+                  {!onBoard && (
+                    <button
+                      type="button"
+                      data-testid="train-hear"
+                      aria-label={text.hear}
+                      disabled={echo !== null && phase !== 'echoes'}
+                      onClick={hear}
+                      className={round}
+                    >
+                      <Volume2 size={26} aria-hidden />
+                    </button>
+                  )}
                   {seating && !own && (
                     <button
                       type="button"
                       data-testid="train-free"
                       aria-label={text.own}
                       onClick={singFree}
-                      className={`${button} world-say grid size-12 place-items-center`}
+                      className={round}
                     >
                       <Music size={26} strokeWidth={2.5} aria-hidden />
                     </button>
                   )}
+                  {seating && !own && grown && (
+                    <button
+                      type="button"
+                      data-testid="train-echo"
+                      aria-label={text.echo}
+                      onClick={play.echoNow}
+                      className={round}
+                    >
+                      <Ear size={26} strokeWidth={2.5} aria-hidden />
+                    </button>
+                  )}
+                  {echo && repeatedOf(echo) > 0 && (
+                    <SignButton
+                      sign="done"
+                      label={text.echoDone}
+                      data-testid="echo-done"
+                      onClick={play.echoDone}
+                      className="pointer-events-auto"
+                    />
+                  )}
                   {seating && (
                     <SignButton
                       sign="play"
-                      label={text.go}
+                      label={onBoard ? t.songs.play : text.go}
                       data-testid="train-go"
                       disabled={phase !== 'seat' || !isFull(song)}
-                      {...markNudge(phase === 'seat' && isFull(song))}
+                      {...markNudge(phase === 'seat' && isFull(song) && !own)}
                       onClick={go}
-                      className={`world-go pointer-events-auto ${low ? 'order-last' : ''}`}
+                      className={`world-go pointer-events-auto ${low && !onBoard ? 'order-last' : ''}`}
                     />
                   )}
+                  {keep}
                   {own && (
                     <SignButton
                       sign="next"
-                      main
+                      main={!grown}
                       label={text.goOn}
                       data-testid="train-on"
                       onClick={goOn}
@@ -246,14 +363,62 @@ export const PatternView: React.FC<PatternViewProps> = ({
   );
 };
 
+/** Under the board, whose blur is dear to draw anew: nothing moves on it. */
+const EMPTY_TRAIN = Array.from({ length: CARS }, (): CarState => ({
+  who: null,
+  label: '',
+  empty: false,
+  sings: false,
+  leaves: false,
+  known: false,
+  first: false,
+  covered: false,
+  stirs: false,
+  blown: false,
+}));
+
+/** The eight cars of a song to repeat: leaves over whoever is still to be sung. */
+function echoCars(
+  { song, at, shown, voice }: Echo,
+  phase: Song['phase'],
+  text: ReturnType<typeof useTranslation>['games']['pattern'],
+  labelOf: (who: Singer | null, car: number) => string,
+): CarState[] {
+  // The last one of a trainful is seen to sit down before the next trainful comes.
+  const from = trainfulOf(
+    phase === 'echoes' && voice && at > 0 ? at - 1 : Math.min(at, song.length - 1),
+  );
+  return Array.from({ length: CARS }, (_, car) => {
+    const place = from + car;
+    const who = song[place] ?? null;
+    const sung = phase !== 'sounds' && (place < at || phase === 'whole' || (shown && place === at));
+    const covered = who !== null && !sung;
+    return {
+      who,
+      label: covered ? fill(text.hiddenCar, { n: car + 1 }) : labelOf(who, car),
+      empty: false,
+      sings: phase === 'grows' || phase === 'whole',
+      leaves: false,
+      known: false,
+      first: false,
+      covered,
+      stirs: phase === 'sounds' && voice !== null && place === at,
+      blown: false,
+    };
+  });
+}
+
 /** What to do or what happened, and a smaller line under it. */
 function saying(
-  { phase, turn, own, seats, tapped }: Song,
+  { phase, turn, own, seats, tapped, said, echo }: Song,
   task: SongTask,
   text: ReturnType<typeof useTranslation>['games']['pattern'],
   nameOf: (who: Singer) => string,
 ): string[] {
-  if (own) return [text.own];
+  if (own) {
+    if (!said) return [text.own];
+    return [said === 'kept' ? text.kept : text.shelfFull];
+  }
   switch (phase) {
     case 'listen':
       return turn === 0 ? [text.listen, text.repeats] : [text.listen];
@@ -278,5 +443,17 @@ function saying(
       return task.kind === 'swap'
         ? [text.belongs.replace('{who}', nameOf(task.right[task.bad]!))]
         : [];
+    case 'sounds':
+      return [text.echo];
+    case 'echoes':
+      return [text.yourTurn];
+    case 'grows':
+      return [text.grows];
+    case 'slip':
+      return [
+        echo?.shown ? fill(text.wasNext, { who: nameOf(echo.song[echo.at]!) }) : text.yourTurn,
+      ];
+    case 'whole':
+      return [fill(text.remembered, { count: echo ? repeatedOf(echo) : 0 })];
   }
 }

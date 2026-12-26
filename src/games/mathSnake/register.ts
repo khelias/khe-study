@@ -45,6 +45,7 @@ import type { MathSnakeProblem } from '../../types/game';
 
 const snakeProblemHooks = {
   round: { kind: 'tasks', size: SNAKE_TASKS },
+  record: 'snake',
   // All the tasks lie in one problem.
   nextProblem: () => null,
   itemsOf: ({ tasks }: MathSnakeProblem) => tasks.map(labelOf),

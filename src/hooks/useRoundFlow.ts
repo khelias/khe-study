@@ -16,7 +16,8 @@ import {
 } from '../engine/round';
 import { gameRegistry } from '../games/registry';
 import { FULL_CAMPS_STARS } from '../meta/camps';
-import { openSlotOf } from '../meta/path';
+import { filledBy } from '../meta/path';
+import { bestOf, shownRecord } from '../meta/records';
 import type { AchievementUnlock } from '../types/achievement';
 
 /** Time for the last answer's feedback before the end screen covers the game. */
@@ -56,8 +57,9 @@ export function useRoundFlow(): UseRoundFlowResult {
     };
     // The path first: with every camp full a finished one adds to the round's stars.
     const { path } = game.activeLearnerProfile.meta;
-    // From home or from the picker: what counts is that the game waits on the path.
-    const slot = openSlotOf(path, gameType);
+    // From home or from the picker: what counts is that the game waits on the path, but for the free
+    // place, which only a round begun for it fills.
+    const slot = filledBy(path, gameType, session.pathSlot);
     const pathResult = reached && slot !== null ? game.completePathSlot(slot, gameType) : null;
     const starsEarned = roundStars + (pathResult?.brings === 'stars' ? FULL_CAMPS_STARS : 0);
     if (starsEarned > 0) {
@@ -78,7 +80,10 @@ export function useRoundFlow(): UseRoundFlowResult {
       }));
     }
 
-    const config = gameRegistry.get(gameType)?.config;
+    const { config, record: kind } = gameRegistry.get(gameType) ?? {};
+    const { best } = usePlaySessionStore.getState();
+    const learner = useGameStore.getState().activeLearnerProfile;
+    const own = kind && best && shownRecord(kind, bestOf(learner, kind, gameType), best, reached);
     const usual = reached && config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
     const wait = (reached ? config?.arrivalMs : config?.lostMs) ?? usual;
     setTimeout(() => {
@@ -92,6 +97,7 @@ export function useRoundFlow(): UseRoundFlowResult {
         roundsReached: standing.roundsReached,
         achievements,
         path: pathResult && { brings: pathResult.brings },
+        record: own ?? null,
       });
     }, wait);
   }, []);

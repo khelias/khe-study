@@ -6,6 +6,8 @@ import { generateBattleLearn } from '../../games/battlelearn/generator';
 import '../../games/registrations';
 import type { BattleLearnProblem, Problem } from '../../types/game';
 
+import { setLearner } from '../../test/utils';
+
 describe('playSessionStore', () => {
   beforeEach(() => {
     // Reset store to initial state
@@ -51,6 +53,7 @@ describe('playSessionStore', () => {
         counted: true,
         achievements: [],
         path: null,
+        record: null,
         answered: 6,
         correct: 6,
       };
@@ -139,6 +142,27 @@ describe('playSessionStore', () => {
       expect(session().round).toMatchObject({ progress: 1, lives: 2, status: 'playing' });
       expect(session().problem?.uid).toBe('second');
       expect(session()).toMatchObject({ score: 10, currentStreak: 1, gameState: 'playing' });
+    });
+
+    it('keeps the record as it was when the round began, and what the round has made of it', () => {
+      const learner = useGameStore.getState().activeLearnerProfile;
+      setLearner({ records: { echo: 5 } });
+      session().startGame('pattern');
+      session().setProblem({ type: 'pattern', uid: 'song' } as unknown as Problem);
+      session().recordRoundAnswer(true);
+      session().keep('round', 'song', {});
+      session().noteRecord(7);
+      session().noteRecord(6);
+      expect(useGameStore.getState().activeLearnerProfile.records).toEqual({ echo: 7 });
+      expect(comeBack('pattern')).toBe(true);
+      expect(session().best).toEqual({ before: 5, made: 7 });
+      session().startNextRound();
+      expect(session().best).toEqual({ before: 7, made: null });
+
+      session().startGame('word_builder');
+      session().noteRecord(9);
+      expect(session().best).toBeNull();
+      setLearner({ records: learner.records });
     });
 
     it('lays a new task when the one on the stage was done', () => {

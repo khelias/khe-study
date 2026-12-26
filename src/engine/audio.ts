@@ -2,6 +2,7 @@
  * The app's sounds: wood, water, a kannel's strings and the animals' voices, made by `art/sounds.py`. A sound that has
  * not arrived yet, or cannot be decoded, stays silent; the game never waits for one.
  */
+import { rateOf as noteRateOf, type Note } from './song';
 import type { Singer } from './songTrain';
 
 /** What a game does. */
@@ -95,6 +96,17 @@ function getAudioContext(): AudioContext | null {
   return audioContext;
 }
 
+/** Readies the sound within a tap, for what sounds only later: iOS lets a page begin in a tap alone. */
+export function wakeAudio(): void {
+  fetchSounds();
+  try {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => undefined);
+  } catch {
+    // No sound here - ignore silently
+  }
+}
+
 /** Sends a sound off, `delay` seconds from now. */
 function start(
   ctx: AudioContext,
@@ -146,6 +158,10 @@ export const playMoment = (moment: Moment, active = true, delay = 0): void =>
 /** An animal's own note, each of them drawn at its height; a wrong one is sung flat. */
 export const playSinger = (who: Singer, active = true, flat = false): void =>
   play(who, active, { rate: flat ? 0.9 : 1 });
+
+/** A note of the child's own song: the singer's voice, higher or lower. */
+export const playNote = (note: Note, active = true): void =>
+  play(note.who, active, { rate: noteRateOf(note) });
 
 /** Two octaves of the major pentatonic scale over the drawn note, so any run of notes sounds right. */
 const PENTATONIC_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];

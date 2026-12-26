@@ -1,6 +1,6 @@
 /** Every game to pick from, by subject, with the child's favourites first. */
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Pencil } from 'lucide-react';
 import { Page } from '../../components/shared';
 import { cardOf, GAME_CONFIG, gameHasLevels, MECHANICS } from '../../games/data';
@@ -8,7 +8,8 @@ import { useGameAudio } from '../../hooks/useGameAudio';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
-import { gameIdToSlug } from '../../utils/gameSlug';
+import { isOpenFree, parsePathSlot } from '../../meta/path';
+import { gameIdToSlug, pathRoundUrl } from '../../utils/gameSlug';
 import { FROM_CHOOSE } from '../routing/useLeaveGame';
 import { PackPickerModal } from '../modals/PackPickerModal';
 import { FavouritesDialog } from './FavouritesDialog';
@@ -27,9 +28,15 @@ export const ChooseScreen: React.FC = () => {
   const [mechanicId, setMechanicId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
+  /** The path's place the child picks a game for, when it came from there. */
+  const asked = parsePathSlot(useSearchParams()[0].get('path'));
+  const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
+  const slot = asked !== null && isOpenFree(path?.slots[asked]) ? asked : null;
+
   const start = (gameId: string) => {
     playClick();
-    void navigate(`/games/${gameIdToSlug(gameId)}`, { state: FROM_CHOOSE });
+    const url = slot === null ? `/games/${gameIdToSlug(gameId)}` : pathRoundUrl(gameId, slot);
+    void navigate(url, { state: FROM_CHOOSE });
   };
 
   const favourites = favouriteGameIds.flatMap((id): MenuItem[] => {
@@ -50,7 +57,7 @@ export const ChooseScreen: React.FC = () => {
 
   return (
     <Page
-      title={formatText(t.home.choose)}
+      title={formatText(slot === null ? t.home.choose : t.path.free)}
       wide
       links
       keepsPlace

@@ -7,13 +7,16 @@ import {
   type Camps,
   type CampThing,
 } from '../../meta/camps';
+import type { MySong } from '../../engine/song';
+import { guestsIn, type Guest, type Guests } from '../../meta/guests';
 import { Animal } from '../animals/Animal';
 import type { AnimalName } from '../animals/pictures';
 import { Lallipall } from '../lallipall/Lallipall';
 import { Thing } from '../pictures/Thing';
 import { Piece } from '../oak/Piece';
 import { useTranslation } from '../../i18n/useTranslation';
-import { HIS_PLACE, SPOTS, thingLayer } from './pictures';
+import { Choir, CHOIR_FOOT } from './Choir';
+import { GUEST_SIZES, GUEST_SPOTS, HIS_PLACE, SPOTS, thingLayer } from './pictures';
 
 const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   bear: { name: 'bear', size: 1 },
@@ -24,23 +27,36 @@ const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   frog: { name: 'frog', size: 0.75 },
 };
 
+/** A guest who stands lower than this is in the choir's way. */
+const CHOIR_ROW = 590;
+
 /** Where the scenes' fire burns, in every camp. */
 const FIRE = { x: 176.5, y: 503, size: 80 };
 
 interface CampProps {
   camps: Camps;
   place: CampPlace;
-  /** Just picked: it drops into its place, and who comes with it moves in. */
-  fresh?: CampThing | null;
+  guests: Guests;
+  /** Just picked: a thing drops into its place, and who comes with it, or a guest asked over, moves in. */
+  fresh?: CampThing | Guest | null;
+  /** The child's song, sung before the camp, and the place in it that sounds now. */
+  singing?: { song: MySong; at: number } | null;
   /** He comes bouncing, and jumps when he is touched; without it the camp is only looked at. */
   onTouchHim?: () => void;
 }
 
-export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null, onTouchHim }) => {
+export const Camp: React.FC<CampProps> = ({
+  camps,
+  place,
+  guests,
+  fresh = null,
+  singing = null,
+  onTouchHim,
+}) => {
   const t = useTranslation();
   const things = camps.things[place];
   const animals = animalsIn(camps, place);
-  const newcomer = fresh !== null ? animals[things.indexOf(fresh)] : undefined;
+  const newcomer = fresh !== null ? animals[things.findIndex((one) => one === fresh)] : undefined;
   const pieces = [
     ...things.map((thing) => {
       const { url, foot, box } = thingLayer(place, thing);
@@ -75,6 +91,28 @@ export const Camp: React.FC<CampProps> = ({ camps, place, fresh = null, onTouchH
         ),
       };
     }),
+    ...guestsIn(guests, place).flatMap((who, i) => {
+      const { x, y } = GUEST_SPOTS[i]!;
+      if (singing && y > CHOIR_ROW) return [];
+      return [
+        {
+          foot: y,
+          piece: (
+            <span key={who} data-camp-guest={who}>
+              <Animal
+                name={who}
+                x={x}
+                y={y}
+                size={GUEST_SIZES[who]}
+                act="idle"
+                className={who === fresh ? 'camp-moves-in' : ''}
+              />
+            </span>
+          ),
+        },
+      ];
+    }),
+    ...(singing ? [{ foot: CHOIR_FOOT, piece: <Choir key="choir" {...singing} /> }] : []),
     {
       foot: FIRE.y,
       piece: (

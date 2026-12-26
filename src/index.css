@@ -567,6 +567,26 @@
     background: var(--scrim);
   }
 
+  /* The board for a song of the child's own lies over the train. */
+  .song-veil {
+    background: color-mix(in srgb, var(--surface) 50%, transparent);
+    backdrop-filter: blur(7px); /* design-lint-allow blur: the train under the song board */
+  }
+
+  .song-lit {
+    background: color-mix(in srgb, var(--sun) 40%, var(--surface));
+  }
+
+  .song-singer {
+    border-radius: 16px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+    background: var(--surface);
+  }
+
+  .song-singer-picked {
+    outline: 4px solid var(--sun);
+    outline-offset: -4px;
+  }
+
   /* A game's menu lies over the game itself, blurred. */
   .ui-veil {
     background: rgb(27 43 38 / 0.72);

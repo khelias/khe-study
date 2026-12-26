@@ -735,22 +735,37 @@ export const et = {
     gameDone: 'tehtud',
     progress: 'Kolmest mängust on tehtud {count}',
     nextRound: 'Järgmine mäng',
+    /** The place whose game the child picks, on home and to a parent. */
+    free: 'Vali ise!',
+    freeForParent: 'üks mäng lapse enda valikul',
     pick: 'Nüüd saad laagrisse uue asja valida!',
+    guest: 'Nüüd saad kellegi külla kutsuda!',
     stars: 'Kõik laagrid on valmis, said {count}\u00A0tähte!',
     /** What the open set still brings, by how many games are left. */
     brings: {
       /** Over the first set, before anything is in the camp. */
       camp: 'Siin on meie laager!',
       first: 'Mängime kolm mängu, siis valid siia esimese asja!',
-      whole: 'Mängime kolm mängu, siis valid laagrisse uue asja!',
-      left: {
-        2: 'Veel kaks mängu, siis saad laagrisse uue asja!',
-        1: 'Veel üks mäng, siis saad laagrisse uue asja!',
+      pick: {
+        whole: 'Mängime kolm mängu, siis valid laagrisse uue asja!',
+        left: {
+          2: 'Veel kaks mängu, siis saad laagrisse uue asja!',
+          1: 'Veel üks mäng, siis saad laagrisse uue asja!',
+        },
       },
-      starsWhole: 'Mängime kolm mängu, siis saad {count}\u00A0tähte!',
-      starsLeft: {
-        2: 'Veel kaks mängu, siis saad {count}\u00A0tähte!',
-        1: 'Veel üks mäng, siis saad {count}\u00A0tähte!',
+      guest: {
+        whole: 'Mängime kolm mängu, siis kutsume kellegi külla!',
+        left: {
+          2: 'Veel kaks mängu, siis kutsume kellegi külla!',
+          1: 'Veel üks mäng, siis kutsume kellegi külla!',
+        },
+      },
+      stars: {
+        whole: 'Mängime kolm mängu, siis saad {count}\u00A0tähte!',
+        left: {
+          2: 'Veel kaks mängu, siis saad {count}\u00A0tähte!',
+          1: 'Veel üks mäng, siis saad {count}\u00A0tähte!',
+        },
       },
     },
     focusLine: 'Harjutad: {topic}',
@@ -758,6 +773,29 @@ export const et = {
   camp: {
     pick: 'Mille me laagrisse paneme?',
     pickLast: 'Laagri viimane asi!',
+    invite: 'Kelle kutsume külla?',
+    guests: {
+      moose: 'Põder',
+      lynx: 'Ilves',
+      badger: 'Mäger',
+      'roe-deer': 'Metskits',
+      mole: 'Mutt',
+      boar: 'Metssiga',
+      beaver: 'Kobras',
+      marten: 'Nugis',
+      otter: 'Saarmas',
+      'raccoon-dog': 'Kährik',
+      'red-deer': 'Punahirv',
+      stoat: 'Kärp',
+      wolf: 'Hunt',
+      capercaillie: 'Metsis',
+      woodpecker: 'Rähn',
+      raven: 'Ronk',
+      jay: 'Pasknäär',
+      duck: 'Part',
+      rooster: 'Kukk',
+      mouse: 'Hiir',
+    },
     full: 'Meie laager on valmis!',
     /** Where the raft goes from a full camp. */
     next: {
@@ -812,6 +850,18 @@ export const et = {
       boards: 'Surfi\u00ADlauad',
       lighthouse: 'Tuletorn',
     },
+  },
+  /** The songs a child has made and kept in Laulurong. */
+  songs: {
+    mine: 'Minu laul',
+    all: 'Minu laulud',
+    play: 'Laula',
+    stop: 'Lõpeta laul',
+    song: '{n}. laul: {singers}',
+    remove: 'Viska laul ära',
+    removeAsk: 'Kas viskan selle laulu ära?',
+    removeYes: 'Viska ära',
+    keep: 'Jäta alles',
   },
   album: {
     title: 'Minu kleepsud',
@@ -1034,6 +1084,10 @@ export const et = {
       13: 'kolm ühesugust järjest',
       15: 'muster, mis on viis vagunit pikk',
     },
+    // From grade 2 on, in place of the same levels above: the last song is repeated.
+    'pattern:grade2': {
+      13: 'kolm ühesugust järjest, ja viimast laulu kordad ainult kuulmise järgi',
+    },
     memory_math: {
       3: 'summad kümneni',
       4: 'harakas tõstab hunnikuid tihemini ümber',
@@ -1164,6 +1218,26 @@ export const et = {
     levelPassed: 'See tase on sul juba tehtud.',
     roundsToLevel_one: 'Veel {count} mäng ja jõuad {level}. tasemele.',
     roundsToLevel_other: 'Veel {count} mängu ja jõuad {level}. tasemele.',
+    /** The child's own best (`src/meta/records.ts`): broken, what it was, and else what it is. */
+    record: {
+      snake: {
+        broken: 'Sinu pikim madu!',
+        before: 'Enne oli {count} lüli.',
+        is: 'Sinu pikim madu: {count} lüli',
+        full: 'Sinu madu on täispikk!',
+      },
+      race: {
+        broken: 'Sinu kiireim jooks!',
+        unit: 'hüpet minutis',
+        before: 'Enne oli {count}.',
+        is: 'Sinu kiireim jooks: {count} hüpet minutis',
+      },
+      echo: {
+        broken: 'Sinu pikim järele lauldud laul!',
+        before: 'Enne oli {count} looma.',
+        is: 'Sinu pikim järele lauldud laul: {count} looma',
+      },
+    },
     raceNext: 'Järgmisena jookseb sinuga {rival}.',
     raceFaster: 'Rebane tuleb tagasi, veel kiirem.',
     raceLost: 'Proovi uuesti!',
@@ -1208,7 +1282,9 @@ export const et = {
       title: 'Laulurong',
       desc: 'Pane loomad rongis laulma',
       gameDescription:
-        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Noodiga nupust saad teha oma laulu.',
+        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Noodiga nupust saad teha oma laulu ja selle alles jätta.',
+      gameDescriptionGrade2:
+        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Viimast laulu laulad loomadele järele ja see läheb iga korraga pikemaks. Noodiga nupust saad teha oma laulu ja selle alles jätta, kõrvaga nupust saad kohe järele laulda.',
       hintPlace: 'Näita õiget kohta',
       listen: 'Kuula laulu!',
       repeats: 'Pane tähele, kuidas see kordub.',
@@ -1226,6 +1302,19 @@ export const et = {
       hear: 'Kuula uuesti',
       go: 'Sõida!',
       goOn: 'Edasi',
+      kept: 'Laul ootab sind laagris!',
+      shelfFull: 'Rohkem laule ei mahu. Viska kleepsude lehel mõni ära!',
+      place: '{n}. koht, {height}. kõrgus',
+      board: 'Laulu tahvel',
+      echo: 'Kuula ja laula järele!',
+      yourTurn: 'Laula nüüd järele!',
+      grows: 'Õige! Üks loom tuleb juurde.',
+      wasNext: 'Siin laulis {who}.',
+      remembered: 'Sul oli meeles {count} looma!',
+      echoNow: 'Praegu {count}',
+      echoBest: 'Sinu rekord {count}',
+      echoDone: 'Aitab küll',
+      hiddenCar: '{n}. vagunis on keegi lehtede all',
     },
     lallipall: {
       title: 'Lenda, Lallipall!',

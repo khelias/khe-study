@@ -1,6 +1,7 @@
 /** The train on its rails: an engine and eight cars drawn from every side, with who rides on them. */
 import React from 'react';
 import { Animal } from '../../components/animals/Animal';
+import { Hop } from '../../components/animals/Hop';
 import { Leaves } from '../../components/animals/Leaves';
 import { markFirst } from '../../components/markFirst';
 import { CARS, SINGERS, type Singer } from '../../engine/songTrain';
@@ -43,15 +44,12 @@ const Rider: React.FC<{ who: Singer; size: number; sings: boolean; leaves: boole
     className={`absolute left-0 top-0 ${leaves ? 'rider-leaves' : 'hide-pops'}`}
     style={{ transformOrigin: `${RIDER.x * size}px ${RIDER.y * size}px` }}
   >
-    <span
-      className={`block ${sings ? 'rider-sings' : ''}`}
-      style={
-        {
-          // The higher the note, the higher the hop.
-          '--up': `${-(12 + SINGERS.indexOf(who) * 4) * size}px`,
-          transformOrigin: `${RIDER.x * size}px ${RIDER.y * size}px`,
-        } as React.CSSProperties
-      }
+    {/* The higher the note, the higher the hop. */}
+    <Hop
+      on={sings}
+      className="block"
+      up={(12 + SINGERS.indexOf(who) * 4) * size}
+      feet={{ x: RIDER.x * size, y: RIDER.y * size }}
     >
       {([who, `${who}-right`] as const).map((name) => (
         <span key={name} className={name === who ? 'rider-left' : 'rider-right'}>
@@ -64,7 +62,7 @@ const Rider: React.FC<{ who: Singer; size: number; sings: boolean; leaves: boole
           />
         </span>
       ))}
-    </span>
+    </Hop>
   </span>
 );
 
@@ -80,6 +78,8 @@ export interface CarState {
   /** The hand shows a new child to fill this one. */
   first: boolean;
   covered: boolean;
+  /** Whoever is under its leaves sings now. */
+  stirs: boolean;
   /** Its leaves fly off. */
   blown: boolean;
 }
@@ -96,7 +96,7 @@ export const Train: React.FC<{
       <Side name="engine" size={size} />
     </div>
     {Array.from({ length: CARS }, (_, i) => {
-      const { who, label, empty, sings, leaves, known, first, covered, blown } = cars[i]!;
+      const { who, label, empty, sings, leaves, known, first, covered, stirs, blown } = cars[i]!;
       return (
         <div
           key={i}
@@ -118,7 +118,14 @@ export const Train: React.FC<{
           )}
           {covered && (
             <span className="hide-pops absolute left-0 top-0">
-              <Animal name="heap" x={RIDER.x * size} y={4 * size} size={size * 1.15} />
+              <Hop
+                on={stirs}
+                className="block"
+                up={8 * size}
+                feet={{ x: RIDER.x * size, y: 4 * size }}
+              >
+                <Animal name="heap" x={RIDER.x * size} y={4 * size} size={size * 1.15} />
+              </Hop>
             </span>
           )}
           {blown && <Leaves x={0} y={-20 * size} size={size * 0.8} />}

@@ -332,6 +332,54 @@ describe('gameStore persist migration', () => {
     expect(goldenOf('jaan')).toEqual(['bog-2']);
   });
 
+  it('gives a v20 learner an empty shelf, no records and no guests, and keeps everything else', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const {
+      songs: _songs,
+      records: _records,
+      guests: _guests,
+      ...v20
+    } = createActiveLearnerProfile();
+    const mia = {
+      ...v20,
+      id: 'mia',
+      golden: ['bog-2'],
+      camps: { ...v20.camps, things: { ...v20.camps.things, summer: ['seats'] }, sets: 3, owed: 1 },
+      meta: { ...v20.meta, stars: 42, stats: { ...v20.meta.stats, maxSnakeLength: 19 } },
+    };
+    const broken = { songs: 'la', records: [1], guests: { here: ['dragon'], owed: -3 } };
+    const song = [{ who: 'owl', height: 3 }, ...Array(7).fill(null)];
+    const kept = { songs: [song], records: { echo: 6 }, guests: { here: ['moose'], owed: 1 } };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [mia, { ...mia, id: 'jaan', ...broken }, { ...mia, id: 'ott', ...kept }],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: mia,
+        },
+        version: 20,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const learner = (id: string) => useGameStore.getState().learners.find((one) => one.id === id);
+    const empty = { songs: [], records: {}, guests: { here: [], owed: 0 } };
+    expect(learner('mia')).toEqual({ ...mia, ...empty });
+    expect(learner('jaan')).toMatchObject(empty);
+    expect(learner('ott')).toMatchObject(kept);
+
+    useGameStore.getState().keepRecord('snake', 'addition_snake', 23);
+    useGameStore.getState().keepRecord('echo', 'pattern', 4);
+    useGameStore.getState().changeSongs((songs) => [...songs, song]);
+    expect(learner('mia')).toMatchObject({
+      songs: [song],
+      records: { echo: 4 },
+      meta: { stats: { maxSnakeLength: 23 } },
+    });
+    expect(learner('ott')).toMatchObject(kept);
+  });
+
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };

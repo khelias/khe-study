@@ -3,6 +3,8 @@ import { STAGE } from '../../learner';
 import {
   completeSlot,
   dealPath,
+  filledBy,
+  isOpenFree,
   isPathDone,
   localDay,
   nextAfterRound,
@@ -19,6 +21,8 @@ import {
 } from '../path';
 import { createLearnerMeta } from '../learnerMeta';
 import { createCamps } from '../camps';
+import { GUESTS, NO_GUESTS, type Guests } from '../guests';
+import { everyThing } from './full';
 import type { GamePath, LearnerMeta } from '../types';
 
 const candidates: PathCandidate[] = [
@@ -253,6 +257,7 @@ describe('pickPath', () => {
 });
 
 describe('completeSlot', () => {
+  const from = (meta: LearnerMeta, camps = createCamps()) => ({ meta, camps, guests: NO_GUESTS });
   const day = '2026-11-28';
   const start = () => {
     const path = dealPath(learner(), candidates, day);
@@ -262,22 +267,22 @@ describe('completeSlot', () => {
   it('fills a slot only for its own game, once', () => {
     const { meta, path } = start();
     const game = path.slots[0]!.gameId;
-    expect(completeSlot(meta, createCamps(), 0, 'other_game', day)).toBeNull();
-    expect(completeSlot(createLearnerMeta(), createCamps(), 0, game, day)).toBeNull();
+    expect(completeSlot(from(meta), 0, 'other_game', day)).toBeNull();
+    expect(completeSlot(from(createLearnerMeta()), 0, game, day)).toBeNull();
 
-    const first = completeSlot(meta, createCamps(), 0, game, day)!;
+    const first = completeSlot(from(meta), 0, game, day)!;
     expect(first.brings).toBeNull();
     expect(first.camps).toEqual(createCamps());
     expect(nextSlot(first.meta.path!)).toBe(1);
-    expect(completeSlot(first.meta, first.camps, 0, game, day)).toBeNull();
+    expect(completeSlot(first, 0, game, day)).toBeNull();
   });
 
   it('finishes the path on the last slot, over midnight too, and brings a pick', () => {
-    const { path, ...from } = start();
-    let meta: LearnerMeta = from.meta;
+    const { path, ...begun } = start();
+    let meta: LearnerMeta = begun.meta;
     let camps = createCamps();
     for (const [slot, { gameId }] of path.slots.entries()) {
-      const result = completeSlot(meta, camps, slot, gameId, '2026-11-29')!;
+      const result = completeSlot({ meta, camps, guests: NO_GUESTS }, slot, gameId, '2026-11-29')!;
       ({ meta, camps } = result);
       expect(result.brings).toBe(slot === 2 ? 'pick' : null);
     }
@@ -290,7 +295,7 @@ describe('completeSlot', () => {
 
   it('keeps the rounds done when the focus changes and refills the open ones', () => {
     const { meta, path } = start();
-    const done = completeSlot(meta, createCamps(), 0, path.slots[0]!.gameId, day)!.meta.path!;
+    const done = completeSlot(from(meta), 0, path.slots[0]!.gameId, day)!.meta.path!;
     const refocused = refocusPath(done, ['balance_scale', 'addition_snake', 'pattern']);
     expect(refocused.slots[0]).toEqual(done.slots[0]);
     expect(refocused.slots.slice(1).some((s) => s.done)).toBe(false);
@@ -433,5 +438,100 @@ describe('waitingPath', () => {
     const mended = waitingPath(meta(path), learner(), candidates, today);
     expect(mended.slots[0]).toEqual(path.slots[0]);
     expect(mended.slots.map((s) => s.gameId)).not.toContain('gone');
+  });
+});
+
+describe('the free place', () => {
+  const day = '2026-12-26';
+  const after = learner({ sets: 1 });
+  const holds = (path: GamePath, guests = NO_GUESTS, camps = createCamps()) => ({
+    meta: { ...createLearnerMeta(), path },
+    camps,
+    guests,
+  });
+
+  it('is the third one from the second set on, and takes nothing from the others', () => {
+    expect(dealPath(learner(), candidates, day).slots.some(isOpenFree)).toBe(false);
+    const { slots } = dealPath(after, candidates, day);
+    expect(slots.map(isOpenFree)).toEqual([false, false, true]);
+    expect(slots.map((s) => s.gameId)).toEqual(pickPath(after, candidates, day));
+  });
+
+  it('is filled by any game, but only by a round begun for it', () => {
+    const path = dealPath(after, candidates, day);
+    const dealt = path.slots[2]!.gameId;
+    expect(openSlotOf(path, dealt)).toBeNull();
+    expect(filledBy(path, dealt, null)).toBeNull();
+    expect(filledBy(path, 'other_game', 2)).toBe(2);
+    // Begun for a place that is not free: where the game itself waits.
+    expect(filledBy(path, path.slots[0]!.gameId, 1)).toBe(0);
+
+    const { slots } = completeSlot(holds(path), 2, 'other_game', day)!.meta.path!;
+    expect(slots[2]).toEqual({ gameId: 'other_game', done: true, free: true });
+    expect(filledBy({ day, slots }, 'other_game', 2)).toBeNull();
+  });
+
+  it('is where the big button leads when it is next, and "again" leaves it open', () => {
+    const [first, second, free] = dealPath(after, candidates, day).slots;
+    const path = { day, slots: [{ ...first!, done: true }, { ...second!, done: true }, free!] };
+    const next = (reached: boolean) =>
+      nextAfterRound({ path, pathSlot: 1, reached, filled: reached, pathDone: false });
+    expect(next(true)).toEqual({ kind: 'choose', slot: 2 });
+    expect(next(false).kind).not.toBe('choose');
+    expect(filledBy(path, second!.gameId, 1)).toBeNull();
+  });
+
+  it('stays free when the focus changes, and what was played there takes no game from the rest', () => {
+    const path = dealPath(after, candidates, day);
+    const refocused = refocusPath(path, ['balance_scale', 'letter_match', 'word_builder']);
+    expect(refocused.slots.map((s) => !!s.free)).toEqual([false, false, true]);
+    const played = completeSlot(holds(path), 2, 'balance_scale', day)!.meta.path!;
+    const again = refocusPath(played, ['balance_scale', 'letter_match', 'word_builder']);
+    expect(again.slots.map((s) => s.gameId)).toEqual([
+      'balance_scale',
+      'letter_match',
+      'balance_scale',
+    ]);
+  });
+
+  it("leaves a parent's focus its two places, also when it changes in the middle of a set", () => {
+    const focus = { kind: 'subject', subject: 'math' } as const;
+    const math = (path: GamePath) =>
+      path.slots.map(
+        ({ gameId }) => candidates.find((one) => one.gameId === gameId)?.subject === 'math',
+      );
+    const focused = dealPath({ ...after, focus, lastDays: {} }, candidates, day);
+    expect(math(focused).slice(0, 2)).toEqual([true, true]);
+    expect(focused.slots.map(isOpenFree)).toEqual([false, false, true]);
+
+    // The child has already chosen a game of sums itself; it is none of the focus's two.
+    const played = completeSlot(holds(dealPath(after, candidates, day)), 2, 'balance_scale', day)!;
+    const again = pathAfterFocus({ ...played.meta, focus }, { ...after, focus }, candidates, day)!;
+    expect(math(again)).toEqual([true, true, true]);
+    expect(again.slots[2]).toEqual({ gameId: 'balance_scale', done: true, free: true });
+  });
+
+  it('remembers the game that was played there', () => {
+    let now = holds(dealPath(after, candidates, day));
+    for (const slot of [0, 1])
+      now = completeSlot(now, slot, now.meta.path.slots[slot]!.gameId, day)! as typeof now;
+    const done = completeSlot(now, 2, 'chosen', day)!;
+    expect(done.meta.pathDays.chosen).toBe(day);
+    expect(done.camps.recent).toContain('chosen');
+  });
+
+  it('brings a guest to ask once the camps are full, and stars after the last one', () => {
+    const camps = { ...createCamps(), things: everyThing };
+    const finish = (guests: Guests) => {
+      let now = holds(dealPath(after, candidates, day), guests, camps);
+      for (const slot of [0, 1])
+        now = completeSlot(now, slot, now.meta.path.slots[slot]!.gameId, day)! as typeof now;
+      return completeSlot(now, 2, 'chosen', day)!;
+    };
+    expect(finish(NO_GUESTS)).toMatchObject({ brings: 'guest', guests: { owed: 1 } });
+    expect(finish({ here: GUESTS, owed: 0 })).toMatchObject({
+      brings: 'stars',
+      guests: { owed: 0 },
+    });
   });
 });

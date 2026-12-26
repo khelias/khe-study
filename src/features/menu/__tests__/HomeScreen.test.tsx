@@ -5,8 +5,10 @@ import { setLocale } from '../../../i18n';
 import { useGameStore } from '../../../stores/gameStore';
 import { HomeScreen } from '../HomeScreen';
 import { localDay } from '../../../meta/path';
-import { CAMP_PLACES, CAMPS, createCamps, type Camps } from '../../../meta/camps';
-import { setCamps, setLearnerMeta } from '../../../test/utils';
+import { CAMPS, createCamps, type Camps } from '../../../meta/camps';
+import { everyThing } from '../../../meta/__tests__/full';
+import { GUESTS, NO_GUESTS } from '../../../meta/guests';
+import { setCamps, setLearner, setLearnerMeta } from '../../../test/utils';
 
 const Address = () => {
   const { pathname, search } = useLocation();
@@ -43,6 +45,7 @@ describe('HomeScreen', () => {
       focus: null,
     });
     setCamps(createCamps());
+    setLearner({ songs: [], guests: NO_GUESTS });
   });
 
   it('shows the three games under the camp, a done one ticked', () => {
@@ -88,11 +91,58 @@ describe('HomeScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('says the stars a set brings once every camp is full', () => {
-    const things = Object.fromEntries(
-      CAMP_PLACES.map((place) => [place, [...CAMPS[place].small, CAMPS[place].big]]),
-    ) as Camps['things'];
-    setCamps({ things, at: 3 });
+  it('asks a guest over once every camp is full, and promises the next one, not stars', () => {
+    setCamps({ things: everyThing, at: 3 });
+    setLearner({ guests: { here: ['moose'], owed: 1 } });
+    renderHome();
+    expect(screen.getByRole('heading', { name: 'Kelle kutsume külla?' })).toBeInTheDocument();
+    const sheet = within(screen.getByTestId('camp-pick'));
+    expect(sheet.getAllByRole('button')).toHaveLength(3);
+    vi.useFakeTimers();
+    fireEvent.click(sheet.getAllByRole('button')[0]!);
+    act(() => void vi.advanceTimersByTime(3000));
+    vi.useRealTimers();
+    const { guests } = useGameStore.getState().activeLearnerProfile;
+    expect(guests).toMatchObject({ here: { length: 2 }, owed: 0 });
+    expect(
+      screen.getByRole('heading', { name: 'Veel kaks mängu, siis kutsume kellegi külla!' }),
+    ).toBeInTheDocument();
+  });
+
+  it("sings the child's newest song, and has no button for it before there is one", () => {
+    renderHome();
+    expect(screen.queryByRole('button', { name: 'Minu laul' })).toBeNull();
+    cleanup();
+    const song = [null, { who: 'owl', height: 4 }, { who: 'bear', height: 0 }] as const;
+    setLearner({ songs: [[{ who: 'duck', height: 1 }], song] });
+    renderHome();
+    expect(screen.queryAllByTestId('choir-singer')).toHaveLength(0);
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Minu laul' }));
+    expect(screen.getAllByTestId('choir-singer')).toHaveLength(2);
+    act(() => void vi.advanceTimersByTime(800));
+    expect(screen.getAllByTestId('choir-singer').map((one) => one.dataset.sings)).toEqual([
+      'true',
+      'false',
+    ]);
+    for (let i = 0; i < 6; i++) act(() => void vi.advanceTimersByTime(500));
+    vi.useRealTimers();
+    expect(screen.queryAllByTestId('choir-singer')).toHaveLength(0);
+  });
+
+  it('leads from the free place to all the games', () => {
+    const { path } = useGameStore.getState().activeLearnerProfile.meta;
+    const slots = path!.slots.map((slot, i) => (i === 2 ? { ...slot, free: true as const } : slot));
+    setLearnerMeta({ path: { ...path!, slots } });
+    renderHome();
+    expect(screen.getByTestId('path-slot-2')).toHaveTextContent('Vali ise!');
+    fireEvent.click(within(screen.getByTestId('path-slot-2')).getByRole('button'));
+    expect(screen.getByTestId('address')).toHaveTextContent('/choose?path=2');
+  });
+
+  it('says the stars a set brings once every guest has come too', () => {
+    setCamps({ things: everyThing, at: 3 });
+    setLearner({ guests: { here: GUESTS, owed: 0 } });
     renderHome();
     expect(
       screen.getByRole('heading', { name: 'Veel kaks mängu, siis saad 5\u00A0tähte!' }),

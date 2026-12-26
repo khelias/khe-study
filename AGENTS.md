@@ -35,7 +35,7 @@ parent's page.
   state, never an accent; `--sun` is the one thing to press next.
 - Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`),
   `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
-  one, `/album`, `/parent`. A child's screens hold only what a child
+  one, `/album` (the kept songs first), `/parent`. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
 - The ball of the game for fun is the app's own character (ADR 0009 point 8, with where he is not):
   `src/components/lallipall/` shows him in the camp, on the raft, at a round's end and on the error page. What
@@ -219,11 +219,11 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20). In Kaalud
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21). In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves
-  no level. The path's first game has no sums (`GameConfig.sums`) and one of the
+  no level. From the second set on the path's third place is `free`, the child's own pick, which only a round begun from `/choose?path=<slot>` fills. In Laulurong a slip in the song to repeat (grade 2 on) costs no life. The path's first game has no sums (`GameConfig.sums`) and one of the
   three has them at most, but for a focus. What the first-move hand has shown is
   `meta.movesShown` (store v16).
 

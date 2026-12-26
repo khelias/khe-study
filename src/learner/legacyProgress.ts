@@ -1,7 +1,10 @@
 import { EMPTY_BALL, NO_GOLD } from '../engine/lallipall';
 import { EMPTY_FOREST } from '../engine/ownForest';
+import { NO_SONGS } from '../engine/song';
 import { createCamps } from '../meta/camps';
+import { NO_GUESTS } from '../meta/guests';
 import { createLearnerMeta } from '../meta/learnerMeta';
+import { NO_RECORDS } from '../meta/records';
 import { ASTRONOMY_VISIBLE_CONSTELLATIONS_SKILL } from '../curriculum/skills/astronomy';
 import {
   LANGUAGE_LONG_VOCABULARY_SKILL,
@@ -250,6 +253,9 @@ export function createLearnerProfileFromLegacyProgress({
     forest: EMPTY_FOREST,
     ball: EMPTY_BALL,
     golden: NO_GOLD,
+    songs: NO_SONGS,
+    records: NO_RECORDS,
+    guests: NO_GUESTS,
     createdAt: now,
     updatedAt: now,
   };

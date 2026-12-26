@@ -19,6 +19,9 @@ export function pathRoundUrl(gameId: string, slot: number): string {
   return `/games/${gameIdToSlug(gameId)}?path=${slot}`;
 }
 
+/** The page of every game, to pick one for a place of the path. */
+export const chooseUrl = (slot: number): string => `/choose?path=${slot}`;
+
 /** Legacy _adv slugs map to the single game ID (profile selects difficulty). */
 const SLUG_TO_GAME_ID: Record<string, string> = {
   'pattern-train-adv': 'pattern',

@@ -2,19 +2,20 @@
  * What the child has to do next, under its camp: say where it goes to school, pick a thing, sail on
  * from a full camp, or play one of the three games (ADR 0009 point 3).
  */
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, LayoutGrid, X } from 'lucide-react';
-import { cardUrl, thingLayer } from '../../components/camp/pictures';
 import { Sign, SignButton } from '../../components/shared';
 import { Sticker } from '../../components/stickers/Sticker';
 import { Thing } from '../../components/pictures/Thing';
 import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
-import { CAMPS, type CampPlace, type CampThing, type Landing } from '../../meta/camps';
+import { usePictures } from '../../components/world/pictureSet';
+import type { Landing } from '../../meta/camps';
+import { isOpenFree } from '../../meta/path';
 import type { GamePath } from '../../meta/types';
-import { breakable, gameTitle, playLabel } from './gameTitle';
+import { breakable, playLabel, slotTitle } from './gameTitle';
 import { StageChoices } from './StageDialog';
 
 /** What the panel says; the focus comes to it when it asks something new. */
@@ -86,49 +87,56 @@ export const StageQuestion: React.FC<{
   );
 };
 
-/** What a finished set brings: one of these goes into the camp, which stays in sight above. */
-export const Pick: React.FC<{
-  place: CampPlace;
-  offer: readonly CampThing[];
-  /** Already picked: the panel stays as it is while the thing drops into the camp. */
-  picked?: CampThing | undefined;
-  onPick: (thing: CampThing) => void;
-}> = ({ place, offer, picked, onPick }) => {
-  const t = useTranslation();
+export interface Offered<Id extends string> {
+  id: Id;
+  name: string;
+  picture: React.ReactNode;
+  /** Its picture in the camp, where it is as soon as it is picked: fetched while the child thinks. */
+  url: string;
+  /** Has it come; false when it was not on offer any more. */
+  take: () => boolean;
+}
+
+/** What a finished set brings: one of these comes to the camp, which stays in sight above. */
+export const Pick = <Id extends string>({
+  title,
+  offer,
+  picked,
+  onPick,
+}: {
+  title: string;
+  offer: readonly Offered<Id>[];
+  /** Already picked: the panel stays as it is while it comes. */
+  picked?: Id | undefined;
+  onPick: (one: Offered<Id>) => void;
+}): React.ReactElement => {
   const { formatText } = useProfileText();
-  // What is picked drops into the camp at once, so its picture is fetched while the child thinks.
-  useEffect(() => {
-    for (const thing of offer) new Image().src = thingLayer(place, thing).url;
-  }, [place, offer]);
+  usePictures(offer.map(({ url }) => url));
   return (
     <section data-testid="camp-pick" aria-labelledby="pick-title" className="text-center">
       <Says id="pick-title" asks>
-        {formatText(offer.includes(CAMPS[place].big) ? t.camp.pickLast : t.camp.pick)}
+        {formatText(title)}
       </Says>
       <div className="mt-3.5 flex justify-center gap-2.5">
-        {offer.map((thing) => (
-          <button
-            key={thing}
-            type="button"
-            data-testid={`pick-${thing}`}
-            disabled={picked !== undefined}
-            aria-pressed={thing === picked}
-            onClick={() => onPick(thing)}
-            className="home-card home-card-pick max-w-52 flex-col pb-3 pt-3.5"
-          >
-            <span className="grid h-24 place-items-center squat:h-16">
-              <img
-                src={cardUrl(place, thing)}
-                alt=""
-                draggable={false}
-                className="max-h-24 squat:max-h-16"
-              />
-            </span>
-            <span className="max-w-full [overflow-wrap:anywhere] max-[359px]:text-sm low:text-sm">
-              {formatText(t.camp.things[thing])}
-            </span>
-          </button>
-        ))}
+        {offer.map((one) => {
+          const { id, name, picture } = one;
+          return (
+            <button
+              key={id}
+              type="button"
+              data-testid={`pick-${id}`}
+              disabled={picked !== undefined}
+              aria-pressed={id === picked}
+              onClick={() => onPick(one)}
+              className="home-card home-card-pick max-w-52 flex-col pb-3 pt-3.5"
+            >
+              <span className="grid h-24 place-items-center squat:h-16">{picture}</span>
+              <span className="max-w-full [overflow-wrap:anywhere] max-[359px]:text-sm low:text-sm">
+                {formatText(name)}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
@@ -171,8 +179,10 @@ export const NextGames: React.FC<{
   line: string;
   welcome: string | null;
   onPlay: (slot: number, gameId: string) => void;
+  /** The place whose game the child picks. */
+  onChoose: (slot: number) => void;
   onGo: () => void;
-}> = ({ path, next, line, welcome, onPlay, onGo }) => {
+}> = ({ path, next, line, welcome, onPlay, onChoose, onGo }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   return (
@@ -189,17 +199,19 @@ export const NextGames: React.FC<{
         aria-label={formatText(t.path.title)}
         className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 low:grid-cols-1 low:gap-2"
       >
-        {path.slots.map(({ gameId, done }, index) => {
+        {path.slots.map((slot, index) => {
+          const { gameId, done } = slot;
+          const free = isOpenFree(slot);
           const state = done ? 'done' : index === next ? 'next' : 'later';
           const inside = (
             <>
               <Thing
-                name={menuObject(gameId)}
+                name={free ? 'star-gold' : menuObject(gameId)}
                 size={84}
                 className="squat:size-16 sm:size-[72px] low:size-12"
               />
               <span className="flex min-w-0 flex-1 items-center justify-center text-center [overflow-wrap:anywhere] sm:order-last sm:min-h-6 sm:basis-full low:order-none low:basis-0 low:justify-start low:text-left">
-                {breakable(t, formatText(gameTitle(t, gameId)))}
+                {breakable(t, formatText(slotTitle(t, slot)))}
               </span>
               <span className={`home-card-sign ${state === 'next' ? 'ui-sign-calls' : ''}`}>
                 {done ? (
@@ -221,8 +233,8 @@ export const NextGames: React.FC<{
                 <button
                   type="button"
                   data-testid={`path-play-${index}`}
-                  aria-label={formatText(playLabel(t, gameId))}
-                  onClick={() => onPlay(index, gameId)}
+                  aria-label={formatText(free ? t.path.free : playLabel(t, gameId))}
+                  onClick={() => (free ? onChoose(index) : onPlay(index, gameId))}
                   className="home-card home-card-game"
                 >
                   {inside}

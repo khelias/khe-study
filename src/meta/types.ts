@@ -59,6 +59,11 @@ export interface LearnerMeta {
 export interface PathSlot {
   gameId: string;
   done: boolean;
+  /**
+   * The child picks the game itself. Until it is done `gameId` is one that was dealt, for a build that
+   * does not know of the choice, and no screen shows it; then it is the one played.
+   */
+  free?: true;
 }
 
 export interface GamePath {

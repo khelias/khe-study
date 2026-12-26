@@ -6,6 +6,8 @@ import { createRng } from '../engine/rng';
 import { getMechanicIdForGame } from '../games/data';
 import { gameRegistry } from '../games/registry';
 import { getLocale } from '../i18n';
+import { bestOf, type RoundBest, type ShownRecord } from '../meta/records';
+import type { SetBrings } from '../meta/guests';
 import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
@@ -28,7 +30,9 @@ export interface RoundResult {
   roundsReached: number;
   achievements: AchievementUnlock[];
   /** A path round that reached its goal, and what the path brings when it was the last. */
-  path: { brings: 'pick' | 'stars' | null } | null;
+  path: { brings: SetBrings | null } | null;
+  /** The child's own best in the game, when there is something to say of it. */
+  record: ShownRecord | null;
 }
 
 export interface RaceMet {
@@ -53,6 +57,7 @@ const heldByRound = (state: PlaySessionStore) => ({
   currentStreak: state.currentStreak,
   round: state.round,
   roundAchievements: state.roundAchievements,
+  best: state.best,
   kept: state.kept,
 });
 
@@ -85,6 +90,8 @@ export interface PlaySessionStore {
   /** Achievements this round's answers unlocked, for its end screen. */
   roundAchievements: AchievementUnlock[];
   race: RaceMet | null;
+  /** The record as the round began and what it has made since, in a game that has one. */
+  best: RoundBest | null;
 
   // New unified notification system
   notifications: Notification[];
@@ -151,6 +158,8 @@ export interface PlaySessionStore {
   gainRoundLife: () => RoundState | null;
   /** Whom the learner raced in this round of Võidujooks and whom next, for the end screen. */
   noteRace: (race: RaceMet) => void;
+  /** The round made this in a game with a record; the learner keeps it when it is the best. */
+  noteRecord: (value: number) => void;
   /** A timed round won or lost; returns the round after it. */
   finishTimedRound: (won: boolean) => RoundState | null;
   endRound: (result: RoundResult) => void;
@@ -177,6 +186,7 @@ const initialState = {
   roundResult: null as RoundResult | null,
   roundAchievements: [] as AchievementUnlock[],
   race: null as RaceMet | null,
+  best: null as RoundBest | null,
 
   // Notifications
   notifications: [] as Notification[],
@@ -197,7 +207,8 @@ const initialState = {
 
 /** Everything a new round starts from; an unregistered game has no round. */
 const freshRound = (gameType: string) => {
-  const spec = gameRegistry.get(gameType)?.round;
+  const { round: spec, record } = gameRegistry.get(gameType) ?? {};
+  const learner = useGameStore.getState().activeLearnerProfile;
   return {
     gameState: 'playing' as GameState,
     problem: null, // A new problem gets generated
@@ -210,6 +221,7 @@ const freshRound = (gameType: string) => {
     roundResult: null,
     roundAchievements: [] as AchievementUnlock[],
     race: null,
+    best: record ? { before: bestOf(learner, record, gameType), made: null } : null,
     misses: 0,
     taskDone: false,
     kept: {},
@@ -367,6 +379,14 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     gainRoundLife: () => updateRound(rounds.gainRoundLife),
 
     noteRace: (race) => set({ race }),
+
+    noteRecord: (value) => {
+      const { gameType, best } = get();
+      const kind = gameType ? gameRegistry.get(gameType)?.record : undefined;
+      if (!gameType || !kind || !best) return;
+      useGameStore.getState().keepRecord(kind, gameType, value);
+      set({ best: { ...best, made: Math.max(best.made ?? 0, value) } });
+    },
 
     finishTimedRound: (won) => updateRound((round) => rounds.finishTimedRound(round, won)),
 

@@ -3,7 +3,10 @@ import type { SchoolStage } from './schoolStage';
 import type { Seen } from './seen';
 import type { BallState, Golden } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
+import type { Songs } from '../engine/song';
 import type { Camps } from '../meta/camps';
+import type { Guests } from '../meta/guests';
+import type { Records } from '../meta/records';
 import type { LearnerMeta } from '../meta/types';
 
 export type Persona = 'kid' | 'adult';
@@ -83,6 +86,12 @@ export interface LearnerProfile {
   ball: BallState;
   /** Lallipall's golden crates; not inside `ball`, where an older build would drop them (store v20). */
   golden: Golden;
+  /** The songs made and kept in Laulurong, the oldest first (store v21). */
+  songs: Songs;
+  /** The best race and the longest song repeated (`src/meta/records.ts`, store v21). */
+  records: Records;
+  /** Who has come to visit the full camps; not inside `camps`, as `golden` (store v21). */
+  guests: Guests;
   createdAt: number;
   updatedAt: number;
 }

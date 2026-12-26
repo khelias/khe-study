@@ -8,7 +8,7 @@
 math, logic and memory, in Estonian and English, for children practising at
 home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
 
-[![Lallipall at games.khe.ee/study: a child's camp by a river with Lallipall, a laughing ball, and animals round the fire, and under it the three next games by name](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Lallipall at games.khe.ee/study: a child's camp by a river with Lallipall, a laughing ball, and animals round the fire, and under it the two next games by name and a third to pick](docs/screenshot.png)](https://games.khe.ee/study/)
 
 ## How it works
 
@@ -28,7 +28,8 @@ next ([ROADMAP.md](ROADMAP.md)).
   reaches its goal gives stars, and enough of them raise the level. **Levels are earned, never bought.** Stars buy background themes
   and hints. Achievements are cosmetic.
 - **Three games at a time** wait on the home page, picked from what a learner
-  finds hardest or from what a parent chose. When they are done the child picks
+  finds hardest or from what a parent chose, and from the second time on the
+  third is the child's own pick. When they are done the child picks
   a thing for its camp, animals move in, and a full camp sends the raft down
   the river to the next place.
 - **Several learners share one device**, each with their own progress,
