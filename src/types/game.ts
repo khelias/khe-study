@@ -6,7 +6,7 @@ import type { PaintedBlock } from '../curriculum/packs/geometry/figures';
 import type { FLAT, HALVES, SOLID } from '../curriculum/packs/math/geometry_shapes';
 import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
-import type { SongTask } from '../engine/songTrain';
+import type { FillTrain, SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { BallState } from '../engine/lallipall';
@@ -204,6 +204,8 @@ export interface LallipallProblem extends BaseProblem {
 export interface PatternProblem extends BaseProblem {
   type: 'pattern';
   tasks: SongTask[];
+  /** For an older child, in place of the last trains to fill. */
+  families?: FillTrain[];
 }
 
 // Peitus: a round of finding who the sentence names, then of hiding from the fox

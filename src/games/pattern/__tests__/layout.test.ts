@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HEIGHTS } from '../../../engine/song';
 import { CARS, SINGERS, type Singer } from '../../../engine/songTrain';
 import {
   behind,
@@ -10,6 +11,8 @@ import {
   LOOPS,
   onRails,
   RAILS,
+  FAMILY_SIZES,
+  familyFoot,
   streakFoot,
   wayOf,
   type TrainLayout,
@@ -58,18 +61,30 @@ const boxAt = ([left, right, top, bottom]: Box, x: number, y: number, size: numb
 const between = (a: Box, b: Box) => Math.max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3]);
 
 describe('the song train on a screen', () => {
+  it('draws one of a family the smaller, the higher it sings', () => {
+    expect(FAMILY_SIZES).toHaveLength(HEIGHTS);
+    expect([...FAMILY_SIZES].sort((a, b) => b - a)).toEqual([...FAMILY_SIZES]);
+    expect(new Set(FAMILY_SIZES).size).toBe(HEIGHTS);
+  });
+
   it.each(SCREENS)(
     'has the line of right answers beside its riders on a %i by %i screen',
     (w, h) => {
       const layout = lay(w, h);
-      const top =
-        BAR +
-        4 +
-        streakFoot({ left: 0, top: BAR, width: w, height: h - BAR }, { width: w, height: h });
-      const line: Box = [w / 2 - 65, w / 2 + 65, top, top + 24];
-      for (const { x, y } of cars(layout))
-        for (const who of SINGERS)
-          expect(between(line, boxAt(BODIES[who], x, y, layout.size)), who).toBeGreaterThan(0);
+      const safe = { left: 0, top: BAR, width: w, height: h - BAR };
+      for (const [foot, scale] of [
+        [streakFoot, 1],
+        [familyFoot, FAMILY_SIZES[0]],
+      ] as const) {
+        const top = BAR + 4 + foot(safe, { width: w, height: h });
+        const line: Box = [w / 2 - 65, w / 2 + 65, top, top + 24];
+        for (const { x, y } of cars(layout))
+          for (const who of SINGERS)
+            expect(
+              between(line, boxAt(BODIES[who], x, y, layout.size * scale)),
+              who,
+            ).toBeGreaterThan(0);
+      }
     },
   );
 

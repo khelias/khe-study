@@ -35,6 +35,8 @@ const INSIDE = 28;
 /** The tallest rider in units, and the line of right answers in a row with its gap. */
 const RIDER = 85;
 const LINE = 30;
+/** How large one of a family is beside its animal's usual size, by its height: the lower, the larger. */
+export const FAMILY_SIZES = [1.1, 0.98, 0.86, 0.73, 0.6] as const;
 
 interface Spread {
   left: number;
@@ -141,14 +143,23 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
  * How far under the bar the line of right answers in a row may lie: over the train where the ring is
  * tall, and inside the rails of a wide one, whose far side comes right up to the bar.
  */
-export function streakFoot(safe: Room, screen: { width: number; height: number }): number {
+export function streakFoot(
+  safe: Room,
+  screen: { width: number; height: number },
+  tallest = 1,
+): number {
   const { loop, middle, size, low } = layTrain(screen, safe);
   const far = middle.y - LOOPS[loop].b * size - safe.top;
-  if (loop === 'ring-tall') return Math.min(90 + promptExtra(safe), far - RIDER * size - LINE);
+  if (loop === 'ring-tall')
+    return Math.min(90 + promptExtra(safe), far - RIDER * tallest * size - LINE);
   const inside = far + INSIDE * size;
   // On a low screen the words lie there already.
   return low ? inside + WORDS : inside;
 }
+
+/** The same over a family, whose big one is taller. */
+export const familyFoot = (safe: Room, screen: { width: number; height: number }): number =>
+  streakFoot(safe, screen, FAMILY_SIZES[0]);
 
 /** Where on the screen, and which way, something `along` the rails goes. */
 export function onRails(

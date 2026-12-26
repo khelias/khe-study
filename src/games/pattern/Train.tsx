@@ -33,12 +33,13 @@ const Side: React.FC<{ name: CarName; size: number }> = ({ name, size }) => {
 };
 
 /** Who sits in a car, drawn both ways: `paintTrain` says which way the car goes. */
-const Rider: React.FC<{ who: Singer; size: number; sings: boolean; leaves: boolean }> = ({
-  who,
-  size,
-  sings,
-  leaves,
-}) => (
+const Rider: React.FC<{
+  who: Singer;
+  size: number;
+  scale: number;
+  sings: boolean;
+  leaves: boolean;
+}> = ({ who, size, scale, sings, leaves }) => (
   <span
     aria-hidden
     className={`absolute left-0 top-0 ${leaves ? 'rider-leaves' : 'hide-pops'}`}
@@ -57,7 +58,7 @@ const Rider: React.FC<{ who: Singer; size: number; sings: boolean; leaves: boole
             name={name}
             x={RIDER.x * size}
             y={RIDER.y * size}
-            size={RIDER.size * size}
+            size={RIDER.size * size * scale}
             act={sings ? 'sing' : undefined}
           />
         </span>
@@ -68,6 +69,8 @@ const Rider: React.FC<{ who: Singer; size: number; sings: boolean; leaves: boole
 
 export interface CarState {
   who: Singer | null;
+  /** Its size beside the usual one: in a family some are large and some small. */
+  scale?: number;
   label: string;
   /** Waits for a singer. */
   empty: boolean;
@@ -96,7 +99,19 @@ export const Train: React.FC<{
       <Side name="engine" size={size} />
     </div>
     {Array.from({ length: CARS }, (_, i) => {
-      const { who, label, empty, sings, leaves, known, first, covered, stirs, blown } = cars[i]!;
+      const {
+        who,
+        scale = 1,
+        label,
+        empty,
+        sings,
+        leaves,
+        known,
+        first,
+        covered,
+        stirs,
+        blown,
+      } = cars[i]!;
       return (
         <div
           key={i}
@@ -113,7 +128,7 @@ export const Train: React.FC<{
           )}
           {who && !covered && (
             <span className={known ? 'opacity-40' : ''}>
-              <Rider key={`${turn} ${who}`} who={who} size={size} sings={sings} leaves={leaves} />
+              <Rider key={`${turn} ${who} ${scale}`} {...{ who, size, scale, sings, leaves }} />
             </span>
           )}
           {covered && (

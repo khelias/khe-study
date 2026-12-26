@@ -5,6 +5,7 @@
  */
 import type { RngFunction } from '../types/game';
 import { getRandom, randomInt, shuffle } from './rng';
+import type { Note } from './song';
 
 export const SINGERS = ['bear', 'frog', 'duck', 'owl', 'rooster', 'mouse'] as const;
 export type Singer = (typeof SINGERS)[number];
@@ -20,7 +21,15 @@ export interface FillTrain {
   kind: 'fill';
   right: Singer[];
   empty: number[];
+  /**
+   * In a family, one animal in sizes: how each of `right` looks and sounds. The seats go on naming the
+   * parts, so what can be filled one way only still can.
+   */
+  cast?: Cast;
+  /** Whoever came with the train sings from under leaves. */
+  hidden?: boolean;
 }
+export type Cast = Readonly<Partial<Record<Singer, Note>>>;
 export interface SwapTrain {
   kind: 'swap';
   right: Singer[];
@@ -139,6 +148,71 @@ function dealSwap(level: number, cycle: Cycle, all: readonly Cycle[], rng: RngFu
     if (wrongCars(seats, all, SINGERS).length === 1) return { kind: 'swap', right, bad, now };
   }
 }
+
+/** How high a family's members sing, by how many they are: far apart, so that an ear tells them. */
+const FAMILY: Readonly<Record<number, readonly number[]>> = { 2: [0, 4], 3: [0, 2, 4] };
+/** From this level on the second family hides under leaves, and from the next one it is of three. */
+export const HIDES_FROM = 7;
+export const THREE_HIDE_FROM = 10;
+
+/** The patterns met by a level, easy ones too, and every one the game knows. */
+interface Cycles {
+  known: readonly Cycle[];
+  all: readonly Cycle[];
+}
+
+/** One animal in as many sizes as `count`: the small one sings high and the big one low. */
+function dealFamily(
+  level: number,
+  who: Singer,
+  { count, hidden }: { count: number; hidden: boolean },
+  { known, all }: Cycles,
+  rng: RngFunction,
+): FillTrain {
+  const ofCount = (cycle: Cycle) => Math.max(...cycle) + 1 === count;
+  // The lowest levels know none of three parts yet; the first of all is the easiest.
+  const cycles = known.some(ofCount) ? known.filter(ofCount) : [all.find(ofCount)!];
+  let train: FillTrain;
+  let parts: Singer[];
+  // Everyone of it comes with the train, so that each is met before one is asked for.
+  do {
+    train = dealFill(level, getRandom([...cycles], rng)!, all, rng);
+    parts = [...new Set(train.right)];
+  } while (!parts.every((part) => seatsOf(train).includes(part)));
+  const heights = shuffle([...FAMILY[count]!], rng);
+  const cast = Object.fromEntries(parts.map((part, i) => [part, { who, height: heights[i]! }]));
+  return { ...train, cast, ...(hidden && { hidden }) };
+}
+
+/** The two trains that take the place of the last two to fill from grade 2 on: seen first, then harder. */
+export function dealFamilies(
+  level: number,
+  cycles: Cycles,
+  rng: RngFunction,
+): [FillTrain, FillTrain] {
+  const [one, other] = shuffle([...SINGERS], rng);
+  const hides = level >= HIDES_FROM;
+  return [
+    dealFamily(level, one!, { count: hides ? 3 : 2, hidden: false }, cycles, rng),
+    dealFamily(
+      level,
+      other!,
+      { count: hides && level < THREE_HIDE_FROM ? 2 : 3, hidden: hides },
+      cycles,
+      rng,
+    ),
+  ];
+}
+
+/** The round of an older child: its families in place of the last trains to fill. */
+export const withFamilies = (
+  tasks: readonly SongTask[],
+  families: readonly FillTrain[],
+): readonly SongTask[] => [
+  ...tasks.slice(0, FILLS - families.length),
+  ...families,
+  ...tasks.slice(FILLS),
+];
 
 /** The round's seven trains. `cycles` are the level's patterns, `all` every one the game knows. */
 export function dealSongs(

@@ -118,6 +118,45 @@ const FILL = {
     },
   ],
 };
+
+test('three sizes and every car can be reached on every screen', async ({ page }) => {
+  await seedForPlay(page, { ...inGrade2(5), stars: 9 });
+  await openTrain(page);
+  const right = ['bear', 'duck', 'owl', 'duck', 'bear', 'duck', 'owl', 'duck'];
+  const cast = Object.fromEntries(
+    ['bear', 'duck', 'owl'].map((part, i) => [part, { who: 'rooster', height: i * 2 }]),
+  );
+  await changeProblem(page, {
+    uid: 'three',
+    tasks: [{ kind: 'fill', right, empty: [4, 5, 6, 7], cast }],
+    families: [],
+  });
+  await expect(singer(page, 'owl')).toHaveAccessibleName('väike kukk');
+  await checkEveryScreen(page, CONTROLS, 'the family');
+});
+
+test('from grade 2 on two trains carry a family, and the second one hides under leaves', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await seedForPlay(page, inGrade2(7));
+  await openTrain(page);
+  const says = page.getByTestId('world-stage').getByRole('status');
+  const done = page.getByTestId('round-goal').locator('.bg-study');
+  for (let train = 1; train <= 4; train++) {
+    await waitFor(page, 'listen');
+    if (train === 3) await expect(says).toContainText('Väike laulab kõrgelt, suur madalalt.');
+    if (train === 4) {
+      await expect(says).toHaveText('Kes laulab lehtede all? Kuula!');
+      await expect(page.getByTestId('train-singer')).toHaveCount(2);
+      await expect(page.locator('[aria-label$="on keegi lehtede all"]')).not.toHaveCount(0);
+    }
+    await fill(page);
+    await go(page).click();
+    await expect(done).toHaveCount(train, { timeout: 15_000 });
+  }
+  await expect(page.getByTestId('round-lives')).toHaveAccessibleName('Elusid alles: 3');
+});
 const place = (page: Page, at: number, height: number) =>
   page.locator(`[data-song-place="${at} ${height}"]`);
 /** Where a finger comes down, since the board itself takes the tap. */

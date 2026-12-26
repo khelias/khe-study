@@ -77,6 +77,23 @@ describe('the sounds', () => {
     return () => vi.unstubAllGlobals();
   });
 
+  it('says whose voice can be heard: none before it came, and none where the browser has no sound', async () => {
+    const audio = await loaded();
+    expect(audio.canSing('duck')).toBe(true);
+    vi.resetModules();
+    const early = await import('../audio');
+    expect(early.canSing('duck')).toBe(false);
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('no sound');
+        }
+      },
+    );
+    expect((await loaded()).canSing('duck')).toBe(false);
+  });
+
   it('has a file for every name', async () => {
     const audio = await loaded();
     const sounds = ['correct', 'wrong', 'click', 'win', 'connect', 'lay', 'take', 'tilt'] as const;

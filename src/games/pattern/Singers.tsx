@@ -12,6 +12,9 @@ const TALL = 100;
 
 export const SingerButton: React.FC<{
   who: Singer;
+  /** Its size beside the usual one, and the part of the song it is, where that is not itself. */
+  scale?: number;
+  part?: Singer;
   name: string;
   cell: Cell;
   /** The hand shows a new child to pick this one. */
@@ -21,13 +24,24 @@ export const SingerButton: React.FC<{
   note?: number;
   onPick: () => void;
   onDrop: (x: number, y: number) => void;
-}> = ({ who, name, cell: { x, y, d }, first, sings = false, note = 0, onPick, onDrop }) => {
+}> = ({
+  who,
+  scale = 1,
+  part = who,
+  name,
+  cell: { x, y, d },
+  first,
+  sings = false,
+  note = 0,
+  onPick,
+  onDrop,
+}) => {
   const { drag, handlers, wasDrag } = useDrag(true, (dx, dy) => onDrop(x + dx, y + dy));
   return (
     <button
       type="button"
       data-testid="train-singer"
-      data-qa-who={import.meta.env.DEV ? who : undefined}
+      data-qa-who={import.meta.env.DEV ? part : undefined}
       aria-label={name}
       onClick={() => {
         if (!wasDrag()) onPick();
@@ -45,7 +59,13 @@ export const SingerButton: React.FC<{
       }}
     >
       <Hop on={sings} up={0.14 * d} note={note} feet={{ x: d / 2, y: d * 0.9 }}>
-        <Animal name={who} x={d / 2} y={d * 0.9} size={d / TALL} act={sings ? 'sing' : undefined} />
+        <Animal
+          name={who}
+          x={d / 2}
+          y={d * 0.9}
+          size={(d / TALL) * scale}
+          act={sings ? 'sing' : undefined}
+        />
       </Hop>
     </button>
   );

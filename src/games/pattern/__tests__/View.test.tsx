@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { playNote, playSinger, playSound } from '../../../engine/audio';
+import { canSing, playNote, playSinger, playSound } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
-import type { Singer, SongTask } from '../../../engine/songTrain';
+import type { FillTrain, Singer, SongTask } from '../../../engine/songTrain';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { STAGE } from '../../../learner';
 import { useGameStore } from '../../../stores/gameStore';
@@ -16,6 +16,7 @@ vi.mock('../../../engine/audio', () => ({
   playMoment: vi.fn(),
   playSinger: vi.fn(),
   playNote: vi.fn(),
+  canSing: vi.fn(() => true),
 }));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
@@ -504,5 +505,140 @@ describe('from grade 2 on', () => {
     expect(hops({ level: 12 })).toBe(true);
     expect(hops({ level: 13 })).toBe(false);
     expect(hops({ level: 13, soundEnabled: false })).toBe(true);
+  });
+
+  describe('with a family on the train', () => {
+    /** A big duck is `k` and a small one `p`. */
+    const family: FillTrain = {
+      kind: 'fill',
+      right: song('kpkpkpkp'),
+      empty: [6, 7],
+      cast: { bear: { who: 'duck', height: 0 }, duck: { who: 'duck', height: 4 } },
+    };
+    const heights = () => vi.mocked(playNote).mock.calls.map(([{ who, height }]) => [who, height]);
+    const showFamilies = (families: FillTrain[], more = {}) => {
+      render(
+        <PatternView
+          problem={{
+            type: 'pattern',
+            uid: 'families',
+            tasks: [fill, fill, fill, fill, swap],
+            families,
+          }}
+          onAnswer={onAnswer}
+          soundEnabled
+          stars={9}
+          spendStars={spendStars}
+          {...more}
+        />,
+      );
+      // The first two trains are the same for everybody.
+      for (let train = 0; train < 2; train++) {
+        tap('karu', 'part', 'Sõida!');
+        wait(LAP + 1300);
+      }
+      vi.mocked(playNote).mockClear();
+    };
+
+    it('sings one animal low and high, and takes the song that fits', () => {
+      setLearner({ schoolStage: STAGE.grade2 });
+      showFamilies([family, family]);
+      expect(said()).toBe('Kuula laulu! Väike laulab kõrgelt, suur madalalt.');
+      expect(cars().slice(0, 2)).toEqual(['1. vagun: suur part', '2. vagun: väike part']);
+      wait(LISTENS);
+      expect(heights().slice(0, 2)).toEqual([
+        ['duck', 0],
+        ['duck', 4],
+      ]);
+      tap('suur part', 'väike part', 'Sõida!');
+      wait(LAP);
+      expect(onAnswer).toHaveBeenCalledTimes(3);
+      expect(onAnswer).toHaveBeenLastCalledWith(true, undefined);
+    });
+
+    it('halts at one of the wrong size', () => {
+      setLearner({ schoolStage: STAGE.grade2 });
+      showFamilies([family, family]);
+      tap('väike part', 'suur part', 'Sõida!');
+      wait(4000);
+      expect(onAnswer).toHaveBeenLastCalledWith(false);
+      expect(playNote).toHaveBeenLastCalledWith({ who: 'duck', height: 4 }, true, true);
+    });
+
+    it('hides those who came with the train, sings one whose leaves are tapped, and shows them in the end', () => {
+      setLearner({ schoolStage: STAGE.grade2 });
+      showFamilies([{ ...family, hidden: true }, family]);
+      expect(said()).toBe('Kes laulab lehtede all? Kuula!');
+      expect(cars().slice(5)).toEqual([
+        '6. vagunis on keegi lehtede all',
+        '7. vagun on tühi',
+        '8. vagun on tühi',
+      ]);
+      wait(LISTENS);
+      vi.mocked(playNote).mockClear();
+      tap('6. vagunis on keegi lehtede all');
+      expect(heights()).toEqual([['duck', 4]]);
+      tap('suur part', 'väike part');
+      expect(cars().slice(5, 7)).toEqual([
+        '6. vagunis on keegi lehtede all',
+        '7. vagun: suur part',
+      ]);
+      tap('Sõida!');
+      wait(LAP);
+      expect(said()).toBe('Laul klapib!');
+      expect(cars()[5]).toBe('6. vagun: väike part');
+    });
+
+    it('hides nobody without sound', () => {
+      setLearner({ schoolStage: STAGE.grade2 });
+      showFamilies([{ ...family, hidden: true }, family], { soundEnabled: false });
+      expect(said()).toBe('Kuula laulu! Väike laulab kõrgelt, suur madalalt.');
+      expect(cars()[0]).toBe('1. vagun: suur part');
+    });
+
+    it('hides nobody whose voice did not come', () => {
+      vi.mocked(canSing).mockReturnValue(false);
+      setLearner({ schoolStage: STAGE.grade2 });
+      showFamilies([{ ...family, hidden: true }, family]);
+      expect(cars()[0]).toBe('1. vagun: suur part');
+      vi.mocked(canSing).mockReturnValue(true);
+    });
+
+    it('goes on after a train that was right, also at another school stage', () => {
+      usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 7 }) });
+      setLearner({ schoolStage: STAGE.grade1 });
+      showFamilies([family, family]);
+      tap('karu', 'part', 'Sõida!');
+      wait(LAP);
+      expect(said()).toBe('Laul klapib!');
+      expect(onAnswer).toHaveBeenCalledTimes(3);
+      cleanup();
+      setLearner({ schoolStage: STAGE.grade2 });
+      render(
+        <PatternView
+          problem={{
+            type: 'pattern',
+            uid: 'families',
+            tasks: [fill, fill, fill, fill, swap],
+            families: [family, family],
+          }}
+          onAnswer={onAnswer}
+          soundEnabled
+        />,
+      );
+      wait(LISTENS);
+      tap('suur part', 'väike part', 'Sõida!');
+      wait(LAP + 1300);
+      expect(onAnswer).toHaveBeenCalledTimes(4);
+      expect(said()).toBe('Tee oma laul!');
+    });
+
+    it('does not come to a younger child', () => {
+      setLearner({ schoolStage: STAGE.grade1 });
+      showFamilies([family, family]);
+      expect(cars()[0]).toBe('1. vagun: karu');
+      wait(LISTENS);
+      expect(playNote).not.toHaveBeenCalled();
+    });
   });
 });

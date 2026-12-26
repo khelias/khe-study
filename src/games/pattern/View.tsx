@@ -4,7 +4,7 @@
  * of its own, and finds whom the magpie swapped. From grade 2 on its own song is laid on a board of
  * high and low notes, and the last train sings one to repeat.
  */
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Ear, Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
 import { markAsked, markNudge, useFirstMove } from '../../components/markFirst';
@@ -12,9 +12,10 @@ import { PaidHintButtons, SignButton } from '../../components/shared';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
-import { songOf } from '../../engine/song';
+import { canSing } from '../../engine/audio';
+import { HEIGHTS, songOf } from '../../engine/song';
 import { BY_EAR_FROM, trainfulOf } from '../../engine/echo';
-import { CARS, SINGERS, type Singer, type SongTask } from '../../engine/songTrain';
+import { CARS, SINGERS, withFamilies, type Singer, type SongTask } from '../../engine/songTrain';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { getLocale } from '../../i18n';
@@ -30,6 +31,8 @@ import { Board } from './Board';
 import {
   BESIDE,
   carAt,
+  FAMILY_SIZES,
+  familyFoot,
   layBoard,
   layTrain,
   laySingers,
@@ -40,7 +43,7 @@ import { pictureUrl, RAILWAY } from './pictures';
 import { SingerButton } from './Singers';
 import { paintTrain } from './paintTrain';
 import { Steam, Train, type CarState } from './Train';
-import { isFull, mineOf, repeatedOf, useSong, type Echo, type Song } from './useSong';
+import { familyOf, isFull, mineOf, repeatedOf, useSong, type Echo, type Song } from './useSong';
 
 interface PatternViewProps extends Omit<GameViewProps, 'problem'> {
   problem: PatternProblem;
@@ -74,23 +77,56 @@ export const PatternView: React.FC<PatternViewProps> = ({
   };
   const grown = useGameStore((state) => isGrown(state.activeLearnerProfile));
   const best = usePlaySessionStore((state) => state.best);
-  const play = useSong(problem, { ready, paused, soundEnabled, grown, onAnswer }, roll);
+  const tasks = useMemo(
+    () => (grown ? withFamilies(problem.tasks, problem.families ?? []) : problem.tasks),
+    [grown, problem],
+  );
+  const play = useSong(
+    { uid: problem.uid, tasks },
+    { ready, paused, soundEnabled, grown, onAnswer },
+    roll,
+  );
   const { song, shareRef, seat, tapCar, go, hear, singFree, goOn, help } = play;
   const { phase, turn, own, seats, sings, leaving, known, leaves, puffs, echo, said } = song;
-  const task = problem.tasks[turn]!;
+  const task = tasks[turn]!;
+  const family = familyOf(song, task);
+  const cast = family?.cast;
+  const heightOf = (part: Singer) => cast?.[part]?.height ?? 0;
+  const looks = (part: Singer) => {
+    const note = cast?.[part];
+    return note ? { who: note.who, scale: FAMILY_SIZES[note.height]! } : { who: part, scale: 1 };
+  };
+  const nameOf = (part: Singer) => {
+    const name = animalName(looks(part).who, locale);
+    if (!cast) return name;
+    const height = heightOf(part);
+    const size = height === 0 ? text.big : height === HEIGHTS - 1 ? text.small : text.middle;
+    return fill(size, { who: name });
+  };
   const mine = mineOf(song, task);
   const picks = phase === 'listen' || phase === 'seat';
   const seating = picks && mine.length > 0;
   const kinds: readonly Singer[] =
-    own || echo ? SINGERS : SINGERS.filter((who) => task.right.includes(who));
+    own || echo
+      ? SINGERS
+      : SINGERS.filter((who) => task.right.includes(who)).sort((a, b) => heightOf(a) - heightOf(b));
 
   /** The car a new child is shown to fill. */
   const shown = useFirstMove() && phase === 'seat' ? mine.find((i) => !seats[i]) : undefined;
 
-  const nameOf = (who: Singer) => animalName(who, locale);
   const labelOf = (who: Singer | null, i: number) =>
     (who ? text.car.replace('{who}', nameOf(who)) : text.emptyCar).replace('{n}', String(i + 1));
   const onBoard = own && grown;
+  /** Those under leaves are told by ear, so nobody hides who cannot be heard as the train comes. */
+  const heard = useMemo(
+    () =>
+      soundEnabled &&
+      task.kind === 'fill' &&
+      Object.values(task.cast ?? {}).every(({ who }) => canSing(who)),
+    [soundEnabled, task],
+  );
+  const byEar = family?.hidden === true && heard;
+  const hides = (i: number) => byEar && !family.empty.includes(i) && phase !== 'joy';
   /** Whoever sings a song to repeat hops, but not for the older ones, who go by ear if they hear. */
   const unseen = phase === 'sounds' && level >= BY_EAR_FROM && soundEnabled;
   const voice = echo?.voice && !unseen ? echo.voice : null;
@@ -100,7 +136,9 @@ export const PatternView: React.FC<PatternViewProps> = ({
   const counts = echo
     ? [count(text.echoNow, repeatedOf(echo)), count(text.echoBest, record)].filter(Boolean)
     : [];
-  const [first = '', ...rest] = saying(song, task, text, nameOf).map((line) => formatText(line));
+  const [first = '', ...rest] = saying(song, task, text, nameOf, byEar).map((line) =>
+    formatText(line),
+  );
   const more = [...rest, ...counts.map((line) => formatText(line))];
   const buyHint = () => {
     const cost = hints[0]?.cost;
@@ -112,16 +150,16 @@ export const PatternView: React.FC<PatternViewProps> = ({
     : echo
       ? echoCars(echo, phase, text, labelOf)
       : seats.map((who, i) => ({
-          who,
-          label: labelOf(who, i),
+          ...(who ? looks(who) : { who }),
+          label: hides(i) ? fill(text.hiddenCar, { n: i + 1 }) : labelOf(who, i),
           empty: picks && !who,
           sings: sings === i || phase === 'joy',
           leaves: leaving.includes(i),
           known: known.includes(i) && phase === 'find',
           first: i === shown,
-          covered: leaves === 'on',
-          stirs: false,
-          blown: leaves === 'off',
+          covered: leaves === 'on' || hides(i),
+          stirs: hides(i) && sings === i,
+          blown: leaves === 'off' || (byEar && !family.empty.includes(i) && phase === 'joy'),
         }));
 
   const button =
@@ -156,7 +194,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
         status={[first, ...more].filter(Boolean).join(' ')}
         prompt={null}
         // Its own words stand in the middle of the ring on a low screen, and else under the bar.
-        taskFoot={streakFoot}
+        taskFoot={family ? familyFoot : streakFoot}
         hint={
           onBoard || echo ? null : (
             <PaidHintButtons
@@ -254,7 +292,8 @@ export const PatternView: React.FC<PatternViewProps> = ({
                 kinds.map((who, i) => (
                   <SingerButton
                     key={`${turn} ${own} ${who}`}
-                    who={who}
+                    {...looks(who)}
+                    part={who}
                     name={nameOf(who)}
                     cell={cells[i]!}
                     first={shown !== undefined && task.right[shown] === who}
@@ -414,6 +453,7 @@ function saying(
   task: SongTask,
   text: ReturnType<typeof useTranslation>['games']['pattern'],
   nameOf: (who: Singer) => string,
+  byEar: boolean,
 ): string[] {
   if (own) {
     if (!said) return [text.own];
@@ -421,6 +461,8 @@ function saying(
   }
   switch (phase) {
     case 'listen':
+      if (byEar) return [text.listenHidden];
+      if (task.kind === 'fill' && task.cast) return [text.listen, text.sizes];
       return turn === 0 ? [text.listen, text.repeats] : [text.listen];
     case 'seat':
       return [text.whoGoes];

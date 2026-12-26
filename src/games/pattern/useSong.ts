@@ -16,6 +16,7 @@ import {
   SINGERS,
   SWAPS,
   withSinger,
+  type FillTrain,
   type Seats,
   type Singer,
   type SongTask,
@@ -166,11 +167,22 @@ const following = (song: Song, tasks: readonly SongTask[], grown: boolean): Song
     ? { ...song, phase: 'seat', own: true, seats: nobody(), heights: level() }
     : fresh(tasks, song.turn + 1, grown);
 
+/** The train on which one animal in sizes sings now, and nothing else instead. */
+export const familyOf = ({ own, echo }: Song, task: SongTask): FillTrain | null =>
+  !own && !echo && task.kind === 'fill' && task.cast ? task : null;
+
+/** Whether these are the seats of that train: another school stage since has other trains. */
+const areOf = (seats: Seats, task: SongTask): boolean =>
+  task.kind === 'swap' || seatsOf(task).every((who, i) => !who || seats[i] === who);
+
 /** A round left before its end: a train that was right is over, and one that halted is mended. */
 const goOn = (song: Song, tasks: readonly SongTask[], grown: boolean): Song => {
   const { phase, turn, own, seats, echo, left } = song;
   const task = tasks[turn]!;
   const rests = { sings: null, leaving: [], puffs: [], lit: null };
+  const train = left ?? (own || echo ? null : seats);
+  // A train that was right is over at any stage.
+  if (phase !== 'joy' && train && !areOf(train, task)) return fresh(tasks, turn, grown);
   if (echo) {
     // The same song once more, unless it is over or the child is at another school stage by now.
     const over = phase === 'slip' || phase === 'whole' || !grown;
@@ -196,7 +208,7 @@ const goOn = (song: Song, tasks: readonly SongTask[], grown: boolean): Song => {
 
 /** `roll` puts the train at a share of its lap, on every frame, past React. */
 export function useSong(
-  { uid, tasks }: PatternProblem,
+  { uid, tasks }: { uid: PatternProblem['uid']; tasks: readonly SongTask[] },
   {
     ready,
     paused,
@@ -239,7 +251,10 @@ export function useSong(
     const who = songRef.current.seats[car];
     mouthRef.current = BEAT;
     change({ sings: who ? car : null });
-    if (who) playSinger(who, soundEnabled, flat);
+    if (!who) return;
+    const note = familyOf(songRef.current, taskNow())?.cast?.[who];
+    if (note) playNote(note, soundEnabled, flat);
+    else playSinger(who, soundEnabled, flat);
   };
   /** A place of the board sounds. */
   const singPlace = (place: number) => {

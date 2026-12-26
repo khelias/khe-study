@@ -2,7 +2,7 @@
  * The app's sounds: wood, water, a kannel's strings and the animals' voices, made by `art/sounds.py`. A sound that has
  * not arrived yet, or cannot be decoded, stays silent; the game never waits for one.
  */
-import { rateOf as noteRateOf, type Note } from './song';
+import { OWN_HEIGHT, rateOf as noteRateOf, type Note } from './song';
 import type { Singer } from './songTrain';
 
 /** What a game does. */
@@ -155,13 +155,22 @@ export const playVaried = (
 export const playMoment = (moment: Moment, active = true, delay = 0): void =>
   play(moment, active, { delay });
 
+/** Whether a singer's voice is here to be heard. */
+export const canSing = (who: Singer): boolean => {
+  try {
+    return buffers.has(urlOf(who)) && getAudioContext() !== null;
+  } catch {
+    return false;
+  }
+};
+
 /** An animal's own note, each of them drawn at its height; a wrong one is sung flat. */
 export const playSinger = (who: Singer, active = true, flat = false): void =>
-  play(who, active, { rate: flat ? 0.9 : 1 });
+  playNote({ who, height: OWN_HEIGHT }, active, flat);
 
-/** A note of the child's own song: the singer's voice, higher or lower. */
-export const playNote = (note: Note, active = true): void =>
-  play(note.who, active, { rate: noteRateOf(note) });
+/** The singer's voice, higher or lower: a note of the child's own song, or one of a family. */
+export const playNote = (note: Note, active = true, flat = false): void =>
+  play(note.who, active, { rate: noteRateOf(note) * (flat ? 0.9 : 1) });
 
 /** Two octaves of the major pentatonic scale over the drawn note, so any run of notes sounds right. */
 const PENTATONIC_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
