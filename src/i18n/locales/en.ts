@@ -700,28 +700,28 @@ export const en = {
   // Unit conversion game
   unitConversion: {
     units: {
-      m: 'meters',
-      km: 'kilometers',
-      cm: 'centimeters',
-      mm: 'millimeters',
+      m: 'metres',
+      km: 'kilometres',
+      cm: 'centimetres',
+      mm: 'millimetres',
       kg: 'kilograms',
       g: 'grams',
-      t: 'tons',
-      l: 'liters',
-      ml: 'milliliters',
-      dl: 'deciliters',
+      t: 'tonnes',
+      l: 'litres',
+      ml: 'millilitres',
+      dl: 'decilitres',
     },
     unitsOne: {
-      m: 'meter',
-      km: 'kilometer',
-      cm: 'centimeter',
-      mm: 'millimeter',
+      m: 'metre',
+      km: 'kilometre',
+      cm: 'centimetre',
+      mm: 'millimetre',
       kg: 'kilogram',
       g: 'gram',
-      t: 'ton',
-      l: 'liter',
-      ml: 'milliliter',
-      dl: 'deciliter',
+      t: 'tonne',
+      l: 'litre',
+      ml: 'millilitre',
+      dl: 'decilitre',
     },
   },
 
@@ -2063,7 +2063,7 @@ export const en = {
       ursa_major: {
         name: 'Big Dipper',
         desc: 'Seven bright stars: four make the wagon and three its shaft.',
-        folk: 'Odamus, Taeva Vanker, Eelija vanker, Sandivanker',
+        folk: 'Odamus, Taeva Vanker (heaven’s wagon), Eelija vanker (Elijah’s wagon), Sandivanker (beggar’s wagon)',
         story:
           'Peedu was driving his ox cart through the forest when a wolf leapt at the ox. The Old Father lifted them all into the sky and, as a punishment, made the wolf pull the cart beside the ox. The tiny star next to the middle star of the shaft is the wolf, still pulling towards the forest.',
       },
@@ -2078,7 +2078,7 @@ export const en = {
       orion: {
         name: 'Orion',
         desc: 'Four bright corners with three stars in a row in the middle, like a belt.',
-        folk: 'Koot ja Reha (flail and rake); the belt: Oda, Sandisauad, Moosese kepp',
+        folk: 'Koot ja Reha (flail and rake); the belt: Oda (spear), Sandisauad (beggar’s staffs), Moosese kepp (Moses’ staff)',
         story:
           'Old Estonians saw threshing tools in Orion, a flail and a rake. When the Flails and Rakes set in the morning around St Martin’s Day, a good harvest year was expected.',
       },
