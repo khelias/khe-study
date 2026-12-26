@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createField } from '../stage/field';
 import {
   createSim,
@@ -13,6 +13,9 @@ import { DUELS, HIGH, TRACKS, trackOf, type Beast, type Track } from '../tracks'
 import SOLUTIONS from './solutions.json';
 import { TICK } from '../stage/measures';
 import { stillScene } from './stillScene';
+
+// Whole throws are played here, and GitHub's machine takes ten times as long over them as a laptop.
+vi.setConfig({ testTimeout: 30_000 });
 
 const solutions: Readonly<Record<string, readonly Throw[]>> = SOLUTIONS;
 
@@ -190,6 +193,7 @@ describe('an animal that has him', () => {
     'moves him without a leap, however he came: %s',
     (_, track) => {
       let had = 0;
+      let furthest = 0;
       for (const pull of [0.2, 0.3, 0.4, 0.58, 0.75])
         for (const turn of [-0.3, -0.2, -0.05, 0.1, 0.25]) {
           const sim = createSim(track);
@@ -201,10 +205,11 @@ describe('an animal that has him', () => {
             const { x: nx, y: ny, z: nz } = sim.body.position;
             if (!before) continue;
             had++;
-            expect(Math.hypot(nx - x, ny - y, nz - z)).toBeLessThan(0.6);
+            furthest = Math.max(furthest, Math.hypot(nx - x, ny - y, nz - z));
           }
         }
       expect(had).toBeGreaterThan(0);
+      expect(furthest).toBeLessThan(0.6);
     },
   );
 
@@ -237,18 +242,16 @@ describe('an animal that waits for the child', () => {
     while (!sim.waits && sim.phase !== 'wait') sim.tick();
     return sim;
   };
-  /** Aims that bring him to it. */
+  /** An aim that brings him to it. */
   const to = (track: Track, waits: Sim['waits']) =>
-    [0.2, 0.28, 0.36, 0.44].flatMap((pull) =>
-      [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3]
-        .map((turn) => ({ pull, turn }))
-        .filter((aim) => heldOn(track, aim).waits === waits),
-    );
+    [0.2, 0.28, 0.36, 0.44]
+      .flatMap((pull) => [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map((turn) => ({ pull, turn })))
+      .find((aim) => heldOn(track, aim).waits === waits)!;
 
   it.each(tracksWith('frog').map((track) => [track.id, track] as const))(
     'the frog holds him until he is pulled back, and a crate that is lit is hit: %s',
     (_, track) => {
-      const aim = to(track, 'pull')[0]!;
+      const aim = to(track, 'pull');
       const held = heldOn(track, aim);
       const at = held.flown;
       for (let i = 0; i < 500; i++) held.tick();
@@ -272,7 +275,7 @@ describe('an animal that waits for the child', () => {
   it.each(tracksWith('crane').map((track) => [track.id, track] as const))(
     'a tap for the crane while a crate is lit brings one down, and it lets him go by itself: %s',
     (_, track) => {
-      const aim = to(track, 'tap')[0]!;
+      const aim = to(track, 'tap');
       const long = heldOn(track, aim);
       const see = foresight(long);
       const lit: number[] = [];
