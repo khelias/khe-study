@@ -6,6 +6,7 @@ import {
   LETTER_MATCH_ROUND,
   pressMain,
   seedForPlay,
+  setOff,
   taskKey,
   test,
   type Page,
@@ -37,6 +38,7 @@ test.describe('game feel', () => {
     const canvas = page.locator('canvas');
     const frame = () => canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 
+    await setOff(page);
     await page.getByRole('button', { name: 'Seaded' }).click();
     await page.getByRole('button', { name: 'Mängu reeglid' }).click();
     const sheet = page.getByRole('dialog').getByRole('button', { name: 'Mängi' });

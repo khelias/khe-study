@@ -39,6 +39,13 @@ export interface Similarity {
   f: number;
 }
 
+export const applySimilarity = ({ a, b, e, f }: Similarity, [x, y]: Point): Point => [
+  a * x - b * y + e,
+  b * x + a * y + f,
+];
+
+export const toPoint = ({ x, y }: { x: number; y: number }): Point => [x, y];
+
 /** The least-squares similarity that carries the source points onto the target points. */
 export function fitSimilarity(src: readonly Point[], dst: readonly Point[]): Similarity {
   const count = src.length;

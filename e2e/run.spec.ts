@@ -8,6 +8,7 @@ import {
   goHome,
   learnerAtLevel,
   seedForPlay,
+  setOff,
   test,
   type Page,
 } from './fixtures';
@@ -21,6 +22,7 @@ async function openRun(page: Page, seed = 2): Promise<void> {
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
+  await setOff(page);
 }
 
 /** Puts a finger on the run as a child who has the idea does; the gates are left to the test. */
@@ -108,6 +110,7 @@ test('a run left halfway goes on, and its nuts reach the nest once', async ({ pa
   };
 
   await pick();
+  await setOff(page);
   await playForMe(page);
   // Left as the gate opens, the run is past it.
   await plate(page, true).click({ timeout: 60_000 });

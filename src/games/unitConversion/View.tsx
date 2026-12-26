@@ -3,7 +3,7 @@
  * units, a trough is filled the same way, and a herd crosses a bridge that holds only so much.
  */
 import React, { useRef } from 'react';
-import { markFirst, markNudge, useFirstMove } from '../../components/markFirst';
+import { markAsked, markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import type { Point } from '../../components/oak/layout';
 import { Piece as OakPiece } from '../../components/oak/Piece';
 import { PaidHintButtons, SignButton } from '../../components/shared';
@@ -182,7 +182,6 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
               {!load && !trough && phase !== 'walk' && (
                 <span
                   aria-hidden
-                  {...markFirst(toShow !== undefined, 'to')}
                   className="absolute border-x-4 border-white"
                   style={{
                     left: deck.left,
@@ -192,6 +191,11 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                   }}
                 >
                   <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-white" />
+                  {/* Where the first log begins, so that the hand leaves the sign in the middle to be read. */}
+                  <span
+                    {...markFirst(toShow !== undefined, 'to')}
+                    className="absolute left-1/5 top-1/2"
+                  />
                 </span>
               )}
               {(load || trough) && <Planks layout={layout} deep={deep} breaks={breaks} />}
@@ -282,7 +286,8 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
               <p
                 key={`sign ${turn}`}
                 data-testid="bridge-sign"
-                className="hide-pops pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-bold leading-none text-ink"
+                {...markAsked}
+                className="hide-pops pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-[0.35em] py-[0.25em] text-center font-bold leading-none text-ink"
                 style={{
                   left: sign.x,
                   top: sign.y - 31 * sign.size,

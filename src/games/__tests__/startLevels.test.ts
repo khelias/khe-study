@@ -128,22 +128,24 @@ describe('where a child begins', () => {
       math_snake: [5, 6, 7, 9, 11, 19],
       own_forest: [4, 7, 10, 13],
     };
-    const dealt = (game: string, level: number, variant?: string) => {
+    const dealt = (game: string, level: number, version?: string) => {
+      const context =
+        version === 'kindergarten' ? { stage: STAGE.kindergarten } : { variant: version };
       const { generator, contentPackId } = gameRegistry.get(game)!;
       return Array.from({ length: 12 }, (_, seed) => {
-        const deal = generator(level, createRng(seed * 7919 + 13), { contentPackId, variant });
+        const deal = generator(level, createRng(seed * 7919 + 13), { contentPackId, ...context });
         return JSON.stringify({ ...deal, uid: 0, level: 0, pace: 0, seed: 0 });
       }).join();
     };
     const same: string[] = [];
     for (const [id, byLevel] of Object.entries(et.news)) {
-      const [mechanic = '', variant] = id.split(':');
+      const [mechanic = '', version] = id.split(':');
       const game = Object.keys(GAME_CONFIG).find(
         (one) => one === mechanic || getMechanicIdForGame(one) === mechanic,
       )!;
       for (const level of Object.keys(byLevel).map(Number)) {
         if (onTheWay[id]?.includes(level)) continue;
-        if (dealt(game, level, variant) === dealt(game, level - 1, variant))
+        if (dealt(game, level, version) === dealt(game, level - 1, version))
           same.push(`${id} ${level}`);
       }
     }

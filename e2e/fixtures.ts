@@ -266,3 +266,9 @@ export async function takeHint(page: Page, id: string): Promise<void> {
   await page.getByTestId('hint-lamp').click();
   await page.getByTestId(`hint-take-${id}`).click();
 }
+
+/** The first touch in Kujundite jooks, for which the run waits under the hand. */
+export async function setOff(page: Page): Promise<void> {
+  await expect(page.getByTestId('first-move')).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId('shape-dash-touch').click();
+}

@@ -20,6 +20,7 @@ import type { ContentPackId, SkillId } from '../curriculum/types';
 import type { Rested } from '../engine/rested';
 import type { RoundSpec } from '../engine/round';
 import type { Translations } from '../i18n';
+import type { SchoolStage } from '../learner/schoolStage';
 import type { AnswerOptions } from '../hooks/useAnswerHandler';
 
 /**
@@ -53,6 +54,7 @@ export interface NextProblemContext {
   rng: RngFunction;
   contentPackId?: ContentPackId;
   rested?: Rested;
+  stage?: SchoolStage;
 }
 
 /**

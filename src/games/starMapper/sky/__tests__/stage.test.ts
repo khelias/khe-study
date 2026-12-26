@@ -5,11 +5,11 @@ import { ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK } from '../../../../curriculum/pack
 import type { Constellation } from '../../../../types/game';
 import points from '../../../../../art/stars.json';
 import { isUp } from '../../generator';
-import { figureFrame } from '../../pictures';
+import { figureFrame, figurePicture } from '../../pictures';
 import { noteFor, noteGap } from '../../useStars';
 import { eveningHour, estonianLocalToUtc } from '../astro';
 import { skyFigure } from '../figure';
-import { fitSimilarity } from '../frame';
+import { applySimilarity, fitSimilarity } from '../frame';
 import {
   awayFrom,
   fitInto,
@@ -75,6 +75,37 @@ describe('the stage', () => {
         expect(Math.min(...ys), id).toBeGreaterThan(stage.top);
         expect(Math.max(...ys), id).toBeLessThan(stage.height);
       }
+  });
+
+  it('keeps the whole picture of a figure on a phone, in every season', () => {
+    const stage = layStage(390, 844, 60);
+    const all = getPackItems<Constellation>(ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK.id);
+    const seen = new Set<string>();
+    for (const month of [2, 4, 8, 10, 12]) {
+      const utc = eveningHour(estonianLocalToUtc(2026, month, 24, 12));
+      for (const one of all) {
+        const place = figurePicture(one.id, true)?.place;
+        if (!place || !isUp(one, utc)) continue;
+        seen.add(one.id);
+        const figure = skyFigure(one, utc);
+        const at = onStage(homeOf(figure, stage), stage);
+        const stars = figure.stars.map((star) => [at(star).x, at(star).y] as const);
+        const onStars = fitSimilarity(figure.plane, stars);
+        const [left, top, width, height] = place;
+        // The middles of the sides of its box.
+        for (const [x, y] of [
+          [left, top + height / 2],
+          [left + width, top + height / 2],
+          [left + width / 2, top],
+          [left + width / 2, top + height],
+        ] as const) {
+          const [across] = applySimilarity(onStars, [x, y]);
+          expect(across, `${one.id} ${month}`).toBeGreaterThan(0);
+          expect(across, `${one.id} ${month}`).toBeLessThan(stage.width);
+        }
+      }
+    }
+    expect(seen).toContain('gemini');
   });
 
   it('takes a finger near the asked figure for it, and one on another for that', () => {

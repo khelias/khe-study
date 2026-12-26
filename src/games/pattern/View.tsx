@@ -8,7 +8,6 @@ import { Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
 import { markAsked, markNudge, useFirstMove } from '../../components/markFirst';
 import { PaidHintButtons, SignButton } from '../../components/shared';
-import { promptExtra } from '../../components/world/fit';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { animalName } from '../../curriculum/packs/language/spatialSentences';
@@ -20,7 +19,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import type { PatternProblem } from '../../types/game';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
-import { BESIDE, carAt, isLowRing, layTrain, laySingers, type TrainLayout } from './layout';
+import { BESIDE, carAt, layTrain, laySingers, streakFoot, type TrainLayout } from './layout';
 import { pictureUrl, RAILWAY } from './pictures';
 import { SingerButton } from './Singers';
 import { paintTrain } from './paintTrain';
@@ -99,7 +98,7 @@ export const PatternView: React.FC<PatternViewProps> = ({
         status={[first, more].filter(Boolean).join(' ')}
         prompt={null}
         // Its own words stand in the middle of the ring on a low screen, and else under the bar.
-        taskFoot={(room) => (isLowRing(room) ? 0 : 90 + promptExtra(room))}
+        taskFoot={streakFoot}
         hint={
           <PaidHintButtons
             hints={hints}

@@ -32,7 +32,7 @@ interface WorldFrameProps {
   /** On a low screen with its controls on the right: how far from the right edge the prompt ends. */
   promptTo?: (safe: Room) => number | undefined;
   /** How far under the bar the task goes, where more of it than the prompt is up there. */
-  taskFoot?: (safe: Room) => number | undefined;
+  taskFoot?: (safe: Room, screen: { width: number; height: number }) => number | undefined;
   className?: string;
   children: (screen: { width: number; height: number }, safe: Room) => React.ReactNode;
 }
@@ -82,7 +82,7 @@ export const WorldFrame: React.FC<WorldFrameProps> = ({
   }, []);
 
   // For the line of right answers in a row, which outlives this view (`StreakLine`).
-  const foot = taskFoot?.(safe) ?? promptFoot;
+  const foot = taskFoot?.(safe, screen) ?? promptFoot;
   useLayoutEffect(() => {
     const stage = safeRef.current?.closest<HTMLElement>('[data-stage]');
     stage?.style.setProperty('--task-foot', `${foot}px`);

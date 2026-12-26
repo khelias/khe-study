@@ -45,13 +45,14 @@ export function dealProblem(gameType: string, level: number, rng: RngFunction): 
 
 /** The next question on the board `held`, for a game that keeps it; null when it stays as it is. */
 export function dealNextOn(held: Problem, gameType: string, rng: RngFunction): Problem | null {
-  const { getLevelForGame, restedFor } = useGameStore.getState();
+  const { activeLearnerProfile, getLevelForGame, restedFor } = useGameStore.getState();
   const entry = gameRegistry.get(gameType);
   const next = entry?.nextProblem?.(held, {
     level: getLevelForGame(gameType),
     rng,
     contentPackId: entry.contentPackId,
     rested: restedFor(gameType),
+    stage: stageOf(activeLearnerProfile),
   });
   return next ? noted(gameType, next) : null;
 }

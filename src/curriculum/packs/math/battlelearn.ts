@@ -34,6 +34,8 @@ export interface BattleLearnQuestionStageItem {
   kind: 'question_stage';
   fromLevel: number;
   questionKinds: readonly BattleLearnQuestionKind[];
+  /** Instead of them for a child who does not read, where they hold word problems. */
+  wordless?: readonly BattleLearnQuestionKind[];
 }
 
 /** The times tables a pack keeps to, opened one after another (`src/engine/numberLadder.ts`). */
@@ -66,15 +68,36 @@ const ITEMS: readonly BattleLearnCurriculumItem[] = [
   },
   { kind: 'question_stage', fromLevel: 1, questionKinds: ['count_ships', 'count_ships', 'sum'] },
   { kind: 'question_stage', fromLevel: 2, questionKinds: ['count_ships', 'sum', 'sum'] },
-  { kind: 'question_stage', fromLevel: 3, questionKinds: ['one_step', 'sum'] },
+  {
+    kind: 'question_stage',
+    fromLevel: 3,
+    questionKinds: ['one_step', 'sum'],
+    wordless: ['count_ships', 'sum', 'sum'],
+  },
   {
     kind: 'question_stage',
     fromLevel: 5,
     questionKinds: ['one_step', 'one_step_harder', 'one_step_harder', 'missing_number'],
+    wordless: ['sum', 'sum', 'missing_number'],
   },
-  { kind: 'question_stage', fromLevel: 9, questionKinds: ['two_steps', 'two_steps', 'times'] },
-  { kind: 'question_stage', fromLevel: 13, questionKinds: ['times', 'share', 'share_fact'] },
-  { kind: 'question_stage', fromLevel: 17, questionKinds: ['two_steps_times'] },
+  {
+    kind: 'question_stage',
+    fromLevel: 9,
+    questionKinds: ['two_steps', 'two_steps', 'times'],
+    wordless: ['sum', 'missing_number'],
+  },
+  {
+    kind: 'question_stage',
+    fromLevel: 13,
+    questionKinds: ['times', 'share', 'share_fact'],
+    wordless: ['sum', 'missing_number'],
+  },
+  {
+    kind: 'question_stage',
+    fromLevel: 17,
+    questionKinds: ['two_steps_times'],
+    wordless: ['sum', 'missing_number'],
+  },
   ...SHIP_STORIES,
 ];
 
@@ -92,11 +115,17 @@ const MULTIPLICATION_SHARED_ITEMS: readonly BattleLearnCurriculumItem[] = [
       { cell: 'heart', weight: 0.03 },
     ],
   },
-  { kind: 'question_stage', fromLevel: 1, questionKinds: ['times_fact', 'times'] },
+  {
+    kind: 'question_stage',
+    fromLevel: 1,
+    questionKinds: ['times_fact', 'times'],
+    wordless: ['times_fact'],
+  },
   {
     kind: 'question_stage',
     fromLevel: 5,
     questionKinds: ['times_fact', 'times', 'share_fact', 'share'],
+    wordless: ['times_fact', 'share_fact'],
   },
   ...SHIP_STORIES.filter(({ asks }) => asks === 'times' || asks === 'share'),
 ];
@@ -145,6 +174,16 @@ export function getBattleLearnQuestionStage(
   const stage = stageAt(questions, level);
   if (!stage) throw new Error(`Missing BattleLearn question stage for level ${level}`);
   return stage;
+}
+
+/** The kinds a level asks; a child who does not read gets no word problem. */
+export function questionKindsAt(
+  items: readonly BattleLearnCurriculumItem[],
+  level: number,
+  reads: boolean,
+): readonly BattleLearnQuestionKind[] {
+  const { questionKinds, wordless = questionKinds } = getBattleLearnQuestionStage(items, level);
+  return reads ? questionKinds : wordless;
 }
 
 export const getShipStories = (items: readonly BattleLearnCurriculumItem[]): ShipStoryItem[] =>

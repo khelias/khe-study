@@ -127,6 +127,24 @@ describe('WordGameView', () => {
     expect(onAnswer).toHaveBeenCalledTimes(2);
   });
 
+  it('lays the word right when a wrong one has lost the round', () => {
+    const { onAnswer } = show();
+    onAnswer.mockImplementation(() =>
+      usePlaySessionStore.setState((state) => ({ round: { ...state.round!, status: 'lost' } })),
+    );
+    lay('CXT');
+    wait(LANDING_MS);
+    expect(read()).toBe('CXT');
+    wait(WRONG_MS);
+    expect(read()).toBe('CAT');
+    expect(screen.getByRole('status')).toHaveTextContent('Õige: CAT');
+    expect(block('A')).toHaveAttribute('data-mark', 'right');
+    lay('A');
+    wait(5000);
+    expect(read()).toBe('CAT');
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+  });
+
   it('starts clean on the next word, also from the middle of a wrong one', () => {
     const { onAnswer, next } = show();
     lay('CXT');

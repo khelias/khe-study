@@ -120,7 +120,7 @@ export const DIETS: Readonly<Record<ForestAnimal, Diet>> = {
   squirrel: { eats: ['nut', 'berries', 'mushroom'], cold: ['cone'], never: ['fish', 'frog', 'worm', 'grass', 'waterweed', 'rabbit'] },
   rabbit: { eats: ['grass'], cold: ['bark', 'twig'], never: [...MEAT.slice(0, 4), 'beetle', 'spider', 'cone', 'snail'] },
   woodpecker: { eats: ['beetle', 'caterpillar'], cold: ['cone'], never: ['fish', 'mouse', 'grass', 'mushroom', 'waterweed', 'rabbit', 'twig'] },
-  fox: { eats: ['mouse', 'berries'], cold: ['mouse', 'rabbit'], never: [...WOODY, 'waterweed'] },
+  fox: { eats: ['mouse', 'duck'], cold: ['mouse'], never: [...WOODY, 'waterweed'] },
   beaver: { eats: ['grass', 'waterweed'], cold: ['bark'], never: [...MEAT, 'beetle', 'cone', 'snail'] },
   moose: { eats: ['leaves', 'waterweed'], cold: ['twig'], never: [...MEAT, 'beetle', 'spider'] },
   owl: { eats: ['mouse'], cold: ['mouse'], never: PLANTS },

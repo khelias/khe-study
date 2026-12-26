@@ -78,8 +78,9 @@ export function useRoundFlow(): UseRoundFlowResult {
       }));
     }
 
-    const config = reached ? gameRegistry.get(gameType)?.config : undefined;
-    const usual = config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
+    const config = gameRegistry.get(gameType)?.config;
+    const usual = reached && config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
+    const wait = (reached ? config?.arrivalMs : config?.lostMs) ?? usual;
     setTimeout(() => {
       // Left for the menu or another round meanwhile: that round has its own end.
       if (usePlaySessionStore.getState().round !== round) return;
@@ -92,7 +93,7 @@ export function useRoundFlow(): UseRoundFlowResult {
         achievements,
         path: pathResult && { brings: pathResult.brings },
       });
-    }, config?.arrivalMs ?? usual);
+    }, wait);
   }, []);
 
   const failTask = useCallback(() => {

@@ -177,11 +177,20 @@ describe('pickPath', () => {
     expect(older.map(subjectOf)).toContain('math');
     const focus = { kind: 'subject', subject: 'math' } as const;
     expect(on({ stage: 2, focus }).slice(0, 2).map(subjectOf)).toEqual(['math', 'math']);
-    // Of a child whose age is not known nothing is held back.
+  });
+
+  it('begins for a learner whose stage is not known with what the youngest can play', () => {
+    const hard = candidates.map((c) =>
+      c.subject === 'math' ? { ...c, suitsFrom: STAGE.grade2 } : c,
+    );
     const all = Array.from({ length: 9 }, (_, i) =>
       pickPath(learner(), hard, `2026-12-0${i + 1}`),
     ).flat();
-    expect(all.map(subjectOf)).toContain('math');
+    expect(all.map(subjectOf)).not.toContain('math');
+    expect(all).not.toContain('word_builder');
+    // What a parent asks for comes all the same.
+    const focus = { kind: 'skill', skillId: 'vocab' } as const;
+    expect(pickPath(learner({ focus }), hard, '2026-11-28')).toContain('word_builder');
   });
 
   it('takes two rounds from a focus and one from elsewhere', () => {

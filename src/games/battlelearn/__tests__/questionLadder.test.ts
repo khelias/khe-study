@@ -138,6 +138,30 @@ describe('what the ships ask', () => {
     }
   });
 
+  it('tells no word problem to a child who does not read, at any level of any game of ships', () => {
+    for (const { id } of [
+      MATH_BATTLELEARN_PACK,
+      MATH_BATTLELEARN_MULTIPLICATION_PACK,
+      MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK,
+    ])
+      for (const level of LEVELS) {
+        const rng = createRng(level);
+        let board = generateBattleLearn(level, rng, { contentPackId: id, stage: 0 });
+        for (let i = 0; i < 40; i++) {
+          expect(board.question.story, `${id} ${level}`).toBeUndefined();
+          board = generateBattleLearnQuestion(board, level, rng, {
+            contentPackId: id,
+            stage: 0,
+          });
+        }
+      }
+    // One who reads gets them.
+    const told = Array.from({ length: 20 }, (_, seed) =>
+      generateBattleLearn(3, createRng(seed * 7919), { stage: 1 }),
+    );
+    expect(told.some(({ question }) => question.story)).toBe(true);
+  });
+
   it('tells no word problem twice in a round', () => {
     for (const level of LEVELS) {
       const rng = createRng(level * 7919);
@@ -146,7 +170,7 @@ describe('what the ships ask', () => {
       const told: string[] = [];
       for (let i = 0; i < 5; i++) {
         if (board.question.story) told.push(board.question.story);
-        board = generateBattleLearnQuestion(board, level, rng, undefined, rested);
+        board = generateBattleLearnQuestion(board, level, rng, { rested });
       }
       expect(new Set(told).size, `level ${level}`).toBe(told.length);
     }
@@ -169,7 +193,7 @@ describe('what the ships ask', () => {
     let board = generateBattleLearn(1, rng, { rested });
     let counted = 0;
     for (let i = 0; i < 80; i++) {
-      board = generateBattleLearnQuestion(board, 1, rng, undefined, rested);
+      board = generateBattleLearnQuestion(board, 1, rng, { rested });
       if (board.question.shipsToCount !== undefined) counted += 1;
     }
     expect(counted).toBeGreaterThan(15);

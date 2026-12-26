@@ -46,6 +46,17 @@ describe('ChooseScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Numbrimadu - / }));
     const dialog = screen.getByRole('dialog', { name: 'Numbrimadu' });
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(dialog).getAllByText('Tase 1')).toHaveLength(6);
+  });
+
+  it('names no level of a race, which has none', () => {
+    useGameStore.setState({ favouriteGameIds: ['addition_fact_drill_within_20'] });
+    renderChoose();
+    expect(screen.getByRole('button', { name: /^Liitmisjooks/ })).not.toHaveAccessibleName(/Tase/);
+    fireEvent.click(screen.getByRole('button', { name: /^Võidujooks - / }));
+    const dialog = screen.getByRole('dialog', { name: 'Võidujooks' });
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(dialog).queryByText(/Tase/)).toBeNull();
   });
 
   it('has no favourites section until one is picked', () => {

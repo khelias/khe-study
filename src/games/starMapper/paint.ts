@@ -13,11 +13,11 @@ import {
 } from './sky/astro';
 import { BRIGHT_STARS } from './sky/brightStars';
 import type { SkyFigure } from './sky/figure';
-import { fitSimilarity, type Point } from './sky/frame';
+import { applySimilarity, fitSimilarity, toPoint, type Point } from './sky/frame';
 import {
   between,
   fitInto,
-  homeOf,
+  facing,
   horizonY,
   onStage,
   wayTo,
@@ -108,11 +108,9 @@ function paintGlow(
   g.globalAlpha = 1;
 }
 
-const toPoint = ({ x, y }: { x: number; y: number }): Point => [x, y];
-
 /** Where the figure is held on the screen: as it stands at home, whichever way the sky is turned. */
 export function heldPoints(figure: SkyFigure, stage: Stage, fov: number): Point[] {
-  const at = onStage({ ...homeOf(figure, stage), fov }, stage);
+  const at = onStage({ ...facing(figure, stage), fov }, stage);
   return figure.stars.map((star) => toPoint(at(star)));
 }
 
@@ -258,14 +256,15 @@ export function paintNight(g: CanvasRenderingContext2D, shown: Shown): Point[] {
 function cornersOf({ id, plane }: SkyFigure, points: readonly Point[]): readonly Point[] {
   const picture = figurePicture(id);
   if (!picture) return points;
-  const { a, b, e, f } = fitSimilarity(plane, points);
+  const onStars = fitSimilarity(plane, points);
   const [left, top, width, height] = picture.place;
-  return [
+  const corners: Point[] = [
     [left, top],
     [left + width, top],
     [left, top + height],
     [left + width, top + height],
-  ].map(([x = 0, y = 0]) => [a * x - b * y + e, b * x + a * y + f] as const);
+  ];
+  return corners.map((corner) => applySimilarity(onStars, corner));
 }
 
 /** The figure's picture laid on its stars: glass until `solid` is 1. */

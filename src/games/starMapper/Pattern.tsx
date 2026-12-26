@@ -1,7 +1,7 @@
 /** The figure's stars as they stand in the sky tonight, as a small picture of what to look for. */
 import React from 'react';
 import type { SkyFigure } from './sky/figure';
-import { fitInto, homeOf, onStage, type Stage } from './sky/stage';
+import { facing, fitInto, onStage, type Stage } from './sky/stage';
 
 /** Any screen does, since only the shape is taken from it. */
 const LOOK: Stage = { width: 600, height: 600, top: 0, middle: 300 };
@@ -16,7 +16,7 @@ interface PatternProps {
 }
 
 export const Pattern: React.FC<PatternProps> = ({ figure, dotsOnly = false, className = '' }) => {
-  const at = onStage(homeOf(figure, LOOK), LOOK);
+  const at = onStage(facing(figure, LOOK), LOOK);
   const stars = figure.stars.map((star) => {
     const { x, y } = at(star);
     return [x, y] as const;

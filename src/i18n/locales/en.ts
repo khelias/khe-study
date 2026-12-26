@@ -386,8 +386,8 @@ export const en = {
     },
     letterMatch: {
       instruction: 'Find the small letter',
-      missing: 'Which letter of the alphabet is missing?',
-      missingTwo: 'Which letters of the alphabet are missing?',
+      missing: 'Which letter is missing here?',
+      missingTwo: 'Which letters are missing here?',
     },
     wordBuilder: {
       instruction: 'Build the word',
@@ -886,6 +886,14 @@ export const en = {
       13: 'multiplication and division',
       16: 'four ships',
       17: 'multiplication and one more step',
+    },
+    'battlelearn:kindergarten': {
+      2: 'two ships',
+      4: 'more mist and a longer ship',
+      5: 'missing numbers',
+      8: 'three ships',
+      11: 'the most mist',
+      16: 'four ships',
     },
     battlelearn_multiplication: {
       3: 'more mist and two ships',

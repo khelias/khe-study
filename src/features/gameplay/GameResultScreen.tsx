@@ -15,6 +15,7 @@ import { roundLevelLine, ROUNDS_PER_LEVEL } from '../../engine/progression';
 import { isTimedRound, ROUND_LIVES } from '../../engine/round';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
+import { STAGE, stageOf } from '../../learner';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
 import { Lallipall } from '../../components/lallipall/Lallipall';
@@ -55,6 +56,7 @@ export const GameResultScreen: React.FC = () => {
       ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
       : undefined,
   );
+  const stage = useGameStore((state) => stageOf(state.activeLearnerProfile));
   const pathSlot = usePlaySessionStore((state) => state.pathSlot);
   const { playClick } = useGameAudio(soundEnabled);
 
@@ -97,6 +99,7 @@ export const GameResultScreen: React.FC = () => {
   const allNews: Record<string, Record<number, string> | undefined> = t.news;
   const newPlay =
     allNews[`${gameType}:${variant}`] ??
+    (stage === STAGE.kindergarten ? allNews[`${gameType}:kindergarten`] : undefined) ??
     allNews[gameType] ??
     allNews[getMechanicIdForGame(gameType)] ??
     {};

@@ -28,7 +28,9 @@ import {
   generateDivisionFactDrill1To5,
   generateDivisionFactDrill1To10,
 } from '../factDrill/generator';
+import { startLaying } from '../../engine/laying';
 import { generateWordBuilder } from '../wordBuilder/generator';
+import { SPELLING_FROM } from '../wordBuilder/spelling';
 import { generateWordCascade, generateWordCascadeLong } from '../wordCascade/generator';
 import { generateShapeShift } from '../shapeShift/generator';
 import { generateBattleLearn } from '../battlelearn/generator';
@@ -306,6 +308,32 @@ describe('Generators', () => {
       expect(source).toBeDefined();
       expect(problem.emoji).toBe(source?.emoji);
       expect(problem.syllables).toEqual(source?.syllables);
+    });
+
+    it('never deals the syllables in their order', () => {
+      for (let level = 1; level <= 20; level++)
+        for (let seed = 1; seed <= 200; seed++) {
+          const { syllables, shuffled } = generateSyllableBuilder(level, createRng(seed));
+          const inOrder = syllables.every((text, i) => shuffled[i]?.text === text);
+          expect(inOrder && new Set(syllables).size > 1, syllables.join('-')).toBe(false);
+        }
+    });
+
+    it('never deals the letters a child lays in their order', () => {
+      for (let level = 1; level < SPELLING_FROM; level++)
+        for (let seed = 1; seed <= 200; seed++) {
+          const problem = generateWordBuilder(level, createRng(seed));
+          const given = problem.preFilledPositions ?? [];
+          const { blocks, places } = startLaying(
+            [...problem.target],
+            problem.shuffled.map(({ id, char }) => ({ id, text: char })),
+            given,
+          );
+          const loose = blocks.filter(({ id }) => !places.includes(id));
+          const word = problem.target.slice(given.length);
+          const inOrder = [...word].every((letter, i) => loose[i]?.text === letter);
+          expect(inOrder && new Set(word).size > 1, `${problem.target} ${level}`).toBe(false);
+        }
     });
 
     it('adds syllables of other words from level 9', () => {

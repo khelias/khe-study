@@ -96,6 +96,8 @@ export interface GameConfig {
   crossing?: boolean;
   /** How long a reached round is seen before its end screen, for a game with more to show. */
   arrivalMs?: number;
+  /** The same for a lost round, for a game that shows what would have been right. */
+  lostMs?: number;
   /** Where a tip opens: `'top'` for a game with its controls at the bottom edge. Defaults to `'bottom'`. */
   tipSlot?: 'top' | 'bottom';
   /**
@@ -633,8 +635,8 @@ export interface GeneratorContext {
    */
   variant?: string;
   /**
-   * Where the learner goes to school, for when `variant` is unset. Read by
-   * `picture_pairs` and `sentence_logic`.
+   * Where the learner goes to school. Read by `picture_pairs` when `variant` is unset, by
+   * `sentence_logic` and by `battlelearn`.
    */
   stage?: SchoolStage;
   /**

@@ -251,7 +251,8 @@ export const ShapeDashView: React.FC<ShapeDashViewProps> = ({
     ready,
     (dt) => {
       const state = runRef.current;
-      if (!paused) moveOn(dt);
+      // While the hand shows what to do, the squirrel waits for the child to do it.
+      if (!paused && !first) moveOn(dt);
       if (import.meta.env.DEV && canvasRef.current) {
         Object.assign(canvasRef.current, { run: state });
       }

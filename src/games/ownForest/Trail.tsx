@@ -370,6 +370,12 @@ const Follow: React.FC<
   );
   const start = go[0]!;
   const { dark } = YEAR[step]!;
+  /** The clearing it came from lies there until the next one has slid over it. */
+  const [left, setLeft] = useState(false);
+  const before = useMemo(
+    () => (k > 0 && !left ? alongEdge(layout, EDGES[k - 1]!, 0) : null),
+    [layout, k, left],
+  );
   const lensAt = lens && {
     x: clamp(lens.x, 58, size.width - 58),
     y: lens.y > 190 ? lens.y - 96 : lens.y + 96,
@@ -385,7 +391,15 @@ const Follow: React.FC<
       onPointerUp={leave}
       onPointerCancel={leave}
     >
-      <div className={`absolute inset-0 ${k > 0 ? FROM[clearing.from] : ''}`}>
+      {before && (
+        <div aria-hidden className="absolute inset-0 isolate">
+          <Ground dark={dark} layout={layout} season={season} things={before} />
+        </div>
+      )}
+      <div
+        className={`absolute inset-0 ${k > 0 ? FROM[clearing.from] : ''}`}
+        onAnimationEnd={(event) => event.target === event.currentTarget && setLeft(true)}
+      >
         <Ground dark={dark} layout={layout} season={season} things={things} />
         {marks.map((mark, i) => {
           const own = mark.role === 'go';

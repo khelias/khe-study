@@ -85,12 +85,9 @@ export const readableFor = (
 ): readonly PathCandidate[] =>
   candidates.filter((c) => !(c.needsReading && stage === STAGE.kindergarten));
 
-/** Whether a game asks what a child of a stage learns; a stage that is not known holds nothing back. */
-export const suitsStage = (
-  { suitsFrom, outgrownAt }: PathCandidate,
-  stage: SchoolStage | undefined,
-): boolean =>
-  stage === undefined || !(stage < (suitsFrom ?? 0) || stage >= (outgrownAt ?? Infinity));
+/** Whether a game asks what a child of a stage learns. */
+export const suitsStage = ({ suitsFrom, outgrownAt }: PathCandidate, stage: SchoolStage): boolean =>
+  !(stage < (suitsFrom ?? 0) || stage >= (outgrownAt ?? Infinity));
 
 const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
   focus.kind === 'subject' ? c.subject === focus.subject : c.skillIds.includes(focus.skillId);
@@ -124,7 +121,9 @@ export function pickPath(
   const rested = shuffle([...readableFor(candidates, learner.stage)], rng).sort(
     (a, b) => byText(familyTime(a), familyTime(b)) || byText(lastTime(a), lastTime(b)),
   );
-  const pool = rested.filter((c) => suitsStage(c, learner.stage));
+  // Until the stage is known, only what the youngest can begin with; a focus is asked for all the same.
+  const stage = learner.stage ?? STAGE.kindergarten;
+  const pool = readableFor(rested, stage).filter((c) => suitsStage(c, stage));
 
   const picked: PathCandidate[] = [];
   const summed = candidates.filter((c) => c.sums && done.includes(c.gameId));

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ALPHABET, LETTERS } from '../../../curriculum/packs/language/alphabet';
+import { ALPHABET, FOREIGN, LETTERS } from '../../../curriculum/packs/language/alphabet';
 import { createRng } from '../../../engine/rng';
 import { setLocale } from '../../../i18n';
 import { generateLetterMatch, LOOK_ALIKES, stretchName } from '../generator';
@@ -22,6 +22,21 @@ describe('Tähedetektiiv', () => {
       expect(options).toContain(parts[0]);
       for (const letter of options) expect(LETTERS.et).toContain(letter.toUpperCase());
     }
+  });
+
+  it('leaves the letters of foreign words for level 5', () => {
+    const met = (level: number) =>
+      new Set(deal(level, 400).flatMap(({ display, options }) => [display!, ...options]));
+    for (const letter of FOREIGN.et) {
+      for (const level of [1, 4]) {
+        expect(met(level)).not.toContain(letter);
+        expect(met(level)).not.toContain(letter.toLowerCase());
+      }
+      expect(met(5)).toContain(letter);
+    }
+    expect(met(1)).toContain('Õ');
+    setLocale('en');
+    expect(met(1)).toContain('C');
   });
 
   it('names letters of the alphabet as look-alikes, and offers them from level 5', () => {

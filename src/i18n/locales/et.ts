@@ -386,8 +386,8 @@ export const et = {
     },
     letterMatch: {
       instruction: 'Leia sama täht väikesena',
-      missing: 'Mis täht on tähestikust puudu?',
-      missingTwo: 'Mis tähed on tähestikust puudu?',
+      missing: 'Mis täht on siit puudu?',
+      missingTwo: 'Mis tähed on siit puudu?',
     },
     wordBuilder: {
       instruction: 'Pane sõna kokku',
@@ -886,6 +886,15 @@ export const et = {
       13: 'korrutamine ja jagamine',
       16: 'neli laeva',
       17: 'korrutamine ja veel üks tehe',
+    },
+    // For a child who does not read: no word problems.
+    'battlelearn:kindergarten': {
+      2: 'kaks laeva',
+      4: 'suurem udu ja pikem laev',
+      5: 'puuduvad arvud',
+      8: 'kolm laeva',
+      11: 'kõige suurem udu',
+      16: 'neli laeva',
     },
     battlelearn_multiplication: {
       3: 'suurem udu ja kaks laeva',

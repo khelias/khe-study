@@ -73,6 +73,8 @@ export const OakStage: React.FC<OakStageProps> = ({
 
   const { laying, stage, tried, open, loose, ...play } = useLaying(task, onAnswer, soundEnabled);
   const wrong = stage === 'wrong' ? wrongBlocks(laying) : [];
+  /** The log reads right: the child laid it, or a lost round shows it. */
+  const isRight = stage === 'right' || stage === 'shown';
   const closed = single ? tried : [];
   // One the child has tried is out already.
   const extra = extraBlocks(laying).filter((id) => !closed.includes(id));
@@ -80,7 +82,7 @@ export const OakStage: React.FC<OakStageProps> = ({
 
   const markOf = (id: string) => {
     if (wrong.includes(id) || closed.includes(id)) return 'wrong';
-    return (stage === 'right' || stage === 'wrong') && isLaid(laying, id) ? 'right' : null;
+    return (isRight || stage === 'wrong') && isLaid(laying, id) ? 'right' : null;
   };
   const textOf = (ids: readonly string[]) =>
     laying.blocks.filter((block) => ids.includes(block.id)).map((block) => block.text);
@@ -143,7 +145,7 @@ export const OakStage: React.FC<OakStageProps> = ({
         taskKey={task.uid}
         ready={ready}
         status={
-          stage === 'right'
+          isRight
             ? text.right.replace('{word}', laying.parts.join(''))
             : wrong.length > 0
               ? text.wrong.replace('{texts}', textOf(wrong).join(', '))

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Thing } from '../../components/pictures/Thing';
+import { gameHasLevels } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -21,7 +22,9 @@ export const GameTile: React.FC<{ item: MenuItem; onClick: () => void }> = ({ it
   const description = formatText(copy?.desc ?? config.desc);
   const more =
     item.kind === 'game'
-      ? `${formatText(t.level)} ${getLevelForGame(config.id)}`
+      ? gameHasLevels(config.id)
+        ? `${formatText(t.level)} ${getLevelForGame(config.id)}`
+        : null
       : (item.packCount === 1
           ? t.menuSpecific.packCount_one
           : t.menuSpecific.packCount_other
@@ -30,7 +33,7 @@ export const GameTile: React.FC<{ item: MenuItem; onClick: () => void }> = ({ it
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${title} - ${description} - ${more}`}
+      aria-label={[title, description, more].filter(Boolean).join(' - ')}
       className="ui-card flex w-full flex-col items-center px-1.5 pb-3 pt-1 transition-transform duration-100 active:scale-95"
     >
       <Thing name={menuObject(config.id)} size={96} />

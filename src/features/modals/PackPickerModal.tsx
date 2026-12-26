@@ -9,7 +9,8 @@ interface PackPickerModalProps {
   mechanicConfig: MechanicConfig;
   bindings: Array<{
     config: GameConfig;
-    level: number;
+    /** Null for a race, which has none. */
+    level: number | null;
     isNew: boolean;
   }>;
   onSelect: (gameId: string) => void;
@@ -59,9 +60,11 @@ export const PackPickerModal: React.FC<PackPickerModalProps> = ({
                   </span>
                   <span className="block leading-snug text-ink-2">{desc}</span>
                 </span>
-                <span className="ui-pill shrink-0 tabular-nums">
-                  {formatText(t.game.level)} {level}
-                </span>
+                {level !== null && (
+                  <span className="ui-pill shrink-0 tabular-nums">
+                    {formatText(t.game.level)} {level}
+                  </span>
+                )}
               </button>
             </li>
           );

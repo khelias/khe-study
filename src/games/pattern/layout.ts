@@ -29,6 +29,11 @@ export const BUTTONS = 56;
 /** On a low screen the buttons take this much beside the singers, and the words this much over them. */
 export const BESIDE = 150;
 const WORDS = 40;
+/** What lies inside the rails at their far side begins this much under them, in units. */
+const INSIDE = 28;
+/** The tallest rider in units, and the line of right answers in a row with its gap. */
+const RIDER = 85;
+const LINE = 30;
 
 interface Spread {
   left: number;
@@ -75,8 +80,7 @@ export const RAILS = {
 };
 
 /** Whether the words lie inside the rails. A window a little higher than wide can be low under the bar, but its ring is tall. */
-export const isLowRing = (safe: Room): boolean =>
-  isLow(safe) && safe.top + safe.height <= safe.width;
+const isLowRing = (safe: Room): boolean => isLow(safe) && safe.top + safe.height <= safe.width;
 
 export function layTrain(screen: { width: number; height: number }, safe: Room): TrainLayout {
   const { width: W, height: H } = screen;
@@ -123,13 +127,26 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
     low,
     words: {
       x: middle.x,
-      top: low ? middle.y - (b - 28) * size : safe.top + 8,
+      top: low ? middle.y - (b - INSIDE) * size : safe.top + 8,
       most: safe.width - 144,
     },
     buttons: low
       ? { x: middle.x + wide / 2 - BESIDE / 2 - 24 * size, y: middle.y + WORDS / 2 }
       : { x: middle.x, y: H - floor + BUTTONS / 2 + 14 },
   };
+}
+
+/**
+ * How far under the bar the line of right answers in a row may lie: over the train where the ring is
+ * tall, and inside the rails of a wide one, whose far side comes right up to the bar.
+ */
+export function streakFoot(safe: Room, screen: { width: number; height: number }): number {
+  const { loop, middle, size, low } = layTrain(screen, safe);
+  const far = middle.y - LOOPS[loop].b * size - safe.top;
+  if (loop === 'ring-tall') return Math.min(90 + promptExtra(safe), far - RIDER * size - LINE);
+  const inside = far + INSIDE * size;
+  // On a low screen the words lie there already.
+  return low ? inside + WORDS : inside;
 }
 
 /** Where on the screen, and which way, something `along` the rails goes. */

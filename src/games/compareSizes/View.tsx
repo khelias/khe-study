@@ -3,7 +3,7 @@
  * before a magpie flies off with it, and at the end both hoards are counted.
  */
 import React, { useEffect, useRef } from 'react';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { Animal } from '../../components/animals/Animal';
 import { Leaves } from '../../components/animals/Leaves';
 import { Magpie } from '../../components/animals/Magpie';
@@ -289,7 +289,6 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                       <button
                         type="button"
                         data-testid={`race-${side}`}
-                        {...markFirst(first && flying && answer === side)}
                         data-qa-correct={import.meta.env.DEV ? answer === side : undefined}
                         aria-label={heapName(side)}
                         disabled={!flying}
@@ -301,7 +300,13 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                           top: face.y - 128 * unit,
                           height: 186 * unit,
                         }}
-                      />
+                      >
+                        {/* Higher up where the heap says its number, so that the hand does not lie on it. */}
+                        <span
+                          {...markFirst(first && flying && answer === side)}
+                          className={`absolute left-1/2 ${label ? 'top-[36%]' : 'top-1/2'}`}
+                        />
+                      </button>
                       <span aria-hidden className="pointer-events-none">
                         {covered ? (
                           <Animal
@@ -321,6 +326,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                             <Leaves x={face.x} y={face.y - 20 * unit} size={unit} />
                             {label && !shared && (
                               <span
+                                {...markAsked}
                                 className="world-say absolute z-50 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-0.5 font-bold leading-tight text-ink"
                                 style={{
                                   left: face.x,
