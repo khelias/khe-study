@@ -305,6 +305,6 @@ automerges npm patch and minor updates of stable packages, 0.x patches of
 devDependencies, GitHub Actions minor and patch updates, digests and pins
 (`renovate.json`), and every merge to `main` deploys. An npm or Actions
 update is raised only once its release is three days old. Lock file
-maintenance is not held by that, so its weekly PR waits for a merge by hand.
+maintenance is off (`renovate.json` says why).
 The way back from a bad one is to revert its commit on `main` and push,
 which redeploys the previous state.
