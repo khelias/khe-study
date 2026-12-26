@@ -9,6 +9,13 @@ level, per-skill mastery), rounds with three lives of their own, stars
 and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
 the detail; `ROADMAP.md` the phases.
 
+## Before changing a game
+
+Read its page in [`docs/games/`](docs/games/README.md) first, and change the page in the same commit:
+the idea and what must not break, the levels, what was tried and what children did, the next steps.
+The workspace's skill `game-step` says how a game is taken one step further.
+No child's name, age or kinship goes into a page.
+
 ## Stack
 
 React 19, Vite 8, Tailwind v4 (theme via `@theme` in `src/index.css`),
@@ -157,6 +164,7 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 progress per learner, 0006 the backend language,
                 0007 the immersive play area and WebGL, 0008 the lit world,
                 0009 the shell in it
+docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes the app's sounds, all by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-solutions.mjs

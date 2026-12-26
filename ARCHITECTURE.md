@@ -69,6 +69,7 @@ src/
 
 docs/
 ├── decisions/           # Architecture Decision Records (authoritative)
+├── games/               # A page per game: what it is, what was seen and tried, its next steps
 ├── shared-components.md # The shell's classes, by example
 e2e/                     # Playwright specs
 .github/workflows/       # ci.yml (quality gate) + codeql.yml + deploy.yml (branch `site` → homelab)

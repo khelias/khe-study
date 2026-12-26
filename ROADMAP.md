@@ -356,6 +356,8 @@ The Problem-type union in `types/game.ts` stays central — moving its members o
 
 ### Phase 1.7 — Game feel, rounds and progression
 
+**From 2026-12-26 on** each game's own next steps, and the order the games are taken in, are in [`docs/games/`](docs/games/README.md); the runs below are how they came to be as they are.
+
 **Goal.** Games a child wants to come back to: each game plays in rounds with a visible goal and an end that says what was earned, progress grows inside each game and across games, and the feedback for right, wrong, a lost life and a level-up is a moment of its own. Ordered before Phase 2 because syncing a progression that does not exist is the wrong order. Plan: khe-meta `plans/study-game-feel-and-progression.md`.
 
 **Scope.**
