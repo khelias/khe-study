@@ -40,6 +40,7 @@ The finger (or mouse, or arrow keys) leads the squirrel. Spelling is in the move
 
 - 2026-12-25, the operator: the first letter looked already caught, so it was not clear it had to be caught. Mended.
 - 2026-12-26, script: the one game of skill among the word games (run, dodge, wait). A player without faults needs about 100 seconds for five words at level 8, mostly waiting for the right leaf.
+- 2026-12-26, script: on a phone the first prompt takes four lines and lay over the word's empty letters. Mended: the word starts lower there.
 - Not seen yet: whether a child waits and dodges, or runs under every leaf.
 
 ## Tried

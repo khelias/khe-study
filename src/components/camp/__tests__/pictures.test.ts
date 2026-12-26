@@ -1,26 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { CAMP_ANIMALS, CAMP_PLACES, CAMPS } from '../../../meta/camps';
 import { CAMP_KEEP } from '../../scenes/fit';
-import { cardUrl, LEGS, mapLayer, sceneUrl, SPOTS, STOPS, thingLayer } from '../pictures';
+import { cardUrl, LEGS, mapLayer, sceneUrl, SPOTS, STOPS, thingLayers } from '../pictures';
 
 describe('the camps have every picture the rules name', () => {
   it.each(CAMP_PLACES)('%s: its scene, and each thing in the camp and on its card', (place) => {
     expect(sceneUrl(place)).not.toBe('');
     for (const thing of [...CAMPS[place].small, CAMPS[place].big]) {
-      const { url, box, foot } = thingLayer(place, thing);
-      expect(url, thing).not.toBe('');
+      const { shade, parts } = thingLayers(place, thing);
       expect(cardUrl(place, thing), thing).not.toBe('');
-      expect(box.width * box.height, thing).toBeGreaterThan(0);
-      expect(foot, thing).toBeGreaterThan(0);
+      expect(parts.length, thing).toBeGreaterThan(0);
+      for (const { url, box } of [shade, ...parts]) {
+        expect(url, thing).not.toBe('');
+        expect(box.width * box.height, thing).toBeGreaterThan(0);
+      }
+      for (const { foot } of parts) expect(foot, thing).toBeGreaterThan(0);
     }
   });
 
   it.each(CAMP_PLACES)('%s: nothing a child picks is hidden by the panel', (place) => {
     for (const thing of [...CAMPS[place].small, CAMPS[place].big]) {
-      const { box } = thingLayer(place, thing);
-      expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.foot);
-      expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.low.bottom);
+      for (const { box } of thingLayers(place, thing).parts) {
+        expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.foot);
+        expect(box.top + box.height, thing).toBeLessThanOrEqual(CAMP_KEEP.low.bottom);
+      }
     }
+  });
+
+  it('one can stand between the two logs by the fire', () => {
+    const [front, back] = thingLayers('summer', 'seats').parts;
+    expect(back!.foot).toBeLessThan(SPOTS.bear.y);
+    expect(front!.foot).toBeGreaterThan(SPOTS.bear.y);
   });
 
   it('a spot for everyone who lives there', () => {

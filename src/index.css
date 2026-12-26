@@ -719,6 +719,11 @@ body .khe-analytics-consent a {
   outline: 3px solid var(--heart);
 }
 
+/* The scene moves with the panel that grows or shrinks over it (`Scene.tsx`). */
+.scene-glides {
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /* A picked thing drops into its place in the camp, and then who comes with it is there. */
 .camp-drops {
   animation: camp-drops 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both;
@@ -733,6 +738,11 @@ body .khe-analytics-consent a {
   55% {
     opacity: 1;
   }
+}
+
+/* Its shadow darkens on the ground as the thing comes down. */
+.camp-shade-comes {
+  animation: fade-in 0.45s ease-in both;
 }
 
 .camp-moves-in {

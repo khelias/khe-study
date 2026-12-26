@@ -183,9 +183,11 @@ small, being only a soft rim.
 
 Home is one of four camps, drawn wide, so one picture serves a phone and a desktop.
 `bank.py` has their land by the river, `camp.py` the four seasons on it and each
-thing a child can put there, one picture a thing with its shadow. A thing is drawn
-over a bare ground that only catches the shadow, and `PLACE-nothing.png` is that
-ground alone, which `pack.py` takes away from the others. It writes the layers, `places.json`
+thing a child can put there: `THING@shade.png` its shadow on a bare ground, which
+lies under everyone in the camp, and `THING@0.png` and on its parts without one. `part(x, y)`
+(`stand` calls it) begins a part, and where it stands says who is before it; two that
+stand apart, as the logs by the fire, are two parts, or one of them lies over whoever stands between. `PLACE-nothing.png` is the
+ground alone, which `pack.py` takes away from the shadows. It writes the layers, `places.json`
 with where each lies and where the animals stand, and the pictures of the
 things by themselves for the panel they are picked from. `map.py` draws the river
 from above, a full camp of each place as a layer, and the raft; its way is in

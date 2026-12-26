@@ -27,7 +27,7 @@ import { nextSlot } from '../../meta/path';
 import { Animal } from '../../components/animals/Animal';
 import { animalBox, animalUrl } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
-import { cardUrl, HIS_PLACE, thingLayer } from '../../components/camp/pictures';
+import { cardUrl, HIS_PLACE, thingUrls } from '../../components/camp/pictures';
 import { usePictures } from '../../components/world/pictureSet';
 import logoUrl from '../../components/lallipall/logo.svg';
 import { Scene } from '../../components/scenes/Scene';
@@ -113,7 +113,7 @@ export const HomeScreen: React.FC = () => {
     id: thing,
     take: () => pickCampThing(thing),
     name: t.camp.things[thing],
-    url: thingLayer(place, thing).url,
+    urls: thingUrls(place, thing),
     picture: (
       <img
         src={cardUrl(place, thing)}
@@ -130,7 +130,7 @@ export const HomeScreen: React.FC = () => {
           id: guest,
           take: () => askGuest(guest),
           name: t.camp.guests[guest],
-          url: animalUrl(guest),
+          urls: [animalUrl(guest)],
           picture: <GuestPicture name={guest} />,
         }));
   const title =
@@ -168,7 +168,8 @@ export const HomeScreen: React.FC = () => {
 
   const pill =
     'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[479px]:px-3 max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
-  const below = panelHeight + (sheet ? 0 : PANEL_GAP);
+  // Nothing until the panel is measured, so that the camp does not glide to its first place.
+  const below = sheet || panelHeight === 0 ? panelHeight : panelHeight + PANEL_GAP;
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (

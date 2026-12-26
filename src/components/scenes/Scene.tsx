@@ -60,6 +60,12 @@ export const Scene: React.FC<SceneProps> = ({
     return () => observer.disconnect();
   }, []);
 
+  // It glides when the panel over it grows or shrinks, but not to its first place, nor with the screen.
+  const [seen, setSeen] = useState({ box, below, glides: false });
+  if (seen.box !== box || seen.below !== below) {
+    setSeen({ box, below, glides: seen.box === box && seen.below > 0 });
+  }
+
   const { url, keep } = SCENES[name];
   const fit = fitScene(box, {
     ...keep,
@@ -72,7 +78,7 @@ export const Scene: React.FC<SceneProps> = ({
   return (
     <div ref={ref} data-scene={name} className="scene absolute inset-0 overflow-clip">
       <div
-        className="absolute left-0 top-0 origin-top-left"
+        className={`absolute left-0 top-0 origin-top-left ${seen.glides ? 'scene-glides' : ''}`}
         style={{ transform: `translate(${fit.left}px, ${fit.top}px) scale(${fit.scale})` }}
       >
         <img

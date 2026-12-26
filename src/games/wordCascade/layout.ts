@@ -1,12 +1,14 @@
 /** Where the oak, the word and the fall of leaves lie on a screen. `size` is a unit of the game's in pixels. */
 import { clearingFrom, type Stand } from '../../components/oak/layout';
-import { isLarge, isLow, promptExtra } from '../../components/world/fit';
+import { isLarge, isLow } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { Field } from '../../engine/leafFall';
 import { clamp } from '../../utils/clamp';
 
-/** The prompt under the bar, and the word's row under it; on a low screen they share one row. */
-const PROMPT = 84;
+/** The prompt under the bar, four lines of it at first, and the word's row under it; on a low screen they share one row. */
+const PROMPT = 122;
+/** On a tablet it takes two. */
+const LARGE_PROMPT = 112;
 const WORD = 88;
 const LOW_WORD = 66;
 /** How much larger the word is on a tablet. */
@@ -32,9 +34,9 @@ export interface FallLayout {
 
 export function layFall(screen: { width: number; height: number }, safe: Room): FallLayout {
   const low = isLow(safe);
-  const extra = promptExtra(safe);
-  const large = isLarge(safe) ? LARGE : 1;
-  const wordTop = safe.top + (low ? 4 : PROMPT + extra);
+  const roomy = isLarge(safe);
+  const large = roomy ? LARGE : 1;
+  const wordTop = safe.top + (low ? 4 : roomy ? LARGE_PROMPT : PROMPT);
   const top = wordTop + (low ? LOW_WORD : WORD * large);
   const height = safe.top + safe.height - top;
   const size = clamp(Math.sqrt((safe.width * height) / COMFORT), 0.72, 1.6);

@@ -12,7 +12,7 @@ import {
   type MeshStandardMaterialParameters,
   type Object3D,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const clay = (
   color: string,
@@ -45,7 +45,8 @@ export function joined(thing: Group): Group {
     const { geometry, material, castShadow } = one as Mesh<BufferGeometry, Material>;
     geometry.applyMatrix4(one.matrixWorld.premultiply(home));
     const alike = pieces.get(material) ?? { geometries: [], castShadow };
-    alike.geometries.push(geometry);
+    // Only pieces with an index, as most have, go together.
+    alike.geometries.push(geometry.index ? geometry : mergeVertices(geometry));
     pieces.set(material, alike);
   });
   thing.clear();

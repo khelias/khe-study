@@ -1,5 +1,5 @@
 """The child's camp in four places along the river (`summer`, `autumn`, `winter`, `sea`): the empty scene, and each thing
-the child picks alone with its shadow, to be laid over it. `full` draws the whole camp at once, to look at:
+the child picks alone, its shadow and its parts apart, to be laid over it. `full` draws the whole camp at once, to look at:
 Blender -b --python art/camp.py -- PLACE OUT_DIR SAMPLES SCALE [PIECE...] (art/README.md)."""
 
 import json
@@ -39,7 +39,18 @@ FIRE = (1.02, -0.5)
 LEFT, RIGHT, FLANK, MIDDLE, WATER = (0.54, -0.98), (1.52, -0.95), (1.8, -0.42), (1.27, 0.16), (0.42, -1.4)
 
 
+# Of the thing being drawn: where each of its parts stands, and what was there before the part. A part is a layer of its
+# own, so that somebody can stand between two logs of one thing.
+PARTS = []
+
+
+def part(x, y):
+    """what is made from here on stands at this point of the ground"""
+    PARTS.append(((x, y), set(bpy.data.objects)))
+
+
 def stand(x, y, turn=0.0, size=1.0):
+    part(x, y)
     return group((x, y, height(x, y)), (0, 0, turn), size)
 
 
@@ -58,6 +69,7 @@ def log(o, length=0.42, r=0.055, z=0.055):
 
 def strung(a, b, hang, n=9, sag=0.16):
     """a line between two posts, with `hang` at each of its points"""
+    part(b[0], b[1] + 0.12)  # its right post stands behind the big thing
     ends = []
     for x, y, h in (a, b):
         cyl(dark_wood, 0.017, h, (x, y, height(x, y) + h / 2), None, n=16)
@@ -109,9 +121,10 @@ def swing():
         for d in (-0.14, 0.14):
             tube([(s, 0, 0.62), (s * 1.12, d, -0.02)], 0.017, dark_wood, o, smooth=False)
     cyl(wood, 0.019, 0.68, (0, 0, 0.62), o, (0, math.pi / 2, 0), n=16)
+    seat = -0.13  # clear of the bear, who stands before the middle
     for s in (-0.1, 0.1):
-        tube([(s, 0, 0.62), (s, -0.05, 0.17)], 0.005, rope, o, smooth=False)
-    box(m(RED), (0.26, 0.1, 0.02), (0, -0.05, 0.165), o, bevel=0.006)
+        tube([(seat + s, 0, 0.62), (seat + s, -0.05, 0.17)], 0.005, rope, o, smooth=False)
+    box(m(RED), (0.26, 0.1, 0.02), (seat, -0.05, 0.165), o, bevel=0.006)
 
 
 def telescope():
@@ -126,7 +139,8 @@ def telescope():
 
 
 def flowers():
-    for x, y in ((0.55, -1.02), (0.68, -1.1), (1.72, -1.28)):
+    for x, y in ((0.55, -1.02), (0.68, -1.1), (1.98, -0.8)):
+        part(x, y)
         for i in range(12):
             a, b = x + R.uniform(-0.15, 0.15), y + R.uniform(-0.08, 0.08)
             z, h = height(a, b), R.uniform(0.05, 0.08)
@@ -161,6 +175,7 @@ def picnic():
 
 
 def boat():
+    part(*WATER)
     o = group((*WATER, -0.005), (0, 0, 0.45), 0.75)
     ball(m(RED, 0.4, 0.5), 0.2, (0, 0, 0.06), o, (1.35, 0.62, 0.55))
     ball(mat("7a4a28", 0.8), 0.18, (0, 0, 0.115), o, (1.3, 0.56, 0.32))
@@ -170,8 +185,8 @@ def boat():
 
 
 def treehouse():
-    c = [crown(k, 30 + i) for i, k in enumerate(("8fae3f", "9dbb45", "7f9f3a"))]
     o = stand(1.68, 0.42)
+    c = [crown(k, 30 + i) for i, k in enumerate(("8fae3f", "9dbb45", "7f9f3a"))]
     tube([(0, 0, -0.05), (0.02, 0, 0.5), (0, 0, 1.25)], 0.1, bark, o)
     for x, y, z, r in (
         (0, 0.12, 1.5, 0.46),
@@ -195,7 +210,8 @@ def treehouse():
 
 
 def kettle():
-    o = stand(*FIRE)
+    # A little before the fire, so that the pot hangs over the flame, and low, so that the bear sees over it.
+    o = stand(FIRE[0], FIRE[1] - 0.06, 0, 0.85)
     top = (0, 0, 0.44)
     for a in (0.5, 2.6, 4.7):
         tube([top, (0.21 * math.cos(a), 0.19 * math.sin(a), 0)], 0.012, dark_wood, o, smooth=False)
@@ -276,7 +292,8 @@ def barrow():
 
 def leaf_pile():
     put_under(stand(*MIDDLE), animals.heap)
-    o = stand(MIDDLE[0] + 0.16, MIDDLE[1] + 0.1, 0.2)
+    x, y = MIDDLE[0] + 0.16, MIDDLE[1] + 0.1
+    o = group((x, y, height(x, y)), (0, 0, 0.2))
     tube([(0, 0, 0.0), (-0.06, 0.02, 0.5)], 0.011, pale, o, smooth=False)
     for k in range(7):
         tube([(-0.06, 0.02, 0.49), (-0.13 + k * 0.022, 0.02, 0.58)], 0.004, mat("7f8583", 0.4, 0.8), o, smooth=False)
@@ -322,7 +339,7 @@ def snow():
 
 
 def snowman():
-    o = stand(*FLANK, -0.1)
+    o = stand(1.88, -0.4, -0.1, 0.85)
     for r, z in ((0.17, 0.14), (0.125, 0.36), (0.09, 0.53)):
         ball(snow(), r, (0, 0, z), o)
     cyl(mat("e08a2e", 0.6), 0.002, 0.09, (0, -0.12, 0.53), o, (math.pi / 2, 0, 0), r2=0.017, n=16)
@@ -373,8 +390,9 @@ def sledge():
 
 
 def lanterns():
+    part(*LEFT)
     for x, y, size in ((0.54, -0.98, 1), (0.72, -1.05, 0.8), (0.38, -0.88, 0.7)):
-        o = stand(x, y, 0, size)
+        o = group((x, y, height(x, y)), (0, 0, 0), size)
         for ring, (r, n) in enumerate(((0.085, 9), (0.06, 6), (0.032, 3))):
             for k in range(n):
                 a = k * math.tau / n + ring * 0.3
@@ -392,7 +410,7 @@ def cocoa():
     for y in (-0.03, 0.02):
         box(m(WHITE, 0.95, 0), (0.202, 0.016, 0.014), (-0.05, y, 0.115), o, bevel=0.002)
     log(stand(1.06, -0.14, 0.05))
-    for i, (x, y) in enumerate(((1.0, -0.15), (1.12, -0.13))):
+    for i, (x, y) in enumerate(((0.9, -0.15), (1.23, -0.13))):
         cup = group((x, y, height(x, y) + 0.135), (0, 0, 0.4 * i), 1)
         cyl(m((RED, WHITE)[i]), 0.028, 0.05, (0, 0, 0), cup, n=28, bevel=0.003)
         cyl(mat("6b3f22", 0.5, coat=0.5), 0.024, 0.004, (0, 0, 0.025), cup)
@@ -422,6 +440,7 @@ def igloo():
 
 
 def ice_hole():
+    part(*WATER)
     x, y = WATER
     floe = [(0.27 * (1 + 0.1 * math.sin(3 * a)) * math.cos(a), 0.2 * math.sin(a)) for a in np.linspace(0, 6.1, 26)]
     cut(floe, 0, mat("eef8fc", 0.5, coat=0.6), group((x, y, 0.012), (math.pi / 2, 0, 0)), th=0.03)
@@ -453,7 +472,7 @@ def ice_slide():
         cut([(0, 0), (0.15, -0.045), (0, -0.09)], y, m(flag, 0.7, 0), o, th=0.002, loc=(x + 0.008, h + 0.24))
     box(ice, (0.52, 0.12, 0.5), (0, 0.12, 0.25), o, bevel=0.01)
     box(edge, (0.56, 0.16, 0.03), (0, 0.12, 0.51), o, bevel=0.008)
-    path = [(0, 0.05 - 0.75 * t, 0.5 * (1 - t) ** 1.7 + 0.03) for t in np.linspace(0, 1, 14)]
+    path = [(0, 0.05 - 0.5 * t, 0.5 * (1 - t) ** 1.7 + 0.03) for t in np.linspace(0, 1, 14)]
     for (_, y0, z0), (_, y1, z1) in zip(path, path[1:]):
         length, tilt = math.hypot(y1 - y0, z1 - z0), math.atan2(z1 - z0, y1 - y0)
         box(ice, (0.2, length * 1.15, 0.03), (0, (y0 + y1) / 2, (z0 + z1) / 2), o, (tilt, 0, 0), bevel=0.002)
@@ -486,6 +505,7 @@ def hut():
 
 
 def boards():
+    part(*MIDDLE)
     for i, (x, lean) in enumerate(((-0.14, 0.08), (0.02, 0), (0.18, -0.08))):
         o = group((MIDDLE[0] + x, MIDDLE[1], height(MIDDLE[0] + x, MIDDLE[1])), (0.12, lean, 0), 1)
         ball(m((SUN, "3a9fc0", "f07f5c")[i], 0.35, 0.7), 0.34, (0, 0, 0.32), o, (0.24, 0.055, 1))
@@ -542,7 +562,7 @@ def beach_ball():
 
 
 def treasure():
-    o = stand(1.38, -0.28, -0.3)
+    o = stand(1.34, -0.21, -0.3)
     chest, gold = mat("8a4f26", 0.6, bump=0.3, scale=30), mat("f2b632", 0.3, coat=0.8)
     box(chest, (0.3, 0.18, 0.13), (0, 0, 0.065), o, bevel=0.01)
     lid = group((0, 0.09, 0.13), (-1.0, 0, 0), 1, o)
@@ -605,7 +625,7 @@ def camp():
         lambda x, y: y < -1.0 or (abs(x - 1.0) < 0.95 and y < 0.75),
     )
     fire(*FIRE)
-    tent(0.52, 0.02, turn=0.25, s=1.25)
+    tent(0.64, -0.02, turn=0.25, s=1.2, colour="2d5fae")  # not in the squirrel's colour, who stands before it
     o = at(0.28, -0.42)
     cyl(pale, 0.013, 0.95, (0, 0, 0.45), o, n=16)
     cut([(0, 0), (0.27, -0.075), (0, -0.15)], 0, m(SUN, 0.7, 0), o, th=0.003, loc=(0.013, 0.92))
@@ -641,6 +661,34 @@ def alone(everything, ground):
     for o in ground:
         o.is_shadow_catcher = True
     sc.render.film_transparent = True
+
+
+def draw_parts(name, everything, on_screen):
+    """draws what is new since `everything`: the shadow of it all on the ground, each part without one, and in NAME.json
+    how far down the picture each part stands; and takes it away again"""
+    bpy.context.view_layer.update()
+    new = set(bpy.data.objects) - everything
+    marks = [there for _, there in PARTS] + [set(bpy.data.objects)]
+    parts = [after - before for before, after in zip(marks, marks[1:])]
+    assert set().union(*parts) == new, f"{name} has something outside its parts"
+    with open(os.path.join(OUT, f"{name}.json"), "w") as f:
+        # What floats stands on the water, not on its bed.
+        json.dump([round(on_screen((x, y, max(0, height(x, y))))[1], 1) for (x, y), _ in PARTS], f)
+    only_round(new, on_screen)
+    ground = [o for o in everything if o.is_shadow_catcher]
+    for o in new:
+        o.visible_camera = False
+    draw(f"{name}@shade")
+    for o in ground:
+        o.is_shadow_catcher, o.is_holdout = False, True
+    for i, objects in enumerate(parts):
+        for o in new:
+            o.visible_camera = o in objects
+        draw(f"{name}@{i}")
+    for o in ground:
+        o.is_shadow_catcher, o.is_holdout = True, False
+    for o in new:
+        bpy.data.objects.remove(o)
 
 
 def draw_round(name, everything, on_screen):
@@ -688,5 +736,6 @@ if __name__ == "__main__":
         name = thing.__name__.replace("_", "-")
         if PIECES and name not in PIECES:
             continue
+        PARTS.clear()
         thing()
-        draw_round(f"{SCENE}-{name}", everything, on_screen)
+        draw_parts(f"{SCENE}-{name}", everything, on_screen)

@@ -91,8 +91,8 @@ export interface Offered<Id extends string> {
   id: Id;
   name: string;
   picture: React.ReactNode;
-  /** Its picture in the camp, where it is as soon as it is picked: fetched while the child thinks. */
-  url: string;
+  /** Its pictures in the camp, where it is as soon as it is picked: fetched while the child thinks. */
+  urls: readonly string[];
   /** Has it come; false when it was not on offer any more. */
   take: () => boolean;
 }
@@ -111,7 +111,7 @@ export const Pick = <Id extends string>({
   onPick: (one: Offered<Id>) => void;
 }): React.ReactElement => {
   const { formatText } = useProfileText();
-  usePictures(offer.map(({ url }) => url));
+  usePictures(offer.flatMap(({ urls }) => urls));
   return (
     <section data-testid="camp-pick" aria-labelledby="pick-title" className="text-center">
       <Says id="pick-title" asks>

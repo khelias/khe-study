@@ -16,7 +16,7 @@ import { Thing } from '../pictures/Thing';
 import { Piece } from '../oak/Piece';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Choir, CHOIR_FOOT } from './Choir';
-import { GUEST_SIZES, GUEST_SPOTS, HIS_PLACE, SPOTS, thingLayer } from './pictures';
+import { GUEST_SIZES, GUEST_SPOTS, HIS_PLACE, SPOTS, thingLayers, type Layer } from './pictures';
 
 const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   bear: { name: 'bear', size: 1 },
@@ -32,6 +32,22 @@ const CHOIR_ROW = 590;
 
 /** Where the scenes' fire burns, in every camp. */
 const FIRE = { x: 176.5, y: 503, size: 80 };
+
+/** A picture of a thing, or of its shadow, in its place. */
+const Laid: React.FC<{ layer: Layer; className: string; thing?: CampThing | undefined }> = ({
+  layer: { url, box },
+  className,
+  thing,
+}) => (
+  <img
+    src={url}
+    alt=""
+    draggable={false}
+    data-camp-thing={thing}
+    className={`pointer-events-none absolute max-w-none select-none ${className}`}
+    style={box}
+  />
+);
 
 interface CampProps {
   camps: Camps;
@@ -57,24 +73,21 @@ export const Camp: React.FC<CampProps> = ({
   const things = camps.things[place];
   const animals = animalsIn(camps, place);
   const newcomer = fresh !== null ? animals[things.findIndex((one) => one === fresh)] : undefined;
+  const layers = things.map((thing) => ({ thing, ...thingLayers(place, thing) }));
   const pieces = [
-    ...things.map((thing) => {
-      const { url, foot, box } = thingLayer(place, thing);
-      return {
-        foot,
+    ...layers.flatMap(({ thing, parts }) =>
+      parts.map((part, i) => ({
+        foot: part.foot,
         piece: (
-          <img
-            key={thing}
-            src={url}
-            alt=""
-            draggable={false}
-            data-camp-thing={thing}
-            className={`pointer-events-none absolute max-w-none select-none ${thing === fresh ? 'camp-drops' : ''}`}
-            style={box}
+          <Laid
+            key={part.url}
+            layer={part}
+            thing={i === 0 ? thing : undefined}
+            className={thing === fresh ? 'camp-drops' : ''}
           />
         ),
-      };
-    }),
+      })),
+    ),
     ...animals.map((who) => {
       const { x, y } = SPOTS[who];
       return {
@@ -152,5 +165,12 @@ export const Camp: React.FC<CampProps> = ({
     },
   ];
   // What stands further down the picture is nearer.
-  return <>{pieces.sort((a, b) => a.foot - b.foot).map(({ piece }) => piece)}</>;
+  return (
+    <>
+      {layers.map(({ thing, shade }) => (
+        <Laid key={shade.url} layer={shade} className={thing === fresh ? 'camp-shade-comes' : ''} />
+      ))}
+      {pieces.sort((a, b) => a.foot - b.foot).map(({ piece }) => piece)}
+    </>
+  );
 };

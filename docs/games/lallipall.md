@@ -44,6 +44,7 @@ Five friends arrive one per six tracks cleared, then six tracks where the child 
 - 2026-12-26, the operator: a straight throw was surer than the animals and the wind made no difference; the tracks were laid anew the same day.
 - 2026-12-26, the operator: liked the draft of the friends.
 - 2026-12-26, script: a child who wins with a life lost gets the same three tracks again, and needs three such wins to move up.
+- 2026-12-26, script: the antler hat looked like two raised hands. Mended: it has the moose's own broad antlers.
 - Not seen yet: whether friends and golden crates make a child come back, whether old tracks become too easy with friends, and whether an old tablet keeps up.
 
 ## Tried
