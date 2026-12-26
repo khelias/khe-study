@@ -207,7 +207,11 @@ export function playRecording(url: string, active = true): () => void {
   return stopRecording;
 }
 
-let callsSounding = 0;
+/**
+ * When the last call ends, by the audio clock. Not by its `ended` event: a phone call or another app may
+ * swallow that, and he would never speak again.
+ */
+let callsUntil = 0;
 /**
  * Plays a short call to its end: while one sounds no other begins, so none is ever cut. One that is not
  * here yet is fetched for the next time, since late it would belong to something else.
@@ -219,21 +223,21 @@ export function playCall(url: string, active = true, volume = 1): void {
 const VOICES_APART = 0.4;
 /** Calls that fall in one after another, as a choir does. */
 export function playCalls(urls: readonly string[], active = true, volume = 1): void {
-  if (!active || callsSounding > 0) return;
+  if (!active) return;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
     if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+    if (ctx.currentTime < callsUntil) return;
     const here = urls.flatMap((url) => {
       const buffer = buffers.get(url);
       if (!buffer) void fetchRecording(url);
       return buffer ? [buffer] : [];
     });
     here.forEach((buffer, i) => {
-      start(ctx, buffer, LISTENED * volume, { delay: i * VOICES_APART }).onended = () => {
-        callsSounding--;
-      };
-      callsSounding++;
+      const delay = i * VOICES_APART;
+      start(ctx, buffer, LISTENED * volume, { delay });
+      callsUntil = Math.max(callsUntil, ctx.currentTime + delay + buffer.duration);
     });
   } catch {
     // No sound, and the game goes on

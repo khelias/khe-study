@@ -9,8 +9,6 @@ interface Started {
 
 const started: Started[] = [];
 const stopped: string[] = [];
-/** Lets each sound come to its end. */
-const ended: (() => void)[] = [];
 let now = 0;
 
 class FakeAudioContext {
@@ -27,10 +25,8 @@ class FakeAudioContext {
       playbackRate: { value: 1 },
       connect: vi.fn(),
       stop: () => stopped.push(source.buffer?.url ?? ''),
-      onended: null as (() => void) | null,
       start: (at: number) => {
         started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value });
-        ended.push(() => source.onended?.());
       },
     };
     return source;
@@ -40,7 +36,7 @@ class FakeAudioContext {
 /** Its fake response carries its url as its bytes, so a test sees which sound it was. */
 class FakeOfflineContext {
   decodeAudioData = (bytes: ArrayBuffer) =>
-    Promise.resolve({ url: new TextDecoder().decode(bytes) });
+    Promise.resolve({ url: new TextDecoder().decode(bytes), duration: 1 });
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -167,7 +163,7 @@ describe('the sounds', () => {
     audio.playCall('call.m4a');
     audio.playCall('call.m4a');
     expect(names()).toEqual(['call']);
-    ended.pop()?.();
+    now += 1.1;
     audio.playCall('call.m4a', false);
     expect(names()).toEqual(['call']);
     audio.playCall('call.m4a');
@@ -182,10 +178,10 @@ describe('the sounds', () => {
     await settle();
     audio.playCalls(both);
     expect(names()).toEqual(['a', 'b']);
-    ended.pop()?.();
+    now += 1.2;
     audio.playCall('a.m4a');
     expect(names()).toEqual(['a', 'b']);
-    ended.pop()?.();
+    now += 0.3;
     audio.playCall('a.m4a');
     expect(names()).toEqual(['a', 'b', 'a']);
   });
