@@ -70,6 +70,17 @@ describe('GameResultScreen', () => {
     expect(screen.getByTestId('level-way')).toHaveTextContent('2');
   });
 
+  it('has Lallipall come and be glad at a reached round, and sit by quietly at a lost one', () => {
+    const him = () => document.querySelector<HTMLElement>('[data-lallipall]')?.dataset.lallipall;
+    endRoundOf('word_builder', result());
+    const { unmount } = renderResultScreen();
+    expect(him()).toBe('arrives');
+    unmount();
+    endRoundOf('word_builder', result({ starsEarned: 0 }), { status: 'lost' });
+    renderResultScreen();
+    expect(him()).toBe('sorry');
+  });
+
   it('draws no way to a level that has just come, is passed, or after a lost round', () => {
     for (const [made, state] of [
       [result({ leveledUp: true, highestLevel: 2, roundsReached: 0 }), {}],

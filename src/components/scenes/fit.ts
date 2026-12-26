@@ -44,7 +44,7 @@ export const CAMP_KEEP: Keep = {
   foot: 638,
   below: 236,
   beside: 300,
-  low: { top: 168, bottom: 638 },
+  low: { top: 168, bottom: 648 },
 };
 export const MAP_KEEP: Keep = { foot: 780, below: 40, beside: 0, low: { top: 50, bottom: 790 } };
 export const ARRIVAL_KEEP: Keep = {
@@ -57,6 +57,9 @@ export const ARRIVAL_KEEP: Keep = {
 };
 
 const LOW = 521;
+
+/** A sheet's tail towards who says it, in the scene's rows (`.home-says`). */
+export const TAIL = 18;
 
 /** Over a sheet the scene shows at least this many of its rows. */
 const SHEET_ROWS = 420;
@@ -79,15 +82,16 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
   }
   if (keep.sheet) {
     const clear = Math.max(0, box.height - keep.below);
+    const foot = keep.foot + TAIL;
     const scale = Math.max(
       across,
-      clear / keep.foot,
+      clear / foot,
       Math.min(box.width / SCENE.phone, clear / SHEET_ROWS),
     );
     return {
       scale,
       left: leftIn(box.width, scale),
-      top: clear - keep.foot * scale,
+      top: clear - foot * scale,
       low,
     };
   }

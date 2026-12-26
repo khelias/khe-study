@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL_KEEP, CAMP_KEEP, fitScene, HIS_ARRIVAL, MAP_KEEP, PLACES, SCENE } from '../fit';
+import {
+  ARRIVAL_KEEP,
+  CAMP_KEEP,
+  fitScene,
+  HIS_ARRIVAL,
+  MAP_KEEP,
+  PLACES,
+  SCENE,
+  TAIL,
+} from '../fit';
 import { himBox } from '../../lallipall/pictures';
 
 const SCREENS = [
@@ -27,7 +36,7 @@ describe('the camp over a sheet as wide as the screen', () => {
     expect(fit.left - side).toBeLessThanOrEqual(0);
     expect(fit.left + SCENE.phone * fit.scale + side).toBeGreaterThanOrEqual(width);
     expect(fit.top).toBeLessThanOrEqual(0);
-    expect(fit.top + CAMP_KEEP.foot * fit.scale).toBeCloseTo(height - below);
+    expect(fit.top + (CAMP_KEEP.foot + TAIL) * fit.scale).toBeCloseTo(height - below);
     // Under the sheet's round corners too.
     expect(fit.top + SCENE.height * fit.scale).toBeGreaterThan(height - below + 24);
   });

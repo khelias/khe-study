@@ -70,6 +70,12 @@ describe('the map of the river', () => {
     expect(address()).toBe('/');
   });
 
+  it('has Lallipall on the raft', () => {
+    setCamps({ things: { ...createCamps().things, summer: everything('summer') } });
+    renderAt('/map');
+    expect(document.querySelectorAll('[data-lallipall]')).toHaveLength(1);
+  });
+
   it('shows a full camp', () => {
     setCamps({ things: { ...createCamps().things, summer: everything('summer') } });
     renderAt('/camps/summer');

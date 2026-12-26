@@ -47,8 +47,8 @@ export const SPOTS = Object.fromEntries(
   Object.entries(drawn.spots).map(([who, [x = 0, y = 0]]) => [who, { x, y }]),
 ) as Record<CampAnimal | 'squirrel', { x: number; y: number }>;
 
-/** Lallipall's place in every camp, clear of whatever stands there. */
-export const HIS_PLACE = { x: 260, y: 596, size: 0.92 };
+/** Lallipall's place in every camp, before everything a child has put there. */
+export const HIS_PLACE = { x: 254, y: 626, size: 0.86 };
 
 /** A point of the map, and how large things are there beside the first landing. */
 export interface MapPoint {

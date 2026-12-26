@@ -45,6 +45,8 @@ test.describe('phone', () => {
   test('three games bring a thing for the camp, somebody moves in, and three new games are there', async ({
     page,
   }) => {
+    // Two whole games take nearly the usual 30 seconds.
+    test.slow();
     await seedLearner(
       page,
       {
