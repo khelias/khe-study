@@ -15,7 +15,7 @@ import { GRAVITY, WATER, type Point } from '../measures';
 
 const MANY = 150;
 const RINGS = 8;
-const between = (from: number, to: number) => from + Math.random() * (to - from);
+export const between = (from: number, to: number) => from + Math.random() * (to - from);
 
 export function makeBits(scene: Scene, calm: boolean) {
   const cloud = new InstancedMesh(

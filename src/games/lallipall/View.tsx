@@ -3,8 +3,9 @@
  * in three places. The view holds the live 3D, and what is played on it takes turns: the round, a game
  * for two, a cleared track by itself, and the hats.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { flyersOf } from '../../engine/lallipall';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { LallipallProblem } from '../../types/game';
@@ -19,6 +20,7 @@ import { TrackPage } from './TrackPage';
 import { Round } from './Round';
 import { fetchCalls } from './sounds';
 import { useField } from './useField';
+import { usePortraits } from './usePortraits';
 import './lallipall.css';
 
 interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
@@ -41,7 +43,9 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   const [solo, setSolo] = useState<string | null>(null);
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made, calm } = useField(actRef);
-  const hat = useGameStore((state) => state.activeLearnerProfile.ball.hat);
+  const ball = useGameStore((state) => state.activeLearnerProfile.ball);
+  const flyers = useMemo(() => flyersOf(ball), [ball]);
+  const portraits = usePortraits({ fieldRef, made, flyers, hat: ball.hat }, at === 'hats');
 
   useEffect(fetchCalls, []);
   // The page of tracks covers the field, which rests meanwhile.
@@ -51,7 +55,17 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     fieldRef.current?.frame(dt);
   });
 
-  const common: OnField = { fieldRef, actRef, made, paused, calm, soundEnabled, hat };
+  const common: OnField = {
+    fieldRef,
+    actRef,
+    made,
+    paused,
+    calm,
+    soundEnabled,
+    hat: ball.hat,
+    flyers,
+    portraits,
+  };
   const matchRef = useRef<Match | null>(null);
   const leave = () => {
     matchRef.current = null;
@@ -106,7 +120,12 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
         <Solo key={solo} {...common} id={solo} onPick={setSolo} />
       )}
       {status === 'ready' && at === 'tracks' && !solo && (
-        <TrackPage soundEnabled={soundEnabled} onPick={setSolo} onQuit={leave} />
+        <TrackPage
+          soundEnabled={soundEnabled}
+          portraits={portraits}
+          onPick={setSolo}
+          onQuit={leave}
+        />
       )}
       {status === 'ready' && at === 'hats' && <Hats {...common} onQuit={leave} />}
     </div>

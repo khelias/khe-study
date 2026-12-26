@@ -7,6 +7,7 @@ import {
   playSinger,
   playVaried,
 } from '../../engine/audio';
+import type { Flyer } from '../../engine/lallipall';
 import type { SimEvent } from './stage/sim';
 import type { TrickMoment } from './stage/tricks';
 
@@ -21,27 +22,30 @@ const VOICES = Object.values(
 export const fetchCalls = (): void => VOICES.forEach((url) => void fetchRecording(url));
 
 let turn = 0;
-/** "Lallipall!", each time another way. */
-export function callHim(active: boolean, volume = 1): void {
+/** "Lallipall!", each time another way, and only when it is he who flies. */
+export function callHim(active: boolean, who: Flyer = 'lalli', volume = 1): void {
+  if (who !== 'lalli') return;
   if (VOICES.length > 0) playCall(VOICES[turn++ % VOICES.length]!, active, volume);
 }
 
 /** All of them together, only when every crate is down. */
-export const callAll = (active: boolean): void => playCalls(VOICES, active, 0.75);
-
-/** He goes up, by his own will or an animal's. */
-export const hopAndCall = (active: boolean): void => {
-  playVaried('hop', active, { rate: 0.8 });
-  callHim(active);
+export const callAll = (active: boolean, who: Flyer = 'lalli'): void => {
+  if (who === 'lalli') playCalls(VOICES, active, 0.75);
 };
 
-const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
+/** He goes up, by his own will or an animal's. */
+export const hopAndCall = (active: boolean, who?: Flyer): void => {
+  playVaried('hop', active, { rate: 0.8 });
+  callHim(active, who);
+};
+
+const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean, who: Flyer) => void>> = {
   gulp: (on) => {
     playSinger('frog', on);
     playVaried('hop', on, { rate: 0.6 });
   },
   // From inside the frog.
-  shout: (on) => callHim(on, 0.35),
+  shout: (on, who) => callHim(on, who, 0.35),
   spit: (on) => playVaried('puff', on, { rate: 1.3 }),
   prick: (on) => playVaried('whistle', on, { rate: 1.4 }),
   burst: (on) => playVaried('puff', on, { rate: 1.1 }),
@@ -64,16 +68,16 @@ const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
 const APART_MS = 45;
 let knocked = 0;
 
-export function playEvent(event: SimEvent, on: boolean): void {
+export function playEvent(event: SimEvent, on: boolean, who: Flyer): void {
   switch (event.what) {
     case 'bounce':
       playVaried('hop', on, { rate: Math.min(1.5, 0.9 + event.count * 0.08) });
-      callHim(on);
+      callHim(on, who);
       break;
     case 'boing':
       playVaried('hop', on, { rate: 0.7 });
       playScaleNote(Math.min(9, event.count + 3), on);
-      callHim(on);
+      callHim(on, who);
       break;
     case 'slam':
       playVaried('lay', on, { rate: 0.75 });
@@ -95,10 +99,31 @@ export function playEvent(event: SimEvent, on: boolean): void {
       break;
     case 'jump':
       playVaried('hop', on, { rate: 1.4 });
-      callHim(on);
+      callHim(on, who);
+      break;
+    case 'smash':
+      playVaried('lay', on, { rate: 0.5, volume: 1 });
+      playVaried('nut', on, { rate: 0.6 });
+      break;
+    case 'shake':
+      playVaried('leaves', on, { rate: 1.4 });
+      break;
+    case 'charge':
+    case 'dart':
+      playVaried('puff', on, { rate: 0.8 });
+      break;
+    case 'split':
+      playVaried('hop', on, { rate: 1.7 });
+      playVaried('take', on, { rate: 1.3 });
+      break;
+    case 'stop':
+      playVaried('tilt', on, { rate: 0.5 });
+      break;
+    case 'float':
+      if (event.on) playVaried('leaves', on, { rate: 0.8 });
       break;
     case 'trick':
-      OF_TRICKS[event.moment](on);
+      OF_TRICKS[event.moment](on, who);
       break;
     default:
   }

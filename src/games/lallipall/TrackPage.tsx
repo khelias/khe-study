@@ -7,16 +7,24 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
 import { fill } from '../../utils/fill';
 import { Back } from './Back';
+import { FRIEND_TRACKS, PLAYABLE } from './friends';
+import type { Portraits } from './act';
 import { CrateIcon } from './Counter';
-import { openOf, PLACES, SHOWN, tracksIn, type Beast, type Track } from './tracks';
+import { openOf, PLACES, tracksIn, type Beast, type Track } from './tracks';
 
 interface TrackPageProps {
+  portraits: Portraits;
   soundEnabled: boolean;
   onPick: (track: string) => void;
   onQuit: () => void;
 }
 
-export const TrackPage: React.FC<TrackPageProps> = ({ soundEnabled, onPick, onQuit }) => {
+export const TrackPage: React.FC<TrackPageProps> = ({
+  portraits,
+  soundEnabled,
+  onPick,
+  onQuit,
+}) => {
   const text = useTranslation().games.lallipall;
   const cleared = useGameStore((state) => state.activeLearnerProfile.ball.cleared);
   const golden = useGameStore((state) => state.activeLearnerProfile.golden);
@@ -29,7 +37,7 @@ export const TrackPage: React.FC<TrackPageProps> = ({ soundEnabled, onPick, onQu
         <p className="ui-pill shrink-0 gap-2 text-lg">
           <CrateIcon size={24} golden />
           <span className="sr-only">{text.goldenCrates}</span>
-          {golden.length} / {SHOWN.length}
+          {golden.length} / {PLAYABLE.length}
         </p>
       </header>
       {PLACES.map((place) => (
@@ -53,6 +61,26 @@ export const TrackPage: React.FC<TrackPageProps> = ({ soundEnabled, onPick, onQu
           </ul>
         </section>
       ))}
+      <section aria-label={text.friends.title}>
+        <h3 className="ui-heading mb-2">{text.friends.title}</h3>
+        <ul className="lalli-tiles">
+          {FRIEND_TRACKS.map((track, i) => (
+            <li key={track.id} className={`lalli-in-${track.place}`}>
+              <Tile
+                track={track}
+                number={i + 1}
+                open={open.has(track.id)}
+                golden={golden.includes(track.id)}
+                friend={track.brings && portraits[track.brings]}
+                onPick={() => {
+                  playSound('tap', soundEnabled);
+                  onPick(track.id);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 };
@@ -78,8 +106,9 @@ const Tile: React.FC<{
   number: number;
   open: boolean;
   golden: boolean;
+  friend?: string;
   onPick: () => void;
-}> = ({ track: { id, beasts }, number, open, golden, onPick }) => {
+}> = ({ track: { id, beasts }, number, open, golden, friend, onPick }) => {
   const text = useTranslation().games.lallipall;
   const state = golden ? text.tile.golden : open ? text.tile.cleared : text.tile.locked;
   return (
@@ -94,11 +123,15 @@ const Tile: React.FC<{
       <b aria-hidden>{number}</b>
       {open ? (
         <>
-          <span className="lalli-tile-beasts" aria-hidden>
-            {beasts.map(({ beast }) => (
-              <span key={beast} style={stillOf(beast, beasts.length === 1 ? 62 : 44)} />
-            ))}
-          </span>
+          {friend ? (
+            <img className="lalli-tile-friend" src={friend} alt="" draggable={false} />
+          ) : (
+            <span className="lalli-tile-beasts" aria-hidden>
+              {beasts.map(({ beast }) => (
+                <span key={beast} style={stillOf(beast, beasts.length === 1 ? 62 : 44)} />
+              ))}
+            </span>
+          )}
           <span className="lalli-tile-crate" aria-hidden>
             <CrateIcon size={golden ? 28 : 22} golden={golden} />
           </span>

@@ -94,7 +94,7 @@ in the locales need a source in
 What Oma mets says of an animal
 needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
 licence in `art/voices.py`; the forest and its book are
-`forest` beside `meta` in the learner's profile (store v18). Lallipall's recordings and likeness are not under
+`forest` beside `meta` in the learner's profile (store v18). Lallipall's recordings and likeness, and the likeness of his friends in the game, are not under
 the MIT licence (`LICENSE`).
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
@@ -219,7 +219,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21). In Kaalud
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21). In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves

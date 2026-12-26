@@ -23,6 +23,8 @@ export type Watch =
   | { at: 'home'; pull: number; from?: Point }
   /** `caught`: an animal has him, and is to be seen with him. `behind`: he lies low behind a wall. */
   | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean }
+  /** After her as she floats, with what lies ahead to both sides. */
+  | { at: 'glide'; ball: Point }
   | { at: 'face' };
 
 export function makeEye() {
@@ -115,6 +117,12 @@ export function makeEye() {
     toLook.set(hx + ahead, y + Math.tan(pitch) * (ahead - x), hz * 0.6);
   };
 
+  const glide = ({ x, y, z }: Point) => {
+    const [back, up] = tall ? [8.8, 5] : [7.4, 3.6];
+    toPlace.set(x - back, y * 0.5 + 1 + up, z * 0.8);
+    toLook.set(x + 5, y * 0.5 + 0.2, z * 0.7);
+  };
+
   return {
     camera,
     resize: (width: number, height: number) => {
@@ -136,12 +144,15 @@ export function makeEye() {
     tick: (dt: number, watch: Watch) => {
       if (watch.at === 'face') face();
       else if (watch.at === 'flight') flight(watch);
+      else if (watch.at === 'glide') glide(watch.ball);
       else home(watch.pull, watch.from ?? STUMP);
-      const k = cut ? 1 : 1 - Math.exp(-dt * (watch.at === 'flight' ? 4.5 : 3));
+      const k = cut
+        ? 1
+        : 1 - Math.exp(-dt * (watch.at === 'flight' || watch.at === 'glide' ? 4.5 : 3));
       cut = false;
       place.lerp(toPlace, k);
       look.lerp(toLook, k);
-      if (watch.at === 'flight') keep(watch.ball);
+      if (watch.at === 'flight' || watch.at === 'glide') keep(watch.ball);
       camera.position.copy(place);
       if (shake > 0.004) {
         camera.position.y += (Math.random() - 0.5) * shake;

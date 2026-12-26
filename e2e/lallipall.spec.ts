@@ -9,7 +9,7 @@ import {
   test,
   type Page,
 } from './fixtures';
-import { EMPTY_BALL, type BallState } from '../src/engine/lallipall';
+import { bringerOf, EMPTY_BALL, FRIENDS, type BallState } from '../src/engine/lallipall';
 import { TRACKS } from '../src/games/lallipall/tracks';
 
 const round = (page: Page) => page.getByTestId('lalli-round');
@@ -84,18 +84,29 @@ const CLEARS = [
   ['beach-1', -1],
 ] as const;
 
+/** One finger on the middle of the screen, the way a browser feels it. */
+async function finger(page: Page) {
+  const own = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  const at = (across = 0, down = 0) => [{ x: width / 2 + across, y: height * 0.55 + down }];
+  const send = (type: string, touchPoints: { x: number; y: number }[]) =>
+    own.send('Input.dispatchTouchEvent', {
+      type: type as 'touchStart',
+      touchPoints,
+    });
+  return {
+    down: (across?: number, up?: number) => send('touchStart', at(across, up)),
+    move: (across: number, up: number) => send('touchMove', at(across, up)),
+    lift: () => send('touchEnd', []),
+    cancel: () => send('touchCancel', []),
+  };
+}
 /** Pulls him back with a finger, the way a child does. */
 async function pull(page: Page, down: number, across = 0): Promise<void> {
-  const finger = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize()!;
-  const touch = (type: 'touchStart' | 'touchMove', k: number) =>
-    finger.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: [{ x: width / 2 + across * k, y: height * 0.55 + down * k }],
-    });
-  await touch('touchStart', 0);
-  for (let i = 1; i <= 6; i++) await touch('touchMove', i / 6);
-  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const one = await finger(page);
+  await one.down();
+  for (let i = 1; i <= 6; i++) await one.move((across * i) / 6, (down * i) / 6);
+  await one.lift();
 }
 
 test('by keys alone: three cleared tracks, a hat with the third, and the round ends', async ({
@@ -209,7 +220,7 @@ test('a cleared track is played again by itself, from the frog too, for its gold
   await expect(page.getByText('Kuldne! Kõik ühe viskega!')).toBeVisible();
   await page.getByRole('button', { name: 'Tagasi' }).click();
   await expect(tracks.getByRole('button', { name: 'Rada 2, kuldne kast' })).toBeVisible();
-  await expect(tracks).toContainText('1 / 24');
+  await expect(tracks).toContainText('1 / 35');
   await page.getByRole('button', { name: 'Tagasi' }).click();
   await waits(page);
   await expect(hearts(page)).toHaveAccessibleName(/3/);
@@ -221,6 +232,91 @@ test('the frog waits for a second pull of the finger in a round', async ({ page 
   await expect(round(page)).toHaveAttribute('data-phase', 'again', SLOW);
   await pull(page, 190, -40);
   await expect(round(page)).toHaveAttribute('data-phase', 'fly');
+});
+
+const says = (page: Page) => page.getByTestId('world-prompt');
+const throwFriend = async (page: Page, name: string, across = 0) => {
+  await page.getByRole('button', { name }).tap();
+  await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  await pull(page, 80, across);
+  await expect(round(page)).toHaveAttribute('data-phase', 'fly');
+};
+const FRIENDLY = { cleared: FRIENDS.map(bringerOf) };
+
+test('a friend comes at the end of a round, and then the hat that is due', async ({ page }) => {
+  await openGame(page, { ball: { cleared: ['a', 'b', 'c'], since: 6 } });
+  for (const [track, right] of CLEARS.slice(0, 2)) {
+    await expect(round(page)).toHaveAttribute('data-track', track, SLOW);
+    await waits(page);
+    await throwByKeys(page, 2, right);
+    await expect(round(page)).toHaveAttribute('data-phase', 'joy', SLOW);
+  }
+  await expect(round(page)).toHaveAttribute('data-track', 'friend-nunnu', SLOW);
+  await waits(page);
+  await expect(says(page)).toContainText('Nunnu kiiver lõhub müüri.');
+  await throwByKeys(page, 1, 0);
+  // His touch counts once, and as soon as he can.
+  await expect(async () => {
+    await page.keyboard.press('Space');
+    await expect(says(page)).not.toContainText('tormab', { timeout: 100 });
+  }).toPass(SLOW);
+  await expect(page.getByTestId('lalli-arrival')).toContainText('Nunnu tuli sulle appi!', SLOW);
+  await page.getByRole('button', { name: 'Edasi' }).tap();
+  // The hat the same track brings comes after.
+  await expect(page.getByTestId('lalli-new-hat')).toContainText('Said ujumisprillid!');
+  await page.getByRole('button', { name: 'Edasi' }).tap();
+  await expect(page.getByTestId('round-end')).toBeVisible(SLOW);
+});
+
+test('Muki stops the time for a finger that shows the way, also after one that was taken away', async ({
+  page,
+}) => {
+  await openGame(page, { ball: FRIENDLY });
+  await throwFriend(page, 'Muki', -40);
+  const one = await finger(page);
+  await expect(async () => {
+    await one.down();
+    await one.lift();
+    await expect(round(page)).toHaveAttribute('data-phase', 'point', { timeout: 100 });
+  }).toPass(SLOW);
+  await one.down();
+  await one.move(20, -60);
+  await one.cancel();
+  await page.waitForTimeout(300);
+  await expect(round(page)).toHaveAttribute('data-phase', 'point');
+  await one.down();
+  await one.move(0, -120);
+  await one.lift();
+  await expect(round(page)).toHaveAttribute('data-phase', /fly|back|joy/, SLOW);
+  await expect(round(page)).toHaveAttribute('data-phase', /aim|joy/, SLOW);
+});
+
+test('Liisu is steered by a finger that stays, and falls when it is taken away', async ({
+  page,
+}) => {
+  await openGame(page, { ball: FRIENDLY });
+  for (const end of ['lift', 'cancel'] as const) {
+    await waits(page);
+    await throwFriend(page, 'Liisu', -110);
+    await expect(says(page)).toContainText('Hoia sõrme ekraanil');
+    const one = await finger(page);
+    // Further away from the crates, so that none falls.
+    await one.down(60);
+    // She floats, so there is nothing more to say.
+    await expect(says(page)).not.toContainText('Hoia sõrme ekraanil', SLOW);
+    await one.move(120, 0);
+    await page.waitForTimeout(200);
+    await one[end]();
+    await expect(round(page)).toHaveAttribute('data-phase', 'aim', SLOW);
+  }
+});
+
+test('all who can be thrown are in reach on every screen', async ({ page }) => {
+  await openGame(page, { ball: FRIENDLY });
+  await expect(page.getByRole('group', { name: 'Keda viskad?' }).getByRole('button')).toHaveCount(
+    6,
+  );
+  await checkEveryScreen(page, '[data-testid="lalli-round"] button', 'the round with the friends');
 });
 
 test('plays with little movement and no sound', async ({ page }) => {

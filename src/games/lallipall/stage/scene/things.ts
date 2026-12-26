@@ -95,24 +95,30 @@ export function makeBouncer(place: Place, { x, z, size: k }: Bouncer): Group {
   return bouncer;
 }
 
+/** What a wall is made of: its side, where it is cut, and its posts or its top. */
+export const WALL_SHADES: Readonly<Record<Place, readonly [string, string, string]>> = {
+  bog: ['#97683c', '#e6bf86', '#7a5330'],
+  ice: ['#a9d8e8', '#c6e7f1', '#ffffff'],
+  beach: ['#b8aa94', '#e2d6c0', '#8f836f'],
+};
+
 export function addWall(to: Group, place: Place, { x, z, half, top }: Wall): void {
+  const [side, cut, post] = WALL_SHADES[place];
   if (place === 'ice') {
     const height = top - WATER;
     const [across, up] = [Math.round((half * 2) / 1.05), Math.ceil(height / 0.7)];
     const [wide, high] = [(half * 2) / across, height / up];
     for (let i = 0; i < across; i++)
       for (let j = 0; j < up; j++) {
-        const color = (i + j) % 2 ? '#a9d8e8' : '#c6e7f1';
+        const color = (i + j) % 2 ? side : cut;
         const brick = new BoxGeometry(1.1, high * 0.95, wide * 0.96);
         const at = [x, WATER + high * (j + 0.5), z - half + wide * (i + 0.5)] as const;
         put(to, brick, clay(color, { roughness: 0.25 }), ...at);
       }
-    put(to, new BoxGeometry(1.2, 0.14, half * 2 + 0.1), clay('#ffffff'), x, top, z);
+    put(to, new BoxGeometry(1.2, 0.14, half * 2 + 0.1), clay(post), x, top, z);
     return;
   }
   const r = 0.62;
-  const [side, cut, post] =
-    place === 'bog' ? ['#97683c', '#e6bf86', '#7a5330'] : ['#b8aa94', '#e2d6c0', '#8f836f'];
   for (let y = top - r; y > WATER - r; y -= r * 1.9) {
     const log = new CylinderGeometry(r, r, half * 2, 28).rotateX(Math.PI / 2);
     put(to, log, [clay(side), clay(cut), clay(cut)], x, y, z);

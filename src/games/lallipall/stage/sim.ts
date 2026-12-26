@@ -10,13 +10,16 @@ import {
   Cylinder,
   Material,
   Plane,
+  Quaternion,
   Sphere,
   Vec3,
   World,
   type Shape,
 } from 'cannon-es';
 import { createRng, seedOf } from '../../../engine/rng';
+import type { Flyer } from '../../../engine/lallipall';
 import type { Track } from '../tracks';
+import { BURRS, CHARGE, dart, floats, shaken, SPLIT, splitSpeeds, STICKS } from './skills';
 import {
   CRATE,
   GRAVITY,
@@ -57,6 +60,10 @@ export interface Throw {
   aim: Aim;
   taps: readonly number[];
   again?: readonly Again[];
+  /** Who was thrown, if not Lallipall; where one who stops the time was sent; how one who floats was steered. */
+  who?: Flyer;
+  points?: readonly { at: number; to: Point }[];
+  steers?: readonly { at: number; side: number | null }[];
 }
 
 export type Hit =
@@ -70,8 +77,16 @@ export type SimEvent =
   | { what: 'knock'; hit: number }
   | { what: 'splash'; x: number; z: number; size: number }
   | { what: 'skid'; x: number; z: number }
-  | { what: 'gone'; crate: number; left: number; x: number; z: number }
+  | { what: 'gone'; crate: number; left: number; x: number; z: number; stuck?: true }
   | { what: 'jump' }
+  | { what: 'smash'; wall: number; at: Point; way: number; speed: number }
+  | { what: 'shake' }
+  | { what: 'charge' }
+  | { what: 'split' }
+  | { what: 'stop' }
+  | { what: 'dart' }
+  | { what: 'float'; on: boolean }
+  | { what: 'steer' }
   | { what: 'trick'; beast: number; moment: TrickMoment }
   | { what: 'still' };
 
@@ -81,6 +96,8 @@ export interface SimCrate {
   goneIn: number | null;
   /** Under this height it is off its stand. */
   low: number;
+  /** On the burrs of the one who is thrown, or flung off them again. */
+  held: 'stuck' | 'flung' | null;
 }
 
 /** `fly`, then `settle` until the crates have come to rest, else he waits for a throw. */
@@ -95,23 +112,45 @@ export interface Sim {
   readonly trick: Trick | null;
   /** How large he is, from the hedgehog's needles or in the frog. */
   readonly size: number;
-  readonly canJump: boolean;
-  /** An animal has him, and he waits for the child: to be pulled back again, or for a tap. */
-  readonly waits: 'pull' | 'tap' | null;
+  /** Who is thrown. */
+  readonly who: Flyer;
+  /** A touch does something now: he jumps, or does what he alone can. */
+  readonly canTouch: boolean;
+  /** The two smaller balls beside him once he has split. */
+  readonly balls: readonly Body[];
+  /** Walls that lie broken. */
+  readonly broken: readonly boolean[];
+  /** She floats, and how she is steered, -1 to 1. */
+  readonly floating: number | null;
+  /** The touch would do the most just now. */
+  readonly touchIsBest: boolean;
+  /** He goes head first. */
+  readonly charging: boolean;
+  /**
+   * He waits for the child: an animal has him, to be pulled back again or for a tap, or he has stopped
+   * the time and is to be shown where to go.
+   */
+  readonly waits: 'pull' | 'tap' | 'point' | null;
   readonly thrown: number;
   /** Crates still move. */
   readonly restless: boolean;
   left(): number;
   /** Throws him, from his stump or from the frog that has him. */
-  launch(aim: Aim): void;
+  launch(aim: Aim, who?: Flyer): void;
   /** A tap: he jumps, or the crane sends him off. */
   tap(): boolean;
+  /** Time goes on, and he darts there. */
+  point(to: Point): void;
+  /** She floats and turns to a side; `null` lets her fall again. */
+  steer(side: number | null): void;
+  /** What the child has done by now, for playing it again. */
+  made(): readonly Throw[];
   tick(): void;
   /** What has happened since it was last asked. */
   events(): SimEvent[];
   /**
-   * Plays throws to their end at once, for a round the child comes back to. One left in a frog's mouth
-   * waits there again.
+   * Plays throws to their end at once, for a round the child comes back to. One left in a frog's mouth,
+   * or with the time stopped, waits there again.
    */
   replay(throws: readonly Throw[]): void;
   /** The ticks since the last throw. */
@@ -134,6 +173,8 @@ const FLOOR = 16;
 /** Turns about every axis. */
 const FREE = new Vec3(1, 1, 1);
 const MOST_FLIGHT = 14;
+/** Seconds of being slow after which a throw is over. */
+const RESTED = 0.6;
 /** Ticks after a throw before an animal can catch him. */
 const CATCHES_AFTER = 9;
 const SETTLE = { least: 0.7, most: 3 };
@@ -188,22 +229,14 @@ function court(track: Track) {
   meet(crate, ground, track.place === 'ice' ? 0.04 : 0.22, 0.2);
 
   const kinds = new Map<Body, Kind>();
-  const body = new Body({
-    mass: MASS.thrown,
-    material: ball,
-    shape: new Sphere(RADIUS),
-    linearDamping: 0.02,
-    angularDamping: 0.15,
-    allowSleep: false,
-    collisionFilterGroup: BALL,
-    collisionFilterMask: FIXED | WOOD,
-  });
+  const body = rubberBall(RADIUS, MASS.thrown, ball);
   world.addBody(body);
   const fixed = (shape: Shape, x: number, y: number, z: number, kind: Kind) => {
     const one = new Body({ mass: 0, material: ground, shape, collisionFilterGroup: FIXED });
     one.position.set(x, y, z);
     kinds.set(one, kind);
     world.addBody(one);
+    return one;
   };
   const standHeight = (top: number) => top - WATER + 1;
   const post = (x: number, z: number, radius: number, top: number, index: number) => {
@@ -216,18 +249,37 @@ function court(track: Track) {
   track.bouncers.forEach(({ x, z, size }, index) =>
     fixed(new Sphere(1.05 * size), x, WATER - 0.2 + 0.86 * size, z, { on: 'bouncer', index }),
   );
-  track.walls.forEach(({ x, z, half, top }, index) => {
+  const walls = track.walls.map(({ x, z, half, top }, index) => {
     const height = top - WATER + 1;
     const shape = new Box(new Vec3(0.55, height / 2, half));
-    fixed(shape, x, top - height / 2, z, { on: 'wall', index });
+    return fixed(shape, x, top - height / 2, z, { on: 'wall', index });
   });
-  return { world, body, kinds, ground, crate };
+  return { world, body, kinds, ground, crate, ball, walls };
 }
 
+/** A ball that is thrown, on its own or as one of three. */
+const rubberBall = (radius: number, mass: number, material: Material) =>
+  new Body({
+    mass,
+    material,
+    shape: new Sphere(radius),
+    linearDamping: 0.02,
+    angularDamping: 0.15,
+    allowSleep: false,
+    collisionFilterGroup: BALL,
+    collisionFilterMask: FIXED | WOOD,
+  });
+const isOut = ({ position: { x, z } }: Body) =>
+  x > OUT.ahead || x < OUT.back || Math.abs(z) > OUT.side;
+
 /** What water, ice and wind do with him in one tick; how hard he hit them, if he did. */
-function meetSurface({ position: at, velocity: v, angularVelocity: turns }: Body, track: Track) {
+function meetSurface(
+  { position: at, velocity: v, angularVelocity: turns }: Body,
+  track: Track,
+  radius = RADIUS,
+) {
   const ice = track.place === 'ice';
-  const low = ice ? WATER + RADIUS : WATER + RADIUS * 0.62;
+  const low = ice ? WATER + radius : WATER + radius * 0.62;
   v.z += track.wind * TICK * (at.y > low + 0.05 ? 1 : 0.3);
   if (at.y > low || v.y > 0) return null;
   const hit = -v.y;
@@ -294,7 +346,7 @@ interface Seer {
  * do not move, for seeing a throw ahead.
  */
 function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
-  const { world, body, kinds, ground, crate: wood } = court(track);
+  const { world, body, kinds, ground, crate: wood, ball: rubber, walls } = court(track);
   const ice = track.place === 'ice';
   if (ice) {
     const floor = new Body({
@@ -335,7 +387,7 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       const hit = Math.abs(event.contact.getImpactVelocityAlongNormal());
       if (hit > 1.3) tell({ what: 'knock', hit });
     });
-    return { body: one, goneIn: like?.goneIn ?? null, low };
+    return { body: one, goneIn: like?.goneIn ?? null, low, held: null };
   });
   const wake = () =>
     crates.forEach(({ goneIn, body: one }) => goneIn === null && !ghostOf && one.wakeUp());
@@ -362,6 +414,28 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   const met = new Set<number>();
   const between = (from: number, to: number) => from + rng() * (to - from);
 
+  // What each of the friends does by himself; none of it is ever on for Lallipall.
+  let who: Flyer = 'lalli';
+  let frozen = false;
+  let floating: number | null = null;
+  let chargedAt = -Infinity;
+  let mainIsOver = false;
+  let small: { body: Body; stillFor: number; over: boolean }[] = [];
+  const offsets = new Map<SimCrate, Vec3>();
+  const broken = track.walls.map((_, i) => ghostOf?.broken[i] ?? false);
+  broken.forEach((is, i) => is && world.removeBody(walls[i]!));
+  let log: Throw[] = [];
+  const note = (more: (last: Throw) => Partial<Throw>) => {
+    const last = log[log.length - 1];
+    if (last) log = [...log.slice(0, -1), { ...last, ...more(last) }];
+  };
+  const resize = (radius: number) => {
+    (body.shapes[0] as Sphere).radius = radius;
+    body.updateBoundingRadius();
+    body.aabbNeedsUpdate = true;
+  };
+  const charging = () => (flown - chargedAt) * TICK < CHARGE.seconds;
+
   const hold = () => {
     body.type = Body.KINEMATIC;
     body.velocity.setZero();
@@ -378,6 +452,10 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     body.quaternion.set(0, 0, 0, 1);
     size = 1;
     weigh(body, MASS.thrown);
+    for (const { body: one } of small) world.removeBody(one);
+    small = [];
+    mainIsOver = false;
+    resize(RADIUS);
   };
   home();
 
@@ -458,6 +536,202 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     stillFor = 0;
     jumps = Math.max(jumps, 1);
   };
+
+  /** The crates that stand, for those who take aim at them by themselves. */
+  const standing = (): Point[] =>
+    crates
+      .filter(
+        ({ goneIn, body: { position, velocity }, low }) =>
+          goneIn === null && position.y > low - 0.1 && velocity.length() < 1.5,
+      )
+      .map(({ body: { position: at } }) => ({ x: at.x, y: at.y, z: at.z }));
+
+  /** Crates he comes near to stay on his burrs, as many as there are of them. */
+  const stick = () => {
+    const { position: at, velocity: v } = body;
+    crates.forEach((crate, index) => {
+      if (offsets.size >= BURRS || crate.goneIn !== null) return;
+      const { position } = crate.body;
+      if (position.distanceTo(at) > STICKS) return;
+      // Seen ahead, he only comes to it.
+      if (ghostOf) {
+        touched ??= { on: 'crate', index, at: { x: at.x, y: at.y, z: at.z } };
+        return;
+      }
+      wake();
+      // Each on a burr of its own, round him where the player sees it.
+      const turn = Math.PI / 4 + (offsets.size * Math.PI) / 2;
+      const [y, z] = [Math.sin(turn), Math.cos(turn)];
+      offsets.set(crate, new Vec3(-0.3, y, z).scale(RADIUS + CRATE * 0.42));
+      crate.goneIn = thrown;
+      crate.held = 'stuck';
+      lastGone = flown;
+      world.removeBody(crate.body);
+      v.scale(0.97, v);
+      tell({ what: 'gone', crate: index, left: left(), x: position.x, z: position.z, stuck: true });
+    });
+  };
+  /** Those on the burrs go round with him, as he is seen to roll. */
+  const carry = () => {
+    if (offsets.size === 0) return;
+    const turns = new Quaternion();
+    turns.setFromAxisAngle(new Vec3(1, 0, 0), Math.min(body.velocity.length(), 14) * TICK * 0.75);
+    for (const [{ body: one }, off] of offsets) {
+      turns.vmult(off, off);
+      turns.mult(one.quaternion, one.quaternion);
+      body.position.vadd(off, one.position);
+    }
+  };
+  const fling = (speeds: readonly Point[]) => {
+    [...offsets.keys()].forEach((crate, i) => {
+      const { body: one } = crate;
+      const speed = speeds[i % speeds.length]!;
+      crate.held = 'flung';
+      // Not into the way of the one it leaves.
+      one.collisionFilterMask = FIXED | WOOD | FLOOR;
+      one.mass = 2.4;
+      one.updateMassProperties();
+      one.velocity.set(speed.x, speed.y, speed.z);
+      one.angularVelocity.set(3, 2, -4);
+      world.addBody(one);
+      one.wakeUp();
+    });
+    offsets.clear();
+  };
+  /** One that was flung off, or any of them, is not in the water yet. */
+  const falls = (crate?: SimCrate): boolean =>
+    crate ? !ice && crate.held === 'flung' : crates.some((one) => falls(one));
+  const sink = (crate: SimCrate) => {
+    crate.held = null;
+    world.removeBody(crate.body);
+  };
+  /** One flung off that has come down: it floats, or lies where it is and slips off a stand it lies on. */
+  const settleFlung = () => {
+    for (const crate of crates) {
+      const { body: one, held } = crate;
+      if (held !== 'flung') continue;
+      if (!ice && one.position.y < WATER + 0.1) {
+        sink(crate);
+        tell({ what: 'splash', x: one.position.x, z: one.position.z, size: 0.4 });
+      } else if (one.velocity.length() < 0.4 && one.position.y > WATER + CRATE) {
+        one.collisionFilterMask = FLOOR;
+        one.wakeUp();
+      }
+    }
+  };
+  /** The helmet goes through a wall, and he loses some of his speed on it. */
+  const smash = () => {
+    const { position: at, velocity: v } = body;
+    track.walls.forEach(({ x, z, half, top }, wall) => {
+      if (broken[wall]) return;
+      const away = Math.hypot(
+        Math.max(0, Math.abs(at.x - x) - 0.55),
+        Math.max(0, Math.abs(at.z - z) - half),
+        Math.max(0, at.y - top),
+      );
+      const speed = v.length();
+      if (away > RADIUS + speed * TICK * 1.5 + 0.03) return;
+      const { x: ax, y, z: az } = at;
+      touched ??= { on: 'wall', index: wall, at: { x: ax, y, z: az } };
+      broken[wall] = true;
+      world.removeBody(walls[wall]!);
+      if (!charging()) v.scale(0.72, v);
+      // Heavy enough for what stands behind it.
+      weigh(body, MASS.sent);
+      wake();
+      tell({ what: 'smash', wall, at: { x: ax, y, z: az }, way, speed });
+    });
+  };
+  /** Where he splits: three balls instead of one, each the way it will go. */
+  const split = () => {
+    const [middle, ...sides] = splitSpeeds(
+      body.position,
+      body.velocity,
+      way,
+      standing(),
+      track.wind,
+    );
+    resize(SPLIT.radius);
+    weigh(body, MASS.sent / 2);
+    small = sides.map((speed) => {
+      const one = rubberBall(SPLIT.radius, MASS.sent / 2, rubber);
+      one.position.copy(body.position);
+      one.velocity.set(speed.x, speed.y, speed.z);
+      one.addEventListener('collide', (event: { body: Body; contact: Contact }) => {
+        const hit = Math.abs(event.contact.getImpactVelocityAlongNormal());
+        const isCrate = kinds.get(event.body)?.on === 'crate';
+        if (isCrate) wake();
+        if (hit > 3) tell(isCrate ? { what: 'slam', hit } : { what: 'bounce', count: 3, hit });
+      });
+      world.addBody(one);
+      return { body: one, stillFor: 0, over: false };
+    });
+    body.velocity.set(middle!.x, middle!.y, middle!.z);
+  };
+  const isSlow = ({ velocity }: Body) => velocity.length() < (ice ? 1.6 : 0.9);
+  /** It stays where it is, in nobody's way. */
+  const stop = (one: (typeof small)[number]) => {
+    one.over = true;
+    one.body.type = Body.KINEMATIC;
+    one.body.velocity.setZero();
+    one.body.angularVelocity.setZero();
+    one.body.collisionFilterMask = 0;
+  };
+  const rollSmall = () => {
+    for (const one of small) {
+      if (one.over) continue;
+      const met = meetSurface(one.body, track, SPLIT.radius);
+      const { position: at } = one.body;
+      if (met && met.hit > 0.6)
+        tell({ what: 'splash', x: at.x, z: at.z, size: Math.min(1, met.hit / 14) });
+      if (isSlow(one.body)) one.stillFor += TICK;
+      if (met && !met.bounces && !ice) one.stillFor += 0.25;
+      if (one.stillFor > RESTED || isOut(one.body)) stop(one);
+    }
+  };
+  /** What the one who flies does by himself in a tick. */
+  const flyOwnWay = () => {
+    const { position: at, velocity: v } = body;
+    if (who === 'krastu') stick();
+    if (who === 'nunnu') {
+      smash();
+      if (charging()) v.y += GRAVITY * TICK * 0.9;
+    }
+    rollSmall();
+    if (floating !== null) {
+      const speed = floats({ x: at.x, y: at.y, z: at.z }, v, way, floating, standing());
+      v.set(speed.x, speed.y, speed.z);
+      way = Math.atan2(speed.z, speed.x);
+    }
+  };
+  /** Each has one touch in a flight that does what he alone can; true when it did. */
+  const doOwnSkill = (): boolean => {
+    const { velocity: v } = body;
+    if (who === 'krastu') {
+      tell({ what: 'shake' });
+      const froms = [...offsets.keys()].map(({ body: { position } }) => position);
+      fling(shaken(froms, way, standing(), track.wind));
+      wake();
+      v.y = Math.max(v.y, 5);
+      return true;
+    }
+    if (who === 'liisu') return false;
+    jumps--;
+    stillFor = 0;
+    if (who === 'nunnu') {
+      chargedAt = flown;
+      v.set(Math.cos(way) * CHARGE.speed, 0.6, Math.sin(way) * CHARGE.speed);
+      weigh(body, MASS.sent);
+      tell({ what: 'charge' });
+    } else if (who === 'ossu') {
+      tell({ what: 'split' });
+      split();
+    } else if (who === 'muki') {
+      frozen = true;
+      tell({ what: 'stop' });
+    }
+    return true;
+  };
   const goOnWithTrick = () => {
     if (!trick) return;
     const beast = trick.index;
@@ -489,8 +763,8 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   };
   const float = () => {
     if (ice) return;
-    for (const { body: one, goneIn } of crates) {
-      if (goneIn === null) continue;
+    for (const { body: one, goneIn, held } of crates) {
+      if (goneIn === null || held) continue;
       const { position: at, velocity: v } = one;
       v.y += (WATER + 0.12 - at.y) * 18 * TICK;
       const slows = Math.exp(-TICK * 2.4);
@@ -507,17 +781,14 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     }
   };
 
+  /** With three of them all have to come to rest. */
   const isOver = (): boolean => {
-    const { x, z } = body.position;
-    if (body.velocity.length() < (ice ? 1.6 : 0.9)) stillFor += TICK;
-    return (
-      stillFor > 0.6 ||
-      isCleared() ||
-      aloft * TICK > MOST_FLIGHT ||
-      x > OUT.ahead ||
-      x < OUT.back ||
-      Math.abs(z) > OUT.side
-    );
+    mainIsOver ||= isMainOver();
+    return mainIsOver && (small.every(({ over }) => over) || isCleared());
+  };
+  const isMainOver = (): boolean => {
+    if (isSlow(body)) stillFor += TICK;
+    return stillFor > RESTED || isCleared() || aloft * TICK > MOST_FLIGHT || isOut(body);
   };
   const restless = (): boolean =>
     crates.some(
@@ -530,7 +801,7 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** Nothing is left to hit: he need not bounce on for long. */
   const isCleared = () => left() === 0 && flown - lastGone > ENJOYED;
   /** In the frog's mouth time stands still, as soon as the crates do. */
-  const isHeld = () => trick?.waits === 'pull' && left() > 0 && !restless();
+  const isHeld = () => frozen || (trick?.waits === 'pull' && left() > 0 && !restless());
 
   const left = () => crates.filter(({ goneIn }) => goneIn === null).length;
 
@@ -547,11 +818,31 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     get size() {
       return size;
     },
-    get canJump() {
-      return phase === 'fly' && !trick && jumps > 0 && aloft >= JUMPS_AFTER;
+    get who() {
+      return who;
+    },
+    get canTouch() {
+      // With the last crate down there is nothing left to do it for.
+      if (phase !== 'fly' || trick || frozen || floating !== null || left() === 0) return false;
+      if (who === 'krastu') return offsets.size > 0;
+      return aloft >= (who === 'ossu' ? 14 : JUMPS_AFTER) && (jumps > 0 || who === 'liisu');
+    },
+    get balls() {
+      return small.map(({ body: one }) => one);
+    },
+    broken,
+    get floating() {
+      return floating;
+    },
+    get touchIsBest() {
+      // Near the top of his way, or with crates on his burrs.
+      return sim.canTouch && (who === 'krastu' ? offsets.size > 1 : body.velocity.y < 1.5);
+    },
+    get charging() {
+      return charging();
     },
     get waits() {
-      return trick?.waits ?? null;
+      return frozen ? 'point' : (trick?.waits ?? null);
     },
     get thrown() {
       return thrown;
@@ -563,12 +854,18 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       return flown;
     },
     left,
-    launch: (aim) => {
+    launch: (aim, thrownOne = 'lalli') => {
       if (trick?.waits === 'pull') {
+        note(({ again = [] }) => ({ again: [...again, { at: flown, aim }] }));
         return trick.send(speedOf(aim, FROG_RISE));
       }
       if (phase !== 'wait') return;
       home();
+      who = thrownOne;
+      log = [...log, { aim, taps: [], who }];
+      frozen = false;
+      floating = null;
+      chargedAt = -Infinity;
       thrown++;
       rng = createRng(seedOf(`${track.id}:${thrown}`));
       letGo();
@@ -588,10 +885,13 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     },
     tap: () => {
       if (trick?.waits === 'tap') {
+        note(({ taps }) => ({ taps: [...taps, flown] }));
         trick.send();
         return true;
       }
-      if (!sim.canJump) return false;
+      if (!sim.canTouch) return false;
+      note(({ taps }) => ({ taps: [...taps, flown] }));
+      if (who !== 'lalli') return doOwnSkill();
       jumps--;
       const { velocity: v } = body;
       const flat = Math.hypot(v.x, v.z);
@@ -603,6 +903,27 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       tell({ what: 'jump' });
       return true;
     },
+    point: (to) => {
+      if (!frozen) return;
+      note(({ points = [] }) => ({ points: [...points, { at: flown, to }] }));
+      frozen = false;
+      const { x, y, z } = dart(body.position, to, track.wind);
+      body.velocity.set(x, y, z);
+      way = Math.atan2(z, x);
+      sendOn();
+      tell({ what: 'dart' });
+    },
+    steer: (side) => {
+      if (who !== 'liisu' || side === floating) return;
+      if (side !== null && floating === null && !sim.canTouch) return;
+      note(({ steers = [] }) => ({ steers: [...steers, { at: flown, side }] }));
+      if ((side === null) !== (floating === null)) tell({ what: 'float', on: side !== null });
+      else tell({ what: 'steer' });
+      if (floating === null) sendOn();
+      floating = side;
+      stillFor = 0;
+    },
+    made: () => log,
     tick: () => {
       if (!isHeld()) float();
       if (phase === 'wait' || isHeld()) return;
@@ -615,14 +936,19 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
         flown++;
         aloft++;
         const { x, z } = body.velocity;
-        if (!trick && Math.hypot(x, z) > 1) way = Math.atan2(z, x);
+        // One who floats keeps her course, whatever she brushes against.
+        if (!trick && floating === null && Math.hypot(x, z) > 1) way = Math.atan2(z, x);
         if (trick) goOnWithTrick();
         else {
           surface();
-          meetBeasts();
+          if (small.length === 0) meetBeasts();
+          if (!trick) flyOwnWay();
+          else floating = null;
         }
       }
       world.step(TICK);
+      carry();
+      settleFlung();
       if (throwsUp > 0) {
         const bouncer = track.bouncers[throwsUp - 1]!;
         throwUp(body, bouncer, turned(way, nearest({ ...bouncer, y: 0 }, way)), track.wind);
@@ -637,13 +963,21 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
         if (trick || !isOver()) return;
         phase = 'settle';
         settled = 0;
+        floating = null;
+        fling([
+          { x: 1.5, y: 2, z: 1.5 },
+          { x: 0, y: 3, z: -1.5 },
+        ]);
         hold();
+        small.forEach(stop);
         // He is on his way back by then, and in nobody's way.
         body.collisionFilterMask = 0;
         return;
       }
       settled += TICK;
-      if (settled < SETTLE.least || (settled < SETTLE.most && restless())) return;
+      if (settled < SETTLE.least || (settled < SETTLE.most && (restless() || falls()))) return;
+      // One that still lies on others floats from here.
+      for (const crate of crates) if (falls(crate)) sink(crate);
       loseCrates(isBeside);
       phase = 'wait';
       home();
@@ -656,17 +990,24 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       return before;
     },
     replay: (throws) => {
-      throws.forEach(({ aim, taps, again = [] }, i) => {
-        sim.launch(aim);
+      throws.forEach(({ aim, taps, again = [], who: thrownOne, points = [], steers = [] }, i) => {
+        sim.launch(aim, thrownOne);
         const pulls = [...again];
+        const shown = [...points];
         while (sim.phase !== 'wait') {
           // Before the tap: a held flight stands at its tick until he is let go.
-          if (pulls[0]?.at === flown && sim.waits === 'pull') sim.launch(pulls.shift()!.aim);
+          if (sim.waits === 'point') {
+            const to = shown.shift()?.to;
+            if (!to) return;
+            sim.point(to);
+          } else if (pulls[0]?.at === flown && sim.waits === 'pull') sim.launch(pulls.shift()!.aim);
           else if (isHeld()) {
             if (i === throws.length - 1) return;
             sim.launch(STRAIGHT);
           }
+          for (const { at, side } of steers) if (at === flown) sim.steer(side);
           if (taps.includes(flown)) sim.tap();
+          if (sim.waits === 'point') continue;
           sim.tick();
         }
       });
@@ -680,8 +1021,17 @@ function makeSim(track: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       return one;
     },
     reset: () => {
+      // The walls it broke stand again, but for those that are broken there.
+      broken.forEach((is, i) => {
+        if (!is || ghostOf?.broken[i]) return;
+        broken[i] = false;
+        world.addBody(walls[i]!);
+      });
       phase = 'wait';
       trick = null;
+      frozen = false;
+      floating = null;
+      log = [];
       heard = [];
       // The coming throw spins by its number, so the one that is seen ahead has the same.
       thrown = ghostOf?.thrown ?? thrown;
@@ -725,9 +1075,11 @@ const SEEN = { on: 0.42, whirl: 1.4, wind: 0.62, every: 5 };
 
 export interface Foresight {
   /** The way of a throw, from the stump or from the frog that has him; `past` all of it, for the lamp. */
-  thrown: (aim: Aim, past: boolean) => Way;
+  thrown: (aim: Aim, past: boolean, who?: Flyer) => Way;
   /** The way the crane would send him now, to the first thing he meets. */
   sent: () => Way | null;
+  /** The way of one who has stopped the time, to where he is shown. */
+  darts: (to: Point) => Way;
 }
 
 /** Sees a throw ahead, over the crates as they stand now. The sim itself is left as it is. */
@@ -773,12 +1125,17 @@ export function foresight(real: Sim): Foresight {
   /** The crane's last way: it is the same as long as the crane holds him at one crate. */
   let last: { way: Way; speed: Point; holds: boolean; at: number } | null = null;
   return {
-    thrown: (aim, past) => {
+    darts: (to) => {
+      const { x, y, z } = real.body.position;
+      seer.leave({ at: { x, y, z }, speed: dart({ x, y, z }, to, real.track.wind) }, -1);
+      return follow(false, true);
+    },
+    thrown: (aim, past, who) => {
       const { trick } = real;
       seer.reset();
       if (trick?.waits === 'pull') {
         seer.leave(trick.leaving(speedOf(aim, FROG_RISE)), trick.index);
-      } else sim.launch(aim);
+      } else sim.launch(aim, who);
       return follow(past);
     },
     sent: () => {

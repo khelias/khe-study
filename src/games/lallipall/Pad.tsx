@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import { aimedBy, pullOf } from './pull';
 import type { Aim } from './stage/sim';
+import { useFieldKeys } from './useFieldKeys';
 
 interface PadProps {
   label: string;
@@ -26,30 +27,17 @@ export const Pad: React.FC<PadProps> = ({ label, aims, off, onAim, onLaunch, onT
     onLaunch();
   };
 
-  const keysRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
-  useEffect(() => {
-    keysRef.current = (event) => {
-      if (off) return false;
-      if (event.key === ' ' || event.key === 'Enter') {
-        if (aims) letGo();
-        else if (!event.repeat) onTap();
-        return true;
-      }
-      const next = aims ? aimedBy(event.key, aim.current) : null;
-      if (next) setAim(next);
-      return next !== null;
-    };
+  useFieldKeys((event) => {
+    if (off) return false;
+    if (event.key === ' ' || event.key === 'Enter') {
+      if (aims) letGo();
+      else if (!event.repeat) onTap();
+      return true;
+    }
+    const next = aims ? aimedBy(event.key, aim.current) : null;
+    if (next) setAim(next);
+    return next !== null;
   });
-  useEffect(() => {
-    const down = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const on = event.target instanceof Element ? event.target : null;
-      if (on?.closest('[role="dialog"], button')) return;
-      if (keysRef.current(event)) event.preventDefault();
-    };
-    window.addEventListener('keydown', down);
-    return () => window.removeEventListener('keydown', down);
-  }, []);
   // A pull that a sheet has come over is let go of without a throw.
   const cancelRef = useRef(setAim);
   useEffect(() => {

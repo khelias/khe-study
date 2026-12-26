@@ -10,8 +10,6 @@ import {
   sideOf,
   thrownBy,
   winnerOf,
-  withAgain,
-  withTap,
 } from '../play';
 import { aimedBy, fullPull, pullOf } from '../pull';
 import { dealTracks, firstOf, PLACES, TRACKS, tracksIn } from '../tracks';
@@ -49,12 +47,6 @@ describe('a round', () => {
     expect(afterThrow(2, 1, 3)).toBe('aim');
     expect(afterThrow(2, 3, 3)).toBe('lost');
     expect(afterThrow(0, 3, 3)).toBe('joy');
-  });
-
-  it('keeps a tap and a pull from the frog with the last throw', () => {
-    expect(withTap([thrown, thrown], 40)).toEqual([thrown, { ...thrown, taps: [40] }]);
-    const again = { at: 90, aim: { pull: 1, turn: 0.1 } };
-    expect(withAgain([thrown, thrown], again)).toEqual([thrown, { ...thrown, again: [again] }]);
   });
 
   it('goes on where it was left', () => {

@@ -13,5 +13,8 @@ export const stillScene = (): Scene => ({
   bounce: () => undefined,
   leave: () => undefined,
   locate: ({ x, y }) => ({ x: 100 + x, y: 400 - y }),
+  cast: () => undefined,
+  portrait: (who) => `data:${who}`,
+  under: () => ({ x: 10, y: 1, z: 0 }),
   dispose: () => undefined,
 });

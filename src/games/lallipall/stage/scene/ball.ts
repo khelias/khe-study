@@ -27,7 +27,7 @@ export interface Face {
 export const CALM: Face = { open: 0, wide: 1, brow: 0, x: 0, y: 0 };
 
 /** A point on the ball: `lon` 0 is the middle of the face, `lat` 0 the equator. */
-const on = (lon: number, lat: number, r = R): Vector3 =>
+export const on = (lon: number, lat: number, r = R): Vector3 =>
   new Vector3(
     Math.sin(lon) * Math.cos(lat),
     Math.sin(lat),

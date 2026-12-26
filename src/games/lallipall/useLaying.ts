@@ -5,8 +5,9 @@ import type { Act, OnField } from './act';
 import { waitingFor, type Flight } from './play';
 import { playEvent } from './sounds';
 import type { Field } from './stage/field';
+import type { SimEvent, Throw } from './stage/sim';
 
-type Change = (next: { phase?: Flight; left?: number }) => void;
+type Change = (next: { phase?: Flight; left?: number; throws?: readonly Throw[] }) => void;
 
 interface Laying extends Pick<OnField, 'fieldRef' | 'made'> {
   /** Another one lays it anew. */
@@ -36,11 +37,16 @@ export function useLaying({ fieldRef, made, again = 0, lay, change, onLaid }: La
   return () => layRef.current();
 }
 
-export const heardBy = (soundEnabled: boolean, change: Change) =>
+/** What the child has done in the air besides a tap. */
+const DONE: readonly SimEvent['what'][] = ['float', 'steer', 'dart'];
+
+export const useHeard = (fieldRef: OnField['fieldRef'], soundEnabled: boolean, change: Change) =>
   ({
     onEvent: (event) => {
-      playEvent(event, soundEnabled);
+      const field = fieldRef.current;
+      playEvent(event, soundEnabled, field?.flyer() ?? 'lalli');
       if (event.what === 'gone') change({ left: event.left });
+      if (field && DONE.includes(event.what)) change({ throws: field.made() });
     },
     onWaits: (waits) => change({ phase: waitingFor(waits) }),
     onStill: (left) => {

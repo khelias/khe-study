@@ -132,30 +132,30 @@ User input → component handler → store action → store update
 
 Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test coverage.
 
-| Module              | Responsibility                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `rng.ts`            | Seeded deterministic RNG, `createRng(seed)`.                                       |
-| `round.ts`          | A round's goal, lives and end: the goal per kind, a life lost, a race won or lost. |
-| `progression.ts`    | The level rule (three reached rounds at the highest level), star rewards.          |
-| `achievements.ts`   | Static `ACHIEVEMENTS` table: progress per achievement, unlock derived from it.     |
-| `stats.ts`          | Stats aggregation (answers, streaks, play time, highest levels, max snake length). |
-| `answerHandler.ts`  | Pure answer-processing logic; used by `useAnswerHandler`.                          |
-| `numberLadder.ts`   | Which sums, differences and products a level asks, in the school's order.          |
-| `mathSnake.ts`      | What Numbrimadu asks: its tasks, and whether a bite fits.                          |
-| `snakeMeadow.ts`    | How its snake crawls, eats and meets what is on the meadow.                        |
-| `ownForest.ts`      | Who and what is in a learner's forest, its year, and what is kept of it.           |
-| `lallipall.ts`      | What a learner has won in Lallipall: cleared tracks, and the hats they bring.      |
-| `leafFall.ts`       | How Sõnakosk's leaves fall, what is caught, and what a level shows of the word.    |
-| `blocks.ts`         | Klotsipildid's blocks: what each covers, how it turns and mirrors, when it fits.   |
-| `blockTasks.ts`     | Which figures a round asks for, the blocks in the tray, and the hint.              |
-| `shapeDash/`        | One step of the run, and a file per stretch: stumps, leaves, ropes, slope, glide.  |
-| `factDrill.ts`      | Võidujooks's facts: the pool, weakest-fact picking, a sum built from a pair.       |
-| `roboRun.ts`        | What Roborada's cards make the robot do, and the fewest that bring it home.        |
-| `roboTasks.ts`      | Its boards: each is tried until its answer uses what lies on it.                   |
-| `race.ts`           | Its race: the rivals, leaps and stumbles, whom the child meets next.               |
-| `battlelearn.ts`    | BattleLearn ship placement, cones, shot resolution, sunk and win checks.           |
-| `audio.ts`          | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.  |
-| `errorBoundary.tsx` | React error boundary used in root composition.                                     |
+| Module              | Responsibility                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `rng.ts`            | Seeded deterministic RNG, `createRng(seed)`.                                                                   |
+| `round.ts`          | A round's goal, lives and end: the goal per kind, a life lost, a race won or lost.                             |
+| `progression.ts`    | The level rule (three reached rounds at the highest level), star rewards.                                      |
+| `achievements.ts`   | Static `ACHIEVEMENTS` table: progress per achievement, unlock derived from it.                                 |
+| `stats.ts`          | Stats aggregation (answers, streaks, play time, highest levels, max snake length).                             |
+| `answerHandler.ts`  | Pure answer-processing logic; used by `useAnswerHandler`.                                                      |
+| `numberLadder.ts`   | Which sums, differences and products a level asks, in the school's order.                                      |
+| `mathSnake.ts`      | What Numbrimadu asks: its tasks, and whether a bite fits.                                                      |
+| `snakeMeadow.ts`    | How its snake crawls, eats and meets what is on the meadow.                                                    |
+| `ownForest.ts`      | Who and what is in a learner's forest, its year, and what is kept of it.                                       |
+| `lallipall.ts`      | What a learner has won in Lallipall: cleared tracks, the hats and friends they bring, and when a friend comes. |
+| `leafFall.ts`       | How Sõnakosk's leaves fall, what is caught, and what a level shows of the word.                                |
+| `blocks.ts`         | Klotsipildid's blocks: what each covers, how it turns and mirrors, when it fits.                               |
+| `blockTasks.ts`     | Which figures a round asks for, the blocks in the tray, and the hint.                                          |
+| `shapeDash/`        | One step of the run, and a file per stretch: stumps, leaves, ropes, slope, glide.                              |
+| `factDrill.ts`      | Võidujooks's facts: the pool, weakest-fact picking, a sum built from a pair.                                   |
+| `roboRun.ts`        | What Roborada's cards make the robot do, and the fewest that bring it home.                                    |
+| `roboTasks.ts`      | Its boards: each is tried until its answer uses what lies on it.                                               |
+| `race.ts`           | Its race: the rivals, leaps and stumbles, whom the child meets next.                                           |
+| `battlelearn.ts`    | BattleLearn ship placement, cones, shot resolution, sunk and win checks.                                       |
+| `audio.ts`          | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.                              |
+| `errorBoundary.tsx` | React error boundary used in root composition.                                                                 |
 
 ## Custom hooks
 
@@ -431,16 +431,17 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 
 ## Lallipall
 
-`lallipall` (`src/games/lallipall/`): a grinning ball is pulled back and let go, bounces, and knocks crates down. It is for fun and practises no skill (category `play`). A round is three tracks, one in the bog, one on the ice and one on the beach.
+`lallipall` (`src/games/lallipall/`): a grinning ball is pulled back and let go, bounces, and knocks crates down. It is for fun and practises no skill (category `play`). A round is three tracks, one in the bog, one on the ice and one on the beach; when a friend is due, the third is that friend's.
 
 - **The tracks** are `tracks.ts`: eight a place, one a level, and the same again from the other side and with wind; past level 16 those played longest ago. `scripts/lallipall-solutions.mjs` finds throws that clear each one for its golden crate and writes them for the unit test, which plays them; run it after a change of a track or of the physics. On some tracks the crates stand so high (`HIGH`) that a throw without a well-timed jump does not reach them: an animal or a bouncer is the way up. A pile must stand by itself, which the test holds too.
+- **The friends** are five more to throw, each with one touch of its own (`stage/skills.ts`): Nunnu charges through walls, Ossu splits in three, Liisu floats where a finger steers her, Krästu carries crates off and shakes them at others, and Muki stops the time and goes where he is shown. Their tracks are `friends.ts`: five that each bring one (`brings`), on which only that one flies and the time slows while a touch would help, and six to choose on (`best`, whose portrait hops after a throw for nothing). When one comes is in `src/engine/lallipall.ts` (`specialFor`): a friend after six tracks cleared in rounds, and once all have come a track to choose on after three. `FlightPad.tsx` is what a finger or a key does while a friend is in the air, `Cast.tsx` the choice of whom to throw, on every track but a friend's own. The game for two stays Lallipall's.
 - **The animals** are `stage/tricks.ts`, one skill each, so that a child throws him at one for what it does: from the frog he is pulled back and thrown once more, the hedgehog's spines whirl him to both sides, the hare kicks him straight on through a line, the moose lifts him over a wall, the bear sends him back to what stands before it, and the crane swings him until a tap. They turn his way a little towards a near crate (`turned`), but none aims for the child. A crate that is lit is hit: `sim.test.ts` holds the frog and the crane to it.
-- **The physics** is `stage/sim.ts`: fixed ticks, and chance seeded by the track and the throw's number. The view keeps only the throws with their taps and pulls from the frog (`play.ts`), and a round come back to is laid by playing them again. `foresight` is the same physics run ahead for the dots and for what lights up.
-- **The scene** is `stage/scene/`: the ball, the hats, the places and the camera (`eye.ts`) in code, the animals from `stage/beasts/` (`art/lallipall.py`). `stage/field.ts` runs both by the clock; `useField.ts` brings them in by `import()` and makes them anew after a lost context.
+- **The physics** is `stage/sim.ts`: fixed ticks, and chance seeded by the track and the throw's number. The view keeps only the throws, with who flew and all the child did in the air (`Sim.made`), and a round come back to is laid by playing them again. `foresight` is the same physics run ahead for the dots and for what lights up.
+- **The scene** is `stage/scene/`: the ball, the friends' heads (`friendModels.ts`, built only when one is needed, 65,000 triangles at most), the hats, the places and the camera (`eye.ts`) in code, the animals from `stage/beasts/` (`art/lallipall.py`). `stage/field.ts` runs both by the clock; `useField.ts` brings them in by `import()` and makes them anew after a lost context.
 - **What is played on it** takes turns in `View.tsx`: `Round.tsx`, and outside the round and free the game for two `Duel.tsx`, the page of cleared tracks `TrackPage.tsx` with `Solo.tsx` for one of them, and `Hats.tsx`. Each hears the physics through `useAct`.
-- **What is won** is `ball` in the learner's profile (store v19, `src/engine/lallipall.ts`), and `golden` beside it (store v20): the tracks cleared with no more throws than `Track.gold`, in a round or on their own.
-- **The call** is never cut: `playCall` starts none while one sounds. The recordings and his likeness are not under the MIT licence (`LICENSE`).
-- **Tests.** `sim.test.ts` plays every track and the same throw at three frame rates; `View.test.tsx` plays the game with the physics and no pictures; `e2e/lallipall.spec.ts` in a browser.
+- **What is won** is `ball` in the learner's profile (store v19, `src/engine/lallipall.ts`), and `golden` beside it (store v20): the tracks cleared with no more throws than `Track.gold`, in a round or on their own, whoever flew.
+- **The call** is never cut: `playCall` starts none while one sounds. It sounds only when Lallipall himself flies. The recordings, his likeness and his friends' are not under the MIT licence (`LICENSE`).
+- **Tests.** `sim.test.ts` plays every track, the same throw at three frame rates, and each friend on every track, live and played again; `View.test.tsx` plays the game with the physics and no pictures; `e2e/lallipall.spec.ts` in a browser.
 
 ## Deployment
 

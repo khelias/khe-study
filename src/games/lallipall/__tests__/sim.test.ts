@@ -9,7 +9,9 @@ import {
   type SimEvent,
   type Throw,
 } from '../stage/sim';
-import { DUELS, HIGH, TRACKS, trackOf, type Beast, type Track } from '../tracks';
+import { FRIENDS, type Friend } from '../../../engine/lallipall';
+import { DUELS, HIGH, TRACKS, type Beast, type Track } from '../tracks';
+import { FRIEND_TRACKS, trackOf } from '../friends';
 import SOLUTIONS from './solutions.json';
 import { TICK } from '../stage/measures';
 import { stillScene } from './stillScene';
@@ -17,11 +19,15 @@ import { stillScene } from './stillScene';
 // Whole throws are played here, and GitHub's machine takes ten times as long over them as a laptop.
 vi.setConfig({ testTimeout: 30_000 });
 
-const solutions: Readonly<Record<string, readonly Throw[]>> = SOLUTIONS;
+const solutions: Readonly<Record<string, readonly Throw[]>> = SOLUTIONS as Record<string, Throw[]>;
+
+const ALL = [...TRACKS, ...FRIEND_TRACKS];
+const places = (sim: Sim) =>
+  sim.crates.map(({ body: { position }, goneIn }) => [position.toArray(), goneIn]);
 
 describe('the tracks', () => {
   // The throws are found by scripts/lallipall-solutions.mjs, after a change of a track or of the physics.
-  it.each(TRACKS.map((track) => [track.id, track] as const))(
+  it.each(ALL.map((track) => [track.id, track] as const))(
     '%s can be cleared for gold',
     (id, track) => {
       const throws = solutions[id]!;
@@ -32,7 +38,7 @@ describe('the tracks', () => {
     },
   );
 
-  it.each([...TRACKS, ...Object.values(DUELS)].map((track) => [track.id, track] as const))(
+  it.each([...ALL, ...Object.values(DUELS)].map((track) => [track.id, track] as const))(
     '%s stands by itself',
     (_, track) => {
       const sim = createSim(track);
@@ -152,7 +158,7 @@ describe('a throw', () => {
       if (live.waits === 'pull') {
         pulls.push({ at: live.flown, aim: FROM_FROG });
         live.launch(FROM_FROG);
-      } else if (live.canJump || live.trick?.holds) {
+      } else if (live.canTouch || live.trick?.holds) {
         taps.push(live.flown);
         live.tap();
       }
@@ -161,9 +167,7 @@ describe('a throw', () => {
     const again = createSim(trackOf(id));
     again.replay([{ aim, taps, again: pulls }]);
     expect(taps.length + pulls.length).toBeGreaterThan(0);
-    const stand = (sim: Sim) =>
-      sim.crates.map(({ body: { position }, goneIn }) => [position.toArray(), goneIn]);
-    expect(stand(again)).toEqual(stand(live));
+    expect(places(again)).toEqual(places(live));
   });
 
   it('is heard once on a bouncer, however long he touches it', () => {
@@ -179,7 +183,7 @@ describe('a throw', () => {
     sim.launch({ pull: 1, turn: 0.7 });
     sim.launch({ pull: 0, turn: 0 });
     expect(sim.thrown).toBe(1);
-    while (!sim.canJump) sim.tick();
+    while (!sim.canTouch) sim.tick();
     expect(sim.flown).toBeGreaterThan(20);
     expect(sim.tap()).toBe(true);
     expect(sim.tap()).toBe(false);
@@ -348,5 +352,216 @@ describe('the dots', () => {
     unseen.replay(throws);
     expect(seen.body.position.toArray()).toEqual(unseen.body.position.toArray());
     expect(seen.left()).toBe(unseen.left());
+  });
+});
+
+describe('the friends', () => {
+  const aim: Aim = { pull: 0.55, turn: 0 };
+  /**
+   * One throw, with a touch as soon as it does something: Liisu is steered to the left and later let
+   * fall, and Muki is shown a place. It stops where `until` says.
+   */
+  const thrown = (track: Track, who: Friend, until = (sim: Sim) => sim.phase === 'wait') => {
+    const sim = createSim(track);
+    sim.launch(aim, who);
+    let begun = 0;
+    for (let ticks = 0; !until(sim); ticks++) {
+      expect(ticks).toBeLessThan(6000);
+      if (sim.waits === 'point') sim.point({ x: 11, y: 1, z: 1 });
+      else if (sim.waits === 'pull') sim.launch(FROM_FROG);
+      else if (who !== 'liisu') {
+        if (sim.canTouch) sim.tap();
+      } else if (sim.floating !== null) {
+        if (sim.flown - begun > 60) sim.steer(null);
+      } else if (sim.canTouch && begun === 0) {
+        begun = sim.flown;
+        sim.steer(-0.4);
+      }
+      sim.tick();
+    }
+    return sim;
+  };
+  const TOUCHED: Readonly<Record<Friend, SimEvent['what']>> = {
+    nunnu: 'charge',
+    ossu: 'split',
+    liisu: 'float',
+    krastu: 'shake',
+    muki: 'dart',
+  };
+
+  it.each(FRIENDS)('a throw of %s ends the same when it is played again', (who) => {
+    const track = trackOf('beach-1');
+    const live = thrown(track, who);
+    expect(live.events().map(({ what }) => what)).toContain(TOUCHED[who]);
+    const again = createSim(track);
+    again.replay(live.made());
+    expect(again.phase).toBe('wait');
+    expect(places(again)).toEqual(places(live));
+    expect(again.made()).toEqual(live.made());
+  });
+
+  it.each(FRIENDS)('a throw of %s left half-way is played to its end', (who) => {
+    const track = trackOf('beach-1');
+    const touched = (sim: Sim) => sim.events().some(({ what }) => what === TOUCHED[who]);
+    const live = thrown(track, who, touched);
+    const again = createSim(track);
+    again.replay(live.made());
+    while (live.phase !== 'wait') live.tick();
+    expect(places(again)).toEqual(places(live));
+  });
+
+  it('Muki waits again with the time stopped, and then goes where he is shown', () => {
+    const track = trackOf('beach-1');
+    const live = thrown(track, 'muki', (sim) => sim.waits === 'point');
+    const again = createSim(track);
+    again.replay(live.made());
+    expect(again.waits).toBe('point');
+    for (const sim of [live, again]) {
+      sim.point({ x: 11, y: 1, z: 0 });
+      while (sim.phase !== 'wait') sim.tick();
+    }
+    expect(places(again)).toEqual(places(live));
+  });
+
+  it.each(FRIENDS)('%s flies the same on a slow phone and on a fast one', (who) => {
+    const played = (fps: number) => {
+      const heard: SimEvent[] = [];
+      let home = false;
+      const field = createField(
+        stillScene(),
+        {
+          onEvent: (event) => heard.push(event),
+          onStill: () => undefined,
+          onWaits: () => undefined,
+          onHome: () => {
+            home = true;
+          },
+        },
+        false,
+      );
+      field.lay(trackOf('ice-1'), [], who);
+      expect(field.flyer()).toBe(who);
+      field.setAim(aim);
+      field.launch();
+      // Half a tick, so that what the child does thirty times a second falls between two ticks at every pace.
+      field.frame(TICK / 2);
+      for (let frame = 0; !home; frame++) {
+        const at = (frame * 30) / fps;
+        if (Number.isInteger(at) && at > 14) {
+          if (who === 'liisu') field.lean(at < 40 ? -0.5 : null);
+          else if (field.waits() === 'point') {
+            field.show({ x: 0, y: 0 });
+            field.go();
+          } else field.tap();
+        }
+        field.frame(1 / fps);
+        expect(frame).toBeLessThan(9000);
+      }
+      return { heard, crates: field.crates(), throws: field.made() };
+    };
+    const slow = played(30);
+    expect(slow.heard.map(({ what }) => what)).toContain(TOUCHED[who]);
+    expect(played(60)).toEqual(slow);
+    expect(played(120)).toEqual(slow);
+  });
+
+  it.each(FRIEND_TRACKS.map((track) => [track.id, track] as const))(
+    'the time that slows for a touch changes nothing of the flight: %s',
+    (_, track) => {
+      const played = (fps: number) => {
+        const heard: SimEvent[] = [];
+        let home = false;
+        const field = createField(
+          stillScene(),
+          {
+            onEvent: (event) => heard.push(event),
+            onStill: () => undefined,
+            onWaits: () => undefined,
+            onHome: () => {
+              home = true;
+            },
+          },
+          false,
+        );
+        field.lay(track, [], track.brings ?? track.best);
+        field.setAim(aim);
+        field.launch();
+        let frames = 0;
+        for (; !home; frames++) {
+          if (field.waits() === 'pull') {
+            field.setAim(FROM_FROG);
+            field.launch();
+          }
+          field.frame(1 / fps);
+          expect(frames).toBeLessThan(9000);
+        }
+        return { heard, crates: field.crates(), seconds: frames / fps };
+      };
+      const slow = played(30);
+      for (const fps of [60, 120]) {
+        const { seconds, ...rest } = played(fps);
+        expect(rest).toEqual({ heard: slow.heard, crates: slow.crates });
+        expect(seconds).toBeCloseTo(slow.seconds, 0);
+      }
+    },
+  );
+
+  it('Muki does not stop the time once the last crate is down', () => {
+    const sim = createSim(trackOf('bog-1'));
+    sim.launch({ pull: 0.45, turn: 0 }, 'muki');
+    while (sim.left() > 0) sim.tick();
+    expect(sim.phase).toBe('fly');
+    while (sim.phase === 'fly') {
+      expect(sim.tap()).toBe(false);
+      sim.tick();
+    }
+  });
+
+  it.each([
+    ['bog-1', { pull: 0.6, turn: 0 }],
+    ['bog-1-later', { pull: 0.3, turn: -0.2 }],
+  ] as const)('no crate Krästu has shaken off hangs in the air: %s', (id, from) => {
+    const sim = createSim(trackOf(id));
+    sim.launch(from, 'krastu');
+    while (sim.phase !== 'wait') {
+      if (sim.flown >= 140 && sim.canTouch) sim.tap();
+      sim.tick();
+    }
+    for (let i = 0; i < 3 / TICK; i++) sim.tick();
+    for (const { body, goneIn } of sim.crates)
+      if (goneIn !== null) expect(body.position.y).toBeLessThan(0);
+  });
+
+  it('none of the three Ossu becomes sinks through the ice', () => {
+    for (const id of ['ice-1', 'friend-ossu']) {
+      const sim = createSim(trackOf(id));
+      sim.launch({ pull: 0.2, turn: 0 }, 'ossu');
+      while (sim.phase !== 'wait') {
+        if (sim.canTouch) sim.tap();
+        sim.tick();
+        for (const { position } of sim.balls) expect(position.y).toBeGreaterThan(-0.8);
+      }
+    }
+  });
+
+  it('the lamp shows the way of Nunnu on through the walls, each time', () => {
+    const real = createSim(trackOf('choose-1'));
+    const see = foresight(real);
+    const way = see.thrown({ pull: 0.6, turn: 0 }, true, 'nunnu');
+    expect(Math.max(...way.points.map(({ x }) => x))).toBeGreaterThan(9);
+    expect(see.thrown({ pull: 0.6, turn: 0 }, true, 'nunnu')).toEqual(way);
+    expect(
+      Math.max(...see.thrown({ pull: 0.6, turn: 0 }, true).points.map(({ x }) => x)),
+    ).toBeLessThan(7);
+    expect(real.broken).toEqual([false, false, false]);
+  });
+
+  it.each(FRIENDS)('%s can be thrown on every track', (who) => {
+    for (const track of TRACKS) {
+      const sim = thrown(track, who);
+      expect(sim.left()).toBeLessThanOrEqual(sim.crates.length);
+      expect(sim.thrown).toBe(1);
+      for (const { body } of sim.crates) expect(Number.isFinite(body.position.y)).toBe(true);
+    }
   });
 });

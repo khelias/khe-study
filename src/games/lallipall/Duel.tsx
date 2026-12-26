@@ -22,7 +22,7 @@ import {
   type Match,
 } from './play';
 import { callAll } from './sounds';
-import { heardBy, useLaying } from './useLaying';
+import { useHeard, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 import { cratesOn, DUELS, PLACES } from './tracks';
 
@@ -60,7 +60,6 @@ export const Duel: React.FC<DuelProps> = ({
   const { held, pad } = useThrowing({
     fieldRef,
     soundEnabled,
-    made: () => nowRef.current.throws,
     change,
   });
   const turn = sideOf(game, throws.length - (phase === 'aim' ? 0 : 1));
@@ -91,7 +90,7 @@ export const Duel: React.FC<DuelProps> = ({
     },
     onLaid: goOn,
   });
-  const heard = heardBy(soundEnabled, change);
+  const heard = useHeard(fieldRef, soundEnabled, change);
   useAct(actRef, {
     ...heard,
     onEvent: (event) => {

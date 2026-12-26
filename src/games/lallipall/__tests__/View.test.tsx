@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EMPTY_BALL, NO_GOLD, type BallState } from '../../../engine/lallipall';
+import { bringerOf, EMPTY_BALL, FRIENDS, NO_GOLD, type BallState } from '../../../engine/lallipall';
 import { createRound } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { takeHint } from '../../../test/takeHint';
 import { lacksWebgl } from '../../../utils/webgl';
-import type { Aim } from '../stage/sim';
+import { freshPlay } from '../play';
+import type { Aim, Throw } from '../stage/sim';
 import { LallipallView } from '../View';
+import SOLUTIONS from './solutions.json';
 import { stillScene } from './stillScene';
 
 vi.mock('../../../engine/audio', () => ({
@@ -40,7 +42,7 @@ const show = async (problem = PROBLEM) => {
       spendStars={spendStars}
     />,
   );
-  await vi.dynamicImportSettled();
+  await act(() => vi.dynamicImportSettled());
   await wait(100);
 };
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -128,7 +130,7 @@ describe('LallipallView', () => {
   });
 
   it('puts a new hat on him, and waits for the child to go on', async () => {
-    own({ cleared: ['ice-1', 'ice-2'], hat: 'none' });
+    own({ cleared: ['ice-1', 'ice-2'], hat: 'none', since: 0 });
     await show();
     await clear();
     await until(() => phase() === 'hat');
@@ -198,11 +200,12 @@ describe('LallipallView', () => {
   const golden = () => useGameStore.getState().activeLearnerProfile.golden;
 
   it('brings a golden crate for a track cleared at once, in the round and on its own', async () => {
-    own({ cleared: ['ice-1', 'bog-2-later'], hat: 'none' });
+    own({ cleared: ['ice-1', 'bog-2-later'], hat: 'none', since: 0 });
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'Rajad' }));
     const tiles = [...screen.getByTestId('lalli-tracks').querySelectorAll('[data-track]')];
-    expect(tiles).toHaveLength(24);
+    // Eight a place, and the eleven of the friends.
+    expect(tiles).toHaveLength(24 + 11);
     const open = tiles.filter((tile) => !(tile as HTMLButtonElement).disabled);
     expect(open.map((tile) => tile.getAttribute('data-track'))).toEqual(['bog-2', 'ice-1']);
 
@@ -238,7 +241,7 @@ describe('LallipallView', () => {
   });
 
   it('shows every hat, and he wears only one that is won', async () => {
-    own({ cleared: ['a', 'b', 'c', 'd'], hat: 'none' });
+    own({ cleared: ['a', 'b', 'c', 'd'], hat: 'none', since: 0 });
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'Mütsid' }));
     const next = () => fireEvent.click(screen.getByRole('button', { name: 'Järgmine' }));
@@ -264,11 +267,193 @@ describe('LallipallView', () => {
     expect(lacksWebgl()).toBe(false);
   });
 
+  /** A round that goes on with the throws that clear the track, the last of them in the air. */
+  const showSolved = async (id: string) => {
+    const throws = (SOLUTIONS as Record<string, Throw[]>)[id]!;
+    usePlaySessionStore
+      .getState()
+      .keep('round', 'lalli', { ...freshPlay(0), phase: 'fly', throws });
+    await show({ ...PROBLEM, tracks: [id, 'ice-1', 'beach-1'] });
+  };
+  const whom = () => screen.queryByRole('group', { name: 'Keda viskad?' });
+
+  it('brings a friend by its track, then the hat, and both count once', async () => {
+    own({ cleared: ['ice-1', 'ice-2'], hat: 'none', since: 6 });
+    await showSolved('friend-nunnu');
+    expect(phase()).toBe('joy');
+    expect(ball()).toMatchObject({ hat: 'bobble', since: 0 });
+    // Laid again, the track is not cleared a second time.
+    loseGraphics();
+    await until(() => screen.queryByTestId('lalli-arrival') !== null);
+    expect(ball().since).toBe(0);
+    expect(screen.getByText('Nunnu tuli sulle appi!')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edasi' }));
+    expect(screen.getByText('Said tutimütsi!')).toBeInTheDocument();
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edasi' }));
+    await until(() => track() === 'ice-1');
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, { item: 'friend-nunnu' });
+    expect(whom()?.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('lets nobody be chosen while he is alone, nor on the track of a friend', async () => {
+    await show();
+    expect(whom()).toBeNull();
+    cleanup();
+    own({ ...EMPTY_BALL, cleared: [bringerOf('nunnu')] });
+    usePlaySessionStore.setState({ kept: {} });
+    await show({ ...PROBLEM, tracks: ['friend-ossu', 'ice-1', 'beach-1'] });
+    expect(whom()).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Ossust saab kolm lihapalli.');
+  });
+
+  it('throws who is picked, and points at the clever one after a throw for nothing', async () => {
+    own({ ...EMPTY_BALL, cleared: FRIENDS.map(bringerOf) });
+    await show({ ...PROBLEM, tracks: ['choose-1', 'ice-1', 'beach-1'] });
+    expect(screen.getByRole('status')).toHaveTextContent('Vali ise, keda viskad');
+    const hinted = () => whom()?.querySelector('.lalli-hinted')?.getAttribute('data-friend');
+    fireEvent.click(screen.getByRole('button', { name: 'Ossu' }));
+    expect(hinted()).toBeUndefined();
+    await throwHim(AWAY);
+    expect(screen.getByRole('status')).toHaveTextContent('Puuduta!');
+    await until(() => phase() === 'aim');
+    expect(hinted()).toBe('nunnu');
+    expect(screen.getByRole('button', { name: 'Ossu' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Nunnu' }));
+    expect(hinted()).toBeUndefined();
+  });
+
+  it('aims by the keys right after a pick by the keys', async () => {
+    own({ ...EMPTY_BALL, cleared: [bringerOf('nunnu')] });
+    await show();
+    const nunnu = screen.getByRole('button', { name: 'Nunnu' });
+    nunnu.focus();
+    fireEvent.click(nunnu);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.activeElement!, { key: ' ' });
+    expect(phase()).toBe('fly');
+  });
+
+  it('goes without a friend for a round after one was lost on its track', async () => {
+    own({ ...EMPTY_BALL, since: 6 });
+    onAnswer.mockImplementation(() =>
+      usePlaySessionStore.setState((state) => ({
+        round: state.round && { ...state.round, status: 'lost' },
+      })),
+    );
+    await show({ ...PROBLEM, tracks: ['friend-nunnu', 'ice-1', 'beach-1'] });
+    await lose();
+    await until(() => onAnswer.mock.calls.length > 0);
+    expect(ball().since).toBe(3);
+  });
+
+  const flight = () => screen.getByTestId('lalli-flight-pad');
+  const thrown = () => usePlaySessionStore.getState().kept.round?.state as { throws: Throw[] };
+  const lastSteer = () => thrown().throws[0]!.steers!.slice(-1)[0]!.side;
+  const finger = (y: number, x = 200) => ({ pointerId: 1, clientX: x, clientY: y });
+
+  it('brings a golden crate also on the track of a friend, and with a friend on an old one', async () => {
+    own({ ...EMPTY_BALL, cleared: FRIENDS.map(bringerOf) });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Rajad' }));
+    fireEvent.click(
+      screen.getByTestId('lalli-tracks').querySelector('[data-track="friend-ossu"]')!,
+    );
+    await until(() => solo().phase === 'aim');
+    expect(whom()).toBeNull();
+    await throwHim({ pull: 0.46, turn: 0 });
+    await wait(400);
+    fireEvent.keyDown(document.body, { key: ' ' });
+    await until(() => solo().phase === 'golden');
+    fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nunnu' }));
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(golden()).toEqual(['friend-ossu', 'bog-1']);
+  });
+
+  it('plays a throw of Liisu again as it was steered, also one that ended with the finger down', async () => {
+    own({ ...EMPTY_BALL, cleared: [bringerOf('liisu')] });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Liisu' }));
+    await throwHim(SURE);
+    await wait(400);
+    flight().setPointerCapture = vi.fn();
+    fireEvent.pointerDown(flight(), finger(400));
+    for (const x of [150, 260, 60]) {
+      await wait(100);
+      fireEvent.pointerMove(flight(), finger(400, x));
+    }
+    await wait(100);
+    const { steers } = thrown().throws[0]!;
+    expect(new Set(steers!.map(({ side }) => side)).size).toBeGreaterThan(2);
+    await until(() => phase() !== 'fly' && phase() !== 'back');
+    const [ended, stood] = [phase(), screen.getByTestId('lalli-crates').dataset.left];
+    const kept = thrown().throws;
+    loseGraphics();
+    await until(() => screen.queryByTestId('lalli-round') !== null);
+    expect(thrown().throws).toEqual(kept);
+    expect(phase()).toBe(ended);
+    expect(screen.getByTestId('lalli-crates').dataset.left).toBe(stood);
+  });
+
+  it('steers Liisu with a finger or the arrows, until it is gone', async () => {
+    own({ ...EMPTY_BALL, cleared: [bringerOf('liisu')] });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Liisu' }));
+    await throwHim(SURE);
+    await wait(400);
+    flight().setPointerCapture = vi.fn();
+    fireEvent.pointerDown(flight(), finger(400));
+    await wait(100);
+    expect(thrown().throws[0]!.steers).toHaveLength(1);
+    fireEvent.pointerCancel(flight(), finger(400));
+    await wait(100);
+    expect(lastSteer()).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+    // Her hair needs a moment before it opens again.
+    await wait(400);
+    expect(lastSteer()).toBe(-1);
+    fireEvent.keyUp(document.body, { key: 'ArrowLeft' });
+    await wait(100);
+    expect(lastSteer()).toBeNull();
+  });
+
+  it.each(['finger', 'keys'])('sends Muki where the %s shows', async (by) => {
+    own({ ...EMPTY_BALL, cleared: [bringerOf('muki')] });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Muki' }));
+    await throwHim(AWAY);
+    await wait(400);
+    fireEvent.keyDown(document.body, { key: ' ' });
+    await until(() => phase() === 'point');
+    expect(screen.getByRole('status')).toHaveTextContent('Näita, kuhu Muki lendab!');
+    if (by === 'finger') {
+      flight().setPointerCapture = vi.fn();
+      // One that is taken away shows nothing.
+      fireEvent.pointerDown(flight(), finger(300));
+      fireEvent.pointerCancel(flight(), finger(300));
+      await wait(100);
+      expect(phase()).toBe('point');
+      fireEvent.pointerDown(flight(), finger(300));
+      fireEvent.pointerMove(flight(), finger(250));
+      fireEvent.pointerUp(flight(), finger(250));
+    } else {
+      fireEvent.keyDown(document.body, { key: 'ArrowUp' });
+      expect(phase()).toBe('point');
+      fireEvent.keyDown(document.body, { key: ' ' });
+    }
+    await until(() => phase() === 'fly');
+    await wait(100);
+    expect(thrown().throws[0]!.points).toHaveLength(1);
+  });
+
   const loseGraphics = () =>
     fireEvent(document.querySelector('canvas')!, new Event('webglcontextlost'));
 
   it('says which hat was won also when the graphics were lost meanwhile', async () => {
-    own({ cleared: ['ice-1', 'ice-2'], hat: 'none' });
+    own({ cleared: ['ice-1', 'ice-2'], hat: 'none', since: 0 });
     await show();
     await clear();
     loseGraphics();

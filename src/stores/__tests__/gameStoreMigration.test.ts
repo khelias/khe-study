@@ -299,10 +299,10 @@ describe('gameStore persist migration', () => {
     const ballOf = (id: string) =>
       useGameStore.getState().learners.find((one) => one.id === id)?.ball;
     expect(ballOf('mia')).toEqual(EMPTY_BALL);
-    expect(ballOf('jaan')).toEqual(own);
+    expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
     useGameStore.getState().changeBall((ball) => withCleared(ball, 'bog-1'));
     expect(ballOf('mia')?.cleared).toEqual(['bog-1']);
-    expect(ballOf('jaan')).toEqual(own);
+    expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
   });
 
   it('gives a v19 learner no golden crates, and keeps each one once', async () => {

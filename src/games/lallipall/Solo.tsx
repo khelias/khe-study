@@ -5,23 +5,31 @@ import { playMoment, playSound } from '../../engine/audio';
 import { usePhases } from '../../hooks/usePhases';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
+import type { Flyer } from '../../engine/lallipall';
 import { useAct, type OnField } from './act';
 import { Back } from './Back';
 import { CrateIcon, Crates, Throws } from './Counter';
-import { Pad } from './Pad';
-import { afterThrow, isAimed, type Flight } from './play';
+import { Cast } from './Cast';
+import { ThrowPad } from './FlightPad';
+import { friendSays } from './friendSays';
+import { flyerOn, PLAYABLE, trackOf } from './friends';
+import { afterThrow, type Flight } from './play';
 import { callAll } from './sounds';
 import type { Throw } from './stage/sim';
-import { fewOf, firstOf, isGolden, openOf, SHOWN, trackOf } from './tracks';
-import { heardBy, useLaying } from './useLaying';
+import { fewOf, firstOf, isGolden, openOf } from './tracks';
+import { useHeard, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 
 interface SoloPlay {
   phase: Flight | 'golden' | 'cleared' | 'missed';
   throws: readonly Throw[];
   left: number;
+  /** Whom the child throws, where it may choose. */
+  who: Flyer;
+  /** The last throw took no crate down. */
+  wasted: boolean;
 }
-const FRESH: SoloPlay = { phase: 'aim', throws: [], left: 0 };
+const FRESH: Omit<SoloPlay, 'who'> = { phase: 'aim', throws: [], left: 0, wasted: false };
 /** The words of these are about the golden crate. */
 const ABOUT_GOLD: readonly SoloPlay['phase'][] = ['aim', 'golden', 'cleared'];
 const ENDS: readonly SoloPlay['phase'][] = ['golden', 'cleared', 'missed'];
@@ -40,18 +48,22 @@ export const Solo: React.FC<SoloProps> = ({
   paused,
   soundEnabled,
   hat,
+  flyers,
+  portraits,
   onPick,
 }) => {
   const text = useTranslation().games.lallipall;
   const winGold = useGameStore((state) => state.winGold);
   const cleared = useGameStore((state) => state.activeLearnerProfile.ball.cleared);
   const track = trackOf(id);
-  const { now, nowRef, change } = usePhases<SoloPlay>(FRESH, () => undefined);
-  const { phase, throws, left } = now;
+  const { now, nowRef, change } = usePhases<SoloPlay>(
+    { ...FRESH, who: flyerOn(track, 'lalli') },
+    () => undefined,
+  );
+  const { phase, throws, left, who } = now;
   const { held, pad } = useThrowing({
     fieldRef,
     soundEnabled,
-    made: () => nowRef.current.throws,
     change,
   });
 
@@ -62,13 +74,17 @@ export const Solo: React.FC<SoloProps> = ({
     const next = afterThrow(stand, count, track.throws);
     if (next !== 'joy') {
       if (next === 'lost') field?.setMood('sad');
-      return change({ phase: next === 'lost' ? 'missed' : 'aim', left: stand });
+      return change({
+        phase: next === 'lost' ? 'missed' : 'aim',
+        left: stand,
+        wasted: field?.wasted() ?? false,
+      });
     }
     const golden = isGolden(track, count);
     change({ phase: golden ? 'golden' : 'cleared', left: 0 });
     field?.setMood('joy');
     playMoment(golden ? 'streak' : 'right', soundEnabled);
-    callAll(soundEnabled);
+    callAll(soundEnabled, field?.flyer());
     if (!golden) return;
     field?.gild();
     winGold(firstOf(id));
@@ -80,7 +96,7 @@ export const Solo: React.FC<SoloProps> = ({
     lay: (field) => {
       field.jumper(null);
       field.wear(hat, true);
-      return field.lay(track, nowRef.current.throws);
+      return field.lay(track, nowRef.current.throws, nowRef.current.who);
     },
     onLaid: (stand) =>
       nowRef.current.throws.length === 0 ? change({ phase: 'aim', left: stand }) : goOn(stand),
@@ -90,30 +106,41 @@ export const Solo: React.FC<SoloProps> = ({
     change(FRESH);
     lay();
   };
+  const heard = useHeard(fieldRef, soundEnabled, change);
   useAct(actRef, {
-    ...heardBy(soundEnabled, change),
+    ...heard,
     onHome: () => goOn(nowRef.current.left),
   });
 
   const few = fewOf(track);
+  const ofFriend = friendSays(phase, who, throws, text.friends);
   /** What is said in a phase: the question before the first throw, what an animal waits for, the end. */
   const says: Partial<Record<SoloPlay['phase'], string>> = {
-    aim: throws.length === 0 ? text.asks[few] : '',
+    aim: throws.length === 0 ? text.asks[few] : ofFriend,
     again: text.again_pull,
     swing: text.swing,
+    fly: ofFriend,
+    point: ofFriend,
     golden: text.golden[few],
     cleared: text.almost[few],
     missed: text.missed,
   };
   const said = held ? '' : says[phase];
   const open = openOf(cleared);
-  const next = SHOWN.slice(SHOWN.findIndex((one) => one.id === id) + 1).find((one) =>
+  const next = PLAYABLE.slice(PLAYABLE.findIndex((one) => one.id === id) + 1).find((one) =>
     open.has(one.id),
   );
   const over = ENDS.includes(phase);
   return (
     <div data-testid="lalli-solo" data-phase={phase} data-track={id} className="absolute inset-0">
-      <Pad label={text.field} aims={isAimed(phase)} off={paused || over} {...pad} />
+      <ThrowPad
+        text={text}
+        fieldRef={fieldRef}
+        phase={phase}
+        who={who}
+        off={paused || over}
+        pad={pad}
+      />
       <div className="lalli-top">
         <Back onClick={() => onPick(null)} />
         <div className="lalli-side lalli-plays mx-auto">
@@ -130,14 +157,23 @@ export const Solo: React.FC<SoloProps> = ({
           <RotateCcw size={24} strokeWidth={2.8} aria-hidden />
         </button>
       </div>
-      <p role="status" className="lalli-said">
-        {said && (
-          <span className="world-say">
-            {ABOUT_GOLD.includes(phase) && <CrateIcon size={26} golden />}
-            {said}
-          </span>
+      <div className="lalli-said">
+        {phase === 'aim' && !held && (
+          <Cast
+            {...{ fieldRef, soundEnabled, flyers, portraits, track, who }}
+            wasted={now.wasted}
+            onPick={(picked) => change({ who: picked })}
+          />
         )}
-      </p>
+        <p role="status">
+          {said && (
+            <span className="world-say">
+              {ABOUT_GOLD.includes(phase) && said !== ofFriend && <CrateIcon size={26} golden />}
+              {said}
+            </span>
+          )}
+        </p>
+      </div>
       {over && (
         <div className="lalli-foot" data-testid="lalli-solo-end">
           <div className="flex flex-wrap justify-center gap-3">

@@ -1,4 +1,14 @@
-/** What a learner has won in Lallipall: the tracks cleared, the hats they bring, and golden crates. */
+/** What a learner has won in Lallipall: the tracks cleared, the hats and friends they bring, and golden crates. */
+
+/** Lallipall's friends, in the order they come. */
+export const FRIENDS = ['nunnu', 'ossu', 'liisu', 'krastu', 'muki'] as const;
+export type Friend = (typeof FRIENDS)[number];
+/** Who can be thrown. */
+export type Flyer = 'lalli' | Friend;
+/** The track that brings a friend. */
+export const bringerOf = (friend: Friend): string => `friend-${friend}`;
+/** Once all have come: tracks on which the child finds out whom to throw. */
+export const CHOOSING: readonly string[] = [1, 2, 3, 4, 5, 6].map((n) => `choose-${n}`);
 
 export const HATS = [
   'none',
@@ -30,9 +40,14 @@ export interface BallState {
   /** The tracks cleared, each once. */
   cleared: readonly string[];
   hat: Hat;
+  /**
+   * Tracks cleared in rounds, again or for the first time, since the last special one. A learner stored
+   * before there were friends has none.
+   */
+  since?: number;
 }
 
-export const EMPTY_BALL: BallState = { cleared: [], hat: 'none' };
+export const EMPTY_BALL: BallState = { cleared: [], hat: 'none', since: 0 };
 
 export const hasHat = ({ cleared }: BallState, hat: Hat): boolean =>
   cleared.length >= HAT_NEEDS[hat];
@@ -50,9 +65,40 @@ export const withCleared = (ball: BallState, track: string): BallState =>
 export const withHat = (ball: BallState, hat: Hat): BallState =>
   hat === ball.hat || !hasHat(ball, hat) ? ball : { ...ball, hat };
 
-/** The track is cleared, and the hat it brings, if it brings one, is on his head at once. */
+/** Lallipall, and the friends who have come. */
+export const flyersOf = ({ cleared }: BallState): Flyer[] => [
+  'lalli',
+  ...FRIENDS.filter((friend) => cleared.includes(bringerOf(friend))),
+];
+
+/** Tracks cleared before a special one comes: one that brings a friend, or then one to choose on. */
+const COMES_AFTER = { friend: 6, choosing: 3 };
+/** A round clears so many. */
+const A_ROUND = 3;
+const BRINGERS = FRIENDS.map(bringerOf);
+/** The special track that is next, however long it takes to come. */
+const nextSpecial = ({ cleared }: BallState): { track: string; after: number } | null => {
+  const missing = (tracks: readonly string[]) => tracks.find((one) => !cleared.includes(one));
+  const bringer = missing(BRINGERS);
+  if (bringer) return { track: bringer, after: COMES_AFTER.friend };
+  const choosing = missing(CHOOSING);
+  return choosing ? { track: choosing, after: COMES_AFTER.choosing } : null;
+};
+/** The special track this round ends with, if it is time for one. */
+export function specialFor(ball: BallState): string | null {
+  const next = nextSpecial(ball);
+  return next && (ball.since ?? 0) >= next.after ? next.track : null;
+}
+/** The round was lost on this track. If it is the special one, the next round goes without it. */
+export function withLostRound(ball: BallState, track: string): BallState {
+  const next = nextSpecial(ball);
+  return next?.track === track ? { ...ball, since: next.after - A_ROUND } : ball;
+}
+
+/** The track is cleared in a round, and the hat it brings, if it brings one, is on his head at once. */
 export function clearTrack(before: BallState, track: string): { ball: BallState; hat: Hat | null } {
-  const ball = withCleared(before, track);
+  const isSpecial = BRINGERS.includes(track) || CHOOSING.includes(track);
+  const ball = { ...withCleared(before, track), since: isSpecial ? 0 : (before.since ?? 0) + 1 };
   const hat = HATS.find((one) => !hasHat(before, one) && hasHat(ball, one)) ?? null;
   return { ball: hat ? withHat(ball, hat) : ball, hat };
 }
@@ -71,7 +117,11 @@ const isHat = (value: unknown): value is Hat => HATS.includes(value as Hat);
 
 export function normalizeBall(value: unknown): BallState {
   if (!value || typeof value !== 'object') return EMPTY_BALL;
-  const { cleared, hat } = value as Record<string, unknown>;
-  const ball: BallState = { cleared: strings(cleared), hat: 'none' };
+  const { cleared, hat, since } = value as Record<string, unknown>;
+  const ball: BallState = {
+    cleared: strings(cleared),
+    hat: 'none',
+    since: Number.isInteger(since) && (since as number) > 0 ? (since as number) : 0,
+  };
   return isHat(hat) ? withHat(ball, hat) : ball;
 }

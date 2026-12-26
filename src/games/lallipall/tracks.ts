@@ -2,6 +2,7 @@
  * What stands where on Lallipall's tracks, and which of them a level deals. `x` is ahead of the player
  * and `z` to the right, in metres; the water is at `WATER`.
  */
+import type { Flyer, Friend } from '../../engine/lallipall';
 import { restedFirst, type Rested } from '../../engine/rested';
 import type { RngFunction } from '../../types/game';
 
@@ -46,6 +47,10 @@ export interface Track {
   bouncers: readonly Bouncer[];
   walls: readonly Wall[];
   beasts: readonly Dweller[];
+  /** The friend it brings, the only one who flies on it. */
+  brings?: Friend;
+  /** The clever one to throw here, where the child is to find out who it is. */
+  best?: Flyer;
 }
 
 const THROWS = 3;
@@ -58,21 +63,26 @@ const LATER_WIND = 2;
 /** A stand no throw reaches without a well-timed jump: an animal or a bouncer is the way up. */
 export const HIGH = 4.8;
 
-const PAIR: Rows = [2, 1];
-const PYRAMID: Rows = [3, 2, 1];
-const TWO: Rows = [1, 1];
+export const PAIR: Rows = [2, 1];
+export const PYRAMID: Rows = [3, 2, 1];
+export const TWO: Rows = [1, 1];
 const KEEP: Rows = [3, 3, 2, 1];
 
-const stand = (x: number, z: number, radius: number, top: number, rows: Rows): Stand => ({
+export const stand = (x: number, z: number, radius: number, top: number, rows: Rows): Stand => ({
   x,
   z,
   radius,
   top,
   rows,
 });
-const bouncer = (x: number, z: number, size: number): Bouncer => ({ x, z, size });
-const wall = (x: number, z: number, half: number, top: number): Wall => ({ x, z, half, top });
-const beast = (kind: Beast, x: number, z: number): Dweller => ({ beast: kind, x, z });
+export const bouncer = (x: number, z: number, size: number): Bouncer => ({ x, z, size });
+export const wall = (x: number, z: number, half: number, top: number): Wall => ({
+  x,
+  z,
+  half,
+  top,
+});
+export const beast = (kind: Beast, x: number, z: number): Dweller => ({ beast: kind, x, z });
 
 type Laid = Partial<Omit<Track, 'id' | 'place' | 'stands'>> & Pick<Track, 'stands'>;
 
@@ -200,7 +210,7 @@ const LAID: Readonly<Record<Place, readonly Laid[]>> = {
   ],
 };
 
-const whole = (place: Place, id: string, laid: Laid): Track => ({
+export const whole = (place: Place, id: string, laid: Laid): Track => ({
   id,
   place,
   throws: THROWS,
@@ -234,13 +244,6 @@ const BY_PLACE = Object.fromEntries(PLACES.map((place) => [place, ofPlace(place)
   Track[]
 >;
 export const TRACKS: readonly Track[] = PLACES.flatMap((place) => BY_PLACE[place]);
-const BY_ID = new Map(TRACKS.map((track) => [track.id, track]));
-
-export const trackOf = (id: string): Track => {
-  const track = BY_ID.get(id);
-  if (!track) throw new Error(`No track ${id}`);
-  return track;
-};
 
 /** A round: one track in each place. Past the last level come those the learner has not played for longest. */
 export function dealTracks(level: number, rested: Rested, rng: RngFunction): string[] {

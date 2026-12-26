@@ -9,6 +9,7 @@ import type { BridgeTask } from '../engine/bridge';
 import type { SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
+import type { BallState } from '../engine/lallipall';
 import type { HiddenBoard, MagpieSkill } from '../engine/magpieMemory';
 import type { NutPair } from '../engine/magpieRace';
 import type { Rested } from '../engine/rested';
@@ -639,6 +640,8 @@ export interface GeneratorContext {
    * `sentence_logic` and by `battlelearn`.
    */
   stage?: SchoolStage;
+  /** What the learner has won in Lallipall. Read by `lallipall` alone. */
+  ball?: BallState;
   /**
    * Per-skill state for closed-set generators. The `factsKnown`
    * map enables spaced-repetition selection (weakest fact 70% of the time,

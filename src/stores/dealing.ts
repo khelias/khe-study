@@ -34,6 +34,7 @@ export function dealProblem(gameType: string, level: number, rng: RngFunction): 
         contentPackId: entry.contentPackId,
         variant: learner.mechanicPreference?.[getMechanicIdForGame(gameType)]?.variant,
         stage: stageOf(learner),
+        ball: learner.ball,
         skillChallenge: factsKnown ? { factsKnown } : undefined,
       }),
     );

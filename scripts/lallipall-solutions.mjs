@@ -15,6 +15,8 @@ const server = await createServer({
 });
 const { createSim } = await server.ssrLoadModule('/src/games/lallipall/stage/sim.ts');
 const { TRACKS } = await server.ssrLoadModule('/src/games/lallipall/tracks.ts');
+const { FRIEND_TRACKS } = await server.ssrLoadModule('/src/games/lallipall/friends.ts');
+const ALL = [...TRACKS, ...FRIEND_TRACKS];
 
 const round = (value) => Math.round(value * 100) / 100;
 const steps = (from, to, by) =>
@@ -39,10 +41,56 @@ const waitsAfter = (track, before, aim) => {
   while (sim.phase !== 'wait' && !sim.waits) sim.tick();
   return sim.waits && { by: sim.waits, at: sim.flown };
 };
+/** Ticks: a friend's touch, and how long Liisu is steered before she is steered anew. */
+const TOUCHES = steps(15, 110, 12);
+/** A throw played by one who does the clever thing: Liisu goes for the nearest crate ahead, Muki for one of them. */
+const played = (track, before, { aim, at, to }, who) => {
+  const sim = after(track, before);
+  sim.launch(aim, who);
+  const stands = () =>
+    sim.crates.filter(({ goneIn }) => goneIn === null).map(({ body }) => body.position);
+  while (sim.phase !== 'wait') {
+    if (sim.waits === 'point') {
+      const { x, y, z } = stands()[to] ?? { x: 12, y: 1, z: 0 };
+      sim.point({ x, y, z });
+    } else if (sim.waits === 'pull') sim.launch({ pull: 0.8, turn: 0 });
+    else if (who !== 'liisu') {
+      if (sim.flown >= at && sim.canTouch) sim.tap();
+    } else if (
+      sim.flown >= at &&
+      sim.phase === 'fly' &&
+      (sim.floating !== null || sim.canTouch) &&
+      sim.flown % 6 === 0
+    ) {
+      const { x, z } = sim.body.position;
+      const { x: vx, z: vz } = sim.body.velocity;
+      const off = (one) => {
+        const turn = Math.atan2(one.z - z, one.x - x) - Math.atan2(vz, vx);
+        return Math.atan2(Math.sin(turn), Math.cos(turn));
+      };
+      const [near] = stands()
+        .filter((one) => Math.abs(off(one)) < 1.2)
+        .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      sim.steer(near ? round(Math.max(-1, Math.min(1, off(near) * 2))) : 0);
+    }
+    sim.tick();
+  }
+  return sim.made().at(-1);
+};
+const friendTries = (track, before, every, who) =>
+  FIRST.filter((_, i) => i % every === before.length % every).flatMap((aim) =>
+    TOUCHES.flatMap((at) =>
+      (who === 'muki' ? [0, 1, 2, 3] : [0]).map((to) =>
+        played(track, before, { aim, at, to }, who),
+      ),
+    ),
+  );
 /** Every throw worth a try. An animal lets go from one place however he came, so few ways to it do. */
 const tries = (track, before, every) => {
   const all = [];
   let held = 0;
+  const who = track.brings ?? track.best ?? 'lalli';
+  if (who !== 'lalli') return friendTries(track, before, every, who);
   FIRST.forEach((aim, i) => {
     if (i % every !== before.length % every) return;
     const waits = track.beasts.length > 0 && waitsAfter(track, before, aim);
@@ -88,7 +136,7 @@ const solve = (track) => {
 
 const found = {};
 let failed = 0;
-for (const track of TRACKS) {
+for (const track of ALL) {
   if (only.length > 0 && !only.includes(track.id) && !only.includes(track.place)) continue;
   const begun = Date.now();
   const { throws, first, left } = solve(track);
@@ -108,7 +156,7 @@ for (const track of TRACKS) {
 // Read only now, since another run may have written its tracks meanwhile.
 const solutions = { ...JSON.parse(readFileSync(FILE, 'utf8')), ...found };
 const inOrder = Object.fromEntries(
-  TRACKS.flatMap(({ id }) => (solutions[id] ? [[id, solutions[id]]] : [])),
+  ALL.flatMap(({ id }) => (solutions[id] ? [[id, solutions[id]]] : [])),
 );
 writeFileSync(FILE, `${JSON.stringify(inOrder)}\n`);
 await server.close();
