@@ -105,7 +105,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   const pill =
-    'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
+    'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[479px]:px-3 max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
   const below = panelHeight + (sheet ? 0 : PANEL_GAP);
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 

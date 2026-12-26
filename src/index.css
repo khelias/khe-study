@@ -581,13 +581,7 @@
 
 @media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
   :root {
-    --logo: 172px;
-  }
-}
-
-@media (max-width: 359px) {
-  :root {
-    --logo: 124px;
+    --logo: clamp(124px, 40vw, 172px);
   }
 }
 
