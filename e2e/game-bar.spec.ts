@@ -111,24 +111,26 @@ test('the statistics question is asked on home only and covers nothing there', a
   ]) {
     await page.setViewportSize(size);
     await expect(page.getByText('Kas lubad statistikat?')).toBeVisible();
-    const covered = await page.evaluate(() => {
-      const question = document.querySelector('.khe-analytics-consent')!.getBoundingClientRect();
-      const parts = 'h1, a, button, [data-testid^="path-slot-"] > *';
-      return Array.from(document.querySelectorAll<HTMLElement>(parts))
-        .filter((part) => {
-          const box = part.getBoundingClientRect();
-          return (
-            box.width > 1 &&
-            getComputedStyle(part).visibility === 'visible' &&
-            box.left < question.right &&
-            box.right > question.left &&
-            box.top < question.bottom &&
-            box.bottom > question.top
-          );
-        })
-        .map((part) => part.textContent);
-    });
-    expect(covered).toEqual([]);
+    const covered = () =>
+      page.evaluate(() => {
+        const question = document.querySelector('.khe-analytics-consent')!.getBoundingClientRect();
+        const parts = 'h1, a, button, [data-testid^="path-slot-"] > *';
+        return Array.from(document.querySelectorAll<HTMLElement>(parts))
+          .filter((part) => {
+            const box = part.getBoundingClientRect();
+            return (
+              box.width > 1 &&
+              getComputedStyle(part).visibility === 'visible' &&
+              box.left < question.right &&
+              box.right > question.left &&
+              box.top < question.bottom &&
+              box.bottom > question.top
+            );
+          })
+          .map((part) => part.textContent);
+      });
+    // The layout meets the new screen a frame later.
+    await expect.poll(covered).toEqual([]);
   }
   await page.getByRole('link', { name: 'Kõik mängud' }).click();
   await expect(page.getByRole('heading', { name: 'Kõik mängud' })).toBeVisible();

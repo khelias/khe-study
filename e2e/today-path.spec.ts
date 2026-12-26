@@ -124,17 +124,28 @@ test.describe('phone', () => {
     await expect(page.getByRole('heading', { name: 'Minu kleepsud' })).toBeVisible();
   });
 
-  test("the free place is reached from a round's end and filled by the game the child picks", async ({
+  /** The second game of a set is next, and the third is the child's own pick. */
+  const seedFree = (page: Page) =>
+    seedLearner(
+      page,
+      {
+        path: {
+          day: localDay(Date.now()),
+          slots: [
+            { gameId: 'balance_scale', done: true },
+            { gameId: 'letter_match', done: false },
+            { gameId: 'pattern', done: false, free: true },
+          ],
+        },
+      },
+      { camps: { ...createCamps(), sets: 1 }, play: true },
+    );
+
+  test("the free place is reached by a round's end button and filled by the game the child picks", async ({
     page,
   }) => {
     test.slow();
-    const slots = [
-      { gameId: 'balance_scale', done: true },
-      { gameId: 'letter_match', done: false },
-      { gameId: 'pattern', done: false, free: true },
-    ];
-    const camps = { ...createCamps(), sets: 1 };
-    await seedLearner(page, { path: { day: localDay(Date.now()), slots } }, { camps, play: true });
+    await seedFree(page);
     await page.goto('/study/');
     await expect(page.getByTestId('path-slot-2')).toContainText('Vali ise!');
     await playNext(page);
@@ -142,14 +153,7 @@ test.describe('phone', () => {
     const progress = page.getByTestId('round-end').getByTestId('path-progress');
     await expect(progress.locator('[data-state="done"]')).toHaveCount(2, { timeout: 5_000 });
 
-    // Once more the same game leaves the place open.
-    await page.getByRole('button', { name: 'Mängi uuesti' }).click();
-    await answerLetterMatch(page, LETTER_MATCH_ROUND);
-    await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
-    await page.goto('/study/');
-    await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
-
-    await playNext(page);
+    await pressMain(page, 'Vali ise!');
     await expect(page).toHaveURL(/\/choose\?path=2/);
     await expect(page.getByRole('heading', { name: 'Vali ise!' })).toBeVisible();
     await page.getByRole('button', { name: /^Tähedetektiiv/ }).click();
@@ -158,6 +162,21 @@ test.describe('phone', () => {
     await expect(progress).toContainText('Nüüd saad laagrisse uue asja valida!', {
       timeout: 5_000,
     });
+  });
+
+  test('playing the same game again leaves the free place open', async ({ page }) => {
+    test.slow();
+    await seedFree(page);
+    await page.goto('/study/');
+    await playNext(page);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await page.getByRole('button', { name: 'Mängi uuesti' }).click({ timeout: 10_000 });
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
+    await page.goto('/study/');
+    await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
+    await playNext(page);
+    await expect(page).toHaveURL(/\/choose\?path=2/);
   });
 
   test('a guest is asked over to the full camps and stands there after a reload', async ({

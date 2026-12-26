@@ -10,10 +10,11 @@ export const Hop: React.FC<{
   feet?: { x: number; y: number };
   className?: string;
   children: React.ReactNode;
-}> = ({ on, up, note, feet, className = 'absolute left-0 top-0', children }) => (
+}> = ({ on, up, note = 0, feet, className = 'absolute left-0 top-0', children }) => (
   <span
-    key={on ? note : undefined}
     className={`${className} ${on ? 'rider-sings' : ''}`}
+    // By another name the hop starts anew, and the animal need not be drawn again, which blinks.
+    data-again={note % 2 === 1 || undefined}
     style={
       {
         '--up': `${-up}px`,
