@@ -27,7 +27,7 @@ The app bundles dependencies which contain the following licenses:
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-## lucide-react - 1.94.0 (ISC)
+## lucide-react - 1.96.0 (ISC)
 
 ISC License
 
