@@ -3,9 +3,9 @@
  * units, a trough is filled the same way, and a herd crosses a bridge that holds only so much.
  */
 import React, { useRef } from 'react';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { markAsked, markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import type { Point } from '../../components/oak/layout';
-import { Piece as OakPiece } from '../../components/oak/Piece';
 import { PaidHintButtons, SignButton } from '../../components/shared';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
@@ -199,13 +199,7 @@ export const UnitConversionView: React.FC<UnitConversionViewProps> = ({
                 </span>
               )}
               {(load || trough) && <Planks layout={layout} deep={deep} breaks={breaks} />}
-              <OakPiece
-                key={happy ? 'happy' : 'oops'}
-                name={happy ? 'squirrel-happy' : 'squirrel-oops'}
-                {...squirrel}
-                act={happy && !picks ? 'sing' : undefined}
-                className={happy && !picks ? 'world-hop' : ''}
-              />
+              <Squirrel wrong={!happy} cheers={happy && !picks} {...squirrel} />
               {trough && <Trough at={layout.trough} share={sum / task.goal} />}
               {!load && !trough && (
                 <Logs

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { playSinger, playSound } from '../../../engine/audio';
+import { voiceUrl } from '../../../components/animals/voices';
+import { playRecording, playSound } from '../../../engine/audio';
 import type { HiddenBoard, HiddenFace, MagpieSkill } from '../../../engine/magpieMemory';
 import { createRound } from '../../../engine/round';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -11,6 +12,8 @@ vi.mock('../../../engine/audio', () => ({
   playSound: vi.fn(),
   playMoment: vi.fn(),
   playSinger: vi.fn(),
+  playRecording: vi.fn(),
+  fetchRecording: vi.fn(),
 }));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
@@ -233,7 +236,7 @@ describe('MagpieMemoryView', () => {
   it('has an animal sing when its leaves fly off, and stops under a sheet', () => {
     const again = show([FROGS], NOTHING, 'picture_pairs');
     look(1);
-    expect(playSinger).toHaveBeenCalledWith('frog', true);
+    expect(playRecording).toHaveBeenCalledWith(voiceUrl('frog'), true);
     look(3);
     again({ paused: true });
     wait(5000);

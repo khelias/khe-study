@@ -925,21 +925,6 @@
   }
 }
 
-.deed-munch {
-  animation: deed-munches 0.42s ease-in-out;
-}
-
-@keyframes deed-munches {
-  25%,
-  75% {
-    transform: scale(1.06, 0.93);
-  }
-
-  50% {
-    transform: scale(0.97, 1.04);
-  }
-}
-
 .deed-no {
   animation: deed-says-no 0.45s ease-in-out 2;
 }
@@ -1150,17 +1135,23 @@
 }
 
 .deed-pounces {
-  animation: deed-pounces ease-out both;
+  animation: deed-pounces both;
 }
 
+/* Up fast and slower to the top, and down again faster and faster. */
 @keyframes deed-pounces {
-  0%,
-  100% {
+  0% {
     translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
 
   50% {
     translate: 0 var(--up);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+
+  100% {
+    translate: 0 0;
   }
 }
 
@@ -1284,10 +1275,6 @@
 /* The bear and the bees. */
 .deed-hums {
   animation: deed-says-no 0.16s linear infinite;
-}
-
-.deed-licks {
-  animation: deed-munches 0.5s ease-in-out infinite;
 }
 
 .deed-bee {

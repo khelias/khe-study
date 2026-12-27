@@ -44,8 +44,8 @@ describe('the ways', () => {
     expect(leapAt(layout, to, 1).x).toBeCloseTo(to.x);
     expect(leapAt(layout, to, 1).y).toBeCloseTo(to.y);
     const { home } = layout;
-    expect(leaperFacing(home, { ...home, x: home.x + 9 })).toBe('squirrel-happy-right');
-    expect(leaperFacing(home, { ...home, x: home.x - 9 })).toBe('squirrel-happy');
+    expect(leaperFacing(home, { ...home, x: home.x + 9 })).toBe('squirrel-walk-right');
+    expect(leaperFacing(home, { ...home, x: home.x - 9 })).toBe('squirrel-walk');
   });
 
   it('brings the fox in from the left, and looks where it goes', () => {

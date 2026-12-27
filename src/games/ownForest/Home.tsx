@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Moon, Sun } from 'lucide-react';
 import { markAsked, markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import { FlatPiece } from '../../components/world/FlatPiece';
-import { fetchRecording, playMoment, playRecording, playSound } from '../../engine/audio';
+import { playMoment, playRecording, playSound } from '../../engine/audio';
 import {
   seasonOf,
   YEAR,
@@ -14,7 +14,8 @@ import {
 } from '../../engine/ownForest';
 import { createRng, shuffle } from '../../engine/rng';
 import { useTranslation } from '../../i18n/useTranslation';
-import { callOut, hasVoice, voiceUrl } from './calls';
+import { useVoices, voiceUrl } from '../../components/animals/voices';
+import { noteOut } from './calls';
 import { aboutIn, CAST, member, type Haunt, type Member } from './cast';
 import { RngContext } from './Help';
 import { layForest, onGround, PROMPT, THING_AT } from './layout';
@@ -49,6 +50,9 @@ const OPEN: readonly (readonly [number, number])[] = [
   [0.42, 0.94],
   [0.9, 0.64],
 ];
+
+const ALL = CAST.map(({ id }) => id);
+const NOBODY: readonly string[] = [];
 
 export const Home: React.FC<{
   forest: Forest;
@@ -123,11 +127,9 @@ export const Home: React.FC<{
   );
   // The rest comes behind them, so a deploy under an open app takes nothing away (`sw.ts`).
   useEffect(() => {
-    if (!ready) return;
-    const ids = CAST.map(({ id }) => id);
-    fetchPictures(allUrls(ids));
-    for (const id of ids) if (hasVoice(id)) void fetchRecording(voiceUrl(id));
+    if (ready) fetchPictures(allUrls(ALL));
   }, [ready]);
+  useVoices(ready ? ALL : NOBODY);
 
   const { won, all } = countOf(forest);
   const isFirst = Object.keys(forest.helps).length === 0;
@@ -172,7 +174,7 @@ export const Home: React.FC<{
                 hush.current();
                 if (hasPart(forest, id, 'voice'))
                   hush.current = playRecording(voiceUrl(id), soundEnabled);
-                else callOut(id, soundEnabled);
+                else noteOut(id, soundEnabled);
               }}
             />
           )

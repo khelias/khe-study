@@ -3,10 +3,10 @@
  * point it stands on, in the game's units, so it looks right wherever it is put.
  */
 import React from 'react';
-import type { Act } from '../../engine/alive';
+import { stripOf, type Act } from '../../engine/alive';
 import { Drawn } from './Drawn';
 
-/** Left, top, width and height from the point the piece stands on, and the frames of a living one. */
+/** Left, top, width and height from the point the piece stands on, and how the frames of a living one lie (`stripOf`). */
 export type PieceBox = readonly number[];
 
 const NOWHERE: PieceBox = [0, 0, 0, 0];
@@ -19,6 +19,8 @@ export interface FlatPieceProps {
   size?: number;
   /** What a living piece does. */
   act?: Act;
+  /** When it changes, the act begins anew. */
+  again?: number;
   className?: string;
   style?: React.CSSProperties;
   onAnimationEnd?: () => void;
@@ -31,16 +33,18 @@ export const FlatPiece: React.FC<FlatPieceProps> = ({
   y,
   size = 1,
   act,
+  again,
   className,
   style,
   onAnimationEnd,
 }) => {
-  const [left = 0, top = 0, width = 0, height = 0, frames] = box;
+  const [left = 0, top = 0, width = 0, height = 0] = box;
   return (
     <Drawn
       url={url}
-      frames={frames}
+      strip={stripOf(box)}
       act={act}
+      again={again}
       className={className}
       style={{
         left: x + left * size,

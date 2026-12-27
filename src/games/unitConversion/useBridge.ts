@@ -2,12 +2,14 @@
  * A round of Sild: five gaps bridged to the exact length, and three times a bridge that holds only so
  * much or a trough to fill. All its time is the game loop's, so a sheet stops it.
  */
+import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import { bridgeName, crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { usePhases } from '../../hooks/usePhases';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { UnitConversionProblem } from '../../types/game';
+import { setsOff, smooth } from '../../utils/smooth';
 import type { GameViewProps } from '../registry';
 import { splashAfter } from './layout';
 
@@ -28,12 +30,12 @@ export interface Play extends Laid {
 
 const LASTS: Record<Exclude<Phase, 'pick'>, number> = {
   over: 1.9,
-  walk: 2.4,
+  walk: 3,
   drinks: 1.6,
   left: 2.2,
   done: 1.1,
 };
-const TO_TROUGH = 1;
+const TO_TROUGH = 1.6;
 const LAID_SOUNDS = { gap: 'lay', boardwalk: 'lay', trough: 'splash', load: 'hop' } as const;
 
 const fresh = (turn: number): Play => ({
@@ -73,6 +75,7 @@ export function useBridge(
   },
   walk: (task: BridgeTask, taken: readonly number[], share: number) => void,
 ) {
+  useVoices(tasks.flatMap((task) => (task.kind === 'trough' ? [task.who] : [])));
   const {
     now: play,
     nowRef: playRef,
@@ -109,7 +112,10 @@ export function useBridge(
 
   const over = () => {
     const task = taskNow();
-    if (task.kind === 'trough') return change({ phase: 'drinks' });
+    if (task.kind === 'trough') {
+      callOut(task.who, soundEnabled);
+      return change({ phase: 'drinks' });
+    }
     if (task.kind !== 'load') return next();
     const went = crossed(task, playRef.current);
     change({ gone: [...playRef.current.gone, ...playRef.current.taken], taken: [] });
@@ -129,7 +135,7 @@ export function useBridge(
     const splash = splashAfter(task) / 1000;
     if (phase === 'over' && before < splash && since >= splash) playSound('splash', soundEnabled);
     const share = since / (phase === 'walk' && task.kind === 'trough' ? TO_TROUGH : LASTS[phase]);
-    if (phase === 'walk') walk(task, taken, Math.min(1, share));
+    if (phase === 'walk') walk(task, taken, (task.kind === 'trough' ? smooth : setsOff)(share));
     if (share < 1) return;
     if (phase === 'walk') over();
     else if (phase === 'done' || phase === 'drinks') next();

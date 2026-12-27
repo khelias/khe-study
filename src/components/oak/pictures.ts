@@ -1,4 +1,5 @@
 /** The pictures of the squirrel's oak, drawn by `art/oak.py` at 60 units to a letter block. */
+import { SQUIRREL_URLS } from '../animals/pictures';
 import { byName, pictureSet } from '../world/pictureSet';
 import places from './art/places.json';
 
@@ -21,7 +22,7 @@ export const CLEARING = {
   edge: 665,
 };
 
-export const OAK = pictureSet(Object.values(URLS));
+export const OAK = pictureSet([...Object.values(URLS), ...SQUIRREL_URLS]);
 
 export const pieceBox = (name: PieceName): readonly number[] => places[name];
 

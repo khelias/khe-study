@@ -114,7 +114,8 @@ test('the statistics question is asked on home only and covers nothing there', a
     const covered = () =>
       page.evaluate(() => {
         const question = document.querySelector('.khe-analytics-consent')!.getBoundingClientRect();
-        const parts = 'h1, a, button, [data-testid^="path-slot-"] > *';
+        // It lies over the camp until it is answered, and the animals there are only for fun.
+        const parts = 'h1, a, button:not([data-camp-touch]), [data-testid^="path-slot-"] > *';
         return Array.from(document.querySelectorAll<HTMLElement>(parts))
           .filter((part) => {
             const box = part.getBoundingClientRect();
@@ -127,7 +128,7 @@ test('the statistics question is asked on home only and covers nothing there', a
               box.bottom > question.top
             );
           })
-          .map((part) => part.textContent);
+          .map((part) => part.textContent || part.ariaLabel);
       });
     // The layout meets the new screen a frame later.
     await expect.poll(covered).toEqual([]);

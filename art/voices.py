@@ -1,4 +1,4 @@
-"""Cuts the forest animals' real voices for Oma mets out of free recordings, on a Mac, whose `afconvert` reads and writes them.
+"""Cuts the animals' real voices out of free recordings, on a Mac, whose `afconvert` reads and writes them.
 
 uv run --with numpy python art/voices.py RECORDINGS_DIR [NAME...]
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "src/games/ownForest/voices"
+OUT = ROOT / "src/components/animals/voices"
 LICENCES = ROOT / "public/licenses/animal-voices.txt"
 SR = 32000
 N = 1024
@@ -70,6 +70,12 @@ CUTS = {
     "cuckoo": Cut([(1.05, 5.0)], (380, 2200), 0.25, "Σ64", BY3, COMMONS + "Cuculus_canorus_v01.ogg"),
     "crossbill": Cut([(2.95, 4.5)], (1700, 7000), 0.25, "Neil Clark", CC0, GBIF + "4847097518"),
     "bullfinch": Cut([(6.85, 8.7)], (2000, 3600), 0.1, "Andrejus Gaidamavičius", BY4, GBIF + "6131413517"),
+    "rooster": Cut([(1.22, 3.1)], (700, 4600), 0.1, "Wich'yanan Limparungpatthanakij", BY4, GBIF + "3759659643"),
+    "magpie": Cut([(1.98, 2.85), (32.3, 33.1)], (1400, 9000), 0.2, "Andrew Skotnicki", BY4, GBIF + "5938343679"),
+    "hawk": Cut([(2.03, 3.98)], (900, 10000), 0.15, "Alvaro Ortiz Troncoso", SA3,
+                COMMONS + "Accipiter_gentilis_-_Northern_Goshawk_XC396773.mp3"),
+    "capercaillie": Cut([(5.05, 9.1)], (300, 10000), 0.3, "Jugrü", SA3, COMMONS + "Auerhahn.ogg"),
+    "flying-squirrel": Cut([(0.1, 1.05)], (4300, 9500), 0.1, "Linda Lötjönen", BY4, GBIF + "4528070814"),
 }
 
 
@@ -154,8 +160,8 @@ def main() -> None:
         print(f"{name}: {lengths[name]} s")
     index.write_text(json.dumps({k: lengths[k] for k in sorted(lengths) if k in CUTS}, indent=2) + "\n")
     text = [
-        "The voices of the forest animals in Oma mets are cut from these recordings. Each was shortened, its",
-        "background was turned down and its loudness evened. The red deer's cut is under the licence of its recording.",
+        "The voices of the animals are cut from these recordings. Each was shortened, its",
+        "background was turned down and its loudness evened. A cut from a CC BY-SA recording is under the same licence.",
         "",
     ]
     for name in sorted(lengths):

@@ -1,5 +1,5 @@
 import { animalUrl, type AnimalName } from '../../components/animals/pictures';
-import { CLEARING, pieceUrl } from '../../components/oak/pictures';
+import { CLEARING } from '../../components/oak/pictures';
 import { pictureSet } from '../../components/world/pictureSet';
 import { SINGERS, type Singer } from '../../engine/songTrain';
 
@@ -26,7 +26,7 @@ export const voiceOf = (picture: string): Singer | undefined =>
 
 export const CLEARING_PICTURES = pictureSet([
   CLEARING.url,
-  pieceUrl('squirrel-happy-right'),
-  ...(['heap', 'leaf', 'sign', 'magpie-1', 'magpie-2'] as const).map(animalUrl),
+  animalUrl('squirrel-right'),
+  ...(['heap', 'leaf', 'sign', 'magpie'] as const).map(animalUrl),
   ...Object.values(LIVING).map(animalUrl),
 ]);

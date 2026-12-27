@@ -774,6 +774,16 @@ export const en = {
     pick: 'What shall we put in the camp?',
     pickLast: 'The last thing for this camp!',
     invite: 'Whom shall we ask over?',
+    /** Who lives there, besides the guests. */
+    animals: {
+      bear: 'Bear',
+      hare: 'Hare',
+      hedgehog: 'Hedgehog',
+      owl: 'Owl',
+      fox: 'Fox',
+      frog: 'Frog',
+      squirrel: 'Squirrel',
+    },
     guests: {
       moose: 'Moose',
       lynx: 'Lynx',

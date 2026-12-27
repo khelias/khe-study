@@ -11,7 +11,7 @@ import { onButton, useEnd, useLater, useSaid, useStuck } from './go';
 import { GainContext } from './Help';
 import { onGround, type Place } from './layout';
 import { foodOf } from './pages';
-import { look, piece, useLoaded } from './pictures';
+import { facing, look, piece, useLoaded } from './pictures';
 import { EndCard, Ground, Hand, Prompt, Stage, type DeedProps, type Size } from './Stage';
 import { layNear, alongEdge } from './things';
 
@@ -31,6 +31,8 @@ export const Hunt: React.FC<DeedProps & { step: number; first: boolean }> = (pro
     () => [
       look('fox', season, 'left'),
       look('fox', season, 'right'),
+      facing('fox', season, true),
+      facing('fox', season, false),
       look('mouse', season),
       piece('food-grass'),
     ],
@@ -191,7 +193,7 @@ const Meadow: React.FC<
         className="absolute left-0 top-0"
         style={{
           transform: `translate(${spot.x}px, ${spot.y}px)`,
-          transition: flying ? `transform ${LEAPS}ms linear` : undefined,
+          transition: flying ? `transform ${LEAPS}ms var(--soft)` : undefined,
           zIndex: 3000,
         }}
       >
@@ -203,7 +205,9 @@ const Meadow: React.FC<
           }
         >
           <FlatPiece
-            {...look('fox', season, fox.left ? 'left' : 'right')}
+            {...(flying
+              ? look('fox', season, fox.left ? 'left' : 'right')
+              : facing('fox', season, fox.left))}
             x={0}
             y={0}
             size={own}

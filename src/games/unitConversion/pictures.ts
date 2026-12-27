@@ -1,6 +1,5 @@
 /** The bridge's pictures, drawn by `art/bridge.py`; a unit is the oak's. */
-import { animalUrl } from '../../components/animals/pictures';
-import { pieceUrl as oakUrl } from '../../components/oak/pictures';
+import { animalUrl, SQUIRREL_URLS } from '../../components/animals/pictures';
 import { BACKGROUND } from '../../components/world/pictures';
 import { byName, pictureSet } from '../../components/world/pictureSet';
 import { HERD, TRAVELLERS } from '../../engine/bridge';
@@ -25,8 +24,7 @@ export const BRIDGE = pictureSet([
   ...Object.values(URLS),
   runUrl('pool-left'),
   runUrl('pool-right'),
-  oakUrl('squirrel-happy'),
-  oakUrl('squirrel-oops'),
+  ...SQUIRREL_URLS,
   ...[...new Set([...TRAVELLERS, ...HERD])].flatMap((who) => [
     animalUrl(`${who}-right`),
     animalUrl(`${who}-walk-right`),

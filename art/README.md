@@ -18,15 +18,17 @@ it. The arguments after `--` are named at the top of each script.
 
 ## Living pieces
 
-An animal or the squirrel is drawn as frames, `NAME@0.png`, `NAME@1.png` and
-so on, which `pack.py` lays side by side in one picture. `alive.py` bends the
-solid model into them: `POSES` for one that stays, `STEPS` for a walk to the
-left (`-walk`) or the right (`-walk-right`). Each script's `LIVING` says which
-pieces are drawn so. A frame that is already in the folder is not drawn again,
-so a changed one needs a new folder.
+An animal or the squirrel is drawn as frames, `NAME@0.png`, `NAME@1.png` and so on, which `pack.py` lays in one
+picture. `joints.py` gives it a body with joints: the head is the one its own script draws, and trunk, legs and tail
+are built anew in every frame from a few measures of that animal (`BUILDS`), so that a planted foot stays where it is. At rest it has
+24 frames (a blink in halves, a look each way, a call, a tilt of the head, the tail), on its way four in which it gets up
+and sixteen of one stride, to the left (`-walk`) and to the right (`-walk-right`), or sixteen of a wingbeat; the order is
+that of `src/engine/alive.ts`. How far a stride goes is written beside the box, and the script stops when a planted foot of a
+four-legged one or a bird would slide; the frog's leap and the snail's creep have a measure given by hand. `alive.py` has the heads, and bends the small ones that have no legs to speak of. The pieces with
+joints are packed as AVIF, since they are six times the frames of the old row.
 
-`pack.py` leaves the pieces of a game that are not in the folder as they were, so one
-piece can be drawn anew on its own.
+A frame that is already in the folder is not drawn again, so a changed one needs a new folder. `pack.py` leaves the
+pieces of a game that are not in the folder as they were, so one piece can be drawn anew on its own.
 
 ## Kaalud
 
@@ -37,7 +39,6 @@ The whole set takes about two minutes.
     art/render.sh /tmp/world 32 2 background
     art/render.sh /tmp/world 64 2.5 raft pier beam pan
     art/render.sh /tmp/world 64 3 weight-1 weight-2 weight-5 weight-10 weight-known
-    art/render.sh /tmp/world 64 3 squirrel-happy squirrel-oops
     uv run --with pillow python art/pack.py pieces /tmp/world
 
 ## Laevade uputamine and Kujundite jooks
@@ -69,13 +70,14 @@ writes to `src/components/oak/art/` and fades the blocks' long shadows.
 
 ## The animals
 
-The animals, the magpie, the leaf heap, the sign, the tree, the house, the soup and the
+The animals, the squirrel of every game but the run and Sõnakosk, the magpie, the leaf heap, the sign, the tree, the house, the soup and the
 train, in units of the oak, for the games on its clearing. Each is drawn with a
 json beside it that says where the ground is; `pack.py` writes to
-`src/components/animals/art/`.
+`src/components/animals/art/`. All of them take about an hour and a half with two Blenders, each with half of
+the names after the scale.
 
-    draw art/animals.py -- /tmp/animals 64 3
-    uv run --with pillow python art/pack.py animals /tmp/animals
+    draw art/animals.py -- /tmp/animals 48 3
+    uv run --with 'pillow>=12' python art/pack.py animals /tmp/animals
     npx prettier --write src/components/animals/art/places.json
 
 ## The learner's forest
@@ -255,7 +257,7 @@ stickers and the first words, `more-words.json` for those only later words use.
 given and writes `sheet.webp`, with our squirrel, or `more.webp` to
 `src/components/pictures/`.
 
-    uv run --with pillow python art/sheet.py /tmp/fluent sheet /tmp/world/squirrel-happy@0.png
+    uv run --with pillow python art/sheet.py /tmp/fluent sheet /tmp/animals/squirrel@0.png
     uv run --with pillow python art/sheet.py /tmp/fluent more
 
 ## The sounds
@@ -269,9 +271,9 @@ played. No recording is used in these, so no licence is needed. It runs on a Mac
 
 Names after it make only those.
 
-The forest animals' voices in Oma mets are real recordings: `art/voices.py` names each one's author,
-licence and page, cuts the call out into `src/games/ownForest/voices/` and writes
-`public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not
-kept here; fetch them by hand into one folder, named after the animals:
+The animals' voices are real recordings: `art/voices.py` names each one's author, licence and page, cuts the call out
+into `src/components/animals/voices/` and writes `public/licenses/animal-voices.txt`, which goes out with the app. The
+recordings themselves are not kept here; fetch them by hand into one folder, named after the animals. An animal without
+a free and clean recording has no voice, and a bat has none one would hear. A name after the folder cuts only that one:
 
     uv run --with numpy python art/voices.py RECORDINGS_DIR

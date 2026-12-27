@@ -2,6 +2,7 @@
  * A round of Numbrimadu: moves the meadow on (`engine/snakeMeadow.ts`), leads the snake after a finger,
  * a mouse or the arrow keys, and gives each task's answer.
  */
+import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import { labelOf } from '../../engine/mathSnake';
 import {
@@ -53,6 +54,7 @@ export function useCrawl(
   paint: (world: Meadow, seconds: number) => void,
 ) {
   const { tasks } = problem;
+  useVoices(['magpie']);
 
   const tell = (world: Meadow, happening: Happening) => {
     const task = tasks[world.task]!;
@@ -99,7 +101,7 @@ export function useCrawl(
       case 'drop':
         return playSound('leaves', soundEnabled);
       case 'magpie':
-        playSound('magpie', soundEnabled);
+        callOut('magpie', soundEnabled);
         return show();
     }
   };

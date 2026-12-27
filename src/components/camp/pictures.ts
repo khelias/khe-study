@@ -1,6 +1,7 @@
 /** The four camps along the river and the map of it, drawn by `art/camp.py` and `art/map.py`. */
 import type { CampAnimal, CampPlace, CampThing } from '../../meta/camps';
 import type { Guest } from '../../meta/guests';
+import type { AnimalName } from '../animals/pictures';
 import { byName } from '../world/pictureSet';
 import drawn from './art/places.json';
 import river from './art/map.json';
@@ -72,6 +73,16 @@ export const SPOTS = Object.fromEntries(
 
 /** Lallipall's place in every camp, before everything a child has put there. */
 export const HIS_PLACE = { x: 268, y: 628, size: 0.86 };
+
+/** The picture of each who lives in a camp, and its size there. */
+export const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
+  bear: { name: 'bear', size: 1 },
+  hare: { name: 'rabbit', size: 0.8 },
+  hedgehog: { name: 'hedgehog', size: 0.85 },
+  owl: { name: 'owl', size: 0.82 },
+  fox: { name: 'fox', size: 0.92 },
+  frog: { name: 'frog', size: 0.75 },
+};
 
 /** Where a camp's guests stand, in the order they come, among all that a full camp holds. */
 export const GUEST_SPOTS: readonly { x: number; y: number }[] = [

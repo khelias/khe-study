@@ -9,6 +9,12 @@ import { CAMPS, createCamps, type Camps } from '../../../meta/camps';
 import { everyThing } from '../../../meta/__tests__/full';
 import { GUESTS, NO_GUESTS } from '../../../meta/guests';
 import { setCamps, setLearner, setLearnerMeta } from '../../../test/utils';
+import { callOut } from '../../../components/animals/voices';
+
+vi.mock('../../../components/animals/voices', async (original) => ({
+  ...(await original<object>()),
+  callOut: vi.fn(() => true),
+}));
 
 const Address = () => {
   const { pathname, search } = useLocation();
@@ -80,6 +86,15 @@ describe('HomeScreen', () => {
     renderHome();
     fireEvent.click(await screen.findByRole('button', { name: 'Lallipall' }));
     expect(document.querySelector('[data-lallipall]')).toHaveAttribute('data-lallipall', 'jumps');
+  });
+
+  it('has animals who call when they are touched', () => {
+    setCamps({ things: { ...createCamps().things, summer: ['seats'] } });
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Karu' }));
+    expect(callOut).toHaveBeenLastCalledWith('bear', false);
+    fireEvent.click(screen.getByRole('button', { name: 'Orav' }));
+    expect(callOut).toHaveBeenLastCalledWith('squirrel', false);
   });
 
   it('says whose camp it is while nothing is in it', () => {
@@ -206,7 +221,7 @@ describe('HomeScreen', () => {
       Array.from(document.querySelectorAll<HTMLElement>('[data-camp-thing]')).map(
         (thing) => thing.dataset.campThing,
       );
-    const settle = () => act(() => void vi.advanceTimersByTime(2100));
+    const settle = () => act(() => void vi.advanceTimersByTime(2400));
 
     beforeEach(() => {
       vi.useFakeTimers();
@@ -226,7 +241,8 @@ describe('HomeScreen', () => {
       expect(choices[0]).toHaveAttribute('aria-pressed', 'true');
       for (const choice of choices) expect(choice).toBeDisabled();
       expect(things()).toHaveLength(1);
-      expect(document.querySelector('.camp-moves-in')).not.toBeNull();
+      expect(callOut).toHaveBeenLastCalledWith('bear', false);
+      expect(document.querySelector('.camp-moves-in, .camp-walks-in')).not.toBeNull();
       settle();
       expect(screen.queryByTestId('camp-pick')).toBeNull();
       expect(screen.getByTestId('path-tray')).toBeInTheDocument();

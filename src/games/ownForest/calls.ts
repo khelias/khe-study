@@ -1,10 +1,10 @@
 /** Whose real voice there is and when it is heard. Cut by `art/voices.py`; what each call is, is in the pack. */
+import { callOut as callReal } from '../../components/animals/voices';
 import { ANIMAL_ITEMS } from '../../curriculum/packs/nature/forest';
 import { playSinger, playSound } from '../../engine/audio';
 import type { ForestAnimal } from '../../engine/ownForest';
 import { SINGERS, type Singer } from '../../engine/songTrain';
 import { say } from './words';
-import lengths from './voices/voices.json';
 
 interface Call {
   /** Calls that are easily taken for one another. */
@@ -37,21 +37,17 @@ export const CALLS: Readonly<Partial<Record<ForestAnimal, Call>>> = {
   bullfinch: { like: 'song' },
 };
 
+/** Those that call only at their own time of the year; the capercaillie's song is in no riddle. */
+const SEASONAL: ReadonlySet<ForestAnimal> = new Set([
+  ...(Object.keys(CALLS) as ForestAnimal[]).filter((id) => CALLS[id]?.months),
+  'capercaillie',
+]);
+
 /** What it does, after its name, and what that is for. */
 export const callOf = (id: ForestAnimal): { does: string; says: string } => {
   const { does, says } = ANIMAL_ITEMS[id].call!;
   return { does: say(does), says: say(says) };
 };
-
-const URLS = import.meta.glob<string>('./voices/*.m4a', {
-  eager: true,
-  query: '?url&no-inline',
-  import: 'default',
-});
-export const voiceUrl = (id: ForestAnimal): string => URLS[`./voices/${id}.m4a`] ?? '';
-/** How long it calls, in milliseconds. */
-export const voiceMs = (id: ForestAnimal): number =>
-  (lengths as Record<string, number>)[id]! * 1000;
 
 export const hasVoice = (id: ForestAnimal): boolean => id in CALLS;
 export const callsIn = (id: ForestAnimal, month: number): boolean => {
@@ -60,6 +56,11 @@ export const callsIn = (id: ForestAnimal, month: number): boolean => {
 };
 
 const isSinger = (id: string): id is Singer => (SINGERS as readonly string[]).includes(id);
-/** The voice of one that sings on the song train too; another only hops. */
-export const callOut = (id: ForestAnimal, on: boolean): void =>
+/** The note of one that sings on the song train; another only hops. */
+export const noteOut = (id: ForestAnimal, on: boolean): void =>
   isSinger(id) ? playSinger(id, on) : playSound('hop', on);
+
+/** One that has just been helped or found calls; one that calls only at its own time of the year does not. */
+export const callOut = (id: ForestAnimal, on: boolean): void => {
+  if (SEASONAL.has(id) || !callReal(id, on)) noteOut(id, on);
+};

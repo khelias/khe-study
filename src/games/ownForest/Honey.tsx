@@ -149,15 +149,13 @@ const Hive: React.FC<DeedProps & { step: number; first: boolean; size: Size; sea
         className={`absolute left-0 top-0 ${stung ? 'deed-no' : ''}`}
         style={{ zIndex: 3010, left: bear.x, top: bear.y, transition: 'left 0.25s ease-out' }}
       >
-        <span className={`block ${eats ? 'deed-licks' : ''}`}>
-          <FlatPiece
-            {...look('bear', season)}
-            x={0}
-            y={0}
-            size={1.25 * big}
-            act={eats || full ? 'sing' : 'idle'}
-          />
-        </span>
+        <FlatPiece
+          {...look('bear', season)}
+          x={0}
+          y={0}
+          size={1.25 * big}
+          act={full ? 'sing' : eats ? 'eat' : 'idle'}
+        />
         {eats && (
           <span className="absolute" style={{ left: 26 * big, top: -46 * big }}>
             <FlatPiece {...piece('food-honey')} x={0} y={0} size={0.62 * big} />

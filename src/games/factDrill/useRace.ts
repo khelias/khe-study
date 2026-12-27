@@ -33,6 +33,8 @@ export interface Shown {
   /** The stones the squirrel stepped on, a column for each row, and the wrong one it tried. */
   steps: number[];
   tried: number | null;
+  /** The column it leapt from last; null before the first leap. */
+  from: number | null;
   started: boolean;
   over: 'won' | 'lost' | null;
 }
@@ -66,6 +68,7 @@ export function useRace(
     race: startRace(problem, rung, rng),
     steps: [1],
     tried: null,
+    from: null,
     started: false,
     over: null,
   }));
@@ -103,7 +106,11 @@ export function useRace(
     onAnswer(right, { asked: { fact: factName(race.fact) } });
     usePlaySessionStore.getState().restartProblemTimer();
     const at = race.stones.indexOf(value);
-    show(right ? { race: next, steps: [...steps, at] } : { race: next, tried: at });
+    show(
+      right
+        ? { race: next, steps: [...steps, at], from: steps[race.leaps] ?? null }
+        : { race: next, tried: at },
+    );
     if (isWon(next)) finish(next, true);
   };
 
@@ -141,7 +148,13 @@ export function useRace(
     const race = runOn(before, dt, rng, factsKnown);
     if (isLost(race)) finish(race, false);
     else if (before.stumble > 0 && race.stumble <= 0) {
-      show({ race, tried: null, steps: nowRef.current.steps.slice(0, race.leaps + 1) });
+      const { steps } = nowRef.current;
+      show({
+        race,
+        tried: null,
+        steps: steps.slice(0, race.leaps + 1),
+        from: steps[before.leaps] ?? null,
+      });
     } else if (isAhead(before) !== isAhead(race)) show({ race });
     else nowRef.current = { ...nowRef.current, race };
     paint(race, dt);

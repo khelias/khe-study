@@ -5,6 +5,7 @@
  * the game loop's, so a sheet stops it.
  */
 import { useRef, useState } from 'react';
+import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playNote, playSinger, playSound } from '../../engine/audio';
 import { ECHO_FIRST, ECHO_MOST, echoBeat, firstEcho, withOneMore } from '../../engine/echo';
 import { createRng } from '../../engine/rng';
@@ -213,6 +214,7 @@ export function useSong(
   },
   roll: (share: number) => void,
 ) {
+  useVoices(['magpie']);
   const {
     now: song,
     nowRef: songRef,
@@ -335,7 +337,7 @@ export function useSong(
       if (taskNow().kind === 'fill') change({ phase: 'seat' });
       else {
         change({ phase: 'covers' });
-        playSound('magpie', soundEnabled);
+        callOut('magpie', soundEnabled);
       }
       return;
     }

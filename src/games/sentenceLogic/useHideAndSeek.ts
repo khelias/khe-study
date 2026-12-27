@@ -4,6 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import type { AnswerOptions } from '../../hooks/useAnswerHandler';
+import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import { blownAway, clueName, FINDS, HIDES, isRight } from '../../engine/hideAndSeek';
 import { useGameLoop } from '../../hooks/useGameLoop';
@@ -45,12 +46,12 @@ const LASTS: Partial<Record<Phase, number>> = {
   found: 1.3,
   other: 1.5,
   turn: 1.4,
-  leap: 0.65,
+  leap: 1.05,
   caught: 2.6,
   safe: 2,
 };
 /** The fox on its way to a heap, nosing at it, and all of it until it goes on. */
-const LOOK = { walk: 0.8, nose: 1.1, all: 1.7 };
+const LOOK = { walk: 1.3, nose: 1.6, all: 2.2 };
 
 /** `move` puts the squirrel and the fox at a share of their way; on every frame, past React. */
 export function useHideAndSeek(
@@ -68,6 +69,7 @@ export function useHideAndSeek(
   },
   move: (play: Play, look: number, share: number) => void,
 ) {
+  useVoices(['fox', ...problem.animals]);
   /** A round left before its end goes on from here; `safe` is how many hides have gone well. */
   const [kept] = useState(() => keptOf<{ play: Play; safe: number }>('round', problem.uid));
   const safeRef = useRef(kept?.safe ?? 0);
@@ -112,6 +114,7 @@ export function useHideAndSeek(
       change({ looked: looked + 1 });
       if (path[looked] === heap) {
         change({ phase: 'caught' });
+        callOut('fox', soundEnabled);
         answer(false);
       } else playSound('take', soundEnabled);
     } else if (sinceRef.current >= looked * LOOK.all) {
@@ -170,6 +173,7 @@ export function useHideAndSeek(
             : { phase: 'other', heap, missed: [...missed, heap] },
         );
         const item = clueName(problem.seek, problem.seek.clues[turn]!);
+        callOut(problem.animals[heap]!, soundEnabled);
         answer(found, { revealed: found && missed.length > 0, item });
       } else if (phase === 'choose') {
         change({ phase: 'leap', heap, path: pathTo(problem.hide.looks[turn] ?? []), looked: 0 });

@@ -4,6 +4,7 @@
  * load that is too heavy stays on the pan until something is taken off.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
 import type { BalanceScaleProblem } from '../../types/game';
@@ -25,7 +26,7 @@ type Side = 'left' | 'right';
 const RESTS_MS = { level: 900, heavy: 700 };
 const PAN_WIDTH = 118;
 const PIER_FOOT = MARKS.pier + 5;
-const SQUIRREL = { x: 236, y: 407 };
+const SQUIRREL = { x: 236, y: 407, size: 1.6 };
 const SIGN = { left: -1, right: 1 };
 
 const PICTURES: Record<number, PieceName> = {
@@ -348,13 +349,7 @@ export const BalanceScaleView: React.FC<BalanceScaleViewProps> = ({
         />
         {renderPan('left')}
         {renderPan('right')}
-        <Sprite
-          key={heavy ? 'squirrel-oops' : 'squirrel-happy'}
-          name={heavy ? 'squirrel-oops' : 'squirrel-happy'}
-          at={SQUIRREL}
-          act={done ? 'sing' : undefined}
-          className={done ? 'world-hop' : ''}
-        />
+        <Squirrel wrong={heavy} cheers={done} {...SQUIRREL} />
         {sumShown && (
           <p
             className="absolute w-24 -translate-x-1/2 rounded-full bg-surface py-1 text-center text-base font-bold text-ink"

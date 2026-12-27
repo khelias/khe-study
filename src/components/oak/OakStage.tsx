@@ -4,6 +4,7 @@
  * It stays mounted through a round.
  */
 import React from 'react';
+import { Squirrel } from '../animals/Squirrel';
 import { markAsked, markFirst, useFirstMove } from '../markFirst';
 import { playSound } from '../../engine/audio';
 import { extraBlocks, isLaid, wrongBlocks, type Block } from '../../engine/laying';
@@ -46,6 +47,9 @@ interface OakStageProps extends Omit<GameViewProps, 'problem'> {
   stars?: number;
   spendStars?: (count: number) => boolean;
 }
+
+/** The shadow falls on the bough and not on the air beside it: the tail of its picture, 62 units wide, is the shadow alone. */
+const ON_BOUGH = { clipPath: 'inset(0 62px 0 0)' };
 
 export const OakStage: React.FC<OakStageProps> = ({
   task,
@@ -223,13 +227,13 @@ export const OakStage: React.FC<OakStageProps> = ({
                 className="oak-climb absolute left-0 top-0"
                 style={at({ ...squirrel, scale: trunk.scale * (isHome ? 0.85 : 1) })}
               >
-                <Piece
+                <Squirrel
                   key={climbed}
-                  name={stage === 'wrong' ? 'squirrel-oops' : 'squirrel-happy'}
+                  wrong={stage === 'wrong'}
+                  cheers={stage === 'right'}
                   x={0}
                   y={0}
-                  act={stage === 'right' ? 'sing' : undefined}
-                  className={stage === 'right' ? 'world-hop' : ''}
+                  style={ON_BOUGH}
                 />
               </div>
               <Piece

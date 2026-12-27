@@ -290,15 +290,14 @@ const Table: React.FC<
         className={`absolute ${away ? 'deed-no' : ''}`}
         style={{ left: guest.x, top: guest.y, zIndex: 3000 }}
       >
-        <span key={eaten.length} className={`block ${eaten.length > 0 ? 'deed-munch' : ''}`}>
-          <FlatPiece
-            {...look(id, season)}
-            x={0}
-            y={0}
-            size={guest.size}
-            act={full ? 'sing' : 'idle'}
-          />
-        </span>
+        <FlatPiece
+          key={eaten.length}
+          {...look(id, season)}
+          x={0}
+          y={0}
+          size={guest.size}
+          act={full ? 'sing' : eaten.length > 0 ? 'taste' : 'idle'}
+        />
       </span>
       {bites.map(({ key: one, food, from }) => (
         <span

@@ -46,6 +46,7 @@ The finger (or mouse, or arrow keys) leads the squirrel. Spelling is in the move
 ## Tried
 
 - Until 2026-12-24 columns of letters tapped as they went by. Replaced by the catching squirrel.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the squirrel with the basket slid on a two-step run. Its feet now follow the finger's way.
 
 ## Next
 

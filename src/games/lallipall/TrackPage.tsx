@@ -1,6 +1,7 @@
 /** The tracks there are, with a golden crate on each that has been cleared with as few throws as it asks. */
 import React from 'react';
 import { Lock } from 'lucide-react';
+import { cellOf, stripOf } from '../../engine/alive';
 import { animalBox, animalUrl } from '../../components/animals/pictures';
 import { playSound } from '../../engine/audio';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -86,18 +87,19 @@ export const TrackPage: React.FC<TrackPageProps> = ({
 };
 
 /**
- * An animal standing still, so large at most: the first picture of the strip it moves by, without the
+ * An animal standing still, so large at most: the first picture of the grid it moves by, without the
  * long shadow on its right, so that it stands in the middle.
  */
 const stillOf = (beast: Beast, size: number): React.CSSProperties => {
-  const [left = 0, , width = 1, height = 1, pictures = 1] = animalBox(beast);
+  const [left = 0, , width = 1, height = 1] = animalBox(beast);
+  const { across, down } = cellOf(stripOf(animalBox(beast)), 0);
   const own = Math.min(width, Math.max(-left * 2, height * 0.62));
   const scale = size / Math.max(own, height);
   return {
     width: own * scale,
     height: height * scale,
     backgroundImage: `url(${animalUrl(beast)})`,
-    backgroundSize: `${width * pictures * scale}px ${height * scale}px`,
+    backgroundSize: `${width * across * scale}px ${height * down * scale}px`,
   };
 };
 

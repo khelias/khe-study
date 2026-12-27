@@ -3,11 +3,11 @@
  * with the right number, and an animal goes beside it at an even pace; who is beaten makes room for a
  * faster one.
  */
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Animal } from '../../components/animals/Animal';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { Leaves } from '../../components/animals/Leaves';
 import { markFirst, useFirstMove } from '../../components/markFirst';
-import { Piece } from '../../components/oak/Piece';
 import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { isLow } from '../../components/world/fit';
 import { FlatPiece } from '../../components/world/FlatPiece';
@@ -87,7 +87,7 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
     { gameType, ready, paused, soundEnabled, onAnswer, onTimeUp },
     paint,
   );
-  const { race, steps, tried, over } = shown;
+  const { race, steps, tried, from: leaptFrom, over } = shown;
   const { fact, stones, rival, leaps } = race;
   const wrong = race.stumble > 0;
   const line = formatText(sayingOf(shown, text));
@@ -203,17 +203,14 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
                         transform: `translate(${columnAt(layout, steps[leaps] ?? 1)}px, ${yOf(leaps)}px)`,
                       }}
                     >
-                      <div key={leaps} className={leaps > 0 ? 'race-leaps' : ''}>
-                        <Piece
-                          key={wrong ? 'oops' : 'happy'}
-                          name={wrong ? 'squirrel-oops' : 'squirrel-happy'}
-                          x={0}
-                          y={layout.column * 0.2}
-                          size={size * SQUIRREL}
-                          act={over === 'won' ? 'sing' : undefined}
-                          className={over === 'won' ? 'world-hop' : ''}
-                        />
-                      </div>
+                      <Leaper
+                        key={leaps}
+                        way={leaptFrom === null || still ? null : (steps[leaps] ?? 1) - leaptFrom}
+                        wrong={wrong}
+                        won={over === 'won'}
+                        y={layout.column * 0.2}
+                        size={size * SQUIRREL}
+                      />
                     </div>
                     {over === 'won' && (
                       <Leaves
@@ -230,7 +227,12 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
                   aria-hidden
                   className={`absolute left-0 top-0 z-10 ${over ? 'race-settles' : ''}`}
                 >
-                  <Animal name={walkOf(rival.animal)} x={0} y={16} size={RIVAL} />
+                  <Animal
+                    name={over ? `${rival.animal}-right` : walkOf(rival.animal)}
+                    x={0}
+                    y={16}
+                    size={RIVAL}
+                  />
                 </div>
                 <Line layout={layout} race={race} />
                 {!over && (
@@ -285,6 +287,31 @@ const Finish: React.FC<{ layout: RaceLayout; y: number }> = ({ layout, y }) => {
   );
 };
 
+/** The squirrel on its stone; new there, it comes with a leap, `way` columns to the right. */
+const Leaper: React.FC<{
+  way: number | null;
+  wrong: boolean;
+  won: boolean;
+  y: number;
+  size: number;
+}> = ({ way, wrong, won, y, size }) => {
+  const [leaps, setLeaps] = useState(way !== null);
+  return (
+    <div className={leaps ? 'race-leaps' : ''} onAnimationEnd={() => setLeaps(false)}>
+      {leaps ? (
+        <Animal
+          name={(way ?? 0) < 0 ? 'squirrel-walk' : 'squirrel-walk-right'}
+          x={0}
+          y={y}
+          size={size}
+        />
+      ) : (
+        <Squirrel wrong={wrong} cheers={won} x={0} y={y} size={size} />
+      )}
+    </div>
+  );
+};
+
 /** The whole race as one line, with both of them on it. */
 const Line: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) => {
   const { y, from, to, size } = layout.line;
@@ -316,7 +343,7 @@ const Line: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) =>
         className="race-runner absolute left-0 top-0"
         style={{ transform: `translateX(${lineAt(layout, share)}px)` }}
       >
-        <Piece name="squirrel-happy" x={0} y={0} size={0.42 * size} />
+        <Animal name="squirrel-right" x={0} y={0} size={0.42 * size} />
       </div>
     </div>
   );

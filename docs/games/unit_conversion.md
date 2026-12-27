@@ -44,6 +44,7 @@ The finger taps logs on the shore onto the gap; a tap takes one back. A round is
 
 - Until 2026-12-23 "Mõõtühikud", a quiz: one number of four. Dropped, because a mistake was a wrong digit; now it is a bridge of the wrong length.
 - Kept bridges that grow into a road: left out, since the child solves a bridge and does not invent it.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: whoever crossed hopped over in 2.4 seconds. Now it walks, in 3, and calls in its own voice at the trough.
 
 ## Next
 

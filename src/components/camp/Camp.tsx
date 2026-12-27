@@ -1,31 +1,22 @@
 /** What stands in a camp and who lives there, laid over its scene. */
 import React from 'react';
-import {
-  animalsIn,
-  type CampAnimal,
-  type CampPlace,
-  type Camps,
-  type CampThing,
-} from '../../meta/camps';
+import { animalsIn, type CampPlace, type Camps, type CampThing } from '../../meta/camps';
 import type { MySong } from '../../engine/song';
 import { guestsIn, type Guest, type Guests } from '../../meta/guests';
-import { Animal } from '../animals/Animal';
-import type { AnimalName } from '../animals/pictures';
 import { Lallipall } from '../lallipall/Lallipall';
 import { Thing } from '../pictures/Thing';
-import { Piece } from '../oak/Piece';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Choir, CHOIR_FOOT } from './Choir';
-import { GUEST_SIZES, GUEST_SPOTS, HIS_PLACE, SPOTS, thingLayers, type Layer } from './pictures';
-
-const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
-  bear: { name: 'bear', size: 1 },
-  hare: { name: 'rabbit', size: 0.8 },
-  hedgehog: { name: 'hedgehog', size: 0.85 },
-  owl: { name: 'owl', size: 0.82 },
-  fox: { name: 'fox', size: 0.92 },
-  frog: { name: 'frog', size: 0.75 },
-};
+import { Resident } from './Resident';
+import {
+  GUEST_SIZES,
+  GUEST_SPOTS,
+  HIS_PLACE,
+  LIVING,
+  SPOTS,
+  thingLayers,
+  type Layer,
+} from './pictures';
 
 /** A guest who stands lower than this is in the choir's way. */
 const CHOIR_ROW = 590;
@@ -49,6 +40,9 @@ const Laid: React.FC<{ layer: Layer; className: string; thing?: CampThing | unde
   />
 );
 
+/** Told who was touched, by the name of its voice; Lallipall is `him`. */
+export type CampTouch = (who: string) => void;
+
 interface CampProps {
   camps: Camps;
   place: CampPlace;
@@ -57,8 +51,8 @@ interface CampProps {
   fresh?: CampThing | Guest | null;
   /** The child's song, sung before the camp, and the place in it that sounds now. */
   singing?: { song: MySong; at: number } | null;
-  /** He comes bouncing, and jumps when he is touched; without it the camp is only looked at. */
-  onTouchHim?: () => void;
+  /** Who is touched hops and calls, and Lallipall comes bouncing; without it the camp is only looked at. */
+  onTouch?: CampTouch;
 }
 
 export const Camp: React.FC<CampProps> = ({
@@ -67,9 +61,11 @@ export const Camp: React.FC<CampProps> = ({
   guests,
   fresh = null,
   singing = null,
-  onTouchHim,
+  onTouch,
 }) => {
   const t = useTranslation();
+  // While the choir sings, nobody calls over it.
+  const touchOf = (who: string) => (onTouch && !singing ? () => onTouch(who) : undefined);
   const things = camps.things[place];
   const animals = animalsIn(camps, place);
   const newcomer = fresh !== null ? animals[things.findIndex((one) => one === fresh)] : undefined;
@@ -93,13 +89,14 @@ export const Camp: React.FC<CampProps> = ({
       return {
         foot: y,
         piece: (
-          <Animal
+          <Resident
             key={who}
             {...LIVING[who]}
             x={x}
             y={y}
-            act="idle"
-            className={who === newcomer ? 'camp-moves-in' : ''}
+            comes={who === newcomer}
+            onTouch={touchOf(LIVING[who].name)}
+            label={t.camp.animals[who]}
           />
         ),
       };
@@ -112,13 +109,14 @@ export const Camp: React.FC<CampProps> = ({
           foot: y,
           piece: (
             <span key={who} data-camp-guest={who}>
-              <Animal
+              <Resident
                 name={who}
                 x={x}
                 y={y}
                 size={GUEST_SIZES[who]}
-                act="idle"
-                className={who === fresh ? 'camp-moves-in' : ''}
+                comes={who === fresh}
+                onTouch={touchOf(who)}
+                label={t.camp.guests[who]}
               />
             </span>
           ),
@@ -144,9 +142,9 @@ export const Camp: React.FC<CampProps> = ({
         <Lallipall
           key="lallipall"
           {...HIS_PLACE}
-          arrives={onTouchHim !== undefined}
+          arrives={onTouch !== undefined}
           cheers={fresh}
-          onTouch={onTouchHim}
+          onTouch={onTouch && (() => onTouch('him'))}
           label={t.menu.title}
         />
       ),
@@ -154,12 +152,14 @@ export const Camp: React.FC<CampProps> = ({
     {
       foot: SPOTS.squirrel.y,
       piece: (
-        <Piece
+        <Resident
           key="squirrel"
-          name="squirrel-happy-right"
+          name="squirrel-right"
+          who="squirrel"
           {...SPOTS.squirrel}
           size={1.15}
-          act="idle"
+          onTouch={touchOf('squirrel')}
+          label={t.camp.animals.squirrel}
         />
       ),
     },

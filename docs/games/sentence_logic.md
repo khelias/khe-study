@@ -46,6 +46,7 @@ The hiding half stops changing after level 7.
 ## Tried
 
 - Until 2026-12-23 a quiz of twenty small scenes with answer cards. Replaced by the hide and seek: fewer words, each about what is on the screen.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the squirrel hopped as if on a spring and the fox bobbed along. Now the squirrel runs and leaps into the heap, the fox walks, and whoever is found calls in its own voice. A look of the fox takes 2.2 seconds, not 1.7.
 
 ## Next
 

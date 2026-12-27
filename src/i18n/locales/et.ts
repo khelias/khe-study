@@ -774,6 +774,16 @@ export const et = {
     pick: 'Mille me laagrisse paneme?',
     pickLast: 'Laagri viimane asi!',
     invite: 'Kelle kutsume külla?',
+    /** Who lives there, besides the guests. */
+    animals: {
+      bear: 'Karu',
+      hare: 'Jänes',
+      hedgehog: 'Siil',
+      owl: 'Öökull',
+      fox: 'Rebane',
+      frog: 'Konn',
+      squirrel: 'Orav',
+    },
     guests: {
       moose: 'Põder',
       lynx: 'Ilves',

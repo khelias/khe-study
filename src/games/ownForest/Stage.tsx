@@ -159,7 +159,7 @@ export const Walker: React.FC<{
       data-who={tag}
       style={{
         transform: `translate(${x}px, ${y}px)`,
-        transition: going.ms ? `transform ${going.ms}ms linear` : undefined,
+        transition: going.ms ? `transform ${going.ms}ms var(--soft)` : undefined,
         zIndex: z,
       }}
     >

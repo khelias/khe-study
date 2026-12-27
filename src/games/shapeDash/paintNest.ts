@@ -2,7 +2,7 @@
 import { FRIENDS_AT, friendsAt } from '../../meta/nest';
 import { clamp } from '../../utils/clamp';
 import type { Scene } from './paint';
-import { drawOak, drawPiece } from './pictures';
+import { drawOak, drawPiece, drawWaiting } from './pictures';
 
 /** What the nest had when the round began, and what this round brought; it lands on the heap. */
 export interface Nest {
@@ -75,7 +75,7 @@ export function drawNest(ctx: CanvasRenderingContext2D, scene: Scene, x: number)
     ctx.save();
     ctx.translate(x + dx, -up - (still ? 0 : 5 * Math.abs(Math.sin(state.time * 5 + i))));
     ctx.scale(i % 2 ? -FRIEND_SIZE : FRIEND_SIZE, FRIEND_SIZE);
-    drawPiece(ctx, 'wait');
+    drawWaiting(ctx, still ? 'stand' : 'idle', i + 2, state.time * 1000);
     ctx.restore();
   }
 }

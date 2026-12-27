@@ -26,6 +26,10 @@ cream = mat("fff6e2", 0.5)
 black = mat("15120f", 0.15, coat=1)
 
 
+def fur(colour):
+    return mat(colour, 0.75, bump=0.3, scale=120)
+
+
 def smooth(a, b, x):
     x = clamp((x - a) / (b - a))
     return x * x * (3 - 2 * x)
@@ -149,18 +153,20 @@ def limb(a, b, r0, r1, n=7):
 
 
 SQUIRREL = 0.94
+PAWS = {
+    "happy": ((-0.115, -0.02, 0.215), (0.115, -0.02, 0.215)),
+    "oops": ((-0.030, -0.100, 0.150), (0.030, -0.100, 0.150)),
+    "hang": ((-0.046, -0.030, 0.352), (0.046, -0.030, 0.352)),
+    "carry": ((-0.108, -0.024, 0.292), (0.108, -0.024, 0.292)),
+    "low": ((-0.030, -0.050, 0.095), (0.030, -0.050, 0.095)),
+}
 
 
-def squirrel(pose):
+def squirrel(pose, hands=None):
     def draw():
         fur, light = mat("cf6a2c", 0.75, bump=0.3, scale=120), mat("fbe6c6", 0.8)
         o = link(bpy.data.objects.new("squirrel", None), None, (0, 0, 0), (0, 0, -0.22), SQUIRREL)
-        paws = {
-            "happy": ((-0.115, -0.02, 0.215), (0.115, -0.02, 0.215)),
-            "oops": ((-0.030, -0.100, 0.150), (0.030, -0.100, 0.150)),
-            "hang": ((-0.046, -0.030, 0.352), (0.046, -0.030, 0.352)),
-            "carry": ((-0.108, -0.024, 0.292), (0.108, -0.024, 0.292)),
-        }[pose]
+        paws = PAWS[hands or pose]
         ears = {"oops": 0.7, "carry": 0.95}.get(pose, 0.12)
         body = [
             ((0, 0, 0.075), 0.062, (1.05, 0.95, 1.15)),

@@ -1,4 +1,4 @@
-import { animalBox, animalUrl } from '../../components/animals/pictures';
+import { animalBox, animalUrl, SQUIRREL_URLS } from '../../components/animals/pictures';
 import { CLEARING, pieceBox, pieceUrl } from '../../components/oak/pictures';
 import type { PieceBox } from '../../components/world/FlatPiece';
 import { pictureSet } from '../../components/world/pictureSet';
@@ -21,9 +21,9 @@ export const THING_PICTURES: Record<MeadowThing, { url: string; box: PieceBox; s
 export const MEADOW = pictureSet([
   CLEARING.url,
   ...Object.values(THING_PICTURES).map(({ url }) => url),
-  pieceUrl('squirrel-happy'),
-  pieceUrl('squirrel-happy-right'),
-  pieceUrl('squirrel-oops'),
+  ...SQUIRREL_URLS,
+  animalUrl('squirrel-walk'),
+  animalUrl('squirrel-walk-right'),
   ...(['fox', 'fox-right', 'fox-walk', 'fox-walk-right'] as const).map(animalUrl),
   animalUrl('heap'),
   animalUrl('leaf'),

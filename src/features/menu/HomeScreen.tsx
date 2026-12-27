@@ -11,10 +11,11 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSongPlayer } from '../../hooks/useSongPlayer';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
+import { callOut, hushCall, useHush, useVoices } from '../../components/animals/voices';
 import { playMoment } from '../../engine/audio';
-import { hopAndCall } from '../../games/lallipall/sounds';
 import { singersOf } from '../../engine/song';
 import {
+  CAMP_ANIMALS,
   campOffer,
   CAMPS,
   isBare,
@@ -25,9 +26,9 @@ import {
 import { campNow, guestOffer, type Guest } from '../../meta/guests';
 import { nextSlot } from '../../meta/path';
 import { Animal } from '../../components/animals/Animal';
-import { animalBox, animalUrl } from '../../components/animals/pictures';
+import { animalBox, animalUrl, waysOf } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
-import { cardUrl, HIS_PLACE, thingUrls } from '../../components/camp/pictures';
+import { cardUrl, HIS_PLACE, LIVING, thingUrls } from '../../components/camp/pictures';
 import { usePictures } from '../../components/world/pictureSet';
 import logoUrl from '../../components/lallipall/logo.svg';
 import { Scene } from '../../components/scenes/Scene';
@@ -39,9 +40,10 @@ import { focusTopic } from './focusTopic';
 import { learnerName, setLine } from './gameTitle';
 import { CampFull, NextGames, Pick, StageQuestion, type Offered } from './HomePanel';
 import { LearnerDialog } from './LearnerDialog';
+import { touchCamp } from './touchCamp';
 
 /** A picked thing and who comes with it have the screen for themselves this long. */
-const ARRIVES_MS = 2000;
+const ARRIVES_MS = 2300;
 
 /** The singers come before the first note. */
 const CHOIR_COMES_MS = 700;
@@ -109,11 +111,14 @@ export const HomeScreen: React.FC = () => {
   usePictures(song ? singersOf(song).map(animalUrl) : []);
 
   const place = fresh?.place ?? campNow(camps, guests);
+  /** Who comes with the next thing. */
+  const newcomer = CAMP_ANIMALS[camps.things[place].length];
+  const comes = newcomer && LIVING[newcomer].name;
   const things = campOffer(camps, learnerId).map((thing): Offered<CampThing | Guest> => ({
     id: thing,
     take: () => pickCampThing(thing),
     name: t.camp.things[thing],
-    urls: thingUrls(place, thing),
+    urls: [...thingUrls(place, thing), ...(comes ? waysOf(comes) : [])],
     picture: (
       <img
         src={cardUrl(place, thing)}
@@ -130,9 +135,12 @@ export const HomeScreen: React.FC = () => {
           id: guest,
           take: () => askGuest(guest),
           name: t.camp.guests[guest],
-          urls: [animalUrl(guest)],
+          urls: waysOf(guest),
           picture: <GuestPicture name={guest} />,
         }));
+  const callerOf = (id: CampThing | Guest) => (things.length > 0 ? comes : id) ?? '';
+  useVoices(offer.map(({ id }) => callerOf(id)));
+  useHush(soundEnabled);
   const title =
     things.length === 0
       ? t.camp.invite
@@ -163,6 +171,7 @@ export const HomeScreen: React.FC = () => {
   const pick = ({ id, take }: Offered<CampThing | Guest>) => {
     if (!take()) return;
     playMoment('star', soundEnabled, 0.25);
+    if (!singing) callOut(callerOf(id), soundEnabled);
     setFresh({ picked: id, title, offer, owed, place, by: learnerId });
   };
 
@@ -201,7 +210,7 @@ export const HomeScreen: React.FC = () => {
           guests={guests}
           fresh={fresh?.picked ?? null}
           singing={singing}
-          onTouchHim={() => hopAndCall(soundEnabled)}
+          onTouch={(who) => touchCamp(who, soundEnabled)}
         />
       </Scene>
 
@@ -241,7 +250,11 @@ export const HomeScreen: React.FC = () => {
             type="button"
             data-testid="my-song"
             aria-label={formatText(singing ? t.songs.stop : t.songs.mine)}
-            onClick={() => (singing ? stop() : sing(song, CHOIR_COMES_MS))}
+            onClick={() => {
+              hushCall();
+              if (singing) stop();
+              else sing(song, CHOIR_COMES_MS);
+            }}
             className="ui-btn mt-2 min-h-12 whitespace-nowrap px-4 text-[17px] max-[359px]:min-h-11 max-[359px]:px-3 max-[359px]:text-[15px]"
           >
             <Music size={24} strokeWidth={2.5} aria-hidden />

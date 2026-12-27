@@ -314,7 +314,7 @@ const Squirrel: React.FC<{ world: Fall }> = ({ world }) => {
           ? 'catcher-walk-right'
           : 'catcher-walk'
         : 'catcher';
-  return <Thing key={name} name={name} size={SQUIRREL} act={world.rest > 0 ? 'sing' : 'idle'} />;
+  return <Thing name={name} size={SQUIRREL} act={world.rest > 0 ? 'sing' : 'idle'} />;
 };
 
 /** The picture and a place for every letter of its name. */

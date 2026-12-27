@@ -5,7 +5,7 @@ import camp from './art/camp.json';
 import places from './art/places.json';
 
 const URLS = byName(
-  import.meta.glob<string>('./art/*.webp', {
+  import.meta.glob<string>('./art/*.{webp,avif}', {
     eager: true,
     query: '?url&no-inline',
     import: 'default',
@@ -17,7 +17,7 @@ type Piece = keyof typeof places;
 type Place = readonly [number, number, number, number, number];
 
 export const CAMP = { url: URLS.camp!, width: 1860, height: 924, ...camp };
-export const OWL = { url: URLS.owl!, place: placeOf('owl') };
+export const OWL = { url: URLS.owl!, box: places.owl };
 export const HAND_URL = HAND;
 /** Where in the hand's picture the fingertip is, as a share of its width. */
 export const FINGERTIP = { x: 0.42, y: 0.04 };

@@ -9,16 +9,18 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
-from scenery import SQUIRREL, catch_shadows, flat_camera, group, put_under, sky, squirrel  # noqa: E402
+import joints  # noqa: E402
+from scenery import catch_shadows, flat_camera, group, sky  # noqa: E402
 from kit import ball, cycles, fin, link, mat, sc, tube  # noqa: E402
 
 PER_UNIT, PITCH, P = 230, 15, math.pi
 R = random.Random(5)
 LEAF = 0.15
+SIZE = 0.95  # the squirrel's beside the oak's
 COLOURS = {"leaf-gold": "f2a90f", "leaf-orange": "ea7a1c", "leaf-red": "e25a3c", "leaf-green": "8fb52c"}
 
 
@@ -46,16 +48,15 @@ def basket(par, at, tilt=0.0):
         one.rotation_euler = (R.uniform(-0.5, 0.5), R.uniform(-0.5, 0.5), a)
 
 
-def catcher(pose):
-    def draw():
-        put_under(group(rot=(0, 0, 0), size=0.95), squirrel(pose))
-        root = next(o for o in bpy.data.objects if o.name.startswith("squirrel"))
-        if pose == "carry":
-            basket(root, (0, -0.012, 0.292))
-        else:
-            basket(root, (0.012, -0.012, 0.262), 0.32)
-
-    return draw
+def catcher(name):
+    """the squirrel on its joints, with the basket on its head; what sets the scene for each of its frames"""
+    wrong, walks, right = "oops" in name, "walk" in name, "right" in name
+    body = joints.Body("squirrel", joints.squirrel("oops" if wrong else "carry", SIZE, -0.22), joints.UPRIGHT)
+    at, tilt = ((0.012, -0.012, 0.262), 0.32) if wrong else ((0, -0.012, 0.292), 0)
+    basket(body.head, Vector(at) - body.pivot, tilt)
+    if wrong:
+        return joints.setting(body, joints.handed(joints.REST_ACTS, "oops"), right)
+    return joints.carrying(body, walks, right)
 
 
 def leaf(name):
@@ -106,12 +107,9 @@ def chestnut():
 
 
 ALL = {
-    "catcher": (catcher("carry"), alive.POSES, False),
-    "catcher-walk": (catcher("carry"), alive.STEPS, False),
-    "catcher-walk-right": (catcher("carry"), alive.STEPS, True),
-    "catcher-oops": (catcher("oops"), alive.BLINK, False),
-    **{name: (leaf(name), None, False) for name in COLOURS},
-    "chestnut": (chestnut, None, False),
+    **dict.fromkeys(("catcher", "catcher-walk", "catcher-walk-right", "catcher-oops")),
+    **{name: leaf(name) for name in COLOURS},
+    "chestnut": chestnut,
 }
 
 if __name__ == "__main__":
@@ -120,20 +118,18 @@ if __name__ == "__main__":
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         R.seed(5)
-        draw, frames, right = ALL[name]
-        draw()
-        pose = frames and alive.living("squirrel", frames, right)
-        runs = "walk" in name
-        if runs:  # the squirrel turns the way it runs, as the other animals do
-            for o in sc.collection.objects:
-                o.matrix_world = Matrix.Rotation(0.75 if right else -0.75, 4, "Z") @ o.matrix_world
-        side = 190 if frames else 100
-        flat_camera(side, side, PER_UNIT, PITCH, (0, 0, 0.27 if frames else 0))
-        if frames:
+        living = name.startswith("catcher")
+        pose = catcher(name) if living else ALL[name]()
+        frames = range(joints.RISE + joints.CYCLE if "walk" in name else len(joints.REST_ACTS)) if living else ()
+        side = 190 if living else 100
+        flat_camera(side, side, PER_UNIT, PITCH, (0, 0, 0.27 if living else 0))
+        if living:
             catch_shadows()
         sky()
-        cycles(int(SAMPLES), round(side * float(SCALE)), round(side * float(SCALE)))
+        cycles(int(SAMPLES), *[round(side * float(SCALE) * (2 / 3 if living else 1))] * 2)
         sc.view_settings.exposure = 0.42
         sc.render.film_transparent = True
         alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
+        if living:
+            joints.mark(OUT, name, joints.UPRIGHT if "walk" in name else None, SIZE * PER_UNIT, joints.RISE)
         print("drawn", name, flush=True)

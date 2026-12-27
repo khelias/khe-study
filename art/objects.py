@@ -113,7 +113,7 @@ def hazelnut(o, x, y, z=0.0):
 
 
 def compare_sizes():
-    put_under(grp((0.045, 0, 0.15), s=0.95), magpie(True))
+    put_under(grp((0.045, 0, 0.15), s=0.95), magpie(1))
     o = grp((0.01, 0, 0), s=0.86)
     for x, y, z in ((-0.14, 0, 0), (0, -0.02, 0), (0.14, 0, 0), (-0.07, 0, 0.105), (0.07, 0, 0.105)):
         hazelnut(o, x, y, z)

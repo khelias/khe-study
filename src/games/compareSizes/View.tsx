@@ -5,6 +5,7 @@
 import React, { useEffect, useRef } from 'react';
 import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { Animal } from '../../components/animals/Animal';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { Leaves } from '../../components/animals/Leaves';
 import { Magpie } from '../../components/animals/Magpie';
 import { OnClearing } from '../../components/oak/Clearing';
@@ -258,7 +259,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
           const { unit, stumps, squirrel, hoards } = layout;
           const counting = phase === 'counting';
           const over = hoards.floor - hoards.nut * 9.4;
-          const wrong = shared && race.grab !== answer;
+          const wrong = shared !== null && race.grab !== answer;
           return (
             <OnClearing layout={layout} layoutRef={layoutRef}>
               {!counting &&
@@ -271,14 +272,12 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     size={SIZE.stump * unit}
                   />
                 ))}
-              <Piece
-                key={wrong ? 'oops' : 'happy'}
-                name={wrong ? 'squirrel-oops' : 'squirrel-happy'}
+              <Squirrel
+                wrong={wrong}
+                cheers={shared !== null && !wrong}
                 x={counting ? hoards.left : squirrel.x}
                 y={counting ? over : squirrel.y}
                 size={SIZE.squirrel * unit}
-                act={shared && !wrong ? 'sing' : undefined}
-                className={shared && !wrong ? 'world-hop' : ''}
               />
               {!counting &&
                 SIDES.map((side) => {
@@ -371,9 +370,9 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     <React.Fragment key={side}>
                       <span className="relative block h-6 w-8">
                         {side === 'left' ? (
-                          <Piece name="squirrel-happy" act="stand" x={14} y={23} size={0.34} />
+                          <Animal name="squirrel" act="stand" x={14} y={23} size={0.34} />
                         ) : (
-                          <Animal name="magpie-1" x={19} y={20} size={0.22} />
+                          <Animal name="magpie" act="stand" x={19} y={20} size={0.22} />
                         )}
                       </span>
                       <span>

@@ -6,7 +6,12 @@ import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { SentenceLogicProblem } from '../../../types/game';
 import { SentenceLogicView } from '../View';
 
-vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
+vi.mock('../../../engine/audio', () => ({
+  playSound: vi.fn(),
+  playMoment: vi.fn(),
+  playRecording: vi.fn(),
+  fetchRecording: vi.fn(),
+}));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
   pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
@@ -175,7 +180,7 @@ describe('SentenceLogicView', () => {
     expect(said()).toBe('Rebane vaatab kivi taha ja puu alla. Peida orav mujale!');
     fireEvent.click(heap('Maja ees'));
     expect(onAnswer).toHaveBeenCalledTimes(5);
-    wait(4600);
+    wait(5600);
     expect(onAnswer).toHaveBeenCalledTimes(6);
     expect(onAnswer).toHaveBeenLastCalledWith(true, undefined);
     expect(said()).toBe('Rebane ei leidnud oravat!');
@@ -188,7 +193,7 @@ describe('SentenceLogicView', () => {
     findAll();
     wait(1500);
     fireEvent.click(heap('Puu all'));
-    wait(4200);
+    wait(5000);
     expect(onAnswer).toHaveBeenLastCalledWith(false, undefined);
     expect(said()).toBe('Rebane leidis orava üles! Ta vaatas puu alla.');
     wait(2700);

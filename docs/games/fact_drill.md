@@ -42,6 +42,7 @@ A win before the rival is 60% along skips one rival; a loss goes back one. A lea
 - Until 2026-12-24: a 60-second quiz counting answers and asking for nine in ten right. Dropped for the race.
 - 2026-12-24: a keypad, replaced the same day by three stones.
 - 2026-12-26: a won race's pace became a record.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: both runners slid between leaps. Now they run up and leap, with steps for the way they come.
 
 ## Next
 

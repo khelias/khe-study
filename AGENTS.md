@@ -86,8 +86,9 @@ the child turns. Lenda, Lallipall! (`lallipall`), a game only for fun, is live 3
 scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
 `node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. They
+moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
+joints (`art/joints.py`, `Alive`), with one for each way it goes, and calls in its real voice
+(`callOut` in `src/components/animals/voices.ts`). They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -99,7 +100,7 @@ rerun it rather than editing the JSON. A constellation's folk names and story
 in the locales need a source in
 `src/curriculum/packs/astronomy/folkSources.ts`, which `packs.test.ts` checks.
 What Oma mets says of an animal
-needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
+needs its source beside it in `src/curriculum/packs/nature/`; every animal's voice is a recording with its
 licence in `art/voices.py`; the forest and its book are
 `forest` beside `meta` in the learner's profile (store v18). The repo is all rights reserved, no longer MIT (`LICENSE`): a new picture, sound or text by
 others needs a licence that allows a paid app, and its text in `public/licenses/`.

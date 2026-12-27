@@ -41,6 +41,7 @@ A tap uncovers a heap, a second tap another; a pair goes to whoever found it, wh
 ## Tried
 
 - Until 2026-12-24 plain memory cards, turned over alone. Dropped: nobody to win against and no reason to watch.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the magpie and the pictures' animals called in computed notes. A turned picture now calls in the animal's real voice, a mouse in its note.
 
 ## Next
 

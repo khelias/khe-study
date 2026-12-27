@@ -3,10 +3,10 @@
  * and its word, or a sum and its answer. Whoever finds a pair goes on.
  */
 import React, { useRef } from 'react';
+import { Animal } from '../../components/animals/Animal';
 import { Magpie } from '../../components/animals/Magpie';
 import { useFirstMove } from '../../components/markFirst';
 import { Clearing } from '../../components/oak/Clearing';
-import { Piece } from '../../components/oak/Piece';
 import { PaidHintButtons } from '../../components/shared';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
@@ -102,7 +102,7 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
   const names = up.map((heap) => faceAt(board, play, heap).name);
   const [first = '', more = ''] = saying(play, board, text).map((line) => formatText(line));
   const over = play.phase === 'over' || play.phase === 'lost';
-  const mood = over ? isWon(play) && 'duel-cheers' : play.turn === 'child' && 'duel-turn';
+  const won = over && isWon(play);
   // The hand turns over the pair the magpie has shown.
   const next =
     play.open.length === 0 ? pairShown(problem)[0] : partnerOf(board, play, play.open[0]!);
@@ -183,10 +183,13 @@ export const MagpieMemoryView: React.FC<MagpieMemoryViewProps> = ({
                   </div>
                 ))}
                 <span aria-hidden>
-                  <Piece
-                    name="squirrel-happy-right"
+                  <Animal
+                    // It may be singing for its turn already, and sings anew when it wins.
+                    key={String(won)}
+                    name="squirrel-right"
                     {...players.child}
-                    className={mood || undefined}
+                    act={won || (play.turn === 'child' && !over) ? 'sing' : 'idle'}
+                    className={won ? 'world-cheers' : ''}
                   />
                 </span>
                 {PLAYERS.map((who) => {

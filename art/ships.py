@@ -12,7 +12,6 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import alive  # noqa: E402
 from scenery import (  # noqa: E402
     black,
     brass,
@@ -25,7 +24,6 @@ from scenery import (  # noqa: E402
     lerp,
     painted,
     pale,
-    put_under,
     rippled,
     rope,
     rough,
@@ -33,10 +31,9 @@ from scenery import (  # noqa: E402
     sky,
     smooth,
     spruce,
-    squirrel,
     wood,
 )
-from kit import ball, box, clamp, cut, cyl, cycles, fin, glow, lin, link, mat, sc, tube  # noqa: E402
+from kit import ball, box, clamp, cut, cyl, cycles, fin, glow, lin, link, mat, sc, shoot, tube  # noqa: E402
 
 OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 C, SQUARE, PITCH = 0.28, 66, 54
@@ -296,10 +293,6 @@ def tray():
     cyl(dark_wood, 0.075, 0.012, (0, 0, 0.006), None, n=40, bevel=0.004)
 
 
-def gunner(pose):
-    return lambda: put_under(group(rot=(0, 0, 0.2), size=0.82), squirrel(pose))
-
-
 ALL = {
     "lake": lake,
     **{f"net-{n}": net(n) for n in range(4, 8)},
@@ -317,11 +310,7 @@ ALL = {
     "catapult": catapult(False),
     "catapult-fired": catapult(True),
     **{f"block-{i}": block(c) for i, c in enumerate(("e89a10", "2d62b8", "c8323f", "1f5a45"), 1)},
-    **{f"squirrel-{pose}": gunner(pose) for pose in ("happy", "oops")},
 }
-
-
-LIVING = {"squirrel-happy": alive.POSES, "squirrel-oops": alive.BLINK}
 
 
 def clear():
@@ -333,8 +322,6 @@ for name in PIECES or ALL:
     clear()
     R.seed(5)
     ALL[name]()
-    frames = LIVING.get(name)
-    pose = frames and alive.living("squirrel", frames)
     wide = name == "lake"
     size = 1040 if name.startswith(("net", "pier")) else 460 if name.startswith("ship") else 240
     w, h = (LAKE_W, LAKE_H) if wide else (size, size)
@@ -345,9 +332,9 @@ for name in PIECES or ALL:
         below = box(mat("3f7f86", 0.6), (30, 30, 0.01), (0, 0, -0.04), None, bevel=0)
         below.visible_camera = False
     sky()
-    scale = float(SCALE) * (0.4 if wide else 2.5 / 3 if frames else 1)
+    scale = float(SCALE) * (0.4 if wide else 1)
     cycles(int(SAMPLES), round(w * scale), round(h * scale))
     sc.view_settings.exposure = 0.42
     sc.render.film_transparent = not wide
-    alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
+    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
     print("drawn", name, flush=True)

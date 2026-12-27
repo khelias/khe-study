@@ -26,24 +26,48 @@ def folder(name, under=components):
 
 
 def drawings():
-    """each piece's name and pictures: one, or the frames NAME@0.png, NAME@1.png and so on of a living one"""
+    """each piece's name and pictures: one, or the frames NAME@0.png, NAME@1.png and so on of a living one, opened one
+    piece at a time, since all the animals at once would fill the memory"""
     found = {}
     for path in drawn.glob("*.png"):
         name, _, frame = path.stem.partition("@")
         found.setdefault(name, []).append((int(frame or 0), path))
-    return [(name, [Image.open(path) for _, path in sorted(found[name])]) for name in sorted(found)]
+    for name in sorted(found):
+        yield name, [Image.open(path) for _, path in sorted(found[name])]
 
 
-def cut_strip(pictures, box):
-    """the same box of every frame, side by side, each with a clear edge so that none shows in the next one"""
+def cut_strip(pictures, box, columns=None):
+    """the same box of every frame, side by side or `columns` to a row, each with a clear edge so that none shows in
+    the next one"""
     left, top, right, bottom = box
     if len(pictures) > 1:
         left, right = left - 2, right + 2
-    wide = right - left
-    strip = Image.new("RGBA", (wide * len(pictures), bottom - top))
+    if columns:
+        top, bottom = top - 2, bottom + 2
+    wide, high, columns = right - left, bottom - top, columns or len(pictures)
+    strip = Image.new("RGBA", (wide * columns, high * math.ceil(len(pictures) / columns)))
     for i, picture in enumerate(pictures):
-        strip.paste(picture.crop((left, top, right, bottom)), (i * wide, 0))
-    return strip, (left, top, wide, bottom - top)
+        strip.paste(picture.crop((left, top, right, bottom)), (i % columns * wide, i // columns * high))
+    return strip, (left, top, wide, high)
+
+
+def marked():
+    """what the scripts wrote beside their pictures, by the piece"""
+    return {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
+
+
+def columns_of(mark):
+    """how many frames of one that lives go to a row; None for one that does not"""
+    return 6 if "rests" in mark else (5 if mark["rises"] else 4) if "goes" in mark else None
+
+
+def save(strip, path, mark=None, **webp):
+    """A grid of frames goes as AVIF, half of what WebP takes. An older picture of the same piece goes."""
+    if columns_of(mark or {}):
+        path.with_suffix(".webp").unlink(missing_ok=True)
+        strip.save(path.with_suffix(".avif"), quality=58, speed=3)
+    else:
+        strip.save(path.with_suffix(".webp"), method=6, **webp)
 
 
 def union(boxes):
@@ -51,9 +75,13 @@ def union(boxes):
     return min(lefts), min(tops), max(rights), max(bottoms)
 
 
-def place_of(box, scale, frames):
-    """left, top, width and height in units, and how many frames where there are more than one"""
-    return [round(n / scale, 1) for n in box] + ([frames] if frames > 1 else [])
+def place_of(box, scale, frames, mark=None):
+    """left, top, width and height in units, and how many frames where there are more than one; of one that lives also how
+    many go to a row, and of one that goes how far a cycle takes it and in how many frames it gets up"""
+    place = [round(n / scale, 1) for n in box] + ([frames] if frames > 1 else [])
+    if columns := columns_of(mark or {}):
+        place += [columns] + ([mark["goes"], mark["rises"]] if "goes" in mark else [])
+    return place
 
 
 def write_json(path, value):
@@ -62,7 +90,7 @@ def write_json(path, value):
 
 def merged(to, before, places):
     """the places of the pieces drawn this time over those of the others that still have a picture"""
-    kept = {name: box for name, box in before.items() if (to / f"{name}.webp").exists()}
+    kept = {name: box for name, box in before.items() if any((to / f"{name}.{kind}").exists() for kind in ("webp", "avif"))}
     return dict(sorted({**kept, **places}.items()))
 
 
@@ -110,15 +138,16 @@ def objects():
         picture.save(to / f"{path.stem}.webp", quality=84, method=6)
 
 
-def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None, quality=82):
+def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None, quality=82, marks=None):
     """pieces drawn by a camera without perspective, each kept as its box round the point it stands on, in units;
     `shade` says from where to where, right of that point, a piece's long shadow fades away, `shares` which were drawn
     at a share of the scale, `tiles` which stand side by side and so keep all
-    their width, and `feet` how far under its point a piece is seen"""
+    their width, `feet` how far under its point a piece is seen, and `marks` what `marked` says of each"""
     places = {}
     for name, pictures in drawings():
         if name in whole:
             continue
+        mark = (marks or {}).get(name, {})
         width, height = pictures[0].size
         scale = full * (shares or {}).get(name, 1)
         keep = Image.new("L", (width, 1), 255)
@@ -127,6 +156,10 @@ def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None, quali
             across = [(x - width / 2) / scale for x in range(width)]
             keep.putdata([round(255 * min(1, max(0, (end - x) / (end - start)))) for x in across])
         keep = keep.resize((width, height))
+        if columns_of(mark) and name in (feet or {}):  # the haze before its feet goes too: a grid pays for it in every frame
+            under = Image.new("L", (1, height), 255)
+            under.putdata([round(255 * min(1, max(0, (feet[name] - (y - height / 2) / scale) / 10))) for y in range(height)])
+            keep = ImageChops.multiply(keep, under.resize((width, height)))
         for picture in pictures:
             picture.putalpha(ImageChops.multiply(solid(picture.getchannel("A")), keep))
         left, top, right, bottom = union(p.getchannel("A").getbbox() for p in pictures)
@@ -134,9 +167,9 @@ def flat(to, full, whole=(), shade=None, shares=None, tiles=(), feet=None, quali
             left, right = 0, width
         if name in (feet or {}):
             bottom = min(bottom, math.ceil(height / 2 + feet[name] * scale))
-        strip, (left, top, *size) = cut_strip(pictures, (left, top, right, bottom))
-        strip.save(to / f"{name}.webp", quality=quality, method=6)
-        places[name] = place_of((left - width / 2, top - height / 2, *size), scale, len(pictures))
+        strip, (left, top, *size) = cut_strip(pictures, (left, top, right, bottom), columns_of(mark))
+        save(strip, to / name, mark, quality=quality)
+        places[name] = place_of((left - width / 2, top - height / 2, *size), scale, len(pictures), mark)
     return places
 
 
@@ -147,8 +180,7 @@ def background(name, to):
 
 def ships():
     to = folder("battlelearn/art", source / "games")
-    shares = {name: 2.5 / 3 for name, pictures in drawings() if len(pictures) > 1}  # as in ships.py
-    write_places(to, flat(to, 3, ("lake",), shares=shares))
+    write_places(to, flat(to, 3, ("lake",)))
     background("lake", to)
 
 
@@ -193,7 +225,7 @@ def run():
     shares = {**dict.fromkeys(slope, 0.6), **dict.fromkeys(("rope-post", "foot", *ends), 0.7)}
     # The game shows the slope to 105 units under the boards, and the highest of eight waves stands 280 over them.
     feet = {**dict.fromkeys(slope, 110), "wave": 390}
-    places = flat(to, 3.5, strips, shares=shares, tiles=(*slope, "foot", "rope-beam"), feet=feet)
+    places = flat(to, 3.5, strips, shares=shares, tiles=(*slope, "foot", "rope-beam"), feet=feet, marks=marked())
     for name in strips:
         if not (drawn / f"{name}.png").exists():
             continue
@@ -221,7 +253,7 @@ def run():
 
 def animals():
     to = folder("animals/art")
-    marks = {path.stem: json.loads(path.read_text()) for path in drawn.glob("*.json")}
+    marks = marked()
     shares = {name: mark["share"] for name, mark in marks.items()}
 
     def shade(name, pictures):
@@ -230,9 +262,10 @@ def animals():
             return None
         body = union(p.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox() for p in pictures)
         end = (body[2] - pictures[0].width / 2) / (3 * shares[name])
-        return end, end + 62 / shares[name]
+        return end, end + (62 if shares[name] == 1 else 50)
 
-    places = flat(to, 3, (), shade, shares)
+    feet = {name: mark["ground"] + 17 for name, mark in marks.items() if columns_of(mark) and mark["ground"] is not None}
+    places = flat(to, 3, (), shade, shares, feet=feet, marks=marks)
     for name, box in places.items():
         box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
     write_places(to, places)
@@ -335,7 +368,7 @@ def railway():
 
 def fall():
     """The squirrel stands on the ground, a leaf hangs round its middle; heights as `target` in fall.py."""
-    to, places = folder("wordCascade/art", source / "games"), {}
+    to, places, marks = folder("wordCascade/art", source / "games"), {}, marked()
     for name, pictures in drawings():
         living = name.startswith("catcher")
         side = pictures[0].width
@@ -351,10 +384,11 @@ def fall():
                 light = ImageChops.multiply(shown, fade.resize((side, side)))
                 picture.putalpha(ImageChops.lighter(light, shown.point(lambda a: a if a > 235 else 0)))
         box = union(p.getchannel("A").getbbox() for p in pictures)
-        strip, (left, top, wide, high) = cut_strip(pictures, box)
-        strip.save(to / f"{name}.webp", quality=78, method=6)
+        mark = marks.get(name, {})
+        strip, (left, top, wide, high) = cut_strip(pictures, box, columns_of(mark))
+        save(strip, to / name, mark, quality=78)
         foot = side / 2 + (0.27 * 230 * math.cos(math.radians(15)) * scale if living else 0)
-        places[name] = place_of((left - side / 2, top - foot, wide, high), scale, len(pictures))
+        places[name] = place_of((left - side / 2, top - foot, wide, high), scale, len(pictures), mark)
     write_places(to, places)
 
 
@@ -418,10 +452,11 @@ def stars():
             for picture in pictures:
                 picture.putalpha(solid(picture.getchannel("A"), 4))
         box = union(p.getchannel("A").getbbox() for p in pictures)
-        strip, (left, top, *size) = cut_strip(pictures, box)
-        strip.save(to / f"{name}.webp", quality=70, alpha_quality=80, method=6)
+        mark = {"rests": True} if name == "owl" else {}
+        strip, (left, top, *size) = cut_strip(pictures, box, columns_of(mark))
+        save(strip, to / name, mark, quality=70, alpha_quality=80)
         scale = side / 200 if name == "owl" else side / (2 * reach[who])
-        places[name] = place_of((left - side / 2, top - side / 2, *size), scale, len(pictures))
+        places[name] = place_of((left - side / 2, top - side / 2, *size), scale, len(pictures), mark)
     write_places(to, places)
     if (drawn / "marks.json").exists():
         write_json(to / "camp.json", json.loads((drawn / "marks.json").read_text()))
