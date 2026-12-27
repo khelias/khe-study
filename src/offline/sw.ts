@@ -7,10 +7,13 @@ declare const self: ServiceWorkerGlobalScope;
 declare const __SW_VERSION__: string;
 declare const __SW_BASE__: string;
 declare const __SW_PRECACHE__: readonly string[];
+declare const __SW_PAGES__: readonly string[];
 
 const BASE = __SW_BASE__;
 const SHELL = shellCacheName(__SW_VERSION__);
 const PRECACHE = new Set(__SW_PRECACHE__);
+// A parent's pages beside the app: the saved app in their place would say nothing of them.
+const PAGES = new Set(__SW_PAGES__);
 const NAVIGATION_TIMEOUT_MS = 3000;
 const ASSET_IN_PAGE = new RegExp(`"${BASE}(assets/[^"]+)"`, 'g');
 // khe-sites' file, not the build's; at the root its address matches the pattern above, and a
@@ -101,6 +104,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  if (PAGES.has(url.pathname.slice(BASE.length).replace(/\/$/, ''))) return;
   if (request.mode === 'navigate') {
     event.respondWith(navigate(request));
   } else if (PRECACHE.has(url.pathname.slice(BASE.length))) {

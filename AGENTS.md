@@ -43,8 +43,12 @@ parent's page.
   state, never an accent; `--sun` is the one thing to press next.
 - Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`),
   `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
-  one, `/album` (the kept songs first), `/parent`. A child's screens hold only what a child
+  one, `/album` (the kept songs first), `/parent`; any other address goes home. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
+- A parent's pages for a search engine (`/oppemangud/` and one a subject, ADR 0009 point 9) are
+  `src/pages/`, outside the app and Estonian only. A class's line there says what its start level asks, so a
+  change of a ladder or of `startLevels.ts` changes it in `topics.ts`; a new page also goes into
+  `public/sitemap.xml` and gets its picture by `npx playwright test -c art/pages.config.ts`.
 - The ball of the game for fun is the app's own character (ADR 0009 point 8, with where he is not):
   `src/components/lallipall/` shows him in the camp, on the raft, at a round's end and on the error page. What
   home's panel says is said by him, so its words are "we" and "our". The logo, the icons and the share picture

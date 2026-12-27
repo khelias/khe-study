@@ -259,6 +259,12 @@ The picture chats show for the app's link has him drawn large:
     draw art/him.py -- /tmp/him/model /tmp/large 160 9 none@0
     node art/share.mjs /tmp/large/none@0.png
 
+## The pages for a parent
+
+Their pictures are the games themselves, taken from the dev server with a task on the screen, into `public/pages/`:
+
+    npx playwright test -c art/pages.config.ts
+
 ## The small pictures
 
 `words.json` names the Fluent Emoji file for each emoji of the badges, the

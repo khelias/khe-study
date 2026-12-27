@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { build, type InlineConfig, type Plugin } from 'vite';
 
 const SOURCE_DIR = import.meta.dirname;
 // Licence texts are for reading online, and the share picture is for chat apps.
 const NOT_PRECACHED = /\.(md|txt|xml)$|^share-/;
+// A parent's pages (src/pages/) and their pictures are read online, and a new wording is no new app.
+const NOT_THE_APP = /\/index\.html$|^pages\//;
 
 /** Every file under `dir`, relative to it. Dotfiles are left out: the deploy's artifact skips them. */
 function filesUnder(dir: string, prefix = ''): string[] {
@@ -41,7 +43,9 @@ export async function writeKillSwitch(outDir: string): Promise<void> {
 }
 
 async function writeWorker(outDir: string, base: string): Promise<void> {
-  const files = filesUnder(outDir);
+  const built = filesUnder(outDir);
+  const files = built.filter((file) => !NOT_THE_APP.test(file));
+  const pages = built.filter((file) => file.endsWith('/index.html')).map((file) => dirname(file));
   const hash = createHash('sha256');
   for (const file of files) hash.update(file).update(readFileSync(join(outDir, file)));
   for (const file of filesUnder(SOURCE_DIR)) hash.update(readFileSync(join(SOURCE_DIR, file)));
@@ -51,6 +55,7 @@ async function writeWorker(outDir: string, base: string): Promise<void> {
       __SW_VERSION__: JSON.stringify(hash.digest('hex').slice(0, 12)),
       __SW_BASE__: JSON.stringify(base),
       __SW_PRECACHE__: JSON.stringify(['', ...shell]),
+      __SW_PAGES__: JSON.stringify(pages),
     }),
   );
 }

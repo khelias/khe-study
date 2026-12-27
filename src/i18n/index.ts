@@ -55,7 +55,7 @@ export function setDocumentTitle(
 ): void {
   if (typeof document === 'undefined') return;
   const appTitle = translations[locale].menu.title;
-  const alone = MOVED ? appTitle : `${appTitle} | KHE Games`;
+  const alone = MOVED ? translations[locale].menu.siteTitle : `${appTitle} | KHE Games`;
   document.title = pageTitle ? `${pageTitle} | ${appTitle}` : alone;
 }
 

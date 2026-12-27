@@ -10,8 +10,8 @@ import {
   test,
   type Page,
 } from './fixtures';
+import { layAnswer, loose } from './oakLog';
 
-const log = (page: Page) => page.getByTestId('oak-log');
 const lives = (page: Page) => page.getByTestId('round-lives');
 const laid = (page: Page) =>
   page
@@ -21,28 +21,11 @@ const laid = (page: Page) =>
         .sort((a, b) => Number(a.getAttribute('data-laid')) - Number(b.getAttribute('data-laid')))
         .map((block) => block.textContent),
     );
-/** A loose block with this text. */
-const loose = (page: Page, text: string) =>
-  page
-    .locator('.oak-block:not([data-laid])')
-    .filter({ hasText: new RegExp(`^${text}$`) })
-    .first();
-
 async function openOak(page: Page, slug: string, seed = 3): Promise<void> {
   await page.goto(`/games/${slug}?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
-}
-
-/** Lays the task's answer on the log. */
-async function layAnswer(page: Page): Promise<void> {
-  const parts = ((await log(page).getAttribute('data-qa-answer')) ?? '').split('|');
-  const filled = await page
-    .locator('.oak-block[data-laid]')
-    .evaluateAll((blocks) => blocks.map((block) => Number(block.getAttribute('data-laid'))));
-  for (const [place, part] of parts.entries())
-    if (!filled.includes(place)) await loose(page, part).click();
 }
 
 for (const [slug, size] of [

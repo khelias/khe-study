@@ -1,6 +1,6 @@
 # ADR-0009: The app has a look of its own, light, in the lit world
 
-- **Status:** Accepted (2026-12-23), amended 2026-12-24, 2026-12-25, 2026-12-26 and 2026-12-27
+- **Status:** Accepted (2026-12-23), amended 2026-12-24, 2026-12-25, 2026-12-26, 2026-12-27 and 2026-12-28
 - **Supersedes:** [ADR-0004](0004-dark-theme-and-light-stage.md)
 - **Superseded by:** none
 - **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md) (point 7 amended), [ADR-0007](0007-immersive-play-area-and-webgl.md), [ADR-0008](0008-lit-world-in-pictures.md), [estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md) point 17
@@ -19,8 +19,13 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 6. **The paints.** The games' own play areas still name Tailwind's palette; `src/games/paints.css` moves each hue to a paint of the lit world and keeps its lightness, so contrast stays. A game that moves into the world stops needing it. The last one did on 2026-12-24, and the file is gone.
 7. **Signs in place of words** (2026-12-24). What a child presses carries the sign it knows from other games: play, next, again, home, pause, a lamp for hints, three stars at a round's end. The words are for a screen reader, and for the parent's page and the picker. Where a child has to choose, the words stand beside the picture and the sign: a game's name on its card, a thing's under it, and one line for what three games bring (2026-12-25). A sign no other game has taught, as the one that keeps a song, has its name beside it but on the narrowest phones (2026-12-26). One button on a screen has the sun's colour. A game with paid hints has their lamp alone, and its tips are in how to play. A round's end shows no score: the stars, how far the next level is and how to go on are enough for a child, and the scores, with the sums that go wrong the most, stay in the parent's statistics. The child's own record is the one number there (2026-12-26, ADR-0005 point 4).
 8. **Lallipall is the one whose app this is** (2026-12-26). The ball of the game for fun is the one who speaks, waits, travels and is glad with the child, and he has a place only where one of those happens. At the first start he says who he is. On home he bounces into the camp, wearing the hat won in his own game, says what the panel under him says ("we" and "our camp"), jumps when a new thing comes, and jumps and calls when he is touched. He rides the raft on the map. At a round's end he comes in and is glad when the goal is reached, and sits by quietly when the lives run out: he never laughs at a mistake. When something breaks, he is on the page that says so. He is in no other game, where the child has its task and that place its own animals, nor on the picker, in the album, on buttons or in a hint. The parent's page only names him. One component draws him everywhere (`src/components/lallipall/`), from the game's own model. His face and voice stay in this app and its share picture (`LICENSE`), so other pages have the name and a mark without a face. He has five friends, who for now are only in his own game (2026-12-26): the app has one face. The game for fun is now Lenda, Lallipall!, so that the app and one game in it do not share a name. The address and what a learner has stay as they were.
+9. **A parent's search has pages of its own** (2026-12-28). The app's addresses start a game or show a child's screen, and none has a text a search could match, so there is a plain page a subject beside the app (`src/pages/`), in the words a parent types: what is practised, the game at work, and a line for each class that starts the right game at its level. They wear the app's look, are Estonian only and run no script. A child's screens do not link to them, only the parent's page does.
 
 ## Alternatives considered
+
+**The words in the head of each game's address.** Rejected: the page behind it is the game, so there is still nothing to read, and three games practise the times tables.
+
+**The app's routes saved as HTML by a prerender tool.** Rejected: they hold a game and no text.
 
 **Another name for the app** (2026-12-26). Some twenty were looked at when nupukas.ee was found taken. Rejected by the operator: none was as good to say, and none came with someone in it.
 

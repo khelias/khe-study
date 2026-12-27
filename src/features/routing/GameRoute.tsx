@@ -12,6 +12,7 @@ import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
 import { leaveForOldProgress } from '../../move/detour';
+import { CLASS_PARAM, stageFromAddress } from '../../learner/classParam';
 
 /**
  * GameRoute component handles direct navigation to a specific game via URL.
@@ -25,6 +26,7 @@ export const GameRoute: React.FC = () => {
   const [searchParams] = useSearchParams();
   const pathSlot = parsePathSlot(searchParams.get('path'));
   const wantsEndless = searchParams.has('endless');
+  const klass = searchParams.get(CLASS_PARAM);
   const gameState = usePlaySessionStore((state) => state.gameState);
   const startGame = usePlaySessionStore((state) => state.startGame);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
@@ -69,6 +71,9 @@ export const GameRoute: React.FC = () => {
     const visit = `${gameSlug} ${pathSlot} ${endless}`;
     if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
       startedRef.current = visit;
+      const { activeLearnerProfile, setSchoolStage } = useGameStore.getState();
+      const stage = stageFromAddress(klass, activeLearnerProfile);
+      if (stage !== undefined) setSchoolStage(stage);
       // Check "first time" before incrementing so GameScreen can auto-show description
       const { stats, movesShown } = useGameStore.getState().activeLearnerProfile.meta;
       const isFirstTime = (stats?.gamesByType?.[gameId] ?? 0) === 0;
@@ -81,7 +86,17 @@ export const GameRoute: React.FC = () => {
       });
       if (!goesOn) recordGameStart(gameId);
     }
-  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot, wantsEndless, key]);
+  }, [
+    gameSlug,
+    gameState,
+    navigate,
+    startGame,
+    recordGameStart,
+    pathSlot,
+    wantsEndless,
+    klass,
+    key,
+  ]);
 
   // Render appropriate screen based on game state
   if (gameState === 'playing') {

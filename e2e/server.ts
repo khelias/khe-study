@@ -26,9 +26,12 @@ function serve(dir: string, base: string, port: number): void {
   const root = resolve(dir);
   createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
-    const relative = path.slice(base.length);
-    let file = join(root, relative);
     const inside = path.startsWith(base);
+    let relative = path.slice(base.length);
+    if (relative.endsWith('/') && existsSync(join(root, relative, 'index.html'))) {
+      relative += 'index.html';
+    }
+    let file = join(root, relative);
     const found = inside && existsSync(file) && statSync(file).isFile();
     const noFallback = relative.startsWith('assets/') || relative === 'sw.js';
     if (!inside || (!found && noFallback)) {
