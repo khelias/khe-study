@@ -340,3 +340,34 @@ test('says so where there is no 3D', async ({ page }) => {
   await page.goto('/study/games/lallipall');
   await expect(page.getByRole('alert')).toContainText('ei tööta');
 });
+
+test('the draft at ?proov: a friend is put on the stone, a track is cleared, and there is a way back', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.goto('/study/games/lallipall?proov');
+  const draft = page.getByTestId('lalli-draft');
+  await expect(draft).toHaveAttribute('data-phase', 'aim', SLOW);
+  // Keys are heard once the track is laid.
+  await expect(page.getByTestId('lalli-crates')).toHaveAttribute('data-left', '2', SLOW);
+  // Throws are not counted out: a miss is followed by another, a little harder or softer.
+  for (const harder of [1, -1, 2, -2, 3, 4]) {
+    await throwByKeys(page, harder, 0);
+    await expect(draft).toHaveAttribute('data-phase', 'fly', SLOW);
+    await expect(draft).toHaveAttribute('data-phase', /aim|done/, SLOW);
+    if ((await draft.getAttribute('data-phase')) === 'done') break;
+  }
+  await expect(page.getByTestId('lalli-draft-end')).toBeVisible();
+
+  for (let level = 1; level < 6; level++)
+    await page.getByRole('button', { name: 'Järgmine tase' }).click();
+  await expect(draft).toHaveAttribute('data-number', '16');
+  await expect(draft).toHaveAttribute('data-phase', 'aim', SLOW);
+  const ossu = draft.locator('[data-friend=ossu]');
+  await expect(ossu).not.toHaveClass(/lalli-placed/);
+  await ossu.click();
+  await expect(ossu).toHaveClass(/lalli-placed/);
+
+  await draft.getByRole('button', { name: 'Tagasi' }).click();
+  await waits(page);
+});

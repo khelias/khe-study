@@ -134,6 +134,11 @@ const FlightPad: React.FC<FlightPadProps> = ({ label, fieldRef, off, points, ste
           else onTap();
         }}
         onPointerMove={(event) => {
+          // A finger that was down before she could be steered.
+          if (steers && !off && !held.current && event.buttons > 0) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            held.current = { id: event.pointerId, ...at(event), shows: false };
+          }
           const from = held.current;
           if (from?.id !== event.pointerId) return;
           const { x, y } = at(event);

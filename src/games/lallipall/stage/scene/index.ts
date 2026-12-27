@@ -25,7 +25,7 @@ import {
 } from 'three';
 import type { Flyer, Friend, Hat } from '../../../../engine/lallipall';
 import { clamp } from '../../../../utils/clamp';
-import type { Place } from '../../tracks';
+import type { Dweller, Place } from '../../tracks';
 import { CRATE, RADIUS, SHORE, type Point } from '../measures';
 import { cratesOf, type Aim, type Sim, type SimEvent, type Way } from '../sim';
 import { CALM, makeBall, OLIVE, type Face } from './ball';
@@ -40,7 +40,8 @@ import { makeEye, type Free, type Watch } from './eye';
 import { HIDES_LOCKS, LEAVES_TUFT, makeHat, SPINS } from './hats';
 import { makePlaces } from './places';
 import { addShore, addStand, addWall, crateGeometry, crateWood, makeBouncer } from './things';
-import { makeWay } from './way';
+import { makeTrail, makeWay } from './way';
+import { COVERS, makeGear, makeStander } from './gear';
 
 /** How he feels while he waits. */
 export type Mood = 'waits' | 'joy' | 'sad' | 'curious';
@@ -84,6 +85,12 @@ export interface Scene {
   leave: (part: Free | null) => void;
   /** Who is thrown from now on. */
   cast: (who: Flyer) => void;
+  /** Others stand on the track. */
+  restand: () => void;
+  /** Looks over the walls for a moment; unasked not for one who wants little motion. */
+  peek: (asked?: boolean) => void;
+  /** The way of the last throw. */
+  trail: (points: readonly Point[]) => void;
   /** A picture of one of them, for choosing; Lallipall's with this hat. */
   portrait: (who: Flyer, hat: Hat) => string;
   /** What is under a point of the screen: a crate near it, or a place as far off as the crates. */
@@ -120,6 +127,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const places = makePlaces(stage);
   const bits = makeBits(stage, calm);
   const dots = makeWay(stage);
+  const trail = makeTrail(stage);
   const lalli = makeBall();
   const balls = new Map<Friend, Thrown>();
   const ballFor = (who: Flyer): Thrown => {
@@ -203,6 +211,30 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   let rolled = 0;
   let hat: Group | null = null;
   let blades: Object3D | null = null;
+  /** What he has on from a friend, and who that is. */
+  const gears = new Map<Friend, Group>();
+  let geared: Flyer = 'lalli';
+  let opened = 0;
+  /** Seconds it still looks over the walls. */
+  let peeks = 0;
+  let peeked = false;
+  const showHair = (under: Hat, covered = false) => {
+    lalli.hair.tuft.visible = !covered && LEAVES_TUFT.includes(under);
+    lalli.hair.locks.visible = !covered && !HIDES_LOCKS.includes(under);
+  };
+  const gearUp = (who: Flyer) => {
+    if (who === geared || cast !== 'lalli') return;
+    if (geared !== 'lalli') lalli.turner.remove(gears.get(geared)!);
+    geared = who;
+    if (who !== 'lalli') {
+      const gear = gears.get(who) ?? makeGear(who);
+      gears.set(who, gear);
+      lalli.turner.add(gear);
+      opened = 0;
+    }
+    if (hat) hat.visible = !COVERS.has(who);
+    showHair((hat?.name ?? 'none') as Hat, COVERS.has(who));
+  };
   const from = new Vector3();
   const at = new Vector3();
   const before = {
@@ -267,7 +299,58 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     draws(next);
   };
 
+  /** The friends stay made, since a head takes long; the animals stay as they are till the next track. */
+  const standers = new Map<Friend, ReturnType<typeof makeStander>>();
+  const animals = new Map<Dweller, LiveBeast>();
+  let stones = new Group();
+  const clearStones = () => {
+    standers.forEach(({ root }) => stones.remove(root));
+    laid.remove(stones);
+    dispose(stones);
+  };
+  /** Who stands on the track now, and the stones that are free. */
+  const stand = () => {
+    if (!sim) return;
+    clearStones();
+    stones = new Group();
+    laid.add(stones);
+    const { beasts: all, spots = [] } = sim.track;
+    beasts = all.map((one) => {
+      if (one.gives) {
+        const stander = standers.get(one.gives) ?? makeStander(one.gives, calm);
+        standers.set(one.gives, stander);
+        stander.place(one);
+        addShore(stones, place, one);
+        stones.add(stander.root);
+        return stander;
+      }
+      const known = animals.get(one);
+      if (known) return known;
+      const beast = makeBeast(one, models, calm);
+      animals.set(one, beast);
+      addShore(laid, place, one);
+      laid.add(beast.root);
+      return beast;
+    });
+    for (const spot of spots) {
+      if (all.some(({ x, z }) => x === spot.x && z === spot.z)) continue;
+      addShore(stones, place, spot);
+      for (const [inner, outer, color, up] of [
+        [0.78, 1.16, '#1b2b26', 0.1],
+        [0.85, 1.09, '#f6c343', 0.12],
+      ] as const) {
+        const look = new MeshBasicMaterial({ color, toneMapped: false });
+        const mark = new Mesh(new RingGeometry(inner, outer, 40).rotateX(-Math.PI / 2), look);
+        mark.position.set(spot.x, SHORE + up, spot.z);
+        stones.add(mark);
+      }
+    }
+    if (all.some(({ gives }) => gives === 'ossu') && meat.length === 0) makeMeat();
+  };
+
   const lay = (next: Sim | null, where: Place) => {
+    clearStones();
+    animals.clear();
     stage.remove(laid);
     dispose(laid, shared);
     laid = new Group();
@@ -298,12 +381,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       laid.add(thing);
       return { thing, since: 9 };
     });
-    beasts = track.beasts.map((one) => {
-      addShore(laid, place, one);
-      const beast = makeBeast(one, models, calm);
-      laid.add(beast.root);
-      return beast;
-    });
+    stand();
     crates = next.crates.map(() => {
       const crate = new Mesh(box, wood);
       crate.castShadow = crate.receiveShadow = true;
@@ -467,6 +545,19 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       );
       return { at: 'flight', ball: he, target, caught: !!sim?.trick, behind };
     }
+    if (aim) peeks = 0;
+    if (where === 'home' && peeks > 0 && sim) {
+      const { stands } = sim.track;
+      const [xs, zs] = [stands.map(({ x }) => x), stands.map(({ z }) => z)];
+      const [near, far] = [Math.min(...xs), Math.max(...xs)];
+      const [left, right] = [Math.min(...zs), Math.max(...zs)];
+      return {
+        at: 'peek',
+        over: { x: (near + far) / 2, y: 0.5, z: (left + right) / 2 },
+        wide: (right - left) / 2,
+        deep: (far - near) / 2,
+      };
+    }
     return { at: 'home', pull: aim?.pull ?? 0 };
   };
 
@@ -480,6 +571,9 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       if (time === 0) eye.tick(0, { at: 'home', pull: 0 });
     },
     lay,
+    restand: () => {
+      stand();
+    },
     remember: () => {
       const { x, y, z } = sim?.body.position ?? START;
       before.ball.set(x, y, z);
@@ -546,12 +640,21 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     },
     draw: (real, shot) => {
       const dt = real * shot.slow;
+      peeks -= real;
       time += dt;
-      eye.tick(real, watchOf(shot));
+      const watch = watchOf(shot);
+      if (calm && (watch.at === 'peek') !== peeked) eye.cut();
+      peeked = watch.at === 'peek';
+      eye.tick(real, watch);
       pose(dt, real, shot);
       ball.tick(dt);
       // He comes home from a swim with a lily pad on his head.
       lalli.lily.visible = place === 'bog' && shot.at === 'back' && hat?.name === 'none';
+      gearUp(shot.at === 'fly' && sim ? sim.who : 'lalli');
+      if (geared === 'liisu') {
+        opened += ((sim?.floating != null ? 1 : 0.45) - opened) * Math.min(1, dt * 10);
+        gears.get('liisu')!.scale.setScalar(opened * (1 + Math.sin(time * 9) * 0.06));
+      }
       drawMeat(shot.at === 'fly', shot.between, dt);
       blades?.rotateY(dt * (shot.at === 'fly' ? 26 : 3));
       drawCrates(shot.between, shot.way);
@@ -571,7 +674,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         ring.position.copy(ball.root.position);
         ring.quaternion.copy(eye.camera.quaternion);
         ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
-        signs.forEach((sign, who) => (sign.visible = who === cast));
+        signs.forEach((sign, who) => (sign.visible = who === (sim?.who ?? cast)));
       }
       bits.tick(dt);
       wreck.tick(dt);
@@ -588,8 +691,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       hat.name = kind;
       lalli.turner.add(hat);
       blades = hat.getObjectByName(SPINS) ?? null;
-      lalli.hair.tuft.visible = LEAVES_TUFT.includes(kind);
-      lalli.hair.locks.visible = !HIDES_LOCKS.includes(kind);
+      showHair(kind);
       if (his) return;
       // One not won yet is a dark shape.
       const dark = clay('#33433e', { roughness: 1 });
@@ -609,6 +711,10 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       squashing = 8;
     },
     leave: eye.leave,
+    peek: (asked = false) => {
+      if (sim?.track.walls.length && (asked || !calm)) peeks = 2;
+    },
+    trail,
     cast: (who) => {
       if (who === cast) return;
       stage.remove(ball.root);
@@ -675,6 +781,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       dispose(stage);
       dispose(lalli.root);
       balls.forEach(({ root }) => dispose(root));
+      gears.forEach((gear) => dispose(gear));
+      standers.forEach(({ root }) => dispose(root));
       gl.dispose();
       gl.forceContextLoss();
     },

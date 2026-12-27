@@ -46,15 +46,19 @@ Five friends arrive one per six tracks cleared, then six tracks where the child 
 - 2026-12-26, script: a child who wins with a life lost gets the same three tracks again, and needs three such wins to move up.
 - 2026-12-26, script: the antler hat looked like two raised hands. Mended: it has the moose's own broad antlers.
 - 2026-12-27, the operator: his name at every bounce wears one out. Counted by script: 2.2 calls a throw, three quarters of the flight.
+- 2026-12-27, the operator: played to level 10, and it got neither harder nor cleverer, nor did the friends. "Golden" says little: show three balls.
+- 2026-12-27, script: level 10 is level 2 from the other side, and Ossu clears nearly every track alone, since his balls aim themselves.
 - Not seen yet: whether friends and golden crates make a child come back, whether old tracks become too easy with friends, and whether an old tablet keeps up.
 
 ## Tried
 
 - Until 2026-12-26 animals all threw him at a crate by themselves. Replaced by one learnable skill each.
 - Until 2026-12-27 he called his name at every throw and bounce. Now at a track's first throw and on a win, from recordings with less of the room in them; the operator chose both by ear from three.
+- Friends as a queue to throw one after another, and a game only of placing friends: not built. The first is too near Angry Birds, the second too far from throwing him.
 - Pre-drawn pictures instead of live 3D: rejected, since a falling crate is seen from every side.
 
 ## Next
 
-1. After a won round, deal in each place the next track not yet cleared, also when the level did not rise. Why: each level has exactly three tracks, so a win with one mistake repeats all three. Worked, if a child starts another round right after winning.
-2. Give levels 10 to 16 something of their own on a few tracks, such as two helpers in an order that matters. Why: from 10 on only the side changes. Worked, if a child stops to look before pulling.
+1. The draft at `/study/games/lallipall?proov`: friends stand on the track and he has the skill of the one he bounces off, then the child chooses who stands where; 20 levels of three tracks, each with its own number of throws, three balls and no lives. If children take to it, it takes the place of this ladder. Why: the friends become the thinking and not a shortcut. Worked, if a child changes the friend after a throw that did not help.
+2. After a won round, deal in each place the next track not yet cleared, also when the level did not rise. Why: each level has exactly three tracks, so a win with one mistake repeats all three. Worked, if a child starts another round right after winning.
+3. Give levels 10 to 16 something of their own on a few tracks, such as two helpers in an order that matters. Why: from 10 on only the side changes. Worked, if a child stops to look before pulling.

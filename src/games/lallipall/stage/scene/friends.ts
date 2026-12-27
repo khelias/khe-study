@@ -80,7 +80,7 @@ function light(thing: Group): Group {
 }
 
 /** Hair that opens like a sunshade over her head. */
-function spreadHair(): Group {
+export function spreadHair(): Group {
   const hair = new Group();
   const shades = ['#6f4a30', '#875c3c', '#5c3c27'].map((color) => clay(color, { roughness: 0.5 }));
   for (let i = 0; i < 30; i++) {

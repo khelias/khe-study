@@ -42,19 +42,32 @@ export const Throws: React.FC<{
   side?: Side;
   /** So many of the first ones bring a golden crate. */
   gold?: number;
-}> = ({ left, all, side, gold = 0 }) => (
-  <span
-    role="img"
-    aria-label={fill(useTranslation().games.lallipall.throws, { count: left })}
-    data-testid="lalli-throws"
-    data-left={left}
-    className="inline-flex gap-1"
-  >
-    {Array.from({ length: all }, (_, i) => (
-      <ThrowIcon key={i} left={i >= all - left} side={side} golden={i < gold} />
-    ))}
-  </span>
-);
+  /** The last ones go first, and those that stay are full. */
+  fades?: boolean;
+  large?: boolean;
+  /** What they count, where that is not the throws left. */
+  label?: string;
+}> = ({ left, all, side, gold = 0, fades, large, label }) => {
+  const { throws } = useTranslation().games.lallipall;
+  return (
+    <span
+      role="img"
+      aria-label={fill(label ?? throws, { count: left })}
+      data-testid="lalli-throws"
+      data-left={left}
+      className={`inline-flex gap-1 ${large ? 'lalli-large' : ''}`}
+    >
+      {Array.from({ length: all }, (_, i) => (
+        <ThrowIcon
+          key={i}
+          left={fades ? i < left : i >= all - left}
+          side={side}
+          golden={i < gold}
+        />
+      ))}
+    </span>
+  );
+};
 
 export const Crates: React.FC<{ left: number }> = ({ left }) => (
   <span

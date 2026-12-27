@@ -9,7 +9,7 @@ import {
   type Mesh,
   type MeshStandardMaterialParameters,
 } from 'three';
-import type { Bouncer, Dweller, Place, Stand, Wall } from '../../tracks';
+import type { Bouncer, Place, Spot, Stand, Wall } from '../../tracks';
 import { CRATE, SHORE, WATER } from '../measures';
 import { clay, painted, put } from './clay';
 
@@ -130,7 +130,7 @@ export function addWall(to: Group, place: Place, { x, z, half, top }: Wall): voi
 }
 
 /** The little shore an animal stands on. */
-export function addShore(to: Group, place: Place, { x, z }: Dweller): void {
+export function addShore(to: Group, place: Place, { x, z }: Spot): void {
   // On the ice a darker floe, or the white hare is lost on it.
   const ground = clay(place === 'ice' ? '#86b4c9' : SHORES[place]);
   const shore = put(to, new SphereGeometry(1.35, 32, 12), ground, x, SHORE - 0.26, z);

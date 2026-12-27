@@ -3,9 +3,9 @@
  * in three places. The view holds the live 3D, and what is played on it takes turns: the round, a game
  * for two, a cleared track by itself, and the hats.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { flyersOf } from '../../engine/lallipall';
+import { flyersOf, FRIENDS, type Flyer } from '../../engine/lallipall';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { LallipallProblem } from '../../types/game';
@@ -23,6 +23,8 @@ import { useField } from './useField';
 import { usePortraits } from './usePortraits';
 import './lallipall.css';
 
+const Powers = lazy(() => import('./Powers').then((one) => ({ default: one.Powers })));
+
 interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
   problem: LallipallProblem;
   stars?: number;
@@ -38,13 +40,18 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   paused = false,
 }) => {
   const text = useTranslation().games.lallipall;
-  const [at, setAt] = useState<'round' | 'two' | 'hats' | 'tracks'>('round');
+  const [at, setAt] = useState<'round' | 'two' | 'hats' | 'tracks' | 'draft'>(() =>
+    new URLSearchParams(window.location.search).has('proov') ? 'draft' : 'round',
+  );
   /** The track played again from the page of them. */
   const [solo, setSolo] = useState<string | null>(null);
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made, calm } = useField(actRef);
   const ball = useGameStore((state) => state.activeLearnerProfile.ball);
-  const flyers = useMemo(() => flyersOf(ball), [ball]);
+  const flyers = useMemo<readonly Flyer[]>(
+    () => (at === 'draft' ? ['lalli', ...FRIENDS] : flyersOf(ball)),
+    [at, ball],
+  );
   const portraits = usePortraits({ fieldRef, made, flyers, hat: ball.hat }, at === 'hats');
 
   useEffect(fetchCalls, []);
@@ -71,12 +78,20 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     matchRef.current = null;
     setAt('round');
   };
+  const leaveDraft = () => {
+    // The next round is a new view, which looks at the address again.
+    const address = new URL(window.location.href);
+    address.searchParams.delete('proov');
+    window.history.replaceState(window.history.state, '', address);
+    leave();
+  };
+  const isOver = at !== 'round' && (at !== 'draft' || status === 'ready');
   return (
     // All but the round lies over the game's bar, since each has a way out of its own.
     <div
       data-testid="lallipall"
       data-at={at}
-      className={`lalli absolute inset-0 isolate overflow-clip ${at === 'round' ? '' : 'z-30'}`}
+      className={`lalli absolute inset-0 isolate overflow-clip ${isOver ? 'z-30' : ''}`}
     >
       <div ref={holderRef} className="absolute inset-0" />
       {status === 'loading' && (
@@ -112,6 +127,11 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           onHats={() => setAt('hats')}
           onTracks={() => setAt('tracks')}
         />
+      )}
+      {status === 'ready' && at === 'draft' && (
+        <Suspense fallback={null}>
+          <Powers {...common} onQuit={leaveDraft} />
+        </Suspense>
       )}
       {status === 'ready' && at === 'two' && (
         <Duel {...common} matchRef={matchRef} onQuit={leave} />

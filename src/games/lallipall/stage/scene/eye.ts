@@ -25,6 +25,8 @@ export type Watch =
   | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean }
   /** After her as she floats, with what lies ahead to both sides. */
   | { at: 'glide'; ball: Point }
+  /** From high up, at what stands behind the walls. */
+  | { at: 'peek'; over: Point; wide: number; deep: number }
   | { at: 'face' };
 
 export function makeEye() {
@@ -141,11 +143,28 @@ export function makeEye() {
     bump: (much: number) => {
       shake = Math.max(shake, much);
     },
+    /** The next look is there at once. */
+    cut: () => {
+      cut = true;
+    },
     tick: (dt: number, watch: Watch) => {
       if (watch.at === 'face') face();
       else if (watch.at === 'flight') flight(watch);
       else if (watch.at === 'glide') glide(watch.ball);
-      else home(watch.pull, watch.from ?? STUMP);
+      else if (watch.at === 'peek') {
+        // Steep enough for the highest wall, and as far off as shows both sides.
+        const { x, y, z } = watch.over;
+        const { wide, deep } = watch;
+        const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
+        const far = Math.max(
+          tall ? 12.5 : 16,
+          (wide + 2.3) / (half * camera.aspect),
+          (deep + (tall ? 3.6 : 5.6)) / half,
+        );
+        toPlace.set(x - far * 0.42 + deep * 0.6, y + far * 0.9, z);
+        // The signs lie over the top of the picture.
+        toLook.set(x + (tall ? -0.6 : 1.2), y, z);
+      } else home(watch.pull, watch.from ?? STUMP);
       const k = cut
         ? 1
         : 1 - Math.exp(-dt * (watch.at === 'flight' || watch.at === 'glide' ? 4.5 : 3));

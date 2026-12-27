@@ -13,7 +13,7 @@ export type Beast = 'frog' | 'hedgehog' | 'moose' | 'bear' | 'hare' | 'crane';
 
 /** Crates in a row, from the bottom up. */
 type Rows = readonly number[];
-interface Spot {
+export interface Spot {
   x: number;
   z: number;
 }
@@ -33,6 +33,8 @@ export interface Wall extends Spot {
 }
 export interface Dweller extends Spot {
   beast: Beast;
+  /** A friend stands here instead, and he goes on with what that one can do. */
+  gives?: Friend;
 }
 
 export interface Track {
@@ -47,6 +49,10 @@ export interface Track {
   bouncers: readonly Bouncer[];
   walls: readonly Wall[];
   beasts: readonly Dweller[];
+  /** Stones for the child to stand friends on. */
+  spots?: readonly Spot[];
+  /** The dots show only how a throw begins; the last throw leaves its trail. */
+  short?: boolean;
   /** The friend it brings, the only one who flies on it. */
   brings?: Friend;
   /** The clever one to throw here, where the child is to find out who it is. */
