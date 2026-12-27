@@ -332,12 +332,21 @@
 
 .deed-jet {
   position: absolute;
-  border-radius: 40% 40% 30% 30%; /* design-lint-allow radius: falling water */
+  border-radius: 40% 40% 30% 30% / 12px; /* design-lint-allow radius: falling water */
   /* prettier-ignore */
-  background: repeating-linear-gradient(#d8f1fa 0 6px, #7cc4de 6px 15px, #a9dcec 15px 22px); /* design-lint-allow gradient: falling water */
-  background-size: 100% 44px;
-  opacity: 0.93;
+  background: radial-gradient(ellipse 13% 15px at 30% 16px, #fff 45%, #0000) 0 0 / 100% 44px, radial-gradient(ellipse 11% 12px at 70% 34px, #fff 45%, #0000) 0 0 / 100% 44px, linear-gradient(90deg, #d8f1fa, #5fb0d6 28% 72%, #d8f1fa); /* design-lint-allow gradient: falling water */
   animation: deed-pours 0.45s linear infinite;
+}
+
+/* The hole it comes from. */
+.deed-jet::before {
+  position: absolute;
+  inset: -6px -3px auto;
+  height: 14px;
+  border-radius: 50%;
+  background: #2c1b16;
+  clip-path: inset(0 0 50%);
+  content: '';
 }
 
 .deed-jet-1 {
@@ -350,7 +359,7 @@
 
 @keyframes deed-pours {
   to {
-    background-position-y: 44px;
+    background-position-y: 44px, 44px, 0;
   }
 }
 
@@ -394,11 +403,42 @@
 .deed-heap {
   position: absolute;
   border-radius: 18px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
-  background: rgb(255 255 255 / 72%);
+  background: rgb(128 152 88 / 90%);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 75%);
 }
 
 .deed-heap-on {
-  outline: 4px solid var(--sun);
+  outline: 5px solid var(--sun);
+}
+
+/* The one thing to press now. */
+.deed-calls {
+  animation: deed-calls 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes deed-calls {
+  to {
+    outline-width: 11px;
+  }
+}
+
+/* Room for one more log. */
+.deed-room {
+  position: absolute;
+  border: 2px dashed rgb(255 255 255 / 70%);
+  border-radius: 6px;
+}
+
+/* What a leak takes, over it. */
+.deed-wants {
+  position: absolute;
+  width: 86px;
+  height: 50px;
+  border-radius: 16px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+  background: #80985a;
+  outline: 3px solid #fff;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
 }
 
 .deed-shakes {
@@ -1479,6 +1519,7 @@
   .deed-splash,
   .deed-snows i,
   .deed-shakes,
+  .deed-calls,
   .deed-bubble,
   .deed-dawns,
   .deed-mark-next::before {
