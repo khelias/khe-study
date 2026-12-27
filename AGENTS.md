@@ -101,8 +101,8 @@ in the locales need a source in
 What Oma mets says of an animal
 needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
 licence in `art/voices.py`; the forest and its book are
-`forest` beside `meta` in the learner's profile (store v18). Lallipall's recordings and likeness, and the likeness of his friends in the game, are not under
-the MIT licence (`LICENSE`).
+`forest` beside `meta` in the learner's profile (store v18). The repo is all rights reserved, no longer MIT (`LICENSE`): a new picture, sound or text by
+others needs a licence that allows a paid app, and its text in `public/licenses/`.
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
 and their pictures anew (`stage.test.ts` compares them).

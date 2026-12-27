@@ -12,7 +12,7 @@ The finger pulls him back, aims by the dots and lets go; a tap in the air makes 
 
 - The same pull gives the same flight on any device, so a child who just missed can change a little and hit.
 - Each animal and friend does one thing a child can name, and none aims for the child. A crate that lights up is hit.
-- Cleared tracks, hats, friends and golden crates stay. Recordings and likenesses are outside the MIT licence.
+- Cleared tracks, hats, friends and golden crates stay. Recordings and likenesses were never under the earlier MIT licence.
 
 ## Ladder
 

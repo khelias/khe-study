@@ -79,7 +79,8 @@ no server component yet.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The small pictures are Microsoft's Fluent Emoji
-(MIT), the fonts Andika and Lilita One (OFL); their texts are in
-[public/licenses/](public/licenses/). Lallipall's voice and likeness are not
-under the MIT licence: the end of [LICENSE](LICENSE) says what is left out.
+All rights reserved since 27 December 2026: the source is here to be read, not
+to be copied or sold ([LICENSE](LICENSE)). Earlier versions stay under MIT, but
+for Lallipall's voice and the likeness of him and his friends. The small pictures are Microsoft's Fluent
+Emoji (MIT), the fonts Andika and Lilita One (OFL); their texts and the animal
+voices' licences are in [public/licenses/](public/licenses/).

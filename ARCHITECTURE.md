@@ -441,7 +441,7 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 - **The scene** is `stage/scene/`: the ball, the friends' heads (`friendModels.ts`, built only when one is needed, 65,000 triangles at most), the hats, the places and the camera (`eye.ts`) in code, the animals from `stage/beasts/` (`art/lallipall.py`). `stage/field.ts` runs both by the clock; `useField.ts` brings them in by `import()` and makes them anew after a lost context.
 - **What is played on it** takes turns in `View.tsx`: `Round.tsx`, and outside the round and free the game for two `Duel.tsx`, the page of cleared tracks `TrackPage.tsx` with `Solo.tsx` for one of them, and `Hats.tsx`. Each hears the physics through `useAct`.
 - **What is won** is `ball` in the learner's profile (store v19, `src/engine/lallipall.ts`), and `golden` beside it (store v20): the tracks cleared with no more throws than `Track.gold`, in a round or on their own, whoever flew.
-- **The call** is never cut: `playCall` starts none while one sounds. It sounds only when Lallipall himself flies. The recordings, his likeness and his friends' are not under the MIT licence (`LICENSE`).
+- **The call** is never cut: `playCall` starts none while one sounds. It sounds only when Lallipall himself flies. The recordings, his likeness and his friends' were never under the earlier MIT licence (`LICENSE`).
 - **Tests.** `sim.test.ts` plays every track, the same throw at three frame rates, and each friend on every track, live and played again; `View.test.tsx` plays the game with the physics and no pictures; `e2e/lallipall.spec.ts` in a browser.
 
 ## Deployment

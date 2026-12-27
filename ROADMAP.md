@@ -578,7 +578,7 @@ What is missing: the stats are lifetime counters (the "rolling" stats never roll
 
 **First measurable step.** A build-time export of skills and authored packs to JSON with a schema per pack shape and a stated content licence, validated in CI. Done when the exported files validate against their schemas and load back into the registry with the existing pack tests passing.
 
-**Waits for.** A licensing decision: the repo is MIT today, which suits code; content is more commonly released under a Creative Commons licence. It also waits for the Phase 4 "content source of truth" decision in §6, since JSON-in-git would make the export the source rather than a copy. Any claim of curriculum alignment waits for Phase 4's review against the ainekava.
+**Waits for.** A licensing decision: the repo is all rights reserved since 2026-12-27, since the app is to be sold, so an open dataset would need a licence of its own, more commonly a Creative Commons one, and a decision that giving the content away suits a paid app. It also waits for the Phase 4 "content source of truth" decision in §6, since JSON-in-git would make the export the source rather than a copy. Any claim of curriculum alignment waits for Phase 4's review against the ainekava.
 
 **Risk and cost.** Coverage is narrow: 23 skills, 18 in matemaatika, 4 in emakeel and 1 in loodusõpetus, all tagged grades 1–4. Eight packs are DSL spec pools that mean nothing outside the engine and should be left out or labelled as generator specs. A published dataset is a stability promise, so schema changes then need versioning. Low cost to start, a steady cost to keep honest.
 

@@ -1,6 +1,6 @@
 /**
  * The heads of Lallipall's friends. This file is their source; `friendModels.test.ts` holds how light each
- * is to draw. Their likeness is not under the MIT licence (`LICENSE`).
+ * is to draw. Their likeness was never under the earlier MIT licence (`LICENSE`).
  */
 import * as T from 'three';
 import { createRng } from '../../../../engine/rng';
