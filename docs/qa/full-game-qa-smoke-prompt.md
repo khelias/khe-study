@@ -149,7 +149,7 @@ Each item below is a specific failure mode the unit tests cannot catch.
    `browser_navigate`, `browser_snapshot` (preferred over screenshot for
    verifying text), `browser_click`, `browser_evaluate`,
    `browser_console_messages`.
-2. App base path is `/study/`. Game routes are `/study/games/:slug` where
+2. App base path is `/`. Game routes are `/games/:slug` where
    slug derives from `gameType` via `src/utils/gameSlug.ts` (kebab-case,
    e.g. `addition_snake` → `addition-snake`).
 3. If a Vite dev server is already running on a port like 5173 / 5174 /
@@ -168,7 +168,7 @@ Each item below is a specific failure mode the unit tests cannot catch.
 
 For each `gameType` in `GAME_CONFIG`:
 
-1. Navigate to `/study/<slug>` where slug = `gameSlugFromType(gameType)`.
+1. Navigate to `/games/<slug>` where slug = `gameSlugFromType(gameType)`.
 2. Wait for the game surface to render (not the loading state, not the
    error boundary). Use `browser_snapshot` to confirm a game-specific element
    is present.

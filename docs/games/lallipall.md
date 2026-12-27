@@ -59,6 +59,6 @@ Five friends arrive one per six tracks cleared, then six tracks where the child 
 
 ## Next
 
-1. The draft at `/study/games/lallipall?proov`: friends stand on the track and he has the skill of the one he bounces off, then the child chooses who stands where; 20 levels of three tracks, each with its own number of throws, three balls and no lives. If children take to it, it takes the place of this ladder. Why: the friends become the thinking and not a shortcut. Worked, if a child changes the friend after a throw that did not help.
+1. The draft at `/games/lallipall?proov`: friends stand on the track and he has the skill of the one he bounces off, then the child chooses who stands where; 20 levels of three tracks, each with its own number of throws, three balls and no lives. If children take to it, it takes the place of this ladder. Why: the friends become the thinking and not a shortcut. Worked, if a child changes the friend after a throw that did not help.
 2. After a won round, deal in each place the next track not yet cleared, also when the level did not rise. Why: each level has exactly three tracks, so a win with one mistake repeats all three. Worked, if a child starts another round right after winning.
 3. Give levels 10 to 16 something of their own on a few tracks, such as two helpers in an order that matters. Why: from 10 on only the side changes. Worked, if a child stops to look before pulling.

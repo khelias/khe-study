@@ -67,8 +67,8 @@ parent's page.
   palette and dash rules. `@khelias/ui` is here only for this check, pinned
   exactly.
 - The analytics consent banner is khe-sites', loaded unstamped from the
-  games.khe.ee root (`/assets/analytics-consent.js` in `index.html`, kept out of
-  the bundle by `vite-ignore`), proxied to games.khe.ee by the dev server and
+  root of lallipall.ee, which serves the same file (`/assets/analytics-consent.js` in `index.html`, kept out of
+  the bundle by `vite-ignore`), proxied from games.khe.ee by the dev server and
   stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import;
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
