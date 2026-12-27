@@ -43,6 +43,7 @@ A child begins at level 1, 2, 3, 5 or 7 by its school stage. The nights are of M
 
 - 2026-12-27, script: whole rounds of levels 1, 3, 5, 7, 9 and 13 by touch in Chromium and WebKit on a phone, a small phone, a phone on its side and a tablet; a round takes about a minute when every touch is right.
 - 2026-12-27, the operator saw the pictures and heard the mixes: "Megaäge", and the voices stay as they are.
+- 2026-12-28, script: beaver and otter are found by ear and go to the fire on their feet, on a phone; the otter had no steps until then. By night 10 or 11 animals call, before 8 or 9; from level 3 on both nearly always come within two rounds.
 - Not seen yet: no child has played it. Watch whether a child listens before it touches.
 
 ## Tried
@@ -50,7 +51,9 @@ A child begins at level 1, 2, 3, 5 or 7 by its school stage. The nights are of M
 - 2026-12-27: Oma mets' day pictures darkened as the ground. Dropped before it was built: shapes stand out far better before the lake of a night of its own, and only there can the sky turn to dawn.
 - 2026-12-27: birds that walked to the fire like the rest. They had no steps drawn, so they slid; the operator asked why they do not fly. Now they do, and sit in the trees.
 - 2026-12-27: shining eyes on the dark shapes, as Oma mets has at night. Left out: the shapes with a pale edge are found without them, and the operator liked the look as it is.
+- 2026-12-28: the pine marten's call. It screams at night in the mating time of summer ([DUH](https://www.duh.de/informieren/naturschutz/wildnis/unbekannte-tierart/tierarten/baummarder/), [Woodland Trust](https://www.woodlandtrust.org.uk/blog/2018/06/pine-marten-facts/)), but the camp's recording is a stone marten on a February morning, and the one free recording of a pine marten's scream (xeno-canto 972458) is from February too, of an animal nobody saw. Left out.
+- 2026-12-28: the camp's old otter, which was an American river otter by day. The new one is a European otter in a rescue centre, so its kind is sure.
 
 ## Next
 
-1. Give beaver, marten and otter their calls here too. Why: by night only eight or nine animals call, so a second round brings the same ones. Worked, if a child meets someone new in its second round.
+1. Give the pine marten its summer scream. Why: a night round is asked of ten animals only, and in July this one screams in the treetops. It waits for a summer recording of a sure pine marten, with a licence that fits a paid app. Worked, if a child asks who screamed.

@@ -204,6 +204,16 @@ export const FOREST_MAMMALS: readonly AnimalItem[] = [
         en: 'I fell trees with my teeth. My tail is wide and flat.',
       },
     ],
+    // The chapter is on the American beaver; that young European ones beg by voice too, on
+    // https://www.wwfost.ch/themen-projekte/artenvielfalt/biber/sg-biberlehrpfad/biberlaute
+    call: {
+      does: { et: 'vingub', en: 'whines' },
+      says: {
+        et: 'Kõige rohkem vinguvad koprapojad, kui nad süüa tahavad.',
+        en: 'Beaver kits whine the most when they want food.',
+      },
+      source: 'https://direct.aphis.usda.gov/sites/default/files/baker-and-hill-beaver-chapter.pdf',
+    },
     sources: [`${BIO}Imetajad/CASFIB2.htm`, TRACKS, 'https://eelis.ee/getdok/-1095064676', HUNTERS],
   },
   {
@@ -757,6 +767,17 @@ export const FOREST_MAMMALS: readonly AnimalItem[] = [
         en: 'I dive for fish. When I swim, only my nose and eyes show above the water.',
       },
     ],
+    // It whistles mostly by night (1891 of 1963 whistles):
+    // https://www.parcs.ch/wpz/pdf_public/2021/41672_20210225_180019_masterarbeit_dominik_del_castillo_2019.pdf
+    call: {
+      does: { et: 'piiksub', en: 'peeps' },
+      says: {
+        et: 'Nii hüüavad saarmaema ja pojad üksteist.',
+        en: 'That is how an otter mother and her cubs call to each other.',
+      },
+      source:
+        'https://www.bioacoustics.info/article/acoustic-communication-and-related-behaviour-captive-european-otters-lutra-lutra-abstract',
+    },
     sources: [`${BIO}Imetajad/LUTLUT2.htm`, TRACK_BOOK, TRACKS, `${WIKI}Saarmas`],
   },
   {
