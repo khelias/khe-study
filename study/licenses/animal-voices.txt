@@ -1,5 +1,5 @@
-The voices of the animals are cut from these recordings. Each was shortened, its
-background was turned down and its loudness evened. A cut from a CC BY-SA recording is under the same licence.
+The voices of the forest animals in Oma mets are cut from these recordings. Each was shortened, its
+background was turned down and its loudness evened. The red deer's cut is under the licence of its recording.
 
 bear
   NPS & MSU Acoustic Atlas / Jennifer Jerrett
@@ -15,11 +15,6 @@ bullfinch
   Andrejus Gaidamavičius
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   https://www.gbif.org/occurrence/6131413517
-
-capercaillie
-  Jugrü
-  CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
-  https://commons.wikimedia.org/wiki/File:Auerhahn.ogg
 
 crane
   Hugo.arg
@@ -41,11 +36,6 @@ duck
   CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
   https://www.gbif.org/occurrence/5140243771
 
-flying-squirrel
-  Linda Lötjönen
-  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-  https://www.gbif.org/occurrence/4528070814
-
 fox
   Alison JC Brown
   CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
@@ -55,11 +45,6 @@ frog
   Rabe19
   public domain
   https://commons.wikimedia.org/wiki/File:Grasfrosch_Paarungsrufe.OGG
-
-hawk
-  Alvaro Ortiz Troncoso
-  CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
-  https://commons.wikimedia.org/wiki/File:Accipiter_gentilis_-_Northern_Goshawk_XC396773.mp3
 
 hedgehog
   Justin Cormack
@@ -75,11 +60,6 @@ lynx
   Aurelijus Narbutas
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   https://www.gbif.org/occurrence/6185364128
-
-magpie
-  Andrew Skotnicki
-  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-  https://www.gbif.org/occurrence/5938343679
 
 moose
   Linda Lötjönen
@@ -105,11 +85,6 @@ roe-deer
   euqirneto
   CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
   https://www.gbif.org/occurrence/3860074660
-
-rooster
-  Wich'yanan Limparungpatthanakij
-  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-  https://www.gbif.org/occurrence/3759659643
 
 squirrel
   Slaven Kljucanin
