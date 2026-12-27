@@ -2,7 +2,6 @@
  * A round of Sõnakosk: moves the fall of leaves on (`engine/leafFall.ts`), leads the squirrel after a
  * finger, the mouse or the arrow keys, and gives each word's answer.
  */
-import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import {
   freshFall,
@@ -53,7 +52,6 @@ export function useFall(
   },
   paint: (world: Fall, seconds: number) => void,
 ) {
-  useVoices(['magpie']);
   const tell = (world: Fall, happening: FallHappening) => {
     const item = problem.words[world.word]!.word;
     switch (happening.what) {
@@ -74,7 +72,7 @@ export function useFall(
       case 'steal':
         return show({ note: { what: 'steal', letter: '', left: NOTE_S } });
       case 'bird':
-        return void callOut('magpie', soundEnabled);
+        return playSound('magpie', soundEnabled);
       case 'deal':
         usePlaySessionStore.getState().restartProblemTimer();
         return show({ note: null });

@@ -1,10 +1,11 @@
-import { callOut } from '../../components/animals/voices';
 import type { CampTouch } from '../../components/camp/Camp';
-import { playSound } from '../../engine/audio';
+import { playSinger, playSound } from '../../engine/audio';
+import { isSinger } from '../../engine/songTrain';
 import { hopAndCall } from '../../games/lallipall/sounds';
 
-/** What is heard when one in the camp is touched: its voice, or a hop from one that has none. */
+/** What is heard when one in the camp is touched: its note from the song train, or a hop from one that has none. */
 export function touchCamp(who: Parameters<CampTouch>[0], soundEnabled: boolean): void {
   if (who === 'him') hopAndCall(soundEnabled);
-  else if (!callOut(who, soundEnabled)) playSound('hop', soundEnabled);
+  else if (isSinger(who)) playSinger(who, soundEnabled);
+  else playSound('hop', soundEnabled);
 }

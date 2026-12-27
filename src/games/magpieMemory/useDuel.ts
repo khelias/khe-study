@@ -3,7 +3,6 @@
  * more. All its time is the game loop's, so a sheet stops it.
  */
 import { useRef } from 'react';
-import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSinger, playSound } from '../../engine/audio';
 import {
   faceAt,
@@ -29,11 +28,8 @@ import { usePhases } from '../../hooks/usePhases';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { HiddenPairsProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
-import { SINGERS } from '../../engine/songTrain';
 import type { Perch } from './layout';
 import { voiceOf } from './pictures';
-
-const CALLERS = ['magpie', ...SINGERS];
 
 /**
  * `mine` while the child picks, and the magpie may still be on its way home. Two that are no pair are
@@ -139,7 +135,6 @@ export function useDuel(
   paint: (play: Play, since: number) => void,
 ) {
   const { uid, boards, skill, seed } = problem;
-  useVoices(CALLERS);
   const {
     now: play,
     nowRef: playRef,
@@ -163,7 +158,7 @@ export function useDuel(
     playSound('leaves', soundEnabled);
     const { kind, text } = faceAt(boardNow(), now, heap);
     const voice = kind === 'picture' ? voiceOf(text) : undefined;
-    if (voice && !callOut(voice, soundEnabled)) playSinger(voice, soundEnabled);
+    if (voice) playSinger(voice, soundEnabled);
   };
   const judge = () => {
     const now = playRef.current;
@@ -173,8 +168,7 @@ export function useDuel(
     if (now.shows) return change({ phase: 'seen', from });
     if (!isPair(boardNow(), now, a!, b!)) return change({ phase: 'seen', from });
     change({ phase: 'taken', from });
-    if (now.turn === 'child') playSound('correct', soundEnabled);
-    else callOut('magpie', soundEnabled);
+    playSound(now.turn === 'child' ? 'correct' : 'magpie', soundEnabled);
   };
   const flyTo = (heap: number) => change({ phase: 'flies', from: playRef.current.to, to: heap });
   const magpieGoes = (more: Partial<Play> = {}) => {
@@ -202,7 +196,7 @@ export function useDuel(
     const picks = swapAfter(boardNow(), { ...playRef.current, ...rest }, skill, rngRef.current);
     if (!picks) return flyHome(rest);
     change({ ...rest, phase: 'swaps', picks, from: playRef.current.to, to: picks[0] });
-    callOut('magpie', soundEnabled);
+    playSound('magpie', soundEnabled);
   };
   const afterTaken = () => {
     const now = playRef.current;

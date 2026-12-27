@@ -8,6 +8,7 @@ import { getRandom, randomInt, shuffle } from './rng';
 
 export const SINGERS = ['bear', 'frog', 'duck', 'owl', 'rooster', 'mouse'] as const;
 export type Singer = (typeof SINGERS)[number];
+export const isSinger = (id: string): id is Singer => (SINGERS as readonly string[]).includes(id);
 /** A pattern as places in its row of singers: 0, 0, 1 for bear, bear, frog. */
 export type Cycle = readonly number[];
 export type Seats = readonly (Singer | null)[];

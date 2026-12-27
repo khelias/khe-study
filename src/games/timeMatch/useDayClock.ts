@@ -4,7 +4,6 @@
  * a sheet stops it.
  */
 import { useRef, useState } from 'react';
-import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import {
   DAWN,
@@ -27,7 +26,6 @@ import { usePhases } from '../../hooks/usePhases';
 import { keptOf, usePlaySessionStore } from '../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
-import { HAPPENINGS } from './pictures';
 
 /**
  * `set` while the child turns the hands, `came` when the thing happens, `film` as the day runs,
@@ -91,7 +89,6 @@ export function useDayClock(
   },
   paint: (minutes: number) => void,
 ) {
-  useVoices(problem.events.map(({ id }) => id));
   const [kept] = useState(() => keptOf<{ day: Day; stops: number }>('round', problem.uid));
   const stopsRef = useRef(kept?.stops ?? 0);
   const {
@@ -148,7 +145,6 @@ export function useDayClock(
     }
     change({ phase: 'came', at, reading: null, shown: problem.events[turn]!.id });
     playMoment('right', soundEnabled);
-    callIn(problem.events[turn]!.id);
     onAnswer(true, { revealed: byHint || rests >= TRIES, item: timeName(goal) });
   };
 
@@ -169,19 +165,11 @@ export function useDayClock(
     timeRef.current = DAWN;
     change({ phase: 'ready', turn: 0, shown: null });
   };
-  /** One that sleeps is let sleep. */
-  const callIn = (id: DayEventId) => {
-    if (HAPPENINGS[id].act !== 'sleep') callOut(id, soundEnabled);
-  };
-  const comes = (id: DayEventId) => {
-    change({ shown: id });
-    callIn(id);
-  };
   const nextOfFilm = () => {
     const next = filmRef.current.shift();
     const to = next ? DAWN + dayTime(next.at - DAWN) : DAWN + DAY;
     const lasts = FILM.least + (to - timeRef.current) * FILM.minute;
-    glide(to, lasts, next ? () => comes(next.id) : getReady);
+    glide(to, lasts, next ? () => change({ shown: next.id }) : getReady);
   };
   const playFilm = () => {
     change({ phase: 'film', shown: null });

@@ -23,7 +23,8 @@ export type SoundType =
   | 'nut'
   | 'whistle'
   | 'puff'
-  | 'leaves';
+  | 'leaves'
+  | 'magpie';
 
 /** The feedback layer's moments (board 3A), each with a file of its name. */
 export type Moment =
@@ -54,6 +55,7 @@ const SOUND_FILES: Record<SoundType, string> = {
   whistle: 'whistle',
   puff: 'puff',
   leaves: 'leaves',
+  magpie: 'magpie',
 };
 
 const VOLUME = 0.45;

@@ -6,7 +6,6 @@ import { useAnswerHandler } from '../../hooks/useAnswerHandler';
 import { useGameTips } from '../../hooks/useGameTips';
 import { useRoundFlow } from '../../hooks/useRoundFlow';
 import { useGameScreenEffects } from '../../hooks/useGameScreenEffects';
-import { useHush } from '../../components/animals/voices';
 import { useLeaveGame } from '../routing/useLeaveGame';
 import { LevelSelectorModal } from '../modals/LevelSelectorModal';
 import { GameDescriptionModal } from './GameDescriptionModal';
@@ -27,7 +26,6 @@ export const GameScreen: React.FC = () => {
   const engine = useGameEngine();
   const { generateProblemForGame } = engine;
   const { playClick } = useGameAudio(soundEnabled);
-  useHush(soundEnabled);
   const { handleAnswer } = useAnswerHandler(engine);
   const { timeUp } = useRoundFlow();
 

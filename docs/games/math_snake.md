@@ -52,7 +52,7 @@ Number ranges also grow, differently per binding.
 - Until 2026-12-05: a grid with a quiz sheet on every few apples. Dropped: the sum was a toll between bits of play.
 - 2026-12-05: answers as apples on a grid, the snake crawling by itself, walls and self-crashes. Dropped on 2026-12-24 for free crawling.
 - 2026-12-26: the longest snake shown as the child's record.
-- 2026-12-27, the operator called the animals' movement simple and clumsy: the hedgehog slid and the magpie glided and rattled. The hedgehog now walks as fast as it goes, and the magpie beats its wings and has a real magpie's call.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the hedgehog slid and the magpie glided. The hedgehog now walks as fast as it goes, and the magpie beats its wings.
 
 ## Next
 

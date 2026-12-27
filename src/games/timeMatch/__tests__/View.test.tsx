@@ -8,8 +8,6 @@ import { TimeMatchView } from '../View';
 vi.mock('../../../engine/audio', () => ({
   playSound: vi.fn(),
   playMoment: vi.fn(),
-  playRecording: vi.fn(),
-  fetchRecording: vi.fn(),
 }));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),

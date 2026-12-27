@@ -34,12 +34,12 @@ describe('one who lives in a camp', () => {
     expect(picture()).not.toContain('fox-walk');
   });
 
-  it('hops when it is touched, and only one with a voice opens its mouth', () => {
+  it('hops when it is touched, and only one with a note opens its mouth', () => {
     const at = { x: 100, y: 900, size: 1 };
     const onTouch = vi.fn();
     const { container } = render(
       <>
-        <Resident name="fox" {...at} onTouch={onTouch} label="Rebane" />
+        <Resident name="bear" {...at} onTouch={onTouch} label="Karu" />
         <Resident name="badger" {...at} onTouch={onTouch} label="Mäger" />
       </>,
     );
@@ -52,16 +52,15 @@ describe('one who lives in a camp', () => {
     expect(frames()).toEqual(['13', '0']);
   });
 
-  it('calls anew when it is touched before it is done', () => {
+  it('sings anew when it is touched before it is done', () => {
     const { container } = render(
-      <Resident name="fox" x={100} y={900} size={1} onTouch={vi.fn()} label="Rebane" />,
+      <Resident name="bear" x={100} y={900} size={1} onTouch={vi.fn()} label="Karu" />,
     );
     const mouth = () => container.querySelector<HTMLElement>('[data-frame]')!.dataset.frame;
     fireEvent.click(screen.getByRole('button'));
-    act(() => void vi.advanceTimersByTime(1500));
+    act(() => void vi.advanceTimersByTime(500));
     fireEvent.click(screen.getByRole('button'));
-    act(() => void vi.advanceTimersByTime(1400));
-    // The breath before its third call.
+    act(() => void vi.advanceTimersByTime(200));
     expect(Number(mouth())).toBeGreaterThan(10);
   });
 

@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../../engine/rng';
 import { aboutIn } from '../cast';
-import { VOICED, voiceMs, voiceUrl } from '../../../components/animals/voices';
-import { CALLS, callsIn, hasVoice } from '../calls';
+import { CALLS, callsIn, hasVoice, voiceMs, voiceUrl } from '../calls';
 import { dealListening, facesAt, hiddenAt } from '../calling';
 import { ANIMAL_ITEMS } from '../../../curriculum/packs/nature/forest';
 import { FOREST_ANIMALS, YEAR } from '../../../engine/ownForest';
@@ -21,7 +20,7 @@ const callersIn = (step: number) =>
 describe('the voices', () => {
   it('go out with the author and licence of each recording', () => {
     const text = readFileSync('public/licenses/animal-voices.txt', 'utf8');
-    for (const id of VOICED)
+    for (const id of Object.keys(CALLS))
       expect(text, id).toMatch(
         new RegExp(`^${id}\\n  \\S.*\\n  (public domain|CC.*https.*)\\n  https:`, 'm'),
       );

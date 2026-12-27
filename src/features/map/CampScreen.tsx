@@ -1,7 +1,6 @@
 /** A full camp from the album, to look at. */
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { useHush } from '../../components/animals/voices';
 import { Camp } from '../../components/camp/Camp';
 import { Scene } from '../../components/scenes/Scene';
 import { BackLink } from '../../components/shared';
@@ -18,7 +17,6 @@ export const CampScreen: React.FC = () => {
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
   const guests = useGameStore((state) => state.activeLearnerProfile.guests);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
-  useHush(soundEnabled);
   const place = CAMP_PLACES.find((one) => one === params.place);
   if (!place || !isFull(camps, place)) return <Navigate to="/album" replace />;
   return (

@@ -47,7 +47,7 @@ The finger does the same thing on every level from 2 on.
 ## Tried
 
 - Until 2026-12-23 a quiz: put the sign between two numbers. Dropped for the race.
-- 2026-12-27, the operator called the animals' movement simple and clumsy: the magpie swayed in jerks and called in a computed rattle. It now sways softly and flies down to the heap in one line, beating its wings, and the call is a real magpie's.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the magpie swayed in jerks. It now sways softly and flies down to the heap in one line, beating its wings.
 
 ## Next
 

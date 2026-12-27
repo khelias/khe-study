@@ -201,6 +201,14 @@ def rustle():
     return noise(0.4, 1800, 8000) * (0.3 + 0.7 * np.abs(np.sin(17 * x + 2 * np.sin(31 * x)))) * np.exp(-x * 7)
 
 
+def chatter():
+    """a magpie"""
+    x = seconds(0.055)
+    shape = np.sin(np.pi * x / 0.055)
+    notes = [(noise(0.055, 1500, 4200) + 0.8 * np.sign(np.sin(2 * np.pi * (1500 - 60 * i) * x))) * shape for i in range(7)]
+    return band(mix(0.65, *((y, i * 0.078, 0.9 - 0.07 * i) for i, y in enumerate(notes))), 900, 5200)
+
+
 tune = [(0, 0), (2, 0.16), (3, 0.32), (5, 0.48), (4, 0.72), (5, 0.90)]
 SOUNDS = {
     "right": mix(0.9, (bar(G[3]), 0, 1), (bar(G[5]), 0.10, 1)),
@@ -223,10 +231,11 @@ SOUNDS = {
     "splash": mix(0.7, (splash(), 0, 1), (thud(110, 0.3), 0, 0.4)),
     "hop": mix(0.25, (knock(392), 0, 0.8), (knock(523), 0.045, 0.5)),
     "nut": mix(0.4, (bar(G[7], 0.35, 1.2), 0, 1)),
-    # the song train
+    # the song train and the magpie
     "whistle": whistle(),
     "puff": puff(),
     "leaves": rustle(),
+    "magpie": chatter(),
 }
 SINGERS = {"bear": (bear, 261.6), "frog": (frog, 329.6), "duck": (duck, 392), "owl": (owl, 440), "rooster": (rooster, 523.3), "mouse": (mouse, 659.3)}
 SOUNDS |= {name: mix(0.85, (full(sing(hz)), 0, 1), (full(bar(hz, 0.8)), 0, 0.55)) for name, (sing, hz) in SINGERS.items()}

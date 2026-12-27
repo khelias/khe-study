@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { playNote, playRecording, playSinger } from '../../../engine/audio';
-import { voiceUrl } from '../../../components/animals/voices';
+import { playNote, playSinger, playSound } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
 import type { Singer, SongTask } from '../../../engine/songTrain';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -17,8 +16,6 @@ vi.mock('../../../engine/audio', () => ({
   playMoment: vi.fn(),
   playSinger: vi.fn(),
   playNote: vi.fn(),
-  playRecording: vi.fn(),
-  fetchRecording: vi.fn(),
 }));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
@@ -157,7 +154,7 @@ describe('PatternView', () => {
   it('has the magpie swap one under the leaves, and asks who it was', () => {
     show(swap);
     wait(LISTENS);
-    expect(playRecording).toHaveBeenCalledWith(voiceUrl('magpie'), true);
+    expect(playSound).toHaveBeenCalledWith('magpie', true);
     wait(2400);
     expect(said()).toBe('Kes on vales vagunis?');
     expect(cars()[4]).toBe('5. vagun: karu');

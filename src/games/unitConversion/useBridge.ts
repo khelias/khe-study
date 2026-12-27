@@ -2,7 +2,6 @@
  * A round of Sild: five gaps bridged to the exact length, and three times a bridge that holds only so
  * much or a trough to fill. All its time is the game loop's, so a sheet stops it.
  */
-import { callOut, useVoices } from '../../components/animals/voices';
 import { playMoment, playSound } from '../../engine/audio';
 import { bridgeName, crossed, lay, mended, type BridgeTask, type Laid } from '../../engine/bridge';
 import { useGameLoop } from '../../hooks/useGameLoop';
@@ -75,7 +74,6 @@ export function useBridge(
   },
   walk: (task: BridgeTask, taken: readonly number[], share: number) => void,
 ) {
-  useVoices(tasks.flatMap((task) => (task.kind === 'trough' ? [task.who] : [])));
   const {
     now: play,
     nowRef: playRef,
@@ -112,10 +110,7 @@ export function useBridge(
 
   const over = () => {
     const task = taskNow();
-    if (task.kind === 'trough') {
-      callOut(task.who, soundEnabled);
-      return change({ phase: 'drinks' });
-    }
+    if (task.kind === 'trough') return change({ phase: 'drinks' });
     if (task.kind !== 'load') return next();
     const went = crossed(task, playRef.current);
     change({ gone: [...playRef.current.gone, ...playRef.current.taken], taken: [] });

@@ -1,9 +1,9 @@
-/** One who lives in a camp or visits it; new there, it walks to its place, and touched, it hops and calls. */
+/** One who lives in a camp or visits it; new there, it walks to its place, and touched, it hops, and sings its note if it has one. */
 import React, { useEffect, useState } from 'react';
 import { Animal } from '../animals/Animal';
 import { Hop } from '../animals/Hop';
 import { animalBox, goingOf, type AnimalName } from '../animals/pictures';
-import { voiceUrl } from '../animals/voices';
+import { isSinger } from '../../engine/songTrain';
 import { clamp } from '../../utils/clamp';
 import { HIS_PLACE } from './pictures';
 
@@ -19,14 +19,14 @@ function stepsOf(name: AnimalName, x: number): { name: AnimalName; from: number 
 }
 
 /** So long its mouth goes. */
-const CALLS_MS = 1800;
+const CALLS_MS = 600;
 const HOPS = 12;
 /** They stand close, so each is touched by its own middle. */
 const TOUCH = { wide: 60, least: 48, most: 110 };
 
 export const Resident: React.FC<{
   name: AnimalName;
-  /** Whose voice it has, where its picture goes by another name. */
+  /** Whose note it has, where its picture goes by another name. */
   who?: string;
   x: number;
   y: number;
@@ -78,7 +78,7 @@ export const Resident: React.FC<{
           style={{ left: x - TOUCH.wide / 2, top: y - tall, width: TOUCH.wide, height: tall + 6 }}
           onClick={() => {
             setTouched((before) => before + 1);
-            setCalls(voiceUrl(who) !== '');
+            setCalls(isSinger(who));
             onTouch();
           }}
         />
