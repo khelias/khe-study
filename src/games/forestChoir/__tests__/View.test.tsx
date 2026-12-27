@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { barOf, type ChoirTask } from '../../../engine/forestChoir';
 import type { ForestAnimal } from '../../../engine/ownForest';
+import { playChoir } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
 import { callOut, voiceMs } from '../../../components/animals/voices';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -184,6 +185,35 @@ describe('ForestChoirView', () => {
   it('says in words who calls when there is no sound', () => {
     show([task('hear', ['wolf', 'owl'], ['fox'])], { soundEnabled: false });
     expect(said()).toContain('Keegi ulub, keegi huikab');
+  });
+
+  it('says in words who sings, and who still does after the cloud', async () => {
+    const song = silent(['wolf', 'owl', 'duck'], 'owl');
+    show([task('hear', ['wolf', 'owl', 'duck'], ['fox']), song], { soundEnabled: false });
+    for (const name of ['Hunt', 'Kakk', 'Part']) tap(name);
+    await wait(NEXT);
+    expect(said()).toContain('Keegi ulub, keegi huikab, keegi');
+    await wait(2000 * song.bar.long + 2600);
+    expect(said()).toContain('Üks jäi vait. Kes?');
+    expect(said()).toContain('Keegi ulub, keegi');
+    expect(said()).not.toContain('huikab');
+  });
+
+  it('is quiet while the page is out of sight, and calls again when it is back', () => {
+    const stop = vi.fn();
+    vi.mocked(playChoir).mockReturnValue(stop);
+    const sight = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const turnTo = (hidden: boolean) => {
+      sight.mockReturnValue(hidden);
+      act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    };
+    show([task('hear', ['wolf', 'owl'], ['fox'])]);
+    expect(playChoir).toHaveBeenCalledTimes(1);
+    turnTo(true);
+    expect(stop).toHaveBeenCalledTimes(1);
+    turnTo(false);
+    expect(playChoir).toHaveBeenCalledTimes(2);
+    sight.mockRestore();
   });
 
   it('goes on where the child left it', async () => {

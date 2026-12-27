@@ -32,6 +32,8 @@ A round is six tasks, three by night and three at dawn, when the day birds wake.
 | 13    | four voices at once, five by the fire                 | harder |
 | 14-20 | nothing                                               | flat   |
 
+A child begins at level 1, 2, 3, 5 or 7 by its school stage. The nights are of May, July and September, since the clearing is green. Without sound the callers are said in words, and who fell silent is then found by reading the list again.
+
 ## Measured against
 
 - Animal Sounds 3D (iOS): plays five animals at once and asks whose voice one is, but no one falls silent and nothing comes of it. Known from its page, not played.
@@ -47,6 +49,7 @@ A round is six tasks, three by night and three at dawn, when the day birds wake.
 
 - 2026-12-27: Oma mets' day pictures darkened as the ground. Dropped before it was built: shapes stand out far better before the lake of a night of its own, and only there can the sky turn to dawn.
 - 2026-12-27: birds that walked to the fire like the rest. They had no steps drawn, so they slid; the operator asked why they do not fly. Now they do, and sit in the trees.
+- 2026-12-27: shining eyes on the dark shapes, as Oma mets has at night. Left out: the shapes with a pale edge are found without them, and the operator liked the look as it is.
 
 ## Next
 

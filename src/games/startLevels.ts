@@ -13,7 +13,7 @@ const SCHOOL: Starts = [1, 3, 5, 9, 13];
 
 /** The games no school subject orders, whose levels bring tricks of their own. */
 const OWN: Readonly<Record<string, Starts>> = {
-  forest_choir: [1, 3, 5, 7, 9],
+  forest_choir: [1, 2, 3, 5, 7],
   lallipall: [1, 1, 2, 3, 4],
   own_forest: [1, 3, 5, 7, 9],
   pattern: [1, 2, 3, 5, 7],
