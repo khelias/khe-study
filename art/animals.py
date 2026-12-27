@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
-from scenery import bark, black, catch_shadows, clay, crown, flat_camera, fur, group, limb, pale, sky, wood  # noqa: E402
+from scenery import bark, black, catch_shadows, clay, crown, feather, flat_camera, fur, group, limb, pale, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, tube  # noqa: E402
 
 PER_UNIT, PITCH, P = 230, 15, math.pi
@@ -282,18 +282,6 @@ def bat():
         ball(pink, 0.0105, (s * 0.04, -0.054, 0.052), o, (0.9, 0.45, 0.6))
         cyl(mat("ffffff", 0.3), 0.0042, 0.014, (s * 0.0105, -0.0665, 0.039), o, (P, 0, 0), r2=0.0004, n=10)
     ball(mat("33263d", 0.4), 0.0075, (0, -0.0695, 0.0605), o, (1.2, 0.8, 0.8))
-
-
-def feather(o, root, tip, wide, face_to, m):
-    """a long flat leaf of a feather from `root` to `tip`"""
-    root, tip = Vector(root), Vector(tip)
-    along = tip - root
-    side = along.cross(Vector(face_to)).normalized()
-    out = side.cross(along).normalized()
-    one = ball(m, 1, tuple(root.lerp(tip, 0.5)), o, (1, 1, 1), n=28)
-    turn = Matrix((side, out, along.normalized())).transposed()
-    one.rotation_euler = turn.to_euler()
-    one.scale = (wide, 0.0075, along.length * 0.56)
 
 
 def magpie(rise):
@@ -1060,7 +1048,7 @@ ALL = {
     "train": train,
     "smoke": smoke,
 }
-# Those that blink, look round and call, and those that go: `-walk` to the left, `-walk-right` to the right.
+# Those that blink, look round and call, and those that go: `-walk` or `-fly` to the left, with `-right` to the right.
 LIVELY = ("hedgehog", "rabbit", "frog", "mouse", "owl", "duck", "snail", "bear", "fox", "rooster")
 FOREST = (
     "beaver", "hare", "hare-brown", "moose", "moose-bare", "flying-squirrel", "lynx", "woodpecker",
@@ -1068,13 +1056,15 @@ FOREST = (
     "otter", "stoat", "stoat-white", "mole", "red-deer", "capercaillie", "raven", "jay",
     "cuckoo", "crossbill", "hawk", "crane", "adder", "lizard", "ant", "ladybird", "butterfly",
 )
-WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "marten")
+WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "red-deer", "marten")
+FLYERS = ("owl", "woodpecker", "tit", "bullfinch", "raven", "jay", "cuckoo", "crossbill", "crane")
 # Of each strip: whose it is, whether it goes, and whether to the right (joints.py has what it does).
 LIVING = {
     **{name: (name, False, False) for name in (*LIVELY, *FOREST)},
     **{f"{name}-right": (name, False, True) for name in LIVELY},
-    **{f"{name}-walk": (name, True, False) for name in ("hedgehog", "frog", "bear", "fox", "mouse", *WALKERS)},
+    **{f"{name}-walk": (name, True, False) for name in ("hedgehog", "frog", "bear", "fox", "mouse", "duck", *WALKERS)},
     **{f"{name}-walk-right": (name, True, True) for name in (*LIVELY, *WALKERS)},
+    **{f"{name}-fly{way}": (name, "fly", bool(way)) for name in FLYERS for way in ("", "-right")},
     "squirrel": ("squirrel", False, False),
     "squirrel-right": ("squirrel", False, True),
     "squirrel-oops": ("squirrel", False, False),
@@ -1113,14 +1103,14 @@ if __name__ == "__main__":  # objects.py draws some of these too
             frames, pose, ground = joints.acting(who.removeprefix("young-"), walks, right, draw, young, hands)
             w, h, up = YOUNG_ROOM if young else ROOM
             part = 1 if who == "squirrel" else 2 / 3  # a strip is drawn at 2 pixels a unit where a single picture has 3; the squirrel is small and shown large
-            mark = {"goes": round(ground * PER_UNIT, 1), "rises": len(frames) - joints.CYCLE} if walks else {"rests": True}
+            mark = {"goes": round(ground * PER_UNIT, 1), "rises": 0 if walks == "fly" else len(frames) - joints.CYCLE} if walks else {"rests": True}
         else:
             ALL[name]()
             w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
-        stands = not name.startswith(AIRY)
-        if stands:
+        stands, flies = not name.startswith(AIRY), "-fly" in name
+        if stands and not flies:
             catch_shadows()
-        else:  # its point is the middle of the picture
+        elif not stands:  # its point is the middle of the picture
             up = 0.1
         flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
         sky()
@@ -1131,5 +1121,5 @@ if __name__ == "__main__":  # objects.py draws some of these too
         alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
         # For pack.py: where in the picture the ground is, under its middle, in units.
         with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
-            json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None, **mark}, marks)
+            json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None, **({"airy": True} if flies else {}), **mark}, marks)
         print("drawn", name, flush=True)

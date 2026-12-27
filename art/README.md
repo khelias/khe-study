@@ -72,8 +72,8 @@ writes to `src/components/oak/art/` and fades the blocks' long shadows.
 
 The animals, the squirrel of every game but the run and Sõnakosk, the magpie, the leaf heap, the sign, the tree, the house, the soup and the
 train, in units of the oak, for the games on its clearing. Each is drawn with a
-json beside it that says where the ground is; `pack.py` writes to
-`src/components/animals/art/`. All of them take about an hour and a half with two Blenders, each with half of
+json beside it that says where the ground is; `-walk` is one on its feet and `-fly` a bird on the wing. `pack.py`
+writes to `src/components/animals/art/`. All of them take about an hour and a half with two Blenders, each with half of
 the names after the scale.
 
     draw art/animals.py -- /tmp/animals 48 3
@@ -112,6 +112,16 @@ Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;
     draw art/bridge.py -- /tmp/bridge 64 3
     uv run --with pillow python art/pack.py bridge /tmp/bridge
     npx prettier --write src/games/unitConversion/art/places.json
+
+## The night choir
+
+Öine metsakoor's clearing by a lake, a `tall` and a `wide` one, seen with perspective. The sky is left open, since
+the game turns it from night to dawn. `marks.json` says where the callers hide, where the birds that were found sit
+and where the fire is; `pack.py` writes to `src/games/forestChoir/art/`.
+
+    draw art/choir.py -- /tmp/choir 64 1.4
+    uv run --with pillow python art/pack.py choir /tmp/choir
+    npx prettier --write src/games/forestChoir/art/places.json
 
 ## The railway
 
@@ -271,10 +281,10 @@ played. No recording is used in these, so no licence is needed. It runs on a Mac
 
 Names after it make only those.
 
-The animals' voices in the camps and Oma mets are real recordings: `art/voices.py` names each one's author, licence and
+The animals' voices in the camps, Oma mets and Öine metsakoor are real recordings: `art/voices.py` names each one's author, licence and
 page, cuts one short call out without its background into `src/components/animals/voices/` and writes
 `public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not kept here; fetch
 them by hand into one folder, named after the animals. An animal without a free and clean recording has no voice (the
-bear's roar was too rough, 2026-12-27). A name after the folder cuts only that one:
+bear's roar was too rough, 2026-12-27). It also writes `alike.json`, the pairs that are taken for one another. A name after the folder cuts only that one:
 
     uv run --with numpy python art/voices.py RECORDINGS_DIR

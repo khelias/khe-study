@@ -18,6 +18,8 @@ export type Way = 'left' | 'right';
 const looks = (way: Way) => (way === 'right' ? '-right' : '');
 /** What it goes by that way; null for one without steps of its own. */
 export const goingOf = (name: string, way: Way) => drawn(`${name}-walk${looks(way)}`);
+/** It in the air on its way there; null for one that is not drawn so. */
+export const flyingOf = (name: string, way: Way) => drawn(`${name}-fly${looks(way)}`);
 /** The pictures of one that comes and stays. */
 export const waysOf = (name: string): string[] =>
   [facingOf(name, 'left'), goingOf(name, 'left'), goingOf(name, 'right')].flatMap((one) =>

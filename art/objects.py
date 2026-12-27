@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from animals import fox, frog, heap, hedgehog, magpie, sign  # noqa: E402
+from animals import fox, frog, heap, hedgehog, magpie, owl, sign  # noqa: E402
 from scenery import bark, black, brass, cream, dark_wood, pale, put_under, rope, sky, spruce, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, fin, glow, link, mat, sc, shoot, text, tube  # noqa: E402
 
@@ -228,6 +228,20 @@ def own_forest():
     for x, y, s, i in ((-0.15, 0.2, 1.55, 0), (0.17, 0.26, 1.25, 1)):
         link(bpy.data.objects.new("t", spruce(("2f6b4a", "3a7a4c")[i], i)), None, (x, y, 0), (0, 0, i), (s, s, s))
     put_under(grp((0.05, -0.08, 0), s=1.25), fox)
+
+
+def forest_choir():
+    """an owl by a campfire"""
+    put_under(grp((-0.13, 0.05, 0), s=1.15), owl)
+    o = grp((0.17, -0.06, 0), s=0.8)
+    for a in range(3):
+        cyl(bark, 0.026, 0.34, (0, 0, 0.03), o, (P / 2, 0, a * P / 3 + 0.3), n=14)
+    for a in range(9):
+        ball(mat("9b9d99", 0.85), 0.045, (0.19 * math.cos(a * 0.7), 0.19 * math.sin(a * 0.7), 0.02), o, (1, 1, 0.75), n=20)
+    before = set(bpy.data.objects)
+    flame()
+    fires = next(x for x in set(bpy.data.objects) - before if x.type == "EMPTY")
+    fires.parent, fires.location, fires.scale = o, (0, 0, 0.05), (0.72, 0.72, 0.72)
 
 
 def shape_dash():
@@ -457,6 +471,7 @@ OBJECTS = [
     picture_pairs,
     pattern,
     own_forest,
+    forest_choir,
     robo_path,
     sentence_logic,
     shape_dash,

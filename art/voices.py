@@ -14,6 +14,7 @@ import sys
 import tempfile
 import wave
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -149,6 +150,25 @@ def make(name: str, folder: Path) -> float:
     return round(len(y) / SR, 2)
 
 
+ALIKE = 0.75
+
+
+def tones(path: Path) -> np.ndarray:
+    """How loud a voice is in each of the bands an ear tells apart, without the lows a phone does not play."""
+    x = np.pad(read(path), 1024)
+    loud = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, 1024)[::256] * np.hanning(1024), axis=1)) ** 2
+    hz = np.fft.rfftfreq(1024, 1 / SR)
+    band = (21.4 * np.log10(1 + 0.00437 * hz)).astype(int)
+    ear = np.sqrt([loud[:, (band == b) & (hz >= 250)].sum() for b in range(42)])
+    return ear / np.linalg.norm(ear)
+
+
+def alike() -> list[list[str]]:
+    """Voices so much of one tone that they are not told apart while both sound."""
+    heard = {path.stem: tones(path) for path in sorted(OUT.glob("*.m4a"))}
+    return [[a, b] for a, b in combinations(heard, 2) if heard[a] @ heard[b] >= ALIKE]
+
+
 def main() -> None:
     folder, names = Path(sys.argv[1]), sys.argv[2:] or list(CUTS)
     index = OUT / "voices.json"
@@ -157,6 +177,7 @@ def main() -> None:
         lengths[name] = make(name, folder)
         print(f"{name}: {lengths[name]} s")
     index.write_text(json.dumps({k: lengths[k] for k in sorted(lengths) if k in CUTS}, indent=2) + "\n")
+    (OUT / "alike.json").write_text("[\n" + ",\n".join(f"  {json.dumps(pair)}" for pair in alike()) + "\n]\n")
     text = [
         "The voices of the animals are cut from these recordings. Each was shortened, its",
         "background taken out, its harsh top turned down, its speed and loudness changed. The red deer's cut is under the licence of its recording.",

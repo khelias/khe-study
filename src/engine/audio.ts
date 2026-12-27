@@ -130,7 +130,7 @@ function start(
   ctx: AudioContext,
   buffer: AudioBuffer,
   loud: number,
-  { delay = 0, rate = 1 } = {},
+  { delay = 0, rate = 1, pan = 0 } = {},
 ): AudioBufferSourceNode {
   const source = ctx.createBufferSource();
   const gain = ctx.createGain();
@@ -138,7 +138,11 @@ function start(
   source.playbackRate.value = rate;
   gain.gain.value = loud;
   source.connect(gain);
-  gain.connect(ctx.destination);
+  if (pan) {
+    const side = ctx.createStereoPanner();
+    side.pan.value = pan;
+    gain.connect(side).connect(ctx.destination);
+  } else gain.connect(ctx.destination);
   source.start(ctx.currentTime + delay, silences.get(buffer));
   return source;
 }
@@ -276,4 +280,61 @@ export function playCalls(urls: readonly string[], active = true, volume = 1): v
   } catch {
     // No sound, and the game goes on
   }
+}
+
+export interface ChoirPart {
+  url: string;
+  /** When it begins in each bar, in seconds. */
+  at: number;
+  /** Where it comes from, -1 at the left and 1 at the right. */
+  pan: number;
+}
+/** The more sound together, the softer each. */
+const loudOf = (parts: number): number => LISTENED / Math.max(1, Math.sqrt(parts * 0.75));
+/** A bar is put on the clock so long before it begins, in seconds. */
+const AHEAD = 0.25;
+/** In milliseconds: until the first bar, and between two looks at whether the clock goes. */
+const SOON = 60;
+const ASLEEP = 150;
+
+/**
+ * Recordings that call over one another, again and again, as soon as all are here. What it gives back stops them.
+ */
+export function playChoir(parts: readonly ChoirPart[], long: number, active = true): () => void {
+  const ctx = active && parts.length > 0 ? getAudioContext() : null;
+  if (!ctx) return () => undefined;
+  const sounding = new Set<AudioBufferSourceNode>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+  const loud = loudOf(parts.length);
+  void Promise.all(parts.map(({ url }) => fetchRecording(url))).then((here) => {
+    if (stopped) return;
+    /** Puts the bar that begins at `begins` on the clock, and then the next one. */
+    const play = (begins: number) => {
+      // Until the page is touched the clock stands, and all that is put on it would sound at once.
+      if (ctx.state !== 'running') {
+        timer = setTimeout(() => play(performance.now() + SOON), ASLEEP);
+        return;
+      }
+      const wait = (begins - performance.now()) / 1000;
+      for (const [i, { at, pan }] of parts.entries()) {
+        const buffer = here[i];
+        if (!buffer) continue;
+        const source = start(ctx, buffer, loud, { delay: Math.max(0, wait) + at, pan });
+        sounding.add(source);
+        source.onended = () => sounding.delete(source);
+      }
+      timer = setTimeout(
+        () => play(begins + long * 1000),
+        Math.max(0, (wait + long - AHEAD) * 1000),
+      );
+    };
+    play(performance.now() + SOON);
+  });
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    for (const source of sounding) source.stop();
+  };
 }

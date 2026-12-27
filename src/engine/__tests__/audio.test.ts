@@ -14,8 +14,15 @@ let now = 0;
 /** What every sound holds, a hundred a second. */
 let samples = new Float32Array([1]);
 
+/** The last context made, whose clock a test lets go. */
+let context: FakeAudioContext;
+
 class FakeAudioContext {
   state = 'suspended';
+  constructor() {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    context = this;
+  }
   destination = {};
   resume = vi.fn(() => Promise.resolve());
   get currentTime() {
@@ -238,5 +245,30 @@ describe('the sounds', () => {
     await settle();
     audio.playMoment('right');
     expect(names()).toEqual(['right']);
+  });
+
+  it('sing as a choir only once the clock goes, and stop when told', async () => {
+    const { playChoir } = await loaded();
+    vi.useFakeTimers();
+    try {
+      const parts = ['wolf', 'owl'].map((who, i) => ({ url: `${who}.m4a`, at: i, pan: 0 }));
+      const stop = playChoir(parts, 3);
+      // Nobody has touched the page yet, and nothing waits to sound all at once.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(started).toEqual([]);
+      context.state = 'running';
+      await vi.advanceTimersByTimeAsync(400);
+      expect(names()).toEqual(['wolf', 'owl']);
+      expect(started[1]!.at - started[0]!.at).toBeCloseTo(1);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(names()).toEqual(['wolf', 'owl', 'wolf', 'owl']);
+      stop();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(started).toHaveLength(4);
+      expect(stopped).toHaveLength(4);
+      expect(playChoir(parts, 3, false)()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

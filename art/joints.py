@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 import alive
 import scenery
 from alive import MOUTH, NECK, SIDE, head
-from scenery import black, fin, fur, limb, smooth
+from scenery import black, feather, fin, fur, limb, smooth
 from kit import ball, mat, sc, tube
 
 TAU = 2 * math.pi
@@ -458,6 +458,43 @@ class Shell:
         return "walk" if self.legs == "four" else "strut"
 
 
+@dataclass
+class Flight:
+    """how a bird looks in the air: the colours of its feathers, and measures that go with `span`, its longest one"""
+
+    long: str
+    short: str
+    bar: str | None = None  # two of the long ones
+    tail: str | None = None
+    span: float = 0.2
+    lean: float = 0.95  # how far it lies down from how it sits
+    trail: float = 0.1  # its tail
+    behind: float = 0.055  # where that begins
+    high: float = 0.03
+    legs: float = 0.0  # those too long to draw in
+
+    def __post_init__(self):
+        self.bar, self.tail = self.bar or self.long, self.tail or self.long
+
+
+def beat(p):
+    """how far down its wings are: down fast and up slowly, and the bird rises on the way down"""
+    return (1 - math.cos(math.pi * p / 0.42)) / 2 if p < 0.42 else (1 + math.cos(math.pi * (p - 0.42) / 0.58)) / 2
+
+
+FLIGHTS = {
+    "owl": Flight("6d4629", "8a5f3c", bar="b98a58", span=0.23, lean=0.8, trail=0.07),
+    "woodpecker": Flight("23232b", "23232b", bar="f7f1e4"),
+    "tit": Flight("6f8aa0", "7f8f4a", bar="fbf7ec", span=0.17),
+    "bullfinch": Flight("1f2027", "8b94a3", bar="fbf7ec", span=0.18),
+    "raven": Flight("20222b", "1a1c26", span=0.25, trail=0.13),
+    "jay": Flight("26242a", "2f8fe0", bar="fbf5ea", span=0.21, trail=0.12),
+    "cuckoo": Flight("6b7482", "8d97a5", tail="4a4d57", trail=0.15),
+    "crossbill": Flight("5a4238", "7a5a48", span=0.18),
+    "crane": Flight("2a2c33", "a9adb4", bar="a9adb4", tail="6e727b", span=0.29, lean=1.0, trail=0.08, behind=0.075, legs=0.2),
+}
+
+
 class Bird(Face):
     """keeps the trunk, head and wings as they were drawn, and moves them against one another"""
 
@@ -511,7 +548,7 @@ class Bird(Face):
     def _old_leg(self, o, box):
         """a thin upright shank or its toes"""
         size = [max(v[i] for v in box) - min(v[i] for v in box) for i in range(3)]
-        return o.type == "CURVE" and max(v.z for v in box) < self.b.hip[2] + 0.02 and min(size[:2]) < 0.02 and min(v.z for v in box) < 0.02
+        return o.type == "CURVE" and max(v.z for v in box) < self.b.hip[2] + 0.02 and min(size[:2]) < 0.03 and min(v.z for v in box) < 0.02
 
     def _head(self, at):
         if at.y > 0.045:
@@ -532,6 +569,8 @@ class Bird(Face):
         w, b = {**REST, **what}, self.b
         wipe(self.made)
         self.root.rotation_euler = (0, 0, self.home_turn if turn is None else turn)
+        if w.get("fly"):
+            return self._fly(w["p"])
         p, call = w["p"], w["call"]
         go = p is not None
         roll = yaw = rise = 0.0
@@ -553,6 +592,15 @@ class Bird(Face):
         grown = 1.24 if self.young else 1.0
         H = Matrix.Translation(at) @ turned @ Matrix.Scale(grown, 4)
         self.head.matrix_basis = H
+        self._melds(T, H, turned, grown)
+        self._face(w)
+        if b.legs == "bird":
+            self._legs(p if go else None, T)
+        elif b.legs == "four":
+            self._paws(p if go else None, T)
+
+    def _melds(self, T, H, turned, grown):
+        """what the trunk and the head share, melted anew"""
         for low, up, m in self.soft:
             parts = [(T @ a, r, k, T.to_3x3().normalized()) for a, r, k in low]
             parts += [(H @ (a - self.pivot), r * grown, k, turned.to_3x3()) for a, r, k in up]
@@ -560,11 +608,43 @@ class Bird(Face):
             (a, r, _), (c, e, _) = near
             parts += run(T @ a, H @ (c - self.pivot), r * 0.86, e * 0.86, 6)
             self.made.append(melt(parts, m, self.root, voxel=0.0045))
-        self._face(w)
-        if b.legs == "bird":
-            self._legs(p if go else None, T)
-        elif b.legs == "four":
-            self._paws(p if go else None, T)
+
+    def _fly(self, p):
+        """on its belly, its head level and its feet drawn in; its feathers are laid anew for every height of its wings"""
+        f = FLIGHTS[self.name]
+        rise = 1 - 1.7 * beat(p)
+        mid = Vector((0, 0.01, self.b.shoulder - 0.03))
+        T = Matrix.Translation(mid + Vector((0, 0, f.high + 0.012 * math.sin(TAU * p)))) @ Matrix.Rotation(f.lean, 4, "X") @ Matrix.Translation(-mid)
+        self.trunk.matrix_basis = T
+        for wing in self.wings.values():
+            wing.matrix_basis = Matrix.Scale(0.001, 4)
+        turned = Matrix.Rotation(-0.05, 4, "X")
+        self.head.matrix_basis = Matrix.Translation(T @ self.pivot) @ turned
+        self._melds(T, self.head.matrix_basis, turned, 1.0)
+        back, long, k = T @ mid, f.span, f.span / 0.2
+        colours = {c: mat(c, 0.45, coat=0.4) for c in (f.long, f.short, f.bar, f.tail)}
+        for i in (-1, 1, 0):
+            root = back + Vector((i * 0.012, f.behind, -0.004))
+            self.made.append(feather(self.root, root, root + Vector((i * 0.03, f.trail, -0.01 + 0.004 * (i == 0))), 0.024, (0, 0.2, 1), colours[f.tail]))
+        for s in (-1, 1):
+            flat = (s * math.sin(1.2 * rise + 0.2), 0, -math.cos(1.2 * rise + 0.2))
+            # The long ones first, then the short ones over them near the shoulder.
+            for count, sweep, wide, out, up, kinds in (
+                (7, 0.15, 0.03, (0.08, 0.02), (0.2, 0.11), (f.long,) * 2 + (f.bar,) * 2 + (f.long,) * 3),
+                (5, 0.085, 0.027, (0.045, 0.01), (0.108, 0.055), (f.short,) * 5),
+            ):
+                for n in range(count):
+                    spread = n / (count - 1)
+                    root = back + Vector((s * 0.042, -0.035 + 0.075 * k * spread, 0.022))
+                    far, high = out[0] - out[1] * spread, up[0] - up[1] * spread
+                    a = math.atan2(high, far) * rise
+                    reach = math.hypot(far, high) * k
+                    tip = root + Vector((s * reach * math.cos(a), (0.02 + sweep * spread) * k, reach * math.sin(a)))
+                    self.made.append(feather(self.root, root, tip, wide * k**0.5, flat, colours[kinds[n]]))
+        if f.legs:
+            for s in (-1, 1):
+                hip = back + Vector((s * 0.022, 0.05, -0.045))
+                self.made.append(tube([tuple(hip), tuple(hip + Vector((0, f.legs * 0.55, -0.004))), tuple(hip + Vector((0, f.legs, -0.014)))], self.b.thin, mat(self.b.shank, 0.55), self.root, smooth=False))
 
     def _legs(self, p, T):
         b, m = self.b, mat(self.b.shank, 0.55)
@@ -807,9 +887,7 @@ class Flap:
             wipe([o for o in self.root.children_recursive if o.data])
             for o in [*self.root.children_recursive, self.root]:
                 bpy.data.objects.remove(o)
-        # Down fast and up slowly, and the bird rises on the way down.
-        down = (1 - math.cos(math.pi * min(1, p / 0.42))) / 2 if p < 0.42 else (1 + math.cos(math.pi * (p - 0.42) / 0.58)) / 2
-        self.draw(1 - 1.75 * down)()
+        self.draw(1 - 1.75 * beat(p))()
         self.root = first_root()
         self.root.location.z += 0.012 * math.sin(TAU * p)
 
@@ -897,6 +975,7 @@ REST_ACTS = [
     dict(swish=-0.3),
 ]
 RISE, CYCLE = 4, 16
+WINGBEAT = 12
 
 
 def gait_acts(rest, walk, seats):
@@ -983,7 +1062,9 @@ def acting(name, walks, right, draw, young=None, hands=None):
     size = 0.68 if young else 1
     body = bodied(who, draw, young)
     aside = who in SIDE or who in ("bat", "magpie")
-    if walks:
+    if walks == "fly":
+        acts = [dict(p=k / WINGBEAT, fly=True, turn=-1.15) for k in range(WINGBEAT)]
+    elif walks:
         if aside:
             acts = [dict(p=k / CYCLE) for k in range(CYCLE)]
         else:
@@ -993,5 +1074,5 @@ def acting(name, walks, right, draw, young=None, hands=None):
         acts = [dict(act, turn=turn) for act in REST_ACTS]
     if hands and not walks:
         acts = handed(acts, hands)
-    far = ground_of(who)  # nothing for the magpie, which is not there before its first pose
+    far = 0 if walks == "fly" else ground_of(who)  # nothing for the magpie, which is not there before its first pose
     return acts, setting(body, acts, right, size), far and far * body.root.scale[0] * size

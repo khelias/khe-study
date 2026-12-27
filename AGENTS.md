@@ -81,15 +81,16 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Keera kella
 snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+(`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, Öine metsakoor (`forest_choir`), a dark clearing
+where the child finds by ear who calls, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Lenda, Lallipall! (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
 scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
 `node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
-joints (`art/joints.py`, `Alive`), with one for each way it goes. An animal has two voices:
+joints (`art/joints.py`, `Alive`), with one for each way it goes, and `-fly` for a bird on the wing. An animal has two voices:
 its real one, a cleaned recording (`src/components/animals/voices/`, cut by `art/voices.py`), wherever it is an animal (a
-camp, Oma mets), and a note of `art/sounds.py` in Laulurong, Haraka mälumäng and Lallipall. One without a clean recording
+camp, Oma mets, Öine metsakoor), and a note of `art/sounds.py` in Laulurong, Haraka mälumäng and Lallipall. One without a clean recording
 only hops. No new sound goes live before it was measured beside those in use and the operator heard it. They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
@@ -229,7 +230,8 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Öine metsakoor a wrong animal costs one, once a task.
+  In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
   In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21). In Kaalud
   only too heavy a load costs a life. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong

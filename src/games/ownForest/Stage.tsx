@@ -88,6 +88,9 @@ export const Ground = React.memo<{
 ));
 Ground.displayName = 'Ground';
 
+/** How far right of an animal its shadow reaches in its picture, in units (`animals` in `art/pack.py`). */
+const SHADOW = 58;
+
 /** One of the cast at a point; when the point changes it goes there, with its steps where it has them. */
 export const Walker: React.FC<{
   id: ForestAnimal;
@@ -101,7 +104,9 @@ export const Walker: React.FC<{
   /** Units a second. */
   pace?: number;
   act?: Act;
-  /** Its picture by the way it goes, for one that is not of the cast itself. */
+  /** It sits up in a tree, where its long shadow would lie on the air. */
+  aloft?: boolean | undefined;
+  /** Its picture by the way it goes, where it is another than `look` gives. */
   drawn?: (going: Going) => Drawing;
   className?: string;
   onThere?: () => void;
@@ -116,6 +121,7 @@ export const Walker: React.FC<{
   z,
   pace = 90,
   act = 'idle',
+  aloft = false,
   drawn,
   className = '',
   onThere,
@@ -163,7 +169,16 @@ export const Walker: React.FC<{
         zIndex: z,
       }}
     >
-      <FlatPiece {...drawing} x={0} y={0} size={size} act={act} />
+      <FlatPiece
+        {...drawing}
+        x={0}
+        y={0}
+        size={size}
+        act={act}
+        style={
+          aloft && !going.way ? { clipPath: `inset(-4px ${SHADOW * size}px -4px -4px)` } : undefined
+        }
+      />
       {children}
     </span>
   );

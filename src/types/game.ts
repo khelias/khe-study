@@ -6,6 +6,7 @@ import type { PaintedBlock } from '../curriculum/packs/geometry/figures';
 import type { FLAT, HALVES, SOLID } from '../curriculum/packs/math/geometry_shapes';
 import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
+import type { ChoirTask } from '../engine/forestChoir';
 import type { SongTask } from '../engine/songTrain';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
@@ -192,6 +193,12 @@ export interface OwnForestProblem extends BaseProblem {
   level: number;
   /** For the round's own dealing. */
   seed: number;
+}
+
+// Öine metsakoor: a round of a night and its dawn
+export interface ForestChoirProblem extends BaseProblem {
+  type: 'forest_choir';
+  tasks: ChoirTask[];
 }
 
 // Lallipall: a round of three tracks, by their ids in src/games/lallipall/tracks.ts
@@ -604,6 +611,7 @@ export type Problem =
   | PatternProblem
   | SentenceLogicProblem
   | OwnForestProblem
+  | ForestChoirProblem
   | LallipallProblem
   | MemoryMathProblem
   | PicturePairsProblem

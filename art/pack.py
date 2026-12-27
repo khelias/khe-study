@@ -184,6 +184,14 @@ def ships():
     background("lake", to)
 
 
+def choir():
+    """Öine metsakoor's clearing, whose sky stays open, and `marks.json` as its places"""
+    to = folder("forestChoir/art", source / "games")
+    for path in drawn.glob("*.png"):
+        Image.open(path).save(to / f"{path.stem}.webp", quality=74, method=6)
+    write_places(to, json.loads((drawn / "marks.json").read_text()))
+
+
 def oak():
     to = folder("oak/art")
     # Drawn at the scale art/README.md names; the wide ones at a share of it (SIZES in oak.py).
@@ -258,13 +266,13 @@ def animals():
 
     def shade(name, pictures):
         """The long shadow of what stands on the ground fades from the body's own right edge on."""
-        if marks[name]["ground"] is None:
+        if marks[name]["ground"] is None or marks[name].get("airy"):
             return None
         body = union(p.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox() for p in pictures)
         end = (body[2] - pictures[0].width / 2) / (3 * shares[name])
         return end, end + (62 if shares[name] == 1 else 50)
 
-    feet = {name: mark["ground"] + 17 for name, mark in marks.items() if columns_of(mark) and mark["ground"] is not None}
+    feet = {name: mark["ground"] + 17 for name, mark in marks.items() if columns_of(mark) and mark["ground"] is not None and not mark.get("airy")}
     places = flat(to, 3, (), shade, shares, feet=feet, marks=marks)
     for name, box in places.items():
         box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
@@ -554,6 +562,7 @@ SETS = (
     animals,
     bridge,
     camps,
+    choir,
     fall,
     forest,
     him,

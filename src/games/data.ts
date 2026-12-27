@@ -38,6 +38,7 @@ import {
 } from './battlelearn/config';
 import { SHAPE_DASH_CONFIG } from './shapeDash/config';
 import { OWN_FOREST_CONFIG } from './ownForest/config';
+import { FOREST_CHOIR_CONFIG } from './forestChoir/config';
 import { LALLIPALL_CONFIG } from './lallipall/config';
 
 export const APP_KEY = 'smart_adv_v45_pro';
@@ -152,6 +153,7 @@ export const GAME_CONFIG: Record<string, GameConfig> = {
   balance_scale: BALANCE_SCALE_CONFIG,
   time_match: TIME_MATCH_CONFIG,
   own_forest: OWN_FOREST_CONFIG,
+  forest_choir: FOREST_CHOIR_CONFIG,
   lallipall: LALLIPALL_CONFIG,
 };
 

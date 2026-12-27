@@ -192,7 +192,7 @@ Central files:
 
 The **Skill × Mechanic × Content welding** called out as debt in ROADMAP §2 is paid down: content lives in curriculum packs, generators own placement, shuffling and runtime state. Fifteen content migrations have landed: constellations → `ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK` (Slice 1), syllables → `LANGUAGE_SYLLABIFICATION_{ET,EN}_PACK` (Slice 2), the snake family's arithmetic specs → six focused math packs (Slice 3), Shape Dash's checkpoint/gate question bank → `MATH_GEOMETRY_SHAPES_PACK` (Slice 5), Shape Shift's puzzle database, now Klotsipildid's figures → `GEOMETRY_FIGURES_PACK` (Slice 6), Sentence Logic's scene/sentence data → `LANGUAGE_SPATIAL_SENTENCES_PACK` (Slice 7), vocabulary words → `LANGUAGE_VOCABULARY_{ET,EN}_PACK` (Slice 8), Pattern Train's themes/templates → `MATH_PATTERN_SEQUENCES_PACK` (Slice 10), unit conversion definitions → `MATH_UNIT_CONVERSIONS_PACK` (Slice 11), Compare Sizes' level-stage specs → `MATH_COMPARE_NUMBERS_PACK` (Slice 12), Time Match's minute-precision stages → `MATH_TIME_READING_PACK` (Slice 13), Balance Scale's progression specs → `MATH_BALANCE_EQUATIONS_PACK` (Slice 14), Memory Math's card/sum progression → `MATH_ADDITION_MEMORY_PACK` (Slice 15), Robo Path's grid/obstacle progression → `MATH_GRID_NAVIGATION_PACK` (Slice 16), and BattleLearn's board/question progression → `MATH_BATTLELEARN_PACK` (Slice 17). Three shapes of pack consumption now exist:
 
-- **Static single-pack**: binding sets `contentPackId`; generator calls `getPackItems(id)`. Used by `star_mapper`, `shape_dash`, `shape_shift`, `sentence_logic` and `own_forest`.
+- **Static single-pack**: binding sets `contentPackId`; generator calls `getPackItems(id)`. Used by `star_mapper`, `shape_dash`, `shape_shift`, `sentence_logic`, `own_forest` and `forest_choir`.
 - **Multi-locale skill**: binding sets only `skillIds`; generator calls `getPackItemsForLocale(skillId, locale)`. Used by `syllable_builder` and the vocabulary-backed word games.
 - **Procedural DSL pack**: pack items are spec-recipes, not static instances. The engine owns range-scaling logic; specs carry op kind + optional per-spec overrides. Used by the six snake bindings. Multiple bindings point to different packs → appear under one mechanic card in the menu using the same underlying component.
 
@@ -428,8 +428,17 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 - **The rules** are `src/engine/ownForest.ts` (what is kept, the eight steps of the forest's own year, how a stored forest is read) and `needs.ts` (who asks for what: only what that animal can do in that season, a missing part first, no kind twice among three). Once all three are helped, the child moves the year on.
 - **The helps** are thirteen views of one shape (`DeedProps` in `Help.ts`), each with its rules in a file of its own without a view: tracks (`trails.ts`), young (`families.ts`), storm (`homes.ts`), hungry (`foods.ts`), riddle, voice (`calling.ts`), night, dam, acorns, hunt, glide, dig and honey. `levelOf` in `needs.ts` makes one harder by the game's level and by how often the child has done that kind.
 - **The round** is three helps. The generator gives only a seed, since who asks depends on the forest. `View.tsx` writes each help to the stored forest as soon as it is done, and tells the round when the child leaves it, so that the round's end does not cover what the help brought. A page loaded anew begins its round again, but the forest keeps who was helped.
-- **The voices** are recordings (`src/components/animals/voices/`, the camps' too), cut by `art/voices.py`; their authors and licences are in `public/licenses/animal-voices.txt`.
+- **The voices** are recordings (`src/components/animals/voices/`, also for the camps and Öine metsakoor), cut by `art/voices.py`; their authors and licences are in `public/licenses/animal-voices.txt`.
 - **Tests.** Each rule file is played over many seeds in `__tests__/`; `e2e/forest.spec.ts` plays a round and opens every kind of help on every screen.
+
+## Öine metsakoor
+
+`forest_choir` (`src/games/forestChoir/`): a dark clearing calls, and the child touches those it hears. A round is one night, six tasks in one problem; the view reports each.
+
+- **The rules** are `src/engine/forestChoir.ts`: who hides where (`SPOTS`, in the order of the picture's places), whom each task asks for by level (`LADDER`), and when each calls in a bar (`barOf`). `cast.ts` gives it the animals of Oma mets that call in that month and hour, and the pairs that sound alike (`src/components/animals/voices/alike.json`, measured by `art/voices.py`).
+- **The night** is `src/engine/choirNight.ts`: its phases, what a touch means (`touched`) and what sounds now (`soundsIn`). `useChoir.ts` plays it: the sounds, the clock and what the round is told. `playChoir` in `engine/audio.ts` repeats a bar, each voice from its own side.
+- **The clearing** is `layout.ts` over `art/places.json`. Birds that were found fly to the `perches`, the rest sit in rows by the fire; where the words would cover an upper branch, whoever hides there takes the lower one's last perch.
+- **Tests.** `forestChoir.test.ts` deals nights of every level and month, `choirNight.test.ts` plays the rules, `layout.test.ts` seats them on eight screens, and `e2e/forest-choir.spec.ts` plays whole nights by touch, and from the keyboard without sound.
 
 ## Lallipall
 

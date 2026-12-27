@@ -147,6 +147,19 @@ def clay(parts, m, par, voxel=0.0045):
     soft.factor = 0.6
 
 
+def feather(o, root, tip, wide, face_to, m):
+    """a long flat leaf of a feather from `root` to `tip`"""
+    root, tip = Vector(root), Vector(tip)
+    along = tip - root
+    side = along.cross(Vector(face_to)).normalized()
+    out = side.cross(along).normalized()
+    one = ball(m, 1, tuple(root.lerp(tip, 0.5)), o, (1, 1, 1), n=28)
+    turn = Matrix((side, out, along.normalized())).transposed()
+    one.rotation_euler = turn.to_euler()
+    one.scale = (wide, 0.0075, along.length * 0.56)
+    return one
+
+
 def limb(a, b, r0, r1, n=7):
     a, b = Vector(a), Vector(b)
     return [(tuple(a.lerp(b, i / (n - 1))), r0 + (r1 - r0) * i / (n - 1), (1, 1, 1)) for i in range(n)]

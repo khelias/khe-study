@@ -1,0 +1,53 @@
+# Öine metsakoor (`forest_choir`)
+
+## Idea
+
+The forest is dark and calls. Whoever the child finds by ear comes to the campfire, a bird on the wing to a branch, and by morning they are a choir of the child's own.
+
+## The move
+
+The child touches the dark shapes of those it hears. What is learnt is the move: a wrong one answers with its own voice, so the two can be compared at once. An ear beside the question plays each caller alone, and the lamp shows one to touch.
+
+## Keep
+
+- The voices are real recordings, each heard by the operator before it went out, and an animal calls only in a month and at an hour it does (`src/curriculum/packs/nature/`).
+- Nothing on the screen tells who calls, and two that sound alike never call at once (`alike.json`).
+- One task costs one life at most.
+- Nothing blinks by itself: it would tell a child who only waits.
+- At the end the choir is the child's: a touch turns each voice on or off, and nothing is asked.
+
+## Ladder
+
+A round is six tasks, three by night and three at dawn, when the day birds wake. The order is the game's own, not a school subject's.
+
+| Level | New                                                   | Kind   |
+| ----- | ----------------------------------------------------- | ------ |
+| 1     | one voice, three shapes, well-known callers           | teach  |
+| 2     | two voices, one after the other                       | harder |
+| 3     | two voices at once                                    | harder |
+| 5     | touch them in the order they call                     | turn   |
+| 7     | those by the fire sing, a cloud passes, one is silent | turn   |
+| 9     | three voices at once, six shapes                      | harder |
+| 11    | the others in the dark sound much like those who call | harder |
+| 13    | four voices at once, five by the fire                 | harder |
+| 14-20 | nothing                                               | flat   |
+
+## Measured against
+
+- Animal Sounds 3D (iOS): plays five animals at once and asks whose voice one is, but no one falls silent and nothing comes of it. Known from its page, not played.
+- Our own help "voice" in Oma mets: one voice and faces to choose from. If this game stays, that help can go or become its first level.
+
+## Seen
+
+- 2026-12-27, script: whole rounds of levels 1, 3, 5, 7, 9 and 13 by touch in Chromium and WebKit on a phone, a small phone, a phone on its side and a tablet; a round takes about a minute when every touch is right.
+- 2026-12-27, the operator saw the pictures and heard the mixes: "Megaäge", and the voices stay as they are.
+- Not seen yet: no child has played it. Watch whether a child listens before it touches.
+
+## Tried
+
+- 2026-12-27: Oma mets' day pictures darkened as the ground. Dropped before it was built: shapes stand out far better before the lake of a night of its own, and only there can the sky turn to dawn.
+- 2026-12-27: birds that walked to the fire like the rest. They had no steps drawn, so they slid; the operator asked why they do not fly. Now they do, and sit in the trees.
+
+## Next
+
+1. Give beaver, marten and otter their calls here too. Why: by night only eight or nine animals call, so a second round brings the same ones. Worked, if a child meets someone new in its second round.

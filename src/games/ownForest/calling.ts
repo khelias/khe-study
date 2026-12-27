@@ -8,7 +8,7 @@ import type { Place } from './layout';
 import { restedFirst, type Rested } from '../../engine/rested';
 
 /** Those a child has most likely heard before. */
-const KNOWN = [
+export const KNOWN: readonly ForestAnimal[] = [
   'cuckoo',
   'duck',
   'wolf',

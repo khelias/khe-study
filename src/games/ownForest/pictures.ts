@@ -6,6 +6,7 @@ import {
   animalBox,
   animalUrl,
   facingOf,
+  flyingOf,
   goingOf,
   type AnimalName,
   type Way,
@@ -85,6 +86,9 @@ const drawing = (name: string, going: Going): Drawing =>
 /** One of them, standing or going; without steps of its own it only stands. */
 export const look = (id: ForestAnimal, season: Season, going: Going = null): Drawing =>
   drawing(dressed(id, season), going);
+
+/** It on the wing, or null for one that goes on its feet. */
+export const inFlight = (id: ForestAnimal, way: Way): Drawing | null => animal(flyingOf(id, way));
 
 /** One that sits where it came, looking the way it went. */
 export const facing = (id: ForestAnimal, season: Season, left: boolean): Drawing =>
