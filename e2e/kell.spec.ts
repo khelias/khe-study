@@ -10,7 +10,7 @@ import {
 } from './fixtures';
 
 async function openDay(page: Page): Promise<void> {
-  await page.goto('/study/games/time-match?seed=3');
+  await page.goto('/games/time-match?seed=3');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });

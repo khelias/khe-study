@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
 import { GameScreen } from '../gameplay/GameScreen';
@@ -10,6 +10,7 @@ import { parsePathSlot } from '../../meta/path';
 import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
+import { leaveForOldProgress } from '../../move/detour';
 
 /**
  * GameRoute component handles direct navigation to a specific game via URL.
@@ -18,6 +19,8 @@ import { useProfileText } from '../../hooks/useProfileText';
 export const GameRoute: React.FC = () => {
   const { gameSlug } = useParams<{ gameSlug: string }>();
   const navigate = useNavigate();
+  // 'default' is the page's own load; any other key is a press inside the app.
+  const { key } = useLocation();
   const [searchParams] = useSearchParams();
   const pathSlot = parsePathSlot(searchParams.get('path'));
   const gameState = usePlaySessionStore((state) => state.gameState);
@@ -56,6 +59,9 @@ export const GameRoute: React.FC = () => {
       return;
     }
 
+    // Not on the page's own load, or a search robot would be sent away too.
+    if (key !== 'default' && leaveForOldProgress()) return;
+
     // Start the game only once per route visit
     const visit = `${gameSlug} ${pathSlot}`;
     if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
@@ -71,7 +77,7 @@ export const GameRoute: React.FC = () => {
       });
       if (!goesOn) recordGameStart(gameId);
     }
-  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot]);
+  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot, key]);
 
   // Render appropriate screen based on game state
   if (gameState === 'playing') {

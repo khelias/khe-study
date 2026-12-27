@@ -1,9 +1,10 @@
+/* global process */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { PRODUCT_ROOT } from './src/theme/productRoot';
+import { siteHtmlPlugin } from './src/move/htmlPlugin';
 import { serviceWorkerPlugin } from './src/offline/serviceWorkerPlugin';
 
 const LICENSE_FILE = 'third-party-licenses.md';
@@ -19,11 +20,17 @@ const skyDataLicensePlugin = () => ({
 });
 
 export default defineConfig({
-  base: PRODUCT_ROOT,
-  plugins: [react(), tailwindcss(), serviceWorkerPlugin(), skyDataLicensePlugin()],
+  base: process.env.VITE_APP_ROOT ?? '/',
+  plugins: [
+    react(),
+    tailwindcss(),
+    siteHtmlPlugin(),
+    serviceWorkerPlugin(),
+    skyDataLicensePlugin(),
+  ],
   // The default .vite/license.md is not published: the deploy's artifact skips dotfiles.
   build: { license: { fileName: LICENSE_FILE } },
-  // The consent banner is khe-sites', served at the games.khe.ee root (estate ADR-019).
+  // The consent banner is khe-sites', served by games.khe.ee and lallipall.ee at their root (estate ADR-019).
   server: {
     proxy: {
       '/assets/analytics-consent.js': { target: 'https://games.khe.ee', changeOrigin: true },

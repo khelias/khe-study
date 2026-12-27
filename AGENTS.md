@@ -260,12 +260,21 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
    `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a
    `===` / `!==` comparison naming a game id or problem type elsewhere, except in
    the files on its `COMPARISON_ALLOWLIST`.
-7. The app is served at `/study/`: `PRODUCT_ROOT` in `src/theme/productRoot.ts`
-   is the `base` in `vite.config.js` and the `basename` on `BrowserRouter` in
-   `src/main.tsx`, trailing slash included, because `/study` is outside the
-   worker's scope. `public/manifest.webmanifest` repeats the path. Routing
-   refactors keep them together. The dev server is at
-   `http://localhost:5173/study/`.
+7. The app is built twice while it moves to lallipall.ee: at `/` there, and with
+   `VITE_APP_ROOT=/study/` for games.khe.ee/study/. `base` in `vite.config.js`
+   is the root, `BrowserRouter` takes `import.meta.env.BASE_URL`, and the
+   manifest's paths are relative. What differs between the two builds is
+   `MOVED` (`src/site.ts`) and `src/move/htmlPlugin.ts`. The dev server is at
+   `http://localhost:5173/`.
+
+## The move to lallipall.ee
+
+Progress is in `localStorage`, which belongs to the address, so it travels after
+the `#` of a redirect, which no server sees (`src/move/`). The page that sends
+it, `handover/index.html` (published by `scripts/build-handover.ts` once
+lallipall.ee has been seen working), deletes nothing. A home-screen icon on an
+iPhone or iPad is carried by copy and paste (the parent view). `e2e/move.spec.ts`
+runs both addresses as two origins in Chromium and WebKit.
 
 ## Installed app
 
@@ -281,7 +290,8 @@ and fall back to the saved page, also when the files a new page names do not
 arrive within three seconds. A new worker takes over as soon as it has
 saved the whole build, without reloading a running game, so the next start
 opens the new build. `npm run test:e2e` builds production itself for
-`e2e/offline.spec.ts`, served by `e2e/server.ts` on port 4263.
+`e2e/offline.spec.ts` and `move.spec.ts`, served by `e2e/server.ts` on ports
+4263-4265.
 
 ### Kill-switch
 
@@ -297,7 +307,8 @@ normal build.
 ## Deployment
 
 Push to main runs lint, typecheck and unit tests on a GitHub-hosted runner,
-then builds and commits `dist/` to the branch `site`, as `study/`, through
+then builds both addresses and commits them to the branch `site`, as `lallipall/`
+and `study/`, through
 khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
 deploy. The homelab looks at that branch every two minutes and serves it
 ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).

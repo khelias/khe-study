@@ -40,8 +40,9 @@ import { SHAPE_DASH_CONFIG } from './shapeDash/config';
 import { OWN_FOREST_CONFIG } from './ownForest/config';
 import { FOREST_CHOIR_CONFIG } from './forestChoir/config';
 import { LALLIPALL_CONFIG } from './lallipall/config';
+import { APP_KEY } from './appKey';
 
-export const APP_KEY = 'smart_adv_v45_pro';
+export { APP_KEY };
 
 export const CATEGORIES: Record<string, Category> = {
   language: {

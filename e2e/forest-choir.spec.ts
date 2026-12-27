@@ -19,7 +19,7 @@ const now = (page: Page) =>
 
 async function open(page: Page, level: number, state: Record<string, unknown> = {}) {
   await seedForPlay(page, { ...learnerAtLevel('forest_choir', level), ...state });
-  await page.goto('/study/games/forest-choir?seed=4');
+  await page.goto('/games/forest-choir?seed=4');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 20_000,
   });

@@ -14,7 +14,7 @@ const heap = (page: Page, correct: boolean) =>
     .first();
 
 async function openMeadow(page: Page): Promise<void> {
-  await page.goto('/study/games/sentence-logic?seed=3');
+  await page.goto('/games/sentence-logic?seed=3');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });

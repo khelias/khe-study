@@ -13,8 +13,11 @@ const SHELL = shellCacheName(__SW_VERSION__);
 const PRECACHE = new Set(__SW_PRECACHE__);
 const NAVIGATION_TIMEOUT_MS = 3000;
 const ASSET_IN_PAGE = new RegExp(`"${BASE}(assets/[^"]+)"`, 'g');
+// khe-sites' file, not the build's; at the root its address matches the pattern above, and a
+// missing banner would hold everyone on the saved build.
+const NOT_OURS = 'assets/analytics-consent.js';
 
-// nginx answers a missing file under /study/ with the page and a 200, so the type is checked too:
+// nginx answers a missing file under the app with the page and a 200, so the type is checked too:
 // HTML stored as a script would break the app offline.
 function usable(path: string, response: Response): boolean {
   if (!response.ok || response.type !== 'basic' || response.redirected) return false;
@@ -62,7 +65,7 @@ async function filesArrive(page: Response): Promise<boolean> {
   const paths = Array.from(html.matchAll(ASSET_IN_PAGE), (match) => match[1] ?? '');
   const arrived = await Promise.all(
     paths
-      .filter((path) => !PRECACHE.has(path))
+      .filter((path) => path !== NOT_OURS && !PRECACHE.has(path))
       .map(async (path) => {
         const response = await fetch(BASE + path);
         await response.arrayBuffer();

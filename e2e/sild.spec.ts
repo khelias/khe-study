@@ -11,7 +11,7 @@ import {
 } from './fixtures';
 
 async function openBridge(page: Page): Promise<void> {
-  await page.goto('/study/games/unit-conversion?seed=5');
+  await page.goto('/games/unit-conversion?seed=5');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -99,7 +99,7 @@ test('kilometres come at level 9', async ({ page }) => {
   await openBridge(page);
   const kilometres = () =>
     page.evaluate(async () => {
-      const path = '/study/src/stores/playSessionStore.ts';
+      const path = '/src/stores/playSessionStore.ts';
       const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
         usePlaySessionStore: { getState: () => { problem: object } };
       };

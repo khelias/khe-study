@@ -461,7 +461,7 @@ Three workflows in `.github/workflows/`:
 
 - **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage, build, and the Playwright E2E tests in five parallel shards, which the required `e2e` job sums up. PRs also get dependency review.
 - **`codeql.yml`**: CodeQL analysis on push to `main`, on PRs and weekly (see [ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
-- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck and unit tests, then build and commit `dist` to the branch `site`, which the homelab fetches every two minutes and nginx serves as `games.khe.ee/study/`. It does not wait for CI.
+- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck and unit tests, then build twice and commit to the branch `site` as `lallipall/` (lallipall.ee) and `study/` (`games.khe.ee/study/`), which the homelab fetches every two minutes. It does not wait for CI.
 
 The build also holds the web app manifest and the service worker that make the app installable and playable offline ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)); `AGENTS.md` "Installed app" has how it updates and how to withdraw it.
 

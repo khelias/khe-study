@@ -18,7 +18,7 @@ const lives = (page: Page, count: number) =>
   expect(page.getByTestId('round-lives')).toHaveAccessibleName(`Elusid alles: ${count}`);
 
 async function openSnake(page: Page, id = 'addition-snake', seed = 3): Promise<void> {
-  await page.goto(`/study/games/${id}?seed=${seed}`);
+  await page.goto(`/games/${id}?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -32,8 +32,7 @@ async function openSnake(page: Page, id = 'addition-snake', seed = 3): Promise<v
 const playForMe = (page: Page, { errs = -1, until = '' } = {}) =>
   page.evaluate(
     async ({ errs, until }) => {
-      const load = <T>(path: string) =>
-        import(/* @vite-ignore */ `/study/src/${path}`) as Promise<T>;
+      const load = <T>(path: string) => import(/* @vite-ignore */ `/src/${path}`) as Promise<T>;
       const { usePlaySessionStore, keptOf } = await load<
         typeof import('../src/stores/playSessionStore')
       >('stores/playSessionStore.ts');
@@ -124,7 +123,7 @@ test('it waits for the child, goes by the keys, and waits again after the menu',
 test('a round left halfway goes on with the same snake', async ({ page }) => {
   test.setTimeout(120_000);
   await seedForPlay(page, {}, { once: true });
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await page.getByRole('button', { name: /^Numbrimadu - / }).click();
   await page
     .getByRole('button', { name: /Liitmismadu/ })
@@ -153,7 +152,7 @@ test('a round left with the berries eaten comes back with the big apple out', as
       .first()
       .click();
   };
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await openFromList();
   await expect(page.getByTestId('snake-berry').first()).toBeAttached({ timeout: 10_000 });
   await expect(page.getByTestId('snake-big')).toHaveCount(0);

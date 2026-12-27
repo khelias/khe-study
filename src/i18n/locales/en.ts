@@ -902,6 +902,9 @@ export const en = {
   parent: {
     focus: 'What the child practises',
     howItWorks: 'How the games work',
+    paste: 'Paste progress',
+    pasted: 'The progress is here now.',
+    pasteFailed: 'The copied text is not Lallipall progress.',
     entry: 'For parents',
     who: 'Who plays',
     practice: 'Practice',

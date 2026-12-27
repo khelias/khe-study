@@ -2,16 +2,14 @@
 <html lang="et" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    %ARRIVAL_SCRIPT%
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta
-      name="description"
-      content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist."
-    />
-    <link rel="canonical" href="https://games.khe.ee/study/" />
-    <link rel="alternate" hreflang="en" href="https://games.khe.ee/study/?lang=en" />
-    <link rel="alternate" hreflang="et" href="https://games.khe.ee/study/?lang=et" />
-    <link rel="alternate" hreflang="x-default" href="https://games.khe.ee/study/" />
+    <meta name="description" content="%DESCRIPTION%" />
+    <link rel="canonical" href="%PAGE_URL%" />
+    <link rel="alternate" hreflang="en" href="%PAGE_URL%?lang=en" />
+    <link rel="alternate" hreflang="et" href="%PAGE_URL%?lang=et" />
+    <link rel="alternate" hreflang="x-default" href="%PAGE_URL%" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -20,48 +18,28 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#cfe3ea" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://games.khe.ee/study/" />
-    <meta property="og:site_name" content="KHE Games" />
-    <meta property="og:title" content="Lallipall | KHE Games" />
-    <meta
-      property="og:description"
-      content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist."
-    />
-    <meta property="og:image" content="https://games.khe.ee/study/share-lallipall-games.jpg" />
+    <meta property="og:url" content="%PAGE_URL%" />
+    <meta property="og:site_name" content="%SITE_NAME%" />
+    <meta property="og:title" content="%PAGE_TITLE%" />
+    <meta property="og:description" content="%DESCRIPTION%" />
+    <meta property="og:image" content="%PAGE_URL%share-lallipall-games.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Lallipall | KHE Games" />
-    <meta
-      name="twitter:description"
-      content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist."
-    />
-    <meta name="twitter:image" content="https://games.khe.ee/study/share-lallipall-games.jpg" />
+    <meta name="twitter:title" content="%PAGE_TITLE%" />
+    <meta name="twitter:description" content="%DESCRIPTION%" />
+    <meta name="twitter:image" content="%PAGE_URL%share-lallipall-games.jpg" />
     <script
       vite-ignore
       async
       src="/assets/analytics-consent.js"
-      data-analytics-token="81aecd30e30c4e97a4d733334d88775b"
-      data-analytics-privacy-url="/privacy"
+      data-analytics-token="%ANALYTICS_TOKEN%"
+      data-analytics-privacy-url="%PRIVACY_URL%"
     ></script>
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "@id": "https://games.khe.ee/study/#app",
-        "url": "https://games.khe.ee/study/",
-        "name": "Lallipall",
-        "description": "Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist.",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "Any",
-        "isAccessibleForFree": true,
-        "isPartOf": {
-          "@id": "https://games.khe.ee/#website"
-        },
-        "inLanguage": ["et", "en"]
-      }
+      %JSON_LD%
     </script>
-    <title>Lallipall | KHE Games</title>
+    <title>%PAGE_TITLE%</title>
   </head>
   <body>
     <div id="root"></div>

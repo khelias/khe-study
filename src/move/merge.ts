@@ -1,0 +1,85 @@
+import { LOCALE_KEY } from '../games/appKey';
+import type { LearnerProfile } from '../learner';
+import { savedState, useGameStore, type SavedState } from '../stores/gameStore';
+import { setLocale } from '../i18n';
+import { createActiveLearnerProfile, DEFAULT_LEARNER_NAME } from '../stores/gameStoreHelpers';
+import { migrateGameStoreState } from '../stores/gameStoreMigration';
+import { ARRIVAL, ASKED_KEY } from './arrival';
+import { readSave } from './readSave';
+
+const roundsPlayed = (learner: LearnerProfile) => learner.meta.stats.gamesPlayed;
+
+/** What the games without answers keep, to tell whether anything was done in them. */
+const kept = ({ ball, golden, forest, songs }: LearnerProfile) =>
+  JSON.stringify([ball, golden, forest, songs]);
+
+/**
+ * The learner a device makes for itself, with nothing answered or won. Opening a game is not
+ * enough: a deep link does that by itself.
+ */
+function isUntouched(learner: LearnerProfile): boolean {
+  const { stats, stars } = learner.meta;
+  return (
+    learner.displayName === DEFAULT_LEARNER_NAME &&
+    stars === 0 &&
+    stats.collectedStars === 0 &&
+    stats.correctAnswers + stats.wrongAnswers === 0 &&
+    kept(learner) === kept(createActiveLearnerProfile())
+  );
+}
+
+/**
+ * Two devices' saves as one, learner by learner: the same learner is kept once, as the one with more
+ * rounds played, and an untouched default learner gives way. Merging the same save again changes nothing.
+ */
+export function mergeSaves(here: SavedState, arriving: SavedState): SavedState {
+  const byId = new Map(here.learners.map((learner) => [learner.id, learner]));
+  for (const learner of arriving.learners) {
+    const own = byId.get(learner.id);
+    if (!own || roundsPlayed(learner) > roundsPlayed(own)) byId.set(learner.id, learner);
+  }
+  const all = [...byId.values()];
+  const touched = all.filter((learner) => !isUntouched(learner));
+  const learners = touched.length > 0 ? touched : all.slice(0, 1);
+  // A device nobody has played on takes the arriving settings.
+  const base = here.learners.every(isUntouched) ? arriving : here;
+  const find = (id: string) => learners.find((learner) => learner.id === id);
+  const active = find(base.activeLearnerId) ?? find(arriving.activeLearnerId) ?? learners[0]!;
+  return {
+    ...base,
+    learners,
+    activeLearnerId: active.id,
+    activeLearnerProfile: active,
+    hasSeenTutorial: here.hasSeenTutorial || arriving.hasSeenTutorial,
+    parentPin: here.parentPin ?? arriving.parentPin,
+  };
+}
+
+/** Joins a stored save, of this or an older version, with the one here. False when it cannot be read. */
+function takeStore(stored: string): boolean {
+  try {
+    const { state, version } = JSON.parse(stored) as { state: unknown; version: number };
+    const arriving = migrateGameStoreState(state, version) as SavedState;
+    useGameStore.setState(mergeSaves(savedState(useGameStore.getState()), arriving));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The save the parent pasted; the old address's page copies it. */
+export function takePasted(text: string): boolean {
+  const save = readSave(text);
+  if (!save?.store || !takeStore(save.store)) return false;
+  if (save.locale && !localStorage.getItem(LOCALE_KEY)) setLocale(save.locale);
+  localStorage.setItem(ASKED_KEY, 'asked');
+  return true;
+}
+
+/** What the arrival script could not store itself, since this device had a save. */
+export function takeWaitingArrival(): void {
+  const waiting = sessionStorage.getItem(ARRIVAL);
+  if (waiting === null) return;
+  takeStore(waiting);
+  sessionStorage.removeItem(ARRIVAL);
+}

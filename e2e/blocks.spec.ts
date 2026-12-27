@@ -12,12 +12,12 @@ import {
 const blocks = (page: Page) => page.getByTestId('blocks-block');
 
 async function openBlocks(page: Page): Promise<ShapeShiftProblem> {
-  await page.goto('/study/games/shape-shift?seed=3');
+  await page.goto('/games/shape-shift?seed=3');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
   return page.evaluate(async () => {
-    const path = '/study/src/stores/playSessionStore.ts';
+    const path = '/src/stores/playSessionStore.ts';
     const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
       usePlaySessionStore: { getState: () => { problem: ShapeShiftProblem } };
     };

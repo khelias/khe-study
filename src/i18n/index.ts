@@ -15,6 +15,8 @@
  * ```
  */
 
+import { LOCALE_KEY } from '../games/appKey';
+import { MOVED } from '../site';
 import { et } from './locales/et';
 import { en } from './locales/en';
 
@@ -29,7 +31,6 @@ const translations: Record<SupportedLocale, Translations> = {
 
 // Estonian first, in a tab and installed alike (khe-sites ADR-001 point 8).
 export const DEFAULT_LOCALE: SupportedLocale = 'et';
-const LOCALE_STORAGE_KEY = 'app_locale';
 
 function normalizeLocale(value: string | null | undefined): SupportedLocale | null {
   return value === 'et' || value === 'en' ? value : null;
@@ -54,7 +55,8 @@ export function setDocumentTitle(
 ): void {
   if (typeof document === 'undefined') return;
   const appTitle = translations[locale].menu.title;
-  document.title = pageTitle ? `${pageTitle} | ${appTitle}` : `${appTitle} | KHE Games`;
+  const alone = MOVED ? appTitle : `${appTitle} | KHE Games`;
+  document.title = pageTitle ? `${pageTitle} | ${appTitle}` : alone;
 }
 
 function syncUrlLocale(locale: SupportedLocale): void {
@@ -72,7 +74,7 @@ function resolveInitialLocale(): SupportedLocale {
   const fromUrl = getUrlLocale();
   if (fromUrl) return fromUrl;
 
-  const stored = normalizeLocale(window.localStorage.getItem(LOCALE_STORAGE_KEY));
+  const stored = normalizeLocale(window.localStorage.getItem(LOCALE_KEY));
   if (stored) {
     return stored;
   }
@@ -117,7 +119,7 @@ export function setLocale(locale: SupportedLocale): void {
 
   currentLocale = locale;
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    window.localStorage.setItem(LOCALE_KEY, locale);
     syncUrlLocale(locale);
     localeInUrl = true;
   }

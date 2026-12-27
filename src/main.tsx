@@ -9,14 +9,17 @@ import { fetchSounds, isAudioAwake, wakeAudio } from './engine/audio';
 import { fetchCalls } from './games/lallipall/sounds';
 import { registerServiceWorker } from './offline/register';
 import { useGameStore } from './stores/gameStore';
-import { PRODUCT_ROOT } from './theme/productRoot';
+import { takeWaitingArrival } from './move/merge';
+
+// Before the first screen, so a game opened by its address counts on the joined save.
+takeWaitingArrival();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BrowserRouter basename={PRODUCT_ROOT}>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
     </BrowserRouter>
   </StrictMode>,

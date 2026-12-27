@@ -199,7 +199,7 @@ export const outOfReach = (page: Page, controls: string, leastWidth = 0) =>
 /** Changes the task on screen, for one that no seed is known to give (dev server only). */
 export const changeProblem = (page: Page, change: Record<string, unknown>) =>
   page.evaluate(async (over) => {
-    const path = '/study/src/stores/playSessionStore.ts';
+    const path = '/src/stores/playSessionStore.ts';
     const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
       usePlaySessionStore: {
         getState: () => { problem: object; setProblem: (problem: object) => void };

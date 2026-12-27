@@ -16,7 +16,7 @@ const go = (page: Page) => page.getByTestId('robo-go').click();
 const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function openRobo(page: Page): Promise<void> {
-  await page.goto('/study/games/robo-path?seed=3');
+  await page.goto('/games/robo-path?seed=3');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -24,7 +24,7 @@ async function openRobo(page: Page): Promise<void> {
 
 const problemOf = (page: Page): Promise<RoboPathProblem> =>
   page.evaluate(async () => {
-    const path = '/study/src/stores/playSessionStore.ts';
+    const path = '/src/stores/playSessionStore.ts';
     const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
       usePlaySessionStore: { getState: () => { problem: RoboPathProblem } };
     };

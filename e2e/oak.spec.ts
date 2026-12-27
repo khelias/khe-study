@@ -29,7 +29,7 @@ const loose = (page: Page, text: string) =>
     .first();
 
 async function openOak(page: Page, slug: string, seed = 3): Promise<void> {
-  await page.goto(`/study/games/${slug}?seed=${seed}`);
+  await page.goto(`/games/${slug}?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });

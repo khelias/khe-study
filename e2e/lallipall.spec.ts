@@ -50,7 +50,7 @@ async function openGame(
     { ...seed, ...more, learners: [learner], activeLearnerProfile: learner },
     { once: true },
   );
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   if (!keys) return pick(page);
   await pressByKeys(page, page.getByRole('button', { name: /^Lenda, Lallipall/ }));
   await waits(page);
@@ -337,7 +337,7 @@ test('says so where there is no 3D', async ({ page }) => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await seedForPlay(page);
-  await page.goto('/study/games/lallipall');
+  await page.goto('/games/lallipall');
   await expect(page.getByRole('alert')).toContainText('ei tööta');
 });
 
@@ -345,7 +345,7 @@ test('the draft at ?proov: a friend is put on the stone, a track is cleared, and
   page,
 }) => {
   await openGame(page);
-  await page.goto('/study/games/lallipall?proov');
+  await page.goto('/games/lallipall?proov');
   const draft = page.getByTestId('lalli-draft');
   await expect(draft).toHaveAttribute('data-phase', 'aim', SLOW);
   // Keys are heard once the track is laid.

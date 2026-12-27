@@ -902,6 +902,9 @@ export const et = {
   parent: {
     focus: 'Mida laps harjutab',
     howItWorks: 'Kuidas mängud töötavad',
+    paste: 'Kleebi mänguseis',
+    pasted: 'Mänguseis on nüüd siin.',
+    pasteFailed: 'Kopeeritud tekst ei ole Lallipalli mänguseis.',
     entry: 'Lapsevanemale',
     who: 'Kes mängib',
     practice: 'Harjutamine',

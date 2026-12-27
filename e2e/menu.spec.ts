@@ -18,9 +18,9 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await seedStore(page, { favouriteGameIds: ['multiplication_big_snake'] });
-    await page.goto('/study/');
+    await page.goto('/');
     await page.getByRole('link', { name: 'Kõik mängud' }).click();
-    await expect(page).toHaveURL(/\/study\/choose$/);
+    await expect(page).toHaveURL(/\/choose$/);
     for (const name of ['Lemmikud', ...CATEGORIES]) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
     }
@@ -30,35 +30,35 @@ for (const [width, height] of [
     ).toBe(true);
 
     await page.getByRole('button', { name: /^Kaalud - / }).click();
-    await expect(page).toHaveURL(/\/study\/games\/balance-scale/);
+    await expect(page).toHaveURL(/\/games\/balance-scale/);
   });
 }
 
 test('a mechanic opens the pack picker, and a pack its game', async ({ page }) => {
   await seedStore(page);
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await page.getByRole('button', { name: /^Võidujooks - / }).click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /^Liitmisjooks 20/ })
     .click();
-  await expect(page).toHaveURL(/\/study\/games\/addition-fact-drill-within-20/);
+  await expect(page).toHaveURL(/\/games\/addition-fact-drill-within-20/);
 });
 
 test('the two magpie games share one card', async ({ page }) => {
   await seedStore(page);
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await page.getByRole('button', { name: /^Haraka mälumäng - / }).click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /^Haraka summad/ })
     .click();
-  await expect(page).toHaveURL(/\/study\/games\/memory-math/);
+  await expect(page).toHaveURL(/\/games\/memory-math/);
 });
 
 test('favourites are picked and dropped behind the pencil', async ({ page }) => {
   await seedStore(page, { favouriteGameIds: [] });
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   const favourites = page.getByRole('heading', { name: 'Lemmikud', exact: true });
   await expect(page.getByRole('heading', { name: 'Keelemängud' })).toBeVisible();
   await expect(favourites).toHaveCount(0);

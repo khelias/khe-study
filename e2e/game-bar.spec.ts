@@ -14,7 +14,7 @@ for (const [width, height] of [
     });
 
     test('one bar holds the menu, a dot per task and the lives', async ({ page }) => {
-      await page.goto('/study/games/letter-match?seed=4');
+      await page.goto('/games/letter-match?seed=4');
       const bar = page.getByTestId('game-bar');
       await expect(bar).toBeVisible({ timeout: 10_000 });
       expect((await bar.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(
@@ -43,7 +43,7 @@ for (const [width, height] of [
     test('the menu holds sound, help, level and the way home, and gives the game back', async ({
       page,
     }) => {
-      await page.goto('/study/games/letter-match?seed=4');
+      await page.goto('/games/letter-match?seed=4');
       await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
       const menu = page.getByRole('dialog', { name: 'Tähedetektiiv' });
       await expect(menu.getByRole('switch', { name: 'Heli' })).toBeVisible();
@@ -67,7 +67,7 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
   await page.setViewportSize({ width: 320, height: 568 });
   await seedForPlay(page);
   for (const slug of ['battlelearn', 'addition-fact-drill-within-20', 'unit-conversion']) {
-    await page.goto(`/study/games/${slug}?seed=4`);
+    await page.goto(`/games/${slug}?seed=4`);
     const bar = page.getByTestId('game-bar');
     await expect(bar).toBeVisible({ timeout: 10_000 });
     expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -86,7 +86,7 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
 
 test('the statistics question is asked on home only and covers nothing there', async ({ page }) => {
   await seedForPlay(page);
-  await page.goto('/study/games/letter-match?seed=4');
+  await page.goto('/games/letter-match?seed=4');
   await expect(page.getByTestId('game-bar')).toBeVisible({ timeout: 10_000 });
   // As khe-sites' script puts it there, which `fixtures.ts` stubs.
   await page.addStyleTag({

@@ -66,7 +66,7 @@ test.describe('phone', () => {
       },
       { play: true },
     );
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Lallipall' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
     await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
@@ -105,10 +105,10 @@ test.describe('phone', () => {
     page,
   }) => {
     await seedLearner(page, {}, { camps: FULL_SUMMER });
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('camp-full')).toContainText('Meie laager on valmis!');
     await pressMain(page, 'Sõida edasi');
-    await expect(page).toHaveURL(/\/study\/map$/);
+    await expect(page).toHaveURL(/\/map$/);
     await expect(page.getByTestId('map')).toHaveAttribute('data-sailing', 'false', {
       timeout: 10_000,
     });
@@ -146,7 +146,7 @@ test.describe('phone', () => {
   }) => {
     test.slow();
     await seedFree(page);
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('path-slot-2')).toContainText('Vali ise!');
     await playNext(page);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
@@ -167,13 +167,13 @@ test.describe('phone', () => {
   test('playing the same game again leaves the free place open', async ({ page }) => {
     test.slow();
     await seedFree(page);
-    await page.goto('/study/');
+    await page.goto('/');
     await playNext(page);
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     await page.getByRole('button', { name: 'Mängi uuesti' }).click({ timeout: 10_000 });
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
     await playNext(page);
     await expect(page).toHaveURL(/\/choose\?path=2/);
@@ -190,7 +190,7 @@ test.describe('phone', () => {
       {},
       { camps: { ...createCamps(), things, at: 3 }, guests: { here: [], owed: 1 } },
     );
-    await page.goto('/study/');
+    await page.goto('/');
     const sheet = page.getByTestId('camp-pick');
     await expect(sheet).toContainText('Kelle kutsume külla?');
     await sheet.getByRole('button').first().click();
@@ -213,7 +213,7 @@ test.describe('phone', () => {
       earnedAt: index + 1,
     }));
     await seedLearner(page, { album }, { camps: null });
-    await page.goto('/study/');
+    await page.goto('/');
     const sheet = page.getByTestId('camp-pick');
     await expect(sheet).toBeVisible();
     // Another child gets to its own camp without picking for this one.
@@ -237,7 +237,7 @@ test.describe('desktop', () => {
 
   test("a parent's focus behind the PIN changes the path", async ({ page }) => {
     await seedLearner(page, {});
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('path-slot-2').locator('[data-thing]')).toBeVisible();
     // Without a focus the day begins with no sums, and has them once at most.
     const own = (await storedPath(page)).map((id) => !!GAME_CONFIG[id]?.sums);

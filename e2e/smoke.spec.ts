@@ -8,8 +8,8 @@ test.beforeEach(({ page }) => seedStore(page));
 
 test.describe('smart games — smoke', () => {
   test("home shows the path's games, and the picker lists the games", async ({ page }) => {
-    await page.goto('/study/');
-    await expect(page).toHaveTitle('Lallipall | KHE Games');
+    await page.goto('/');
+    await expect(page).toHaveTitle('Lallipall');
     await expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
     await page.getByRole('link', { name: 'Kõik mängud' }).click();
@@ -17,35 +17,35 @@ test.describe('smart games — smoke', () => {
   });
 
   test('clicking a game card navigates to game route and shows game UI', async ({ page }) => {
-    await page.goto('/study/choose');
+    await page.goto('/choose');
 
     await page.getByRole('button', { name: /^Kaalud - / }).click();
 
     // Route changed to /games/<slug>, and the tab names the game.
-    await expect(page).toHaveURL(/\/study\/games\/balance-scale/);
+    await expect(page).toHaveURL(/\/games\/balance-scale/);
     await expect(page).toHaveTitle('Kaalud | Lallipall');
 
     await expect(page.getByTestId('game-bar')).toBeVisible();
   });
 
   test('the old address of a full camp still leads somewhere', async ({ page }) => {
-    await page.goto('/study/map/summer');
-    await expect(page).toHaveURL(/\/study\/album$/);
+    await page.goto('/map/summer');
+    await expect(page).toHaveURL(/\/album$/);
   });
 
   test('the back button leaves a game for the picker in one step', async ({ page }) => {
-    await page.goto('/study/choose');
+    await page.goto('/choose');
     await page.getByRole('button', { name: /^Kaalud - / }).click();
     await expect(page.getByTestId('game-bar')).toBeVisible();
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/study\/choose$/);
+    await expect(page).toHaveURL(/\/choose$/);
     await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
-    await expect(page).toHaveTitle('Lallipall | KHE Games');
+    await expect(page).toHaveTitle('Lallipall');
   });
 
   test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {
-    await page.goto('/study/games/balance-scale');
+    await page.goto('/games/balance-scale');
 
     await expect(page.locator('[data-weight]').first()).toBeVisible({ timeout: 10_000 });
     await loadKaalud(page, await kaaludAnswer(page));

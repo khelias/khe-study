@@ -10,15 +10,15 @@ await server.listen();
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (error) => console.error(error.message));
-await page.goto('http://localhost:5207/study/art/him-model.ts');
+await page.goto('http://localhost:5207/art/him-model.ts');
 const { poses, hats } = await page.evaluate(async () => {
-  const { poses, hats } = await import('/study/art/him-model.ts');
+  const { poses, hats } = await import('/art/him-model.ts');
   return { poses, hats };
 });
 for (const hat of only.length > 0 ? only : hats)
   for (let at = 0; at < poses; at++) {
     const file = await page.evaluate(
-      async ([hat, at]) => (await import('/study/art/him-model.ts')).model(hat, at),
+      async ([hat, at]) => (await import('/art/him-model.ts')).model(hat, at),
       [hat, at],
     );
     writeFileSync(`${out}/${hat}@${at}.glb`, Buffer.from(file, 'base64'));

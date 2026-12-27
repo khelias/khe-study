@@ -215,6 +215,19 @@ function withStats(
   };
 }
 
+/** What of the store is saved. */
+export const savedState = (state: GameStore) => ({
+  learners: state.learners,
+  activeLearnerId: state.activeLearnerId,
+  activeLearnerProfile: state.activeLearnerProfile,
+  soundEnabled: state.soundEnabled,
+  hasSeenTutorial: state.hasSeenTutorial,
+  favouriteGameIds: state.favouriteGameIds,
+  demoStarsEnabled: state.demoStarsEnabled,
+  parentPin: state.parentPin,
+});
+export type SavedState = ReturnType<typeof savedState>;
+
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => ({
@@ -668,16 +681,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: APP_KEY,
       version: GAME_STORE_VERSION,
-      partialize: (state) => ({
-        learners: state.learners,
-        activeLearnerId: state.activeLearnerId,
-        activeLearnerProfile: state.activeLearnerProfile,
-        soundEnabled: state.soundEnabled,
-        hasSeenTutorial: state.hasSeenTutorial,
-        favouriteGameIds: state.favouriteGameIds,
-        demoStarsEnabled: state.demoStarsEnabled,
-        parentPin: state.parentPin,
-      }),
+      partialize: savedState,
       migrate: migrateGameStoreState,
     },
   ),

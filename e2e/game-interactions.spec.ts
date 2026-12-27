@@ -113,7 +113,7 @@ test.describe('smart games — focused interaction QA', () => {
   test('letter_match: answer button records an attempt', async ({ page }) => {
     const failures = attachRuntimeFailureCapture(page);
 
-    await page.goto('/study/games/letter-match?seed=5');
+    await page.goto('/games/letter-match?seed=5');
     await waitForGameReady(page);
 
     await page.getByTestId('standard-answer-0').click();

@@ -13,7 +13,7 @@ import { STAGE } from '../src/learner';
 import { APP_KEY } from '../src/games/data';
 
 async function openTrain(page: Page): Promise<void> {
-  await page.goto('/study/games/pattern?seed=5');
+  await page.goto('/games/pattern?seed=5');
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -149,7 +149,7 @@ test('a song laid on the board is kept, sung at home after a reload, and thrown 
   await expect(page.getByTestId('world-prompt')).toHaveText('Laul ootab sind laagris!');
   expect((await stored(page)).songs).toHaveLength(1);
 
-  await page.goto('/study/');
+  await page.goto('/');
   await page.reload();
   await page.getByTestId('my-song').click();
   await expect(page.getByTestId('choir-singer')).toHaveCount(2);

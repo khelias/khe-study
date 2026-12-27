@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { APP_KEY } from '../../games/data';
+import { createActiveLearnerProfile } from '../../stores/gameStoreHelpers';
+import { useGameStore, type SavedState } from '../../stores/gameStore';
+import { mergeSaves, takePasted } from '../merge';
+import { readSave } from '../readSave';
+
+function learner(id: string, rounds: number, name = id) {
+  const one = createActiveLearnerProfile(name);
+  one.id = id;
+  one.meta.stats.gamesPlayed = rounds;
+  // Someone who has played has answered too.
+  if (name !== 'Learner') one.meta.stats.correctAnswers = rounds;
+  return one;
+}
+
+function save(learners: ReturnType<typeof learner>[], rest: Partial<SavedState> = {}): SavedState {
+  return {
+    learners,
+    activeLearnerId: learners[0]!.id,
+    activeLearnerProfile: learners[0]!,
+    soundEnabled: true,
+    hasSeenTutorial: false,
+    favouriteGameIds: [],
+    demoStarsEnabled: false,
+    parentPin: null,
+    ...rest,
+  };
+}
+
+const names = (state: SavedState) =>
+  state.learners.map((l) => `${l.id}:${l.meta.stats.gamesPlayed}`);
+
+describe('mergeSaves', () => {
+  it('keeps the same learner once, the one with more rounds, and is repeatable', () => {
+    const here = save([learner('a', 2), learner('b', 9)]);
+    const arriving = save([learner('a', 5), learner('b', 1), learner('c', 1)]);
+    const once = mergeSaves(here, arriving);
+    expect(names(once)).toEqual(['a:5', 'b:9', 'c:1']);
+    expect(names(mergeSaves(once, arriving))).toEqual(names(once));
+  });
+
+  it('lets an untouched default learner give way, with its settings', () => {
+    const here = save([learner('x', 0, 'Learner')]);
+    const arriving = save([learner('a', 3)], { soundEnabled: false });
+    const merged = mergeSaves(here, arriving);
+    expect(names(merged)).toEqual(['a:3']);
+    expect(merged.activeLearnerId).toBe('a');
+    expect(merged.soundEnabled).toBe(false);
+  });
+
+  it('lets a learner that only opened a game give way', () => {
+    const here = save([learner('x', 1, 'Learner')]);
+    expect(names(mergeSaves(here, save([learner('a', 3)])))).toEqual(['a:3']);
+  });
+
+  it('keeps the settings of a device that has been played on', () => {
+    const pin = { salt: 's', hash: 'h' };
+    const merged = mergeSaves(save([learner('a', 1)]), save([learner('b', 1)], { parentPin: pin }));
+    expect(merged.activeLearnerId).toBe('a');
+    expect(merged.parentPin).toEqual(pin);
+  });
+
+  it('keeps one learner when nobody has played', () => {
+    const merged = mergeSaves(
+      save([learner('x', 0, 'Learner')]),
+      save([learner('y', 0, 'Learner')]),
+    );
+    expect(merged.learners).toHaveLength(1);
+  });
+});
+
+describe('a pasted save', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useGameStore.getState().resetGame();
+  });
+
+  it('is taken', () => {
+    const store = JSON.stringify({ state: save([learner('a', 3)]), version: 21 });
+    expect(takePasted(JSON.stringify({ s: store, l: 'en' }))).toBe(true);
+    expect(useGameStore.getState().learners.map((l) => l.id)).toEqual(['a']);
+    expect(localStorage.getItem('app_locale')).toBe('en');
+    expect(localStorage.getItem(APP_KEY)).not.toBeNull();
+  });
+
+  it.each([
+    'shopping list',
+    '{"s":null,"l":"et"}',
+    '{"s":"{}"}',
+    '{"s":"{\\"version\\":1,\\"state\\":{\\"learners\\":[1]}}"}',
+    'null',
+  ])('is refused and changes nothing: %s', (text) => {
+    const before = useGameStore.getState().learners;
+    expect(takePasted(text)).toBe(false);
+    expect(useGameStore.getState().learners).toBe(before);
+  });
+
+  it('reads an empty save as nothing here', () => {
+    expect(readSave('{"s":null,"l":null}')).toEqual({ store: null, locale: null });
+  });
+});

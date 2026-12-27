@@ -33,7 +33,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /offline\.spec\.ts/,
+      testIgnore: /(offline|move)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -45,11 +45,18 @@ export default defineConfig({
       timeout: 90_000,
       use: { ...devices['Desktop Chrome'], baseURL: `http://127.0.0.1:${OFFLINE_PORT}` },
     },
+    // Storage, referrers and inline scripts across two origins differ most in WebKit.
+    { name: 'move', testMatch: /move\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'move-webkit',
+      testMatch: /move\.spec\.ts/,
+      use: { ...devices['Desktop Safari'], launchOptions: {} },
+    },
   ],
   webServer: [
     {
       command: webServerCommand,
-      url: `${baseURL}/study/`,
+      url: `${baseURL}/`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

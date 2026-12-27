@@ -102,7 +102,7 @@ async function openVocabularyGame(
     },
   );
 
-  await page.goto(`/study/games/${gameIdToSlug(gameId)}?lang=${locale}&seed=${seed}`);
+  await page.goto(`/games/${gameIdToSlug(gameId)}?lang=${locale}&seed=${seed}`);
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   await waitForGameReady(page);
 }

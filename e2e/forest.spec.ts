@@ -33,7 +33,7 @@ async function openForest(page: Page, forest: Partial<Forest>, locale = 'et'): P
       once: true,
     },
   );
-  await page.goto(`/study/games/own-forest?seed=3&lang=${locale}`);
+  await page.goto(`/games/own-forest?seed=3&lang=${locale}`);
   await isReady(page);
 }
 const isReady = (page: Page) =>
