@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="et" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <script>(function takeArrival(read, oldOrigin, storeKey, askedKey, arrival, localeKey, takenKey) {
+	let arrived = false;
+	try {
+		const hash = /^#seis=(.*)$/.exec(location.hash);
+		arrived = hash !== null;
+		if (hash) history.replaceState(history.state, "", location.pathname + location.search);
+		const here = localStorage.getItem(storeKey);
+		if (hash && document.referrer.startsWith(oldOrigin + "/")) {
+			const save = read(decodeURIComponent(hash[1]));
+			if (!save) return;
+			if (save.locale && !localStorage.getItem(localeKey)) localStorage.setItem(localeKey, save.locale);
+			if (save.store) {
+				let sum = 5381;
+				for (let at = 0; at < save.store.length; at++) sum = (Math.imul(sum, 33) ^ save.store.charCodeAt(at)) >>> 0;
+				const taken = save.store.length + ":" + sum;
+				if (localStorage.getItem(takenKey) !== taken) {
+					if (here) sessionStorage.setItem(arrival, save.store);
+					else localStorage.setItem(storeKey, save.store);
+					localStorage.setItem(takenKey, taken);
+				}
+			}
+			localStorage.setItem(askedKey, "asked");
+		} else if (!here && !localStorage.getItem(askedKey)) localStorage.setItem(askedKey, "ask");
+	} catch {} finally {
+		if (arrived) {
+			window.stop();
+			location.reload();
+		}
+	}
+})(function readSave(text) {
+	const known = (one) => {
+		const learner = one;
+		return typeof learner?.id === "string" && typeof learner.displayName === "string" && typeof learner.skillMastery === "object" && learner.skillMastery !== null;
+	};
+	try {
+		const data = JSON.parse(text);
+		const store = data.s;
+		if (store !== null) {
+			if (typeof store !== "string") return null;
+			const saved = JSON.parse(store);
+			if (typeof saved.version !== "number" || typeof saved.state !== "object") return null;
+			const { learners } = saved.state;
+			if (learners !== void 0 && !(Array.isArray(learners) && learners.every(known))) return null;
+		}
+		return {
+			store,
+			locale: data.l === "et" || data.l === "en" ? data.l : null
+		};
+	} catch {
+		return null;
+	}
+}, "https://games.khe.ee", "smart_adv_v45_pro", "lallipall_asked", "__lallipallArrival", "app_locale", "lallipall_taken")</script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
+    <link rel="canonical" href="https://lallipall.ee/" />
+    <link rel="alternate" hreflang="en" href="https://lallipall.ee/?lang=en" />
+    <link rel="alternate" hreflang="et" href="https://lallipall.ee/?lang=et" />
+    <link rel="alternate" hreflang="x-default" href="https://lallipall.ee/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Lallipall" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#cfe3ea" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://lallipall.ee/" />
+    <meta property="og:site_name" content="Lallipall" />
+    <meta property="og:title" content="Lallipall" />
+    <meta property="og:description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
+    <meta property="og:image" content="https://lallipall.ee/share-lallipall-games.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lallipall" />
+    <meta name="twitter:description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
+    <meta name="twitter:image" content="https://lallipall.ee/share-lallipall-games.jpg" />
+    <script
+      
+      async
+      src="/assets/analytics-consent.js"
+      data-analytics-token="__lallipall__"
+      data-analytics-privacy-url="https://games.khe.ee/privacy"
+    ></script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lallipall.ee/#website","url":"https://lallipall.ee/","name":"Lallipall","alternateName":"lallipall.ee","inLanguage":["et","en"]},{"@type":"WebApplication","@id":"https://lallipall.ee/#app","url":"https://lallipall.ee/","name":"Lallipall","description":"Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@id":"https://lallipall.ee/#website"},"inLanguage":["et","en"]}]}
+    </script>
+    <title>Lallipall</title>
+    <script type="module" crossorigin src="/assets/index-BLCRZEiW.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Mi64EYGD.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
