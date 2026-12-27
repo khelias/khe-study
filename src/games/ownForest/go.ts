@@ -54,6 +54,9 @@ export const useHidden = (): boolean => useSyncExternalStore(onSight, () => docu
 export const onButton = ({ target }: React.PointerEvent): boolean =>
   target instanceof Element && target.closest('button') !== null;
 
+/** When a tune begins, in seconds, that must not lie over the call of the last one helped. */
+export const AFTER_CALL = 1.3;
+
 /** Counts the help once all is done, and then shows the card. */
 export function useEnd(
   all: boolean,

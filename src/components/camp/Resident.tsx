@@ -1,9 +1,10 @@
-/** One who lives in a camp or visits it; new there, it walks to its place, and touched, it hops, and sings its note if it has one. */
+/** One who lives in a camp or visits it; new there, it walks to its place, and touched, it hops and calls. */
 import React, { useEffect, useState } from 'react';
 import { Animal } from '../animals/Animal';
 import { Hop } from '../animals/Hop';
 import { animalBox, goingOf, type AnimalName } from '../animals/pictures';
-import { isSinger } from '../../engine/songTrain';
+import { useVoices, voiceMs, voiceUrl } from '../animals/voices';
+import { usePress } from '../../hooks/usePress';
 import { clamp } from '../../utils/clamp';
 import { HIS_PLACE } from './pictures';
 
@@ -18,15 +19,13 @@ function stepsOf(name: AnimalName, x: number): { name: AnimalName; from: number 
   return null;
 }
 
-/** So long its mouth goes. */
-const CALLS_MS = 600;
 const HOPS = 12;
 /** They stand close, so each is touched by its own middle. */
 const TOUCH = { wide: 60, least: 48, most: 110 };
 
 export const Resident: React.FC<{
   name: AnimalName;
-  /** Whose note it has, where its picture goes by another name. */
+  /** Whose voice it has, where its picture goes by another name. */
   who?: string;
   x: number;
   y: number;
@@ -41,9 +40,15 @@ export const Resident: React.FC<{
   const [calls, setCalls] = useState(false);
   useEffect(() => {
     if (touched === 0) return;
-    const timer = setTimeout(() => setCalls(false), CALLS_MS);
+    const timer = setTimeout(() => setCalls(false), voiceMs(who));
     return () => clearTimeout(timer);
-  }, [touched]);
+  }, [touched, who]);
+  const press = usePress(() => {
+    setTouched((before) => before + 1);
+    setCalls(voiceUrl(who) !== '');
+    onTouch?.();
+  });
+  useVoices(onTouch ? [who] : []);
   const steps = comes ? stepsOf(name, x) : null;
   const tall = clamp(-(animalBox(name)[1] ?? 0) * size, TOUCH.least, TOUCH.most);
   return (
@@ -76,11 +81,7 @@ export const Resident: React.FC<{
           data-camp-touch={who}
           className="absolute touch-manipulation rounded-full"
           style={{ left: x - TOUCH.wide / 2, top: y - tall, width: TOUCH.wide, height: tall + 6 }}
-          onClick={() => {
-            setTouched((before) => before + 1);
-            setCalls(isSinger(who));
-            onTouch();
-          }}
+          {...press}
         />
       )}
     </>

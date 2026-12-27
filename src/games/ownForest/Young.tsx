@@ -26,7 +26,7 @@ import {
 import { layWide, alongEdge, BEHIND, type Edge } from './things';
 import { about, nameOf, youngOf } from './words';
 import { useDealt, useGoesWrong } from './Help';
-import { useEnd, useSaid } from './go';
+import { AFTER_CALL, useEnd, useSaid } from './go';
 
 const STUCK = 9000;
 const SAID = 3200;
@@ -127,7 +127,7 @@ const Strayed: React.FC<
     const timer = setTimeout(() => setStuck(true), STUCK);
     return () => clearTimeout(timer);
   }, [home.length, held, said, all]);
-  const over = useEnd(all, onHelped, soundEnabled, 2400);
+  const over = useEnd(all, onHelped, soundEnabled, 2600, AFTER_CALL);
 
   const lead = (one: ForestAnimal, to: At) =>
     setLed((now) => ({

@@ -9,7 +9,8 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { clamp } from '../../utils/clamp';
 import { fill } from '../../utils/fill';
 import { covertOf, COVERTS, dealListening, type Listening } from './calling';
-import { callOf, voiceMs, voiceUrl } from './calls';
+import { voiceMs, voiceUrl } from '../../components/animals/voices';
+import { callOf } from './calls';
 import { member } from './cast';
 import { Fitted } from './Fitted';
 import { useEnd, useLater, useSaid, useStuck } from './go';
@@ -40,6 +41,8 @@ const UNSEEN = [0.5, 0.16] as const;
 const CAME = [0.5, 0.5] as const;
 /** So long it is quiet before the same call comes again. */
 const QUIET = 3200;
+/** While it calls, what the call means is there to be read, and a call is short. */
+const toldMs = (id: ForestAnimal) => Math.max(voiceMs(id), 3600);
 
 /** One voice at a time, and whose it is while it sounds; nobody calls while the page is out of sight. */
 function useCall(soundEnabled: boolean) {
@@ -164,7 +167,7 @@ const Listen: React.FC<
   const asked = seeks ? null : deal.unseen[round]!;
   const meant = asked?.caller ?? id;
   const done = seeks && found;
-  const over = useEnd(done, onHelped, soundEnabled, 1600 + voiceMs(id), 1 + voiceMs(id) / 1000);
+  const over = useEnd(done, onHelped, soundEnabled, 1600 + toldMs(id), 1 + voiceMs(id) / 1000);
   const stuck = useStuck(
     `${round} ${tried.length} ${heard}`,
     found,
@@ -193,7 +196,7 @@ const Listen: React.FC<
         setTried([]);
         setHeard(null);
       },
-      900 + voiceMs(meant) + 1500,
+      900 + toldMs(meant) + 1500,
     );
   };
   const choose = (one: ForestAnimal) => {

@@ -40,7 +40,7 @@ const Laid: React.FC<{ layer: Layer; className: string; thing?: CampThing | unde
   />
 );
 
-/** Told who was touched; Lallipall is `him`. */
+/** Told who was touched, by the name of its voice; Lallipall is `him`. */
 export type CampTouch = (who: string) => void;
 
 interface CampProps {
@@ -51,7 +51,7 @@ interface CampProps {
   fresh?: CampThing | Guest | null;
   /** The child's song, sung before the camp, and the place in it that sounds now. */
   singing?: { song: MySong; at: number } | null;
-  /** Who is touched hops, and Lallipall comes bouncing; without it the camp is only looked at. */
+  /** Who is touched hops and calls, and Lallipall comes bouncing; without it the camp is only looked at. */
   onTouch?: CampTouch;
 }
 
@@ -64,7 +64,7 @@ export const Camp: React.FC<CampProps> = ({
   onTouch,
 }) => {
   const t = useTranslation();
-  // While the choir sings, nobody is touched, so that nothing sounds over it.
+  // While the choir sings, nobody calls over it.
   const touchOf = (who: string) => (onTouch && !singing ? () => onTouch(who) : undefined);
   const things = camps.things[place];
   const animals = animalsIn(camps, place);

@@ -45,6 +45,7 @@ New play comes from kinds not yet met and from seasons, not levels.
 - 2026-12-25: a quiz where a sign told who came by and the child gave the animal a home and food until it moved in. Dropped: it repeated too soon and the forest stood still.
 - Same day: three helps as their own games (night, dam, acorns) proved the form; the other kinds and the book followed.
 - 2026-12-27, the operator called the animals' movement simple and clumsy: everyone shared one bend and one hop. Each animal now has its own legs, gait and tail and eats what it is given.
+- 2026-12-27, the operator, of the voices: the bear and the squirrel were horrible and had noise behind them. Every voice is now one short call without its background; the bear has none until a good recording is found. Voices made by the computer were tried first and dropped: they sounded like a UFO and like one another.
 
 ## Next
 

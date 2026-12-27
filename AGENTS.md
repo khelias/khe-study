@@ -87,8 +87,10 @@ scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of th
 `node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
-joints (`art/joints.py`, `Alive`), with one for each way it goes. What an animal says in a game or a camp is a note
-made by `art/sounds.py`; recordings are heard in Oma mets alone. They
+joints (`art/joints.py`, `Alive`), with one for each way it goes. An animal has two voices:
+its real one, a cleaned recording (`src/components/animals/voices/`, cut by `art/voices.py`), wherever it is an animal (a
+camp, Oma mets), and a note of `art/sounds.py` in Laulurong, Haraka mälumäng and Lallipall. One without a clean recording
+only hops. No new sound goes live before it was measured beside those in use and the operator heard it. They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports

@@ -475,11 +475,6 @@ export const FOREST_MAMMALS: readonly AnimalItem[] = [
         en: 'I am big and brown. My cubs are born in the middle of winter.',
       },
     ],
-    call: {
-      does: { et: 'möriseb', en: 'growls' },
-      says: { et: 'Nii ta hoiatab: ära tule lähemale!', en: 'That is a warning: come no closer!' },
-      source: 'https://www.looduskalender.ee/n/node/8509',
-    },
     sources: [
       `${BIO}Imetajad/URSARC2.htm`,
       TRACKS,

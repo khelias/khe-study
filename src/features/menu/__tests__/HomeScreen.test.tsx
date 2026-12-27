@@ -9,12 +9,11 @@ import { CAMPS, createCamps, type Camps } from '../../../meta/camps';
 import { everyThing } from '../../../meta/__tests__/full';
 import { GUESTS, NO_GUESTS } from '../../../meta/guests';
 import { setCamps, setLearner, setLearnerMeta } from '../../../test/utils';
-import { playSinger, playSound } from '../../../engine/audio';
+import { callOut } from '../../../components/animals/voices';
 
-vi.mock('../../../engine/audio', async (original) => ({
+vi.mock('../../../components/animals/voices', async (original) => ({
   ...(await original<object>()),
-  playSinger: vi.fn(),
-  playSound: vi.fn(),
+  callOut: vi.fn(() => true),
 }));
 
 const Address = () => {
@@ -89,13 +88,13 @@ describe('HomeScreen', () => {
     expect(document.querySelector('[data-lallipall]')).toHaveAttribute('data-lallipall', 'jumps');
   });
 
-  it('has animals who sing their note or hop when they are touched', () => {
+  it('has animals who call when they are touched', () => {
     setCamps({ things: { ...createCamps().things, summer: ['seats'] } });
     renderHome();
     fireEvent.click(screen.getByRole('button', { name: 'Karu' }));
-    expect(playSinger).toHaveBeenLastCalledWith('bear', false);
+    expect(callOut).toHaveBeenLastCalledWith('bear', false);
     fireEvent.click(screen.getByRole('button', { name: 'Orav' }));
-    expect(playSound).toHaveBeenLastCalledWith('hop', false);
+    expect(callOut).toHaveBeenLastCalledWith('squirrel', false);
   });
 
   it('says whose camp it is while nothing is in it', () => {
@@ -242,6 +241,7 @@ describe('HomeScreen', () => {
       expect(choices[0]).toHaveAttribute('aria-pressed', 'true');
       for (const choice of choices) expect(choice).toBeDisabled();
       expect(things()).toHaveLength(1);
+      expect(callOut).toHaveBeenLastCalledWith('bear', false);
       expect(document.querySelector('.camp-moves-in, .camp-walks-in')).not.toBeNull();
       settle();
       expect(screen.queryByTestId('camp-pick')).toBeNull();

@@ -4,6 +4,7 @@
  * goes through its year by the helps and stays the learner's; a round is three helps.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { hushCall, useHush } from '../../components/animals/voices';
 import {
   isNight,
   seasonOf,
@@ -69,6 +70,7 @@ export const OwnForestView: React.FC<OwnForestViewProps> = ({
     missed.current = true;
   });
 
+  useHush(soundEnabled);
   useEffect(() => {
     // The round goes on from its helps when the child comes back.
     usePlaySessionStore.getState().keep('round', uid, true);
@@ -117,6 +119,7 @@ export const OwnForestView: React.FC<OwnForestViewProps> = ({
     soundEnabled,
     onAgain: () => begin(need),
     onQuit: () => {
+      hushCall();
       counted.current = Math.max(counted.current, go);
       setPlay(null);
       // Only now, for the round's end would cover what the last help brought.

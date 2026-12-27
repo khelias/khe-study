@@ -63,11 +63,26 @@ const buffers = new Map<string, AudioBuffer>();
 const onTheWay = new Set<string>();
 let audioContext: AudioContext | null = null;
 
+/** Seconds of silence a sound begins with, which its start leaves out: a call a tenth of a second late feels slow. */
+const silences = new WeakMap<AudioBuffer, number>();
+const HEARD = 0.03;
+function silenceOf(buffer: AudioBuffer): number {
+  const samples = buffer.getChannelData(0);
+  let peak = 0;
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  const first = samples.findIndex((sample) => Math.abs(sample) > peak * HEARD);
+  return Math.max(0, first / buffer.sampleRate - 0.005);
+}
+
 /** Fetches and decodes one sound; an offline context needs no tap for it. */
 const decoded = (url: string): Promise<AudioBuffer> =>
   fetch(url)
     .then((response) => response.arrayBuffer())
-    .then((bytes) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes));
+    .then((bytes) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes))
+    .then((buffer) => {
+      silences.set(buffer, silenceOf(buffer));
+      return buffer;
+    });
 
 /** Fetches every sound that is not here yet. */
 export function fetchSounds(): void {
@@ -107,6 +122,9 @@ export function wakeAudio(): void {
   }
 }
 
+/** Whether a sound would be heard at once; until a page's first tap none is. */
+export const isAudioAwake = (): boolean => audioContext?.state === 'running';
+
 /** Sends a sound off, `delay` seconds from now. */
 function start(
   ctx: AudioContext,
@@ -121,7 +139,7 @@ function start(
   gain.gain.value = loud;
   source.connect(gain);
   gain.connect(ctx.destination);
-  source.start(ctx.currentTime + delay);
+  source.start(ctx.currentTime + delay, silences.get(buffer));
   return source;
 }
 

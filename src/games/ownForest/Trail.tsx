@@ -33,7 +33,7 @@ import {
 import { layWide, alongEdge } from './things';
 import { CLEARINGS, layTrails, stepsOn, type Clearing, type Side, type Step } from './trails';
 import { about, nameOf, trailOf } from './words';
-import { useSaid, useStuck } from './go';
+import { AFTER_CALL, useSaid, useStuck } from './go';
 
 /** Milliseconds without a step until the next one glows, and for which something is said. */
 const STUCK = 8000;
@@ -223,7 +223,7 @@ const Follow: React.FC<
     if (last) {
       onHelped();
       callOut(id, soundEnabled);
-      playMoment('roundEnd', soundEnabled, 0.5);
+      playMoment('roundEnd', soundEnabled, AFTER_CALL);
     } else playMoment('right', soundEnabled);
     const timer = setTimeout(onThrough, last ? 3000 : 700);
     return () => clearTimeout(timer);

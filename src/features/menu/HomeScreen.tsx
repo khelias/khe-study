@@ -11,6 +11,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSongPlayer } from '../../hooks/useSongPlayer';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
+import { callOut, hushCall, useHush, useVoices } from '../../components/animals/voices';
 import { playMoment } from '../../engine/audio';
 import { singersOf } from '../../engine/song';
 import {
@@ -137,6 +138,9 @@ export const HomeScreen: React.FC = () => {
           urls: waysOf(guest),
           picture: <GuestPicture name={guest} />,
         }));
+  const callerOf = (id: CampThing | Guest) => (things.length > 0 ? comes : id) ?? '';
+  useVoices(offer.map(({ id }) => callerOf(id)));
+  useHush(soundEnabled);
   const title =
     things.length === 0
       ? t.camp.invite
@@ -167,6 +171,7 @@ export const HomeScreen: React.FC = () => {
   const pick = ({ id, take }: Offered<CampThing | Guest>) => {
     if (!take()) return;
     playMoment('star', soundEnabled, 0.25);
+    if (!singing) callOut(callerOf(id), soundEnabled);
     setFresh({ picked: id, title, offer, owed, place, by: learnerId });
   };
 
@@ -245,7 +250,11 @@ export const HomeScreen: React.FC = () => {
             type="button"
             data-testid="my-song"
             aria-label={formatText(singing ? t.songs.stop : t.songs.mine)}
-            onClick={() => (singing ? stop() : sing(song, CHOIR_COMES_MS))}
+            onClick={() => {
+              hushCall();
+              if (singing) stop();
+              else sing(song, CHOIR_COMES_MS);
+            }}
             className="ui-btn mt-2 min-h-12 whitespace-nowrap px-4 text-[17px] max-[359px]:min-h-11 max-[359px]:px-3 max-[359px]:text-[15px]"
           >
             <Music size={24} strokeWidth={2.5} aria-hidden />

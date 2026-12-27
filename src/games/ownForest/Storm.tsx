@@ -15,7 +15,7 @@ import { clamp } from '../../utils/clamp';
 import { callOut } from './calls';
 import { member } from './cast';
 import { Fitted } from './Fitted';
-import { onButton, useEnd, useHidden, useSaid, useStuck } from './go';
+import { AFTER_CALL, onButton, useEnd, useHidden, useSaid, useStuck } from './go';
 import { GainContext, useDealt, useGoesWrong, MissContext } from './Help';
 import { breaksAt, dealStorm, homesOf, OUTSIDE } from './homes';
 import { onGround, THING_AT } from './layout';
@@ -102,7 +102,7 @@ const Outside: React.FC<
   const left = who.filter((one) => !home[one]);
   const all = left.length === 0;
   const stuck = useStuck(`${left.length} ${held ?? ''} ${chosen ?? ''}`, all, 10_000);
-  const ended = useEnd(all, onHelped, soundEnabled, 2600);
+  const ended = useEnd(all, onHelped, soundEnabled, 2600, AFTER_CALL);
   const gain = useContext(GainContext);
 
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');

@@ -271,9 +271,10 @@ played. No recording is used in these, so no licence is needed. It runs on a Mac
 
 Names after it make only those.
 
-The forest animals' voices in Oma mets are real recordings: `art/voices.py` names each one's author,
-licence and page, cuts the call out into `src/games/ownForest/voices/` and writes
-`public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not
-kept here; fetch them by hand into one folder, named after the animals:
+The animals' voices in the camps and Oma mets are real recordings: `art/voices.py` names each one's author, licence and
+page, cuts one short call out without its background into `src/components/animals/voices/` and writes
+`public/licenses/animal-voices.txt`, which goes out with the app. The recordings themselves are not kept here; fetch
+them by hand into one folder, named after the animals. An animal without a free and clean recording has no voice (the
+bear's roar was too rough, 2026-12-27). A name after the folder cuts only that one:
 
     uv run --with numpy python art/voices.py RECORDINGS_DIR

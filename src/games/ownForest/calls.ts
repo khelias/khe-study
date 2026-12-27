@@ -1,10 +1,9 @@
-/** Whose real voice there is and when it is heard. Cut by `art/voices.py`; what each call is, is in the pack. */
+/** Who is known by its voice in Oma mets, and when it calls. Cut by `art/voices.py`; what each call is, is in the pack. */
+import { callOut as callReal } from '../../components/animals/voices';
 import { ANIMAL_ITEMS } from '../../curriculum/packs/nature/forest';
-import { playSinger, playSound } from '../../engine/audio';
+import { playSound } from '../../engine/audio';
 import type { ForestAnimal } from '../../engine/ownForest';
-import { isSinger } from '../../engine/songTrain';
 import { say } from './words';
-import lengths from './voices/voices.json';
 
 interface Call {
   /** Calls that are easily taken for one another. */
@@ -17,7 +16,6 @@ export const CALLS: Readonly<Partial<Record<ForestAnimal, Call>>> = {
   wolf: { like: 'howl' },
   fox: { like: 'bark' },
   moose: { like: 'bark' },
-  bear: { like: 'bark' },
   lynx: { like: 'bark' },
   boar: { like: 'bark' },
   'roe-deer': { like: 'bark' },
@@ -43,22 +41,13 @@ export const callOf = (id: ForestAnimal): { does: string; says: string } => {
   return { does: say(does), says: say(says) };
 };
 
-const URLS = import.meta.glob<string>('./voices/*.m4a', {
-  eager: true,
-  query: '?url&no-inline',
-  import: 'default',
-});
-export const voiceUrl = (id: ForestAnimal): string => URLS[`./voices/${id}.m4a`] ?? '';
-/** How long it calls, in milliseconds. */
-export const voiceMs = (id: ForestAnimal): number =>
-  (lengths as Record<string, number>)[id]! * 1000;
-
 export const hasVoice = (id: ForestAnimal): boolean => id in CALLS;
 export const callsIn = (id: ForestAnimal, month: number): boolean => {
   const months = CALLS[id]?.months;
   return hasVoice(id) && (!months || (month >= months[0] && month <= months[1]));
 };
 
-/** The voice of one that sings on the song train too; another only hops. */
-export const callOut = (id: ForestAnimal, on: boolean): void =>
-  isSinger(id) ? playSinger(id, on) : playSound('hop', on);
+/** One that has just been helped or found calls; one that calls only at its own time of the year hops. */
+export const callOut = (id: ForestAnimal, on: boolean): void => {
+  if (CALLS[id]?.months || !callReal(id, on)) playSound('hop', on);
+};
