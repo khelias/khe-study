@@ -47,3 +47,4 @@ There are two kinds of play in twenty levels. From 9 on the hole only moves.
 ## Next
 
 1. At levels 1-8, put a pictured word in capitals on the stump and let the child lay its small letters one by one, so that the last block completes a word and the picture does something. Why: a task is one tap with nothing at the end of it, and a second round is the same. Worked, if a child says the word when it is whole.
+2. At levels 6 to 8 turn it round: the small letter stands on the stump and its capital is wanted. Why: these levels bring nothing today. Worked, if a child stops at a small letter whose capital it always got right.
