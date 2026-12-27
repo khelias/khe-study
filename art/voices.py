@@ -33,6 +33,7 @@ BY3 = "CC BY 3.0, https://creativecommons.org/licenses/by/3.0/"
 SA3 = "CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/"
 COMMONS = "https://commons.wikimedia.org/wiki/File:"
 GBIF = "https://www.gbif.org/occurrence/"
+INATURALIST = "https://www.inaturalist.org/observations/"
 
 
 @dataclass
@@ -62,7 +63,7 @@ CUTS = {
     "hedgehog": Cut([(3.72, 3.9), (4.02, 4.24), (4.32, 4.48), (4.58, 4.8)], (300, 2800), 1.0, 2.4, 0.05, "Justin Cormack", BY4, GBIF + "5087621130"),
     "beaver": Cut([(0.38, 0.8), (3.75, 4.35)], (180, 1500), 1.15, 2, 0.06, "Andrejus Gaidamavičius", BY4, GBIF + "6918647886"),
     "marten": Cut([(24.35, 24.95), (25.95, 26.4)], (1200, 3200), 0.85, 2.2, 0.05, "Yves Bas", BY4, GBIF + "4535985021"),
-    "otter": Cut([(1.88, 2.04), (2.36, 2.52)], (2000, 4000), 0.85, 2, 0.12, "Aaron Stoll", CC0, GBIF + "6320200732"),
+    "otter": Cut([(4.24, 4.52), (5.66, 5.96)], (4400, 6200), 0.8, 2, 0.2, "Patrascu Lucian-Marius", CC0, INATURALIST + "188752225"),
     "owl": Cut([(103.15, 104.8)], (620, 1900), 1.05, 2.4, 0, "Alison JC Brown", CC0, GBIF + "6451541916"),
     "woodpecker": Cut([(9.88, 10.8)], (900, 2900), 1.0, 1.8, 0, "Alison JC Brown", CC0, GBIF + "6178566899"),
     "duck": Cut([(9.3, 9.5), (9.86, 10.06), (10.4, 10.62)], (900, 3000), 1.0, 2, 0.1, "Alison JC Brown", CC0, GBIF + "5140243771"),

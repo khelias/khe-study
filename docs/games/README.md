@@ -17,7 +17,6 @@ The games in the order they are worth taking next. A game moves when its step is
 | [Peitus](sentence_logic.md)            | "behind" looks like behind                                       | no                                    |
 | [Numbrimadu](math_snake.md)            | the snake does not hide the numbers                              | no                                    |
 | [Roborada](robo_path.md)               | the first bump costs nothing                                     | no                                    |
-| [Öine metsakoor](forest_choir.md)      | more animals that call by night                                  | no                                    |
 | [Oma mets](own_forest.md)              | an older child's first helps are not the easiest                 | no                                    |
 | [Kaalud](balance_scale.md)             | an animal comes aboard each time the scale is level              | no                                    |
 | [Haraka mälumäng](picture_pairs.md)    | two children against each other                                  | no                                    |
@@ -30,3 +29,4 @@ The games in the order they are worth taking next. A game moves when its step is
 | [Tähistaevas](star_mapper.md)          | one figure to look for outside tonight                           | no                                    |
 | [Tähedetektiiv](letter_match.md)       | the small letters make a word                                    | no                                    |
 | [Kujundite jooks](shape_dash.md)       | a draft where the leaves are the shapes                          | no                                    |
+| [Öine metsakoor](forest_choir.md)      | the pine marten's summer scream, once there is a sure recording  | no                                    |
