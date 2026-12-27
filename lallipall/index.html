@@ -7,7 +7,7 @@
 	try {
 		const hash = /^#seis=(.*)$/.exec(location.hash);
 		arrived = hash !== null;
-		if (hash) history.replaceState(history.state, "", location.pathname + location.search);
+		if (hash) history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + location.search);
 		const here = localStorage.getItem(storeKey);
 		if (hash && document.referrer.startsWith(oldOrigin + "/")) {
 			const save = read(decodeURIComponent(hash[1]));
@@ -84,14 +84,14 @@
       
       async
       src="/assets/analytics-consent.js"
-      data-analytics-token="__lallipall__"
+      data-analytics-token="cb92cc8f224a405a8aa0a6e46df16f30"
       data-analytics-privacy-url="https://games.khe.ee/privacy"
     ></script>
     <script type="application/ld+json">
       {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lallipall.ee/#website","url":"https://lallipall.ee/","name":"Lallipall","alternateName":"lallipall.ee","inLanguage":["et","en"]},{"@type":"WebApplication","@id":"https://lallipall.ee/#app","url":"https://lallipall.ee/","name":"Lallipall","description":"Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@id":"https://lallipall.ee/#website"},"inLanguage":["et","en"]}]}
     </script>
     <title>Lallipall</title>
-    <script type="module" crossorigin src="/assets/index-BLCRZEiW.js"></script>
+    <script type="module" crossorigin src="/assets/index-_RYbzd2n.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-Mi64EYGD.css">
   </head>
   <body>

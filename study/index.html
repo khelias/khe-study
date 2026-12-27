@@ -1,49 +1,99 @@
 <!doctype html>
-<html lang="et" data-theme="light">
+<html lang="et">
   <head>
     <meta charset="UTF-8" />
-    
-    <link rel="icon" type="image/svg+xml" href="/study/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
-    <link rel="canonical" href="https://games.khe.ee/study/" />
-    <link rel="alternate" hreflang="en" href="https://games.khe.ee/study/?lang=en" />
-    <link rel="alternate" hreflang="et" href="https://games.khe.ee/study/?lang=et" />
-    <link rel="alternate" hreflang="x-default" href="https://games.khe.ee/study/" />
-    <link rel="manifest" href="/study/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/study/icon-180.png" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Lallipall" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#cfe3ea" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://games.khe.ee/study/" />
-    <meta property="og:site_name" content="KHE Games" />
-    <meta property="og:title" content="Lallipall | KHE Games" />
-    <meta property="og:description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
-    <meta property="og:image" content="https://games.khe.ee/study/share-lallipall-games.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Lallipall | KHE Games" />
-    <meta name="twitter:description" content="Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist." />
-    <meta name="twitter:image" content="https://games.khe.ee/study/share-lallipall-games.jpg" />
-    <script
-      
-      async
-      src="/assets/analytics-consent.js"
-      data-analytics-token="81aecd30e30c4e97a4d733334d88775b"
-      data-analytics-privacy-url="/privacy"
-    ></script>
-    <script type="application/ld+json">
-      {"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://games.khe.ee/study/#app","url":"https://games.khe.ee/study/","name":"Lallipall","description":"Lühikesed mängud, millega laps harjutab lugemist, arvutamist ja nuputamist.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@id":"https://games.khe.ee/#website"},"inLanguage":["et","en"]}]}
-    </script>
-    <title>Lallipall | KHE Games</title>
-    <script type="module" crossorigin src="/study/assets/index-Ei21FY17.js"></script>
-    <link rel="stylesheet" crossorigin href="/study/assets/index-DQKSO1X5.css">
+    <link rel="canonical" href="https://lallipall.ee/" />
+    <title>Lallipall</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.5rem;
+        padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+          max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+        box-sizing: border-box;
+        background: #cfe3ea;
+        color: #111315;
+        font:
+          1.125rem/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      p {
+        max-width: 26rem;
+        margin: 0;
+      }
+      button {
+        min-height: 3.5rem;
+        padding: 0 1.75rem;
+        border: 0;
+        border-radius: 999px;
+        background: #fff;
+        color: inherit;
+        font:
+          700 1.125rem system-ui,
+          sans-serif;
+        touch-action: manipulation;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <script>
+      // games.khe.ee/study/ after the move: sends the visitor to the same page at lallipall.ee with
+      // the progress after the #, which no server sees. Nothing here is ever deleted.
+      (function () {
+        var target = 'https://lallipall.ee';
+        var read = function (key) {
+          try {
+            return localStorage.getItem(key);
+          } catch (error) {
+            return null;
+          }
+        };
+        var save = JSON.stringify({ s: read('smart_adv_v45_pro'), l: read('app_locale') });
+        var path = location.pathname.replace(/^\/study\/*/, '/') + location.search;
+
+        // An iPhone or iPad home-screen icon has storage of its own, which no link carries over, and
+        // Firefox refuses an address of about a million characters: both are copied by hand.
+        var link = target + path + '#seis=' + encodeURIComponent(save);
+        if (navigator.standalone !== true && link.length < 1000000) {
+          try {
+            location.replace(link);
+            return;
+          } catch (error) {
+            // A browser with a lower limit: offer the copy instead of an empty page.
+          }
+        }
+
+        var texts = {
+          et: [
+            'Lallipall kolis aadressile lallipall.ee. Kopeeri mänguseis, ava lallipall.ee Safaris ja lisa see avaekraanile. Seejärel vali vanema vaates „Kleebi mänguseis“.',
+            'Kopeeri mänguseis',
+          ],
+          en: [
+            'Lallipall has moved to lallipall.ee. Copy the progress, open lallipall.ee in Safari and add it to the home screen. Then choose "Paste progress" in the parent view.',
+            'Copy progress',
+          ],
+        };
+        var asked = new URLSearchParams(location.search).get('lang') || read('app_locale');
+        var locale = asked === 'en' ? 'en' : 'et';
+        document.documentElement.lang = locale;
+        var text = document.createElement('p');
+        text.textContent = texts[locale][0];
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = texts[locale][1];
+        button.onclick = function () {
+          navigator.clipboard.writeText(save).then(function () {
+            button.textContent = texts[locale][1] + ' ✓';
+          });
+        };
+        document.body.append(text, button);
+      })();
+    </script>
   </body>
 </html>
