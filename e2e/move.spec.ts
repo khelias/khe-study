@@ -48,6 +48,17 @@ const here = (page: Page) =>
 const loadedAs = (page: Page) =>
   page.evaluate(() => performance.getEntriesByType('navigation')[0]!.name);
 
+/**
+ * Waits for the page an arrival loads again: the first one is dropped before the app runs, and
+ * asking it anything fails.
+ */
+const arrived = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document.readyState === 'complete' &&
+      !performance.getEntriesByType('navigation')[0]!.name.includes('seis='),
+  );
+
 const asked = (page: Page) => page.evaluate((key) => localStorage.getItem(key), ASKED_KEY);
 
 /** Counts the visits the tab makes to the old address. */
@@ -106,6 +117,7 @@ test('a save here is joined with the arriving one, and again changes nothing', a
   for (let visit = 0; visit < 2; visit++) {
     await page.goto(`${OLD_ORIGIN}/study/`);
     await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+    await arrived(page);
     await expect.poll(() => here(page)).toEqual(['Juku', 'Mari']);
     expect(await loadedAs(page)).not.toContain('seis=');
   }
@@ -114,13 +126,16 @@ test('a save here is joined with the arriving one, and again changes nothing', a
 test('what was deleted here does not come back from the old copy', async ({ page }) => {
   await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5), learner('Juku', 2)]));
   await page.goto(`${OLD_ORIGIN}/study/`);
-  await expect.poll(() => here(page)).toEqual(['Mari', 'Juku']);
+  await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+  await arrived(page);
+  expect(await here(page)).toEqual(['Mari', 'Juku']);
   await page.evaluate(
     ([key, save]) => localStorage.setItem(key!, save!),
     [APP_KEY, stored([learner('Mari', 5)])],
   );
   await page.goto(`${OLD_ORIGIN}/study/`);
   await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+  await arrived(page);
   await expect.poll(() => here(page)).toEqual(['Mari']);
 });
 
@@ -128,12 +143,14 @@ test('a save of an older version arrives', async ({ page }) => {
   await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5)], 0));
   await page.goto(`${OLD_ORIGIN}/study/`);
   await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+  await arrived(page);
   await expect.poll(() => here(page)).toEqual(['Mari']);
 });
 
 test('a save in the address from anywhere else is dropped', async ({ page }) => {
   const data = encodeURIComponent(JSON.stringify({ s: stored([learner('Mari', 5)]), l: 'en' }));
   await page.goto(`${NEW_ORIGIN}/choose#seis=${data}`);
+  await arrived(page);
   await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
   expect(await here(page)).not.toContain('Mari');
@@ -145,6 +162,7 @@ test('broken data changes nothing', async ({ page }) => {
   await page.goto(`${NEW_ORIGIN}/`);
   await page.goto(`${OLD_ORIGIN}/study/`);
   await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+  await arrived(page);
   await expect.poll(() => here(page)).toEqual(['Juku']);
 });
 
@@ -152,6 +170,7 @@ test('a deep link keeps its page and query', async ({ page }) => {
   await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5)]));
   await page.goto(`${OLD_ORIGIN}/study/games/balance-scale?lang=en`);
   await expect(page).toHaveURL(`${NEW_ORIGIN}/games/balance-scale?lang=en`);
+  await arrived(page);
   await expect(page.getByTestId('game-bar')).toBeVisible();
   expect(await here(page)).toEqual(['Mari']);
   await expect.poll(() => loadedAs(page)).not.toContain('seis=');
@@ -169,6 +188,7 @@ test('a full save with several learners arrives whole', async ({ page }) => {
   await seedAt(page, OLD_ORIGIN, stored(many));
   await page.goto(`${OLD_ORIGIN}/study/`);
   await expect(page).toHaveURL(`${NEW_ORIGIN}/`);
+  await arrived(page);
   await expect.poll(() => here(page)).toEqual(names);
 });
 

@@ -55,14 +55,18 @@
           }
         };
         var save = JSON.stringify({ s: read('%APP_KEY%'), l: read('%LOCALE_KEY%') });
-        var path = location.pathname.replace(/^\/study\/?/, '/') + location.search;
+        var path = location.pathname.replace(/^\/study\/*/, '/') + location.search;
 
         // An iPhone or iPad home-screen icon has storage of its own, which no link carries over, and
-        // a browser refuses an address of some two million characters: both are copied by hand.
+        // Firefox refuses an address of about a million characters: both are copied by hand.
         var link = target + path + '#seis=' + encodeURIComponent(save);
-        if (navigator.standalone !== true && link.length < 1500000) {
-          location.replace(link);
-          return;
+        if (navigator.standalone !== true && link.length < 1000000) {
+          try {
+            location.replace(link);
+            return;
+          } catch (error) {
+            // A browser with a lower limit: offer the copy instead of an empty page.
+          }
         }
 
         var texts = {

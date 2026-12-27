@@ -6,7 +6,8 @@ Workspace-wide rules (push, review, docs, estate ADRs) are in [khe-workspace
 Lallipall: small educational games for the Estonian curriculum (reading,
 math, logic, memory) with two axes of difficulty (per-mechanic
 level, per-skill mastery), rounds with three lives of their own, stars
-and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
+and levels, and several learners on one device. Live at lallipall.ee;
+games.khe.ee/study/ sends visitors there. `ARCHITECTURE.md` has
 the detail; `ROADMAP.md` the phases.
 
 ## Before changing a game
@@ -260,19 +261,18 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
    `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a
    `===` / `!==` comparison naming a game id or problem type elsewhere, except in
    the files on its `COMPARISON_ALLOWLIST`.
-7. The app is built twice while it moves to lallipall.ee: at `/` there, and with
-   `VITE_APP_ROOT=/study/` for games.khe.ee/study/. `base` in `vite.config.js`
-   is the root, `BrowserRouter` takes `import.meta.env.BASE_URL`, and the
-   manifest's paths are relative. What differs between the two builds is
-   `MOVED` (`src/site.ts`) and `src/move/htmlPlugin.ts`. The dev server is at
-   `http://localhost:5173/`.
+7. The app is served at the root of lallipall.ee: `base` in `vite.config.js`,
+   `BrowserRouter` takes `import.meta.env.BASE_URL`, and the manifest's paths
+   are relative. `VITE_APP_ROOT=/study/` still builds it for the old address,
+   the way back; what differs is `MOVED` (`src/site.ts`) and
+   `src/move/htmlPlugin.ts`. The dev server is at `http://localhost:5173/`.
 
 ## The move to lallipall.ee
 
 Progress is in `localStorage`, which belongs to the address, so it travels after
 the `#` of a redirect, which no server sees (`src/move/`). The page that sends
-it, `handover/index.html` (published by `scripts/build-handover.ts` once
-lallipall.ee has been seen working), deletes nothing. A home-screen icon on an
+it, `handover/index.html` (published as `study/` by
+`scripts/build-handover.ts`, with the kill-switch as `sw.js`), deletes nothing. A home-screen icon on an
 iPhone or iPad is carried by copy and paste (the parent view). `e2e/move.spec.ts`
 runs both addresses as two origins in Chromium and WebKit.
 
@@ -307,8 +307,8 @@ normal build.
 ## Deployment
 
 Push to main runs lint, typecheck and unit tests on a GitHub-hosted runner,
-then builds both addresses and commits them to the branch `site`, as `lallipall/`
-and `study/`, through
+then builds the app and the old address's page and commits them to the branch
+`site`, as `lallipall/` and `study/`, through
 khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
 deploy. The homelab looks at that branch every two minutes and serves it
 ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).
@@ -319,7 +319,7 @@ point 5).
 E2E runs only in CI. No runtime server; backend and sync are ROADMAP
 Phase 2.
 
-What this repo publishes on `games.khe.ee/study/` is also copied hourly to
+What this repo publishes is also copied hourly to
 the Cloudflare edge fallback ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)), which serves it when the
 homelab is down, so it must be fit for a third-party host.
 

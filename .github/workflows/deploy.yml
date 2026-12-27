@@ -47,12 +47,12 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      # games.khe.ee/study/ keeps the app until lallipall.ee has been seen working.
-      - name: Build for the old address
-        run: npm run build -- --outDir dist-study
         env:
-          VITE_APP_ROOT: /study/
+          VITE_HANDOVER_LIVE: '1'
+
+      # games.khe.ee/study/ holds the page that sends visitors and their progress on.
+      - name: Build the old address's page
+        run: node scripts/build-handover.ts dist-study
 
       - name: Lay out the site
         run: |

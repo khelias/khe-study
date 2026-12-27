@@ -26,7 +26,12 @@ export function takeArrival(
   try {
     const hash = /^#seis=(.*)$/.exec(location.hash);
     arrived = hash !== null;
-    if (hash) history.replaceState(history.state, '', location.pathname + location.search);
+    if (hash)
+      history.replaceState(
+        history.state,
+        '',
+        location.pathname.replace(/^\/+/, '/') + location.search,
+      );
     const here = localStorage.getItem(storeKey);
     if (hash && document.referrer.startsWith(oldOrigin + '/')) {
       const save = read(decodeURIComponent(hash[1] as string));
