@@ -108,10 +108,7 @@ export const Voice: React.FC<DeedProps & { id: ForestAnimal; step: number; first
   const all = [
     ...new Set([...deal.unseen.flatMap(({ faces }) => faces), ...deal.hidden.map((one) => one.id)]),
   ];
-  const ready = useLoaded(
-    () => all.flatMap((one) => [look(one, season), look(one, season, 'left')]),
-    [season],
-  );
+  const ready = useLoaded(() => all.map((one) => look(one, season)), [season]);
   // Without sound, or a voice that does not come, a word says what is heard.
   const [lost, setLost] = useState(false);
   useEffect(() => {

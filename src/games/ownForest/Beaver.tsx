@@ -19,7 +19,7 @@ import {
   type Stuff,
 } from './dam';
 import { useGoRng } from './Help';
-import { look, piece, useLoaded, type Piece } from './pictures';
+import { everyLook, piece, useLoaded, type Piece } from './pictures';
 import { EndCard, Ground, Hand, Prompt, Stage, Walker, type DeedProps, type Size } from './Stage';
 import { useSaid, useStuck } from './go';
 
@@ -51,15 +51,7 @@ const HIGH = [38, 66, 94];
 
 export const Beaver: React.FC<DeedProps & { onHeld: () => void }> = (props) => {
   const ready = useLoaded(
-    () => [
-      ...PIECES.map(piece),
-      look('beaver', 'autumn'),
-      look('beaver', 'autumn', 'left'),
-      look('beaver', 'autumn', 'right'),
-      look('wolf', 'autumn'),
-      look('wolf', 'autumn', 'left'),
-      look('wolf', 'autumn', 'right'),
-    ],
+    () => [...PIECES.map(piece), ...everyLook('beaver', 'autumn'), ...everyLook('wolf', 'autumn')],
     ['autumn'],
   );
   return <Stage>{(size) => ready && <Stream {...props} size={size} />}</Stage>;

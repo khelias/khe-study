@@ -79,16 +79,22 @@ function dressed(id: ForestAnimal, season: Season): string {
 const animal = (name: AnimalName | null): Drawing | null =>
   name && { url: animalUrl(name), box: animalBox(name) };
 const NONE: Drawing = { url: '', box: [] };
-/** Going that way if it can, or else standing. */
+/** Going that way, on the wing if it can and else on its feet; one that is drawn neither way stands. */
 const drawing = (name: string, going: Going): Drawing =>
-  animal(going && goingOf(name, going)) ?? animal(facingOf(name, 'left')) ?? NONE;
+  animal(going && (flyingOf(name, going) ?? goingOf(name, going))) ??
+  animal(facingOf(name, 'left')) ??
+  NONE;
 
-/** One of them, standing or going; without steps of its own it only stands. */
+/** One of them, standing or going. */
 export const look = (id: ForestAnimal, season: Season, going: Going = null): Drawing =>
   drawing(dressed(id, season), going);
 
-/** It on the wing, or null for one that goes on its feet. */
-export const inFlight = (id: ForestAnimal, way: Way): Drawing | null => animal(flyingOf(id, way));
+/** All of `look` for one that goes, to have them before it does. */
+export const everyLook = (id: ForestAnimal, season: Season): Drawing[] =>
+  GOINGS.map((going) => look(id, season, going));
+
+/** Whether it is drawn on the wing. */
+export const flies = (id: ForestAnimal): boolean => flyingOf(id, 'left') !== null;
 
 /** One that sits where it came, looking the way it went. */
 export const facing = (id: ForestAnimal, season: Season, left: boolean): Drawing =>
@@ -115,11 +121,11 @@ export const allUrls = (ids: readonly ForestAnimal[]): string[] => [
       ...Object.values(URLS),
       ...Object.values(PIECES),
       ...ids.flatMap((id) =>
-        GOINGS.flatMap((going) => [
-          look(id, 'winter', going).url,
-          look(id, 'summer', going).url,
-          drawnYoung(id) ? lookYoung(id, going).url : '',
-        ]),
+        [
+          ...everyLook(id, 'winter'),
+          ...everyLook(id, 'summer'),
+          ...(drawnYoung(id) ? GOINGS.map((going) => lookYoung(id, going)) : []),
+        ].map(({ url }) => url),
       ),
     ].filter(Boolean),
   ),

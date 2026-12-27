@@ -6,7 +6,7 @@ import type { ForestAnimal } from '../../engine/ownForest';
 import { KNOWN } from '../ownForest/calling';
 import { callsIn } from '../ownForest/calls';
 import { aboutIn, member } from '../ownForest/cast';
-import { inFlight } from '../ownForest/pictures';
+import { flies } from '../ownForest/pictures';
 
 /** The clearing is green, so the months without snow. */
 export const MONTHS = [5, 7, 9] as const;
@@ -28,5 +28,4 @@ export const forestIn = (month: number): Forest => ({
 });
 
 /** Once found it flies up into a tree; everyone else comes to the fire. */
-export const perchesUp = (id: ForestAnimal): boolean =>
-  member(id).haunt === 'tree' && inFlight(id, 'left') !== null;
+export const perchesUp = (id: ForestAnimal): boolean => member(id).haunt === 'tree' && flies(id);

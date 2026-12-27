@@ -16,7 +16,7 @@ import { member } from './cast';
 import { useGoRng } from './Help';
 import { onGround, type ForestLayout } from './layout';
 import { movesOf } from './pages';
-import { look, useLoaded } from './pictures';
+import { everyLook, useLoaded } from './pictures';
 import { Print } from './Print';
 import { GAITS } from './prints';
 import {
@@ -79,10 +79,7 @@ export const Trail: React.FC<DeedProps & { id: ForestAnimal; step: number; first
   const [clearings] = useState(() => layTrails(id, level, step, rng));
   const [k, setK] = useState(0);
   const [over, setOver] = useState(false);
-  const ready = useLoaded(
-    () => [look(id, season), look(id, season, 'left'), look(id, season, 'right')],
-    [season],
-  );
+  const ready = useLoaded(() => everyLook(id, season), [season]);
   return (
     <>
       <Stage className="touch-none">

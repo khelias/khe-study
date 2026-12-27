@@ -20,7 +20,7 @@ import { GainContext, useDealt, useGoesWrong, MissContext } from './Help';
 import { breaksAt, dealStorm, homesOf, OUTSIDE } from './homes';
 import { onGround, THING_AT } from './layout';
 import { homeOf } from './pages';
-import { look, thingDrawing, useLoaded } from './pictures';
+import { everyLook, look, thingDrawing, useLoaded } from './pictures';
 import {
   EndCard,
   Ground,
@@ -53,14 +53,7 @@ export const Storm: React.FC<DeedProps & { id: ForestAnimal; step: number; first
     (all) => all,
   );
   const ready = useLoaded(
-    () => [
-      thingDrawing('oldtree-hollow', season),
-      ...who.flatMap((one) => [
-        look(one, season),
-        look(one, season, 'left'),
-        look(one, season, 'right'),
-      ]),
-    ],
+    () => [thingDrawing('oldtree-hollow', season), ...who.flatMap((one) => everyLook(one, season))],
     [season],
   );
   return (

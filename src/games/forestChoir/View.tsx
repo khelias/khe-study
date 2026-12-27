@@ -18,7 +18,7 @@ import { clamp } from '../../utils/clamp';
 import { fill } from '../../utils/fill';
 import { callOf } from '../ownForest/calls';
 import { member } from '../ownForest/cast';
-import { inFlight, look, type Going } from '../ownForest/pictures';
+import { everyLook, flies, look } from '../ownForest/pictures';
 import { ScreenContext } from '../ownForest/Help';
 import { NameTag, Walker } from '../ownForest/Stage';
 import { about, large, nameOf } from '../ownForest/words';
@@ -35,10 +35,6 @@ interface ForestChoirViewProps extends Omit<GameViewProps, 'problem'> {
 }
 
 const HINTS = FOREST_CHOIR_CONFIG.paidHints ?? [];
-
-/** How it gets there: on the wing if it can, or else on its feet. */
-const goes = (id: ForestAnimal, going: Going) =>
-  (going && inFlight(id, going)) || look(id, 'summer', going);
 
 /** Tells those who walk when the screen is turned, so that they are at once where they belong. */
 const Turns: React.FC<{ width: number; height: number; children: React.ReactNode }> = ({
@@ -111,11 +107,7 @@ export const ForestChoirView: React.FC<ForestChoirViewProps> = ({
   useEffect(() => {
     if (ready)
       fetchPictures(
-        everyoneIn(tasks).flatMap((id) => [
-          look(id, 'summer').url,
-          goes(id, 'left').url,
-          goes(id, 'right').url,
-        ]),
+        everyoneIn(tasks).flatMap((id) => everyLook(id, 'summer').map(({ url }) => url)),
       );
   }, [ready, tasks]);
   useHush(soundEnabled);
@@ -257,9 +249,8 @@ export const ForestChoirView: React.FC<ForestChoirViewProps> = ({
                     y={at.y}
                     size={at.size * own}
                     z={Math.round(at.y)}
-                    pace={inFlight(id, 'left') ? 260 : 170}
+                    pace={flies(id) ? 260 : 170}
                     aloft={at.aloft}
-                    drawn={(going) => goes(id, going)}
                     act={calls ? 'sing' : 'idle'}
                     className={`choir-one ${there ? 'choir-comes' : ''} ${there && !isLit(id) ? 'choir-dark' : ''} ${tried.includes(id) ? 'choir-tried' : ''} ${dims ? 'choir-dims' : ''} ${isShown(id) ? 'choir-hint' : ''}`}
                   >

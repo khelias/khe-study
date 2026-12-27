@@ -48,6 +48,7 @@ New play comes from kinds not yet met and from seasons, not levels.
 - 2026-12-27, the operator called the animals' movement simple and clumsy: everyone shared one bend and one hop. Each animal now has its own legs, gait and tail and eats what it is given.
 - 2026-12-27, the operator, of the voices: the bear and the squirrel were horrible and had noise behind them. Every voice is now one short call without its background; the bear has none until a good recording is found. Voices made by the computer were tried first and dropped: they sounded like a UFO and like one another.
 - 2026-12-27, the dam's screen, with the same rules: the white logs on a white plate looked like a button switched off, nothing said that the tree could be gnawed, and only words told that a big leak takes a log. Now the beaver goes to the tree after the first leak and the child gnaws it down once before more leaks come, the logs can be counted, what is in hand has a ring, the tree falls on the logs, a big leak that mud did not stop shows a log, and the hand helps one who is stuck for four seconds. Played by script on phone and tablet; watch whether a child who does not read gnaws again by itself when the logs run out.
+- 2026-12-27, birds slid over the clearing as a standing picture. They now fly on the pictures of Öine metsakoor, looking the way they go, also under a finger that wavers. Hawk and capercaillie have no flight pictures and still slide.
 
 ## Next
 
