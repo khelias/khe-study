@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { bringerOf, EMPTY_BALL, FRIENDS, NO_GOLD, type BallState } from '../../../engine/lallipall';
+import { playCall, playCalls } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -97,6 +98,8 @@ describe('LallipallView', () => {
       activeLearnerProfile: { ...state.activeLearnerProfile, golden: NO_GOLD },
     }));
     onAnswer.mockReset();
+    vi.mocked(playCall).mockClear();
+    vi.mocked(playCalls).mockClear();
     // The round hears of a lost life and goes on.
     usePlaySessionStore.setState({
       round: createRound({ kind: 'tasks', size: 3 }),
@@ -118,6 +121,30 @@ describe('LallipallView', () => {
     await until(() => track() === 'ice-1');
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, { item: 'bog-1' });
     expect(phase()).toBe('aim');
+  });
+
+  it('calls his name at the first throw of a track and once on a win, not at every throw', async () => {
+    await show();
+    await throwHim(AWAY);
+    expect(playCall).toHaveBeenCalledTimes(1);
+    await until(() => phase() === 'aim');
+    await throwHim(AWAY);
+    await until(() => phase() === 'aim');
+    expect(playCall).toHaveBeenCalledTimes(1);
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(playCall).toHaveBeenCalledTimes(2);
+    await until(() => track() === 'ice-1');
+    await throwHim(AWAY);
+    expect(playCall).toHaveBeenCalledTimes(3);
+    expect(playCalls).not.toHaveBeenCalled();
+  });
+
+  it('calls with all his voices at the end of the round', async () => {
+    await show({ ...PROBLEM, tracks: ['bog-1'] });
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(playCalls).toHaveBeenCalledTimes(1);
   });
 
   it('costs a life when the throws are gone, once, and lays the same track again', async () => {

@@ -14,7 +14,7 @@ import { ThrowPad } from './FlightPad';
 import { friendSays } from './friendSays';
 import { flyerOn, hasChoice, PLAYABLE, trackOf } from './friends';
 import { afterThrow, type Flight } from './play';
-import { callAll } from './sounds';
+import { callWin } from './sounds';
 import type { Throw } from './stage/sim';
 import { fewOf, firstOf, isGolden, openOf } from './tracks';
 import { useHeard, useLaying } from './useLaying';
@@ -84,7 +84,7 @@ export const Solo: React.FC<SoloProps> = ({
     change({ phase: golden ? 'golden' : 'cleared', left: 0 });
     field?.setMood('joy');
     playMoment(golden ? 'streak' : 'right', soundEnabled);
-    callAll(soundEnabled, field?.flyer());
+    callWin(soundEnabled, field?.flyer());
     if (!golden) return;
     field?.gild();
     winGold(firstOf(id));

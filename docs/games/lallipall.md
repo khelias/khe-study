@@ -45,11 +45,13 @@ Five friends arrive one per six tracks cleared, then six tracks where the child 
 - 2026-12-26, the operator: liked the draft of the friends.
 - 2026-12-26, script: a child who wins with a life lost gets the same three tracks again, and needs three such wins to move up.
 - 2026-12-26, script: the antler hat looked like two raised hands. Mended: it has the moose's own broad antlers.
+- 2026-12-27, the operator: his name at every bounce wears one out. Counted by script: 2.2 calls a throw, three quarters of the flight.
 - Not seen yet: whether friends and golden crates make a child come back, whether old tracks become too easy with friends, and whether an old tablet keeps up.
 
 ## Tried
 
 - Until 2026-12-26 animals all threw him at a crate by themselves. Replaced by one learnable skill each.
+- Until 2026-12-27 he called his name at every throw and bounce. Now at a track's first throw and on a win, from recordings with less of the room in them; the operator chose both by ear from three.
 - Pre-drawn pictures instead of live 3D: rejected, since a falling crate is seen from every side.
 
 ## Next
