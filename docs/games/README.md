@@ -10,7 +10,7 @@ The games in the order they are worth taking next. A game moves when its step is
 | -------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
 | [Laulurong](pattern.md)                | one animal in sizes, small sings high and big low                | yes                                   |
 | [Silbimeister](syllable_builder.md)    | two syllables always lie reversed, so the order need not be read | no                                    |
-| [Võidujooks](fact_drill.md)            | a sum missed yesterday comes back today                          | no                                    |
+| [Võidujooks](fact_drill.md)            | the child's best pace runs along as a second, faint squirrel     | no                                    |
 | [Lenda, Lallipall!](lallipall.md)      | a won round always opens a new track                             | in part                               |
 | [Sõnameister](word_builder.md)         | two words that differ in one letter, so a guess does not win     | no                                    |
 | [Klotsipildid](shape_shift.md)         | finished figures stay                                            | no                                    |

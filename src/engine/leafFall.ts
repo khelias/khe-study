@@ -128,9 +128,14 @@ export function orderOf({ word, given }: FallingWord, backwards: boolean): numbe
   return backwards ? all.reverse() : all;
 }
 
+/** The level of the word on its way. */
+export const levelOf = (
+  { level, words }: WordCascadeProblem,
+  { word }: Pick<Fall, 'word'>,
+): number => words[word]?.level ?? level;
 const wordOf = ({ words }: WordCascadeProblem, world: Fall): FallingWord => words[world.word]!;
 const orderNow = (problem: WordCascadeProblem, world: Fall): number[] =>
-  orderOf(wordOf(problem, world), isBackwards(problem.level, world.word));
+  orderOf(wordOf(problem, world), isBackwards(levelOf(problem, world), world.word));
 
 /** The letter the basket needs now, or none when the word is ready. */
 export function nextLetter(problem: WordCascadeProblem, world: Fall): string | undefined {
@@ -148,13 +153,13 @@ export function lettersIn(problem: WordCascadeProblem, world: Fall): (string | n
 }
 
 /** Whether the whole word stands faintly in its places: by the level, and after a wrong leaf. */
-export const seesWord = ({ level }: WordCascadeProblem, world: Fall): boolean => {
-  const shows = showsWord(level);
+export const seesWord = (problem: WordCascadeProblem, world: Fall): boolean => {
+  const shows = showsWord(levelOf(problem, world));
   return shows === 'always' || (shows === 'first' && world.look > 0) || world.missed;
 };
 /** Whether the next letter alone does: bought, or the first one of a word told by its picture. */
-export const seesNext = ({ level }: WordCascadeProblem, world: Fall): boolean =>
-  world.told || (showsWord(level) === 'never' && world.caught === 0);
+export const seesNext = (problem: WordCascadeProblem, world: Fall): boolean =>
+  world.told || (showsWord(levelOf(problem, world)) === 'never' && world.caught === 0);
 
 /** Where the wind has a leaf now, or some seconds on. */
 export const leafX = (level: number, world: Fall, { lane, letter }: Leaf, on = 0): number => {
@@ -216,7 +221,7 @@ function decoyFor(
     kind < 0.4 && fromWord.length > 0
       ? // Mostly the one after it, which a quick child then catches at once.
         fromWord.slice(0, rng() < 0.7 ? 1 : 3)
-      : problem.level >= ALIKE_LEVEL && kind < 0.75 && alike.length > 0
+      : levelOf(problem, world) >= ALIKE_LEVEL && kind < 0.75 && alike.length > 0
         ? alike
         : others;
   const letter = pick(pool, rng);
@@ -226,7 +231,7 @@ function decoyFor(
 /** A lane clear of the leaves that are still high up, or none while it is crowded. */
 function laneFor(problem: WordCascadeProblem, world: Fall, rng: RngFunction): number | null {
   const { width } = world.field;
-  const edge = EDGE + windAt(problem.level, width).reach;
+  const edge = EDGE + windAt(levelOf(problem, world), width).reach;
   for (let i = 0; i < 14; i++) {
     const lane = edge + rng() * (width - 2 * edge);
     if (world.leaves.every((one) => one.y > APART.y - 40 || Math.abs(one.lane - lane) > APART.x)) {
@@ -258,11 +263,13 @@ function sendLeaf(problem: WordCascadeProblem, world: Fall, rng: RngFunction): v
     y: TOP,
     tint: Math.floor(rng() * 4),
   });
-  world.nextLeaf = gapAt(problem.level) * (0.8 + 0.4 * rng());
+  world.nextLeaf = gapAt(levelOf(problem, world)) * (0.8 + 0.4 * rng());
 }
 
-const lookFor = ({ level, words }: WordCascadeProblem, word: number): number =>
-  showsWord(level) === 'first' ? 2.2 + 0.3 * Array.from(words[word]!.word).length : 0.5;
+const lookFor = (problem: WordCascadeProblem, word: number): number =>
+  showsWord(levelOf(problem, { word })) === 'first'
+    ? 2.2 + 0.3 * Array.from(problem.words[word]!.word).length
+    : 0.5;
 
 export function freshFall(problem: WordCascadeProblem, field: Field): Fall {
   return {
@@ -315,7 +322,7 @@ function run(world: Fall, dt: number, aim: FallAim): void {
 }
 
 function fly(problem: WordCascadeProblem, world: Fall, dt: number, rng: RngFunction): boolean {
-  const { level } = problem;
+  const level = levelOf(problem, world);
   const { width, height } = world.field;
   if (!world.bird) {
     if (level < MAGPIE_LEVEL) return false;
@@ -348,7 +355,7 @@ function snatch(problem: WordCascadeProblem, world: Fall): boolean {
   const leaf = world.leaves.find(({ id }) => id === bird.after);
   // One about to be caught is the squirrel's.
   if (!leaf || leaf.y > world.field.height - MOUTH - 60) return false;
-  if (Math.abs(leafX(problem.level, world, leaf) - bird.x) > 26) return false;
+  if (Math.abs(leafX(levelOf(problem, world), world, leaf) - bird.x) > 26) return false;
   bird.has = leaf;
   world.leaves = world.leaves.filter((one) => one !== leaf);
   return true;
@@ -357,7 +364,7 @@ function snatch(problem: WordCascadeProblem, world: Fall): boolean {
 /** What falls into the basket as `leaf` passes its mouth, if anything does. */
 function meet(problem: WordCascadeProblem, world: Fall, leaf: Leaf): FallHappening | null {
   if (!world.led) return null;
-  const away = Math.abs(leafX(problem.level, world, leaf) - world.x);
+  const away = Math.abs(leafX(levelOf(problem, world), world, leaf) - world.x);
   const safe = world.calm > 0;
   const take = () => {
     world.leaves = world.leaves.filter((one) => one !== leaf);
@@ -382,7 +389,7 @@ function meet(problem: WordCascadeProblem, world: Fall, leaf: Leaf): FallHappeni
     world.rest = REST;
     world.leaves = [];
     world.bird = null;
-    world.over = world.word === problem.words.length - 1;
+    world.over = !problem.endless && world.word === problem.words.length - 1;
     return { what: 'done', letter: leaf.letter };
   }
   if (away > REACH.wrong || safe) return null;
@@ -424,16 +431,17 @@ export function stepFall(
     return happened;
   }
   const mouth = world.field.height - MOUTH;
-  const speed = fallSpeed(problem.level, world.field);
+  const level = levelOf(problem, world);
+  const speed = fallSpeed(level, world.field);
   world.nextLeaf -= dt;
   if (world.nextLeaf <= 0) sendLeaf(problem, world, rng);
-  if (problem.level >= CHESTNUT_LEVEL) {
+  if (level >= CHESTNUT_LEVEL) {
     world.nextChestnut -= dt;
     if (world.nextChestnut <= 0) {
       const lane = laneFor(problem, world, rng);
       if (lane !== null) {
         world.leaves.push({ id: world.ids++, letter: '', lane, y: TOP, tint: 0 });
-        world.nextChestnut = (problem.level < BUSY_LEVEL ? 6 : 3.5) * (0.7 + 0.6 * rng());
+        world.nextChestnut = (level < BUSY_LEVEL ? 6 : 3.5) * (0.7 + 0.6 * rng());
       }
     }
   }

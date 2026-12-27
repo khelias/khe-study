@@ -6,6 +6,7 @@ import { GameScreen } from '../gameplay/GameScreen';
 import { GameResultScreen } from '../gameplay/GameResultScreen';
 import { slugToGameId, isValidGameSlug } from '../../utils/gameSlug';
 import { GAME_CONFIG, getMechanicIdForGame } from '../../games/data';
+import { hasEndless } from '../../games/registry';
 import { parsePathSlot } from '../../meta/path';
 import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -23,6 +24,7 @@ export const GameRoute: React.FC = () => {
   const { key } = useLocation();
   const [searchParams] = useSearchParams();
   const pathSlot = parsePathSlot(searchParams.get('path'));
+  const wantsEndless = searchParams.has('endless');
   const gameState = usePlaySessionStore((state) => state.gameState);
   const startGame = usePlaySessionStore((state) => state.startGame);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
@@ -63,7 +65,8 @@ export const GameRoute: React.FC = () => {
     if (key !== 'default' && leaveForOldProgress()) return;
 
     // Start the game only once per route visit
-    const visit = `${gameSlug} ${pathSlot}`;
+    const endless = wantsEndless && hasEndless(gameId);
+    const visit = `${gameSlug} ${pathSlot} ${endless}`;
     if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
       startedRef.current = visit;
       // Check "first time" before incrementing so GameScreen can auto-show description
@@ -74,10 +77,11 @@ export const GameRoute: React.FC = () => {
         autoShowGameDescription: isFirstTime && !shows,
         firstMove: shows && !movesShown.includes(getMechanicIdForGame(gameId)),
         pathSlot,
+        endless,
       });
       if (!goesOn) recordGameStart(gameId);
     }
-  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot, key]);
+  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot, wantsEndless, key]);
 
   // Render appropriate screen based on game state
   if (gameState === 'playing') {

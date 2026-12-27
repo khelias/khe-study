@@ -16,7 +16,7 @@ import {
 } from '../engine/round';
 import { gameRegistry } from '../games/registry';
 import { FULL_CAMPS_STARS } from '../meta/camps';
-import { filledBy } from '../meta/path';
+import { filledBy, type SlotResult } from '../meta/path';
 import { bestOf, shownRecord } from '../meta/records';
 import type { AchievementUnlock } from '../types/achievement';
 
@@ -38,6 +38,33 @@ export interface UseRoundFlowResult {
   timeUp: (won: boolean) => void;
 }
 
+/**
+ * Fills the game's place on the path. From home or from the picker: what counts is that the game waits
+ * on the path, but for the free place, which only a round begun for it fills.
+ */
+function fillPath(gameType: string, pathSlot: number | null) {
+  const game = useGameStore.getState();
+  const slot = filledBy(game.activeLearnerProfile.meta.path, gameType, pathSlot);
+  return slot === null ? null : game.completePathSlot(slot, gameType);
+}
+
+/** With every camp full a finished path brings stars. */
+const starsOf = (path: Pick<SlotResult, 'brings'> | null): number =>
+  path?.brings === 'stars' ? FULL_CAMPS_STARS : 0;
+
+/** An endless game has had as many right answers as a usual round, and brings what one does. */
+export function countAsRound(): void {
+  const { gameType, pathSlot, notePath, noteRoundAchievements } = usePlaySessionStore.getState();
+  if (!gameType) return;
+  // All of it at once: the child may leave before the lives are gone.
+  const { bringFood, earnStars } = useGameStore.getState();
+  const result = fillPath(gameType, pathSlot);
+  if (result) notePath({ brings: result.brings });
+  const stars = starsOf(result);
+  if (stars > 0) noteRoundAchievements(earnStars(stars, `endless_${gameType}`).newAchievements);
+  bringFood();
+}
+
 export function useRoundFlow(): UseRoundFlowResult {
   const finishRound = useCallback((round: RoundState) => {
     const session = usePlaySessionStore.getState();
@@ -45,6 +72,8 @@ export function useRoundFlow(): UseRoundFlowResult {
     const { gameType } = session;
     if (!gameType || round.status === 'playing') return;
 
+    // An endless game moves no level, and has brought all it does on the way (`countAsRound`).
+    const endless = session.climb !== null;
     const level = game.getLevelForGame(gameType);
     const reached = round.status === 'reached';
     const roundStars = reached ? calculateStarReward(gameType, level, isRoundPerfect(round)) : 0;
@@ -56,18 +85,20 @@ export function useRoundFlow(): UseRoundFlowResult {
       achievements.push(...unlocks.filter((a) => !seen.has(a.id)));
     };
     // The path first: with every camp full a finished one adds to the round's stars.
-    const { path } = game.activeLearnerProfile.meta;
-    // From home or from the picker: what counts is that the game waits on the path, but for the free
-    // place, which only a round begun for it fills.
-    const slot = filledBy(path, gameType, session.pathSlot);
-    const pathResult = reached && slot !== null ? game.completePathSlot(slot, gameType) : null;
-    const starsEarned = roundStars + (pathResult?.brings === 'stars' ? FULL_CAMPS_STARS : 0);
-    if (starsEarned > 0) {
+    const pathResult = endless
+      ? session.pathResult
+      : reached
+        ? fillPath(gameType, session.pathSlot)
+        : null;
+    const starsEarned = roundStars + starsOf(pathResult);
+    if (starsEarned > 0 && !endless) {
       addAchievements(game.earnStars(starsEarned, `round_${gameType}_${level}`).newAchievements);
     }
-    const record = roundMovesLevel(round)
-      ? game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round))
-      : null;
+    const record =
+      !endless && roundMovesLevel(round)
+        ? game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round))
+        : null;
+    if (reached) game.bringFood();
     const standing = game.getLevelProgress(gameType);
     if (record) addAchievements(record.newAchievements);
 
@@ -83,7 +114,8 @@ export function useRoundFlow(): UseRoundFlowResult {
     const { config, record: kind } = gameRegistry.get(gameType) ?? {};
     const { best } = usePlaySessionStore.getState();
     const learner = useGameStore.getState().activeLearnerProfile;
-    const own = kind && best && shownRecord(kind, bestOf(learner, kind, gameType), best, reached);
+    const own =
+      !endless && kind && best && shownRecord(kind, bestOf(learner, kind, gameType), best, reached);
     const usual = reached && config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
     const wait = (reached ? config?.arrivalMs : config?.lostMs) ?? usual;
     setTimeout(() => {
@@ -97,7 +129,7 @@ export function useRoundFlow(): UseRoundFlowResult {
         roundsReached: standing.roundsReached,
         achievements,
         path: pathResult && { brings: pathResult.brings },
-        record: own ?? null,
+        record: own || null,
       });
     }, wait);
   }, []);

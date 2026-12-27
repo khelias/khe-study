@@ -7,7 +7,8 @@ import type { SchoolStage } from '../learner/schoolStage';
 import type { FactDrillProblem, RngFunction } from '../types/game';
 import { buildFactForOperator, buildFactPool, factPairKey, pickNextFact } from './factDrill';
 import type { FactOperator } from './factDrill';
-import { shuffle } from './rng';
+import { factsAt, pairsOf, sumBandAt } from './numberLadder';
+import { getRandom, shuffle } from './rng';
 
 /** The rivals from the slowest on, and how many answers a child gives in the time each one needs. */
 export const RIVALS = [
@@ -58,9 +59,20 @@ export const STONES = 3;
 const BACK_AFTER = 2;
 const RECENT = 4;
 
-export interface Race {
-  rival: Rival;
+interface Owed {
   fact: FactDrillProblem;
+  /** How many others come before it. */
+  after: number;
+  /** It was missed in this race, so that a right answer now does not say it is known. */
+  again: boolean;
+}
+
+export interface Race {
+  /** None in the endless game, which is over when the lives are. */
+  rival: Rival | null;
+  fact: FactDrillProblem;
+  /** The fact on the stones was missed in this race. */
+  again: boolean;
   /** The numbers on the next row, the answer among them. */
   stones: number[];
   /** Rows behind the squirrel, and seconds the rival has run. */
@@ -69,8 +81,8 @@ export interface Race {
   /** Seconds left of a stumble, during which no stone is taken. */
   stumble: number;
   recent: string[];
-  /** Missed facts, and how many others come before each of them. */
-  owed: { fact: FactDrillProblem; after: number }[];
+  /** Missed facts that come back, in this race or since an earlier day. */
+  owed: Owed[];
 }
 
 /** The answer and two numbers a child comes to by a slip, in any order. */
@@ -92,19 +104,26 @@ export function stonesFor(
   return shuffle([answer, ...shuffle(near, rng).slice(0, STONES - 1)], rng);
 }
 
-export const startRace = (fact: FactDrillProblem, rung: number, rng: RngFunction): Race => ({
-  rival: rivalAt(rung),
+/** `rung` is null for the endless game; `missed` are facts that went wrong on an earlier day. */
+export const startRace = (
+  fact: FactDrillProblem,
+  rung: number | null,
+  rng: RngFunction,
+  missed: readonly FactDrillProblem[] = [],
+): Race => ({
+  rival: rung === null ? null : rivalAt(rung),
   fact,
+  again: false,
   stones: stonesFor(fact, rng),
   leaps: 0,
   seconds: 0,
   stumble: 0,
   recent: [pairOf(fact)],
-  owed: [],
+  owed: missed.map((one, i) => ({ fact: one, after: i * (BACK_AFTER + 1), again: false })),
 });
 
 /** The key under which the pool knows a fact, whichever way round it is asked. */
-function pairOf({ opSymbol, answer, factorA, factorB }: FactDrillProblem): string {
+export function pairOf({ opSymbol, answer, factorA, factorB }: FactDrillProblem): string {
   return opSymbol === '÷' ? factPairKey(answer, factorB) : factPairKey(factorA, factorB);
 }
 
@@ -112,75 +131,97 @@ function pairOf({ opSymbol, answer, factorA, factorB }: FactDrillProblem): strin
 export const factName = ({ factorA, opSymbol, factorB }: FactDrillProblem): string =>
   `${factorA}${opSymbol}${factorB}`;
 
+/** A sum of the level, in the order school teaches them, for the endless game. */
+export function factAt(
+  { opSymbol, factorRange }: FactDrillProblem,
+  level: number,
+  recent: ReadonlySet<string>,
+  rng: RngFunction,
+): FactDrillProblem {
+  const op = opSymbol as FactOperator;
+  const [least, most] = factorRange;
+  const sums = op === '+' || op === '−';
+  const pairs = sums
+    ? pairsOf(sumBandAt(most > 20 ? 100 : 20, level)).map(([a, b]): [number, number] =>
+        op === '+' ? [a, b] : [b, a + b],
+      )
+    : factsAt(most > 5 ? 10 : 5, level)
+        // Only what the game says it asks.
+        .filter(([a, b]) => Math.min(a, b) >= least && Math.max(a, b) <= most)
+        .map(([a, b]): [number, number] => (rng() < 0.5 ? [a, b] : [b, a]));
+  const fresh = pairs.filter(([a, b]) => !recent.has(factPairKey(a, b)));
+  return buildFactForOperator(op, getRandom(fresh, rng) ?? pairs[0] ?? [2, 2], factorRange, rng);
+}
+
+/** How the race picks a fact that is not owed: by what the learner knows, or by the endless game's level. */
+export interface Picks {
+  factsKnown?: Readonly<Record<string, FactStats>>;
+  level?: () => number;
+}
+
 function nextFact(
   race: Race,
   rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
-): Pick<Race, 'fact' | 'stones' | 'recent' | 'owed'> {
+  { factsKnown, level }: Picks,
+): Pick<Race, 'fact' | 'stones' | 'recent' | 'owed' | 'again'> {
   const { factorRange, opSymbol } = race.fact;
   const owed = race.owed.map((one) => ({ ...one, after: one.after - 1 }));
   const due = owed.find(({ after }) => after < 0);
   if (due) {
     return {
       fact: due.fact,
+      again: due.again,
       stones: stonesFor(due.fact, rng),
       recent: race.recent,
       owed: owed.filter((one) => one !== due),
     };
   }
-  const pair = pickNextFact(buildFactPool(factorRange), new Set(race.recent), rng, factsKnown);
-  const fact = buildFactForOperator(
-    opSymbol as FactOperator,
-    pair ?? factorRange,
-    factorRange,
-    rng,
-  );
+  const recent = new Set(race.recent);
+  const pick = () =>
+    buildFactForOperator(
+      opSymbol as FactOperator,
+      pickNextFact(buildFactPool(factorRange), recent, rng, factsKnown) ?? factorRange,
+      factorRange,
+      rng,
+    );
+  const fact = level ? factAt(race.fact, level(), recent, rng) : pick();
   return {
     fact,
+    again: false,
     stones: stonesFor(fact, rng),
     recent: [...race.recent, pairOf(fact)].slice(-RECENT),
     owed,
   };
 }
 
-export const isWon = ({ leaps, rival }: Race): boolean => leaps >= rival.answers;
+export const isWon = ({ leaps, rival }: Race): boolean => rival !== null && leaps >= rival.answers;
 /** Whether the squirrel is at least as far as the rival. */
 export const isAhead = ({ leaps, rival, seconds }: Race): boolean =>
-  leaps / rival.answers >= seconds / RACE_S;
-export const isLost = ({ seconds }: Race): boolean => seconds >= RACE_S;
+  rival === null || leaps / rival.answers >= seconds / RACE_S;
+export const isLost = ({ rival, seconds }: Race): boolean => rival !== null && seconds >= RACE_S;
 
 /**
  * Leaps a minute in a won race. The clock starts with the first leap, so the time is that of the ones
  * after it, and an even pace is the same against every rival, though their ways are not equally long.
  */
 export const paceOf = ({ rival, seconds }: Race): number =>
-  seconds > 0 ? Math.round(((rival.answers - 1) / seconds) * 60) : 0;
+  rival && seconds > 0 ? Math.round(((rival.answers - 1) / seconds) * 60) : 0;
 
 /** The race after an answer: a leap and the next fact, or a stumble over this one. */
-export function answerFact(
-  race: Race,
-  value: number,
-  rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
-): Race {
+export function answerFact(race: Race, value: number, rng: RngFunction, picks: Picks = {}): Race {
   if (value === race.fact.answer) {
-    return { ...race, leaps: race.leaps + 1, ...nextFact(race, rng, factsKnown) };
+    return { ...race, leaps: race.leaps + 1, ...nextFact(race, rng, picks) };
   }
   return {
     ...race,
     stumble: STUMBLE_S,
-    owed: [...race.owed, { fact: race.fact, after: BACK_AFTER }],
+    owed: [...race.owed, { fact: race.fact, after: BACK_AFTER, again: true }],
   };
 }
 
 /** The race `dt` seconds on; after a stumble the squirrel is a leap further back, at another fact. */
-export function runOn(
-  race: Race,
-  dt: number,
-  rng: RngFunction,
-  factsKnown?: Readonly<Record<string, FactStats>>,
-): Race {
-  const seconds = Math.min(RACE_S, race.seconds + dt);
+export function runOn(race: Race, dt: number, rng: RngFunction, picks: Picks = {}): Race {
+  const seconds = race.rival ? Math.min(RACE_S, race.seconds + dt) : race.seconds;
   if (race.stumble <= 0) return { ...race, seconds };
   const stumble = Math.max(0, race.stumble - dt);
   return stumble > 0
@@ -190,6 +231,6 @@ export function runOn(
         seconds,
         stumble,
         leaps: Math.max(0, race.leaps - 1),
-        ...nextFact(race, rng, factsKnown),
+        ...nextFact(race, rng, picks),
       };
 }

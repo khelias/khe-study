@@ -233,8 +233,9 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Öine metsakoor a wrong animal costs one, once a task.
   In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21). In Kaalud
-  only too heavy a load costs a life. Võidujooks has no
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21), and the food for the camp is `food` (store v22). In Kaalud
+  only too heavy a load costs a life. A game with `endless` in its registry entry (Numbrimadu, Võidujooks, Sõnakosk) can be played without an end at `?endless`,
+  where the task's level follows the answers (`src/engine/climb.ts`) and the learner's own level never moves. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves
   no level. From the second set on the path's third place is `free`, the child's own pick, which only a round begun from `/choose?path=<slot>` fills. In Laulurong a slip in the song to repeat (grade 2 on) costs no life. The path's first game has no sums (`GameConfig.sums`) and one of the

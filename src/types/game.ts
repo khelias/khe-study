@@ -328,6 +328,8 @@ export interface MathSnakeProblem extends BaseProblem {
   level: number;
   seed: number;
   tasks: SnakeTask[];
+  /** Another task is dealt as each is done (`engine/climb.ts`). */
+  endless?: boolean;
 }
 
 // Time match problem
@@ -378,6 +380,8 @@ export interface FallingWord {
   emoji: string;
   /** The places whose letters stand there from the start, in a long word. */
   given: number[];
+  /** In the endless game every word has its own; else the problem's. */
+  level?: number;
 }
 export interface WordCascadeProblem extends BaseProblem {
   type: 'word_cascade';
@@ -387,6 +391,8 @@ export interface WordCascadeProblem extends BaseProblem {
   words: FallingWord[];
   /** The letters of the language, for the leaves that are not needed. */
   letters: string;
+  /** Another word is dealt as each is done (`engine/climb.ts`). */
+  endless?: boolean;
 }
 
 // Star Mapper (Tähistaevas) types

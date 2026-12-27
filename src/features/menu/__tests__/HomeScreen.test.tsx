@@ -345,4 +345,31 @@ describe('HomeScreen', () => {
     renderHome();
     expect(screen.queryByTestId('stage-question')).toBeNull();
   });
+
+  it('has the food a game brought, and an animal eats only what is its own', () => {
+    vi.useFakeTimers();
+    setCamps({ things: { ...createCamps().things, summer: ['seats', 'flowers'] } });
+    setLearner({ food: ['berries', 'grass'] });
+    renderHome();
+    const food = () => screen.queryAllByTestId('camp-food').map((one) => one.dataset.food);
+    const touch = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('Tõime süüa! Kes mida sööb?')).toBeInTheDocument();
+    // One at a time, so that the camp stays clear.
+    expect(food()).toEqual(['berries']);
+
+    touch('marju');
+    touch('Karu');
+    expect(screen.getByText('Nämm, kui hea!')).toBeInTheDocument();
+    expect(food()).toEqual([]);
+    expect(useGameStore.getState().activeLearnerProfile.food).toEqual(['grass']);
+    // It comes, eats, calls and goes back, each step after the other.
+    for (let step = 0; step < 5; step++) act(() => void vi.advanceTimersByTime(1600));
+    expect(food()).toEqual(['grass']);
+
+    touch('rohtu');
+    touch('Orav');
+    expect(screen.getByText('Orav ei söö rohtu. Kes sööb?')).toBeInTheDocument();
+    expect(food()).toEqual(['grass']);
+    vi.useRealTimers();
+  });
 });

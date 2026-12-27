@@ -7,17 +7,19 @@ import { isRecord } from '../utils/isRecord';
 
 /** Links of the snake, leaps a minute in a won race, or animals in the longest song repeated. */
 export type RecordKind = 'snake' | 'race' | 'echo';
+/** What is kept: those, and the points of an endless game, which has an end of its own. */
+export type KeptKind = RecordKind | 'climb';
 export type Records = Readonly<Record<string, number>>;
 export const NO_RECORDS: Records = {};
 
 /** A race has a record in each of its games, since their sums are not as quick to work out. */
-const keyOf = (kind: RecordKind, gameType: string): string =>
-  kind === 'race' ? `race:${gameType}` : kind;
+const keyOf = (kind: KeptKind, gameType: string): string =>
+  kind === 'race' || kind === 'climb' ? `${kind}:${gameType}` : kind;
 
 /** The learner's best so far; 0 for none. */
 export const bestOf = (
   { records, meta }: Pick<LearnerProfile, 'records' | 'meta'>,
-  kind: RecordKind,
+  kind: KeptKind,
   gameType: string,
 ): number =>
   kind === 'snake' ? meta.stats.maxSnakeLength || 0 : (records[keyOf(kind, gameType)] ?? 0);
@@ -25,7 +27,7 @@ export const bestOf = (
 /** The records after a game made `value`; the same ones when it is no better. */
 export function withRecord(
   records: Records,
-  kind: Exclude<RecordKind, 'snake'>,
+  kind: Exclude<KeptKind, 'snake'>,
   gameType: string,
   value: number,
 ): Records {

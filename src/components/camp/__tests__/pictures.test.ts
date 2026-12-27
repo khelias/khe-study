@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CAMP_ANIMALS, CAMP_PLACES, CAMPS } from '../../../meta/camps';
+import { CAMP_ANIMALS, CAMP_PLACES, CAMPS, createCamps, type CampThing } from '../../../meta/camps';
+import { GUESTS_A_CAMP, NO_GUESTS } from '../../../meta/guests';
 import { CAMP_KEEP } from '../../scenes/fit';
-import { cardUrl, LEGS, mapLayer, sceneUrl, SPOTS, STOPS, thingLayers } from '../pictures';
+import { cardUrl, LEGS, mapLayer, sceneUrl, STOPS, thingLayers } from '../pictures';
+import { siteOf, STANDS, wideOf } from '../sites';
 
 describe('the camps have every picture the rules name', () => {
   it.each(CAMP_PLACES)('%s: its scene, and each thing in the camp and on its card', (place) => {
@@ -29,13 +31,29 @@ describe('the camps have every picture the rules name', () => {
 
   it('one can stand between the two logs by the fire', () => {
     const [front, back] = thingLayers('summer', 'seats').parts;
-    expect(back!.foot).toBeLessThan(SPOTS.bear.y);
-    expect(front!.foot).toBeGreaterThan(SPOTS.bear.y);
+    const { bear } = siteOf('summer').spots;
+    expect(back!.foot).toBeLessThan(bear.y);
+    expect(front!.foot).toBeGreaterThan(bear.y);
   });
 
-  it('a spot for everyone who lives there', () => {
-    for (const who of [...CAMP_ANIMALS, 'squirrel'] as const)
-      expect(SPOTS[who]?.x).toBeTypeOf('number');
+  it.each(CAMP_PLACES)('%s: a spot on the site for everyone who lives there or visits', (place) => {
+    const { spots } = siteOf(place);
+    expect(STANDS).toHaveLength(GUESTS_A_CAMP);
+    const all = [...CAMP_ANIMALS, 'squirrel' as const].map((who) => spots[who]);
+    for (const { x, y } of [...all, ...STANDS]) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(780);
+      // The row before them is for Lallipall, the food and the one who eats.
+      expect(y).toBeLessThan(600);
+    }
+  });
+
+  it('is no wider than a phone until something stands further off', () => {
+    const camps = createCamps();
+    expect(wideOf(camps, NO_GUESTS, 'summer')).toBe(390);
+    const things = (summer: CampThing[]) => ({ ...camps, things: { ...camps.things, summer } });
+    expect(wideOf(things(['seats', 'flowers']), NO_GUESTS, 'summer')).toBe(390);
+    expect(wideOf(things(['telescope']), NO_GUESTS, 'summer')).toBe(780);
   });
 
   it('the map: each full camp, the raft and its way from each camp to the next', () => {

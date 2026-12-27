@@ -1,5 +1,10 @@
 /** A drawn scene behind the whole screen, with things standing on its places (ADR 0009). */
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useTranslation } from '../../i18n/useTranslation';
+import { SLOP } from '../oak/useDrag';
+import { Pan, PanContext } from './pan';
 import arrivalUrl from './arrival.webp';
 import { CAMP_PLACES, type CampPlace } from '../../meta/camps';
 import { sceneUrl } from '../camp/pictures';
@@ -16,6 +21,9 @@ const SCENES = {
   ),
 } as Record<SceneName, { url: string; keep: Keep }>;
 
+/** Over everyone's heads. */
+const ARROW_ROW = 352;
+
 /** Past this part of the height what lies over the bottom covers the scene anyway. */
 const MOST_BELOW = 0.56;
 
@@ -27,6 +35,10 @@ interface SceneProps {
   sheet?: boolean;
   /** Nothing does: the scene is there to be looked at. */
   clear?: boolean;
+  /** How wide the place is; wider than the screen, the child moves it by the finger. */
+  wide?: number;
+  /** Something new is there: the scene goes to it. */
+  look?: number | null;
   /** Placed in the scene's own units. */
   children?: React.ReactNode;
   /** What lies over the scene in pixels, but beside a point of it. */
@@ -43,6 +55,8 @@ export const Scene: React.FC<SceneProps> = ({
   below = 0,
   sheet = false,
   clear = false,
+  wide = SCENE.phone,
+  look = null,
   children,
   over,
 }) => {
@@ -75,25 +89,106 @@ export const Scene: React.FC<SceneProps> = ({
         ? { below, sheet }
         : { below: below <= box.height * MOST_BELOW ? Math.max(keep.below, below) : keep.below }),
   });
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [far, setFar] = useState(false);
+  const [pan] = useState(() => new Pan((at) => setFar(at > SCENE.phone / 2)));
+  const [attach] = useState(() => (layer: HTMLElement | null) => pan.attach(layer));
+  // What is seen at rest, without what stands in a column beside the scene on a low screen.
+  const seenTo = (box.width - (fit.low && !clear ? keep.beside : 0) - fit.left) / fit.scale;
+  const left = fit.left / fit.scale;
+  const spare = wide - seenTo;
+  const isWide = wide > SCENE.phone;
+  const moves = isWide && spare > left;
+  // When all of it fits, it lies in the middle and stays there, but the picture's edge stays off the screen.
+  const edge = (SCENE.width + SCENE.phone) / 2 + left - box.width / fit.scale;
+  const middle = isWide ? Math.min((spare + left) / 2, edge) : 0;
+  const [first, last] = moves ? [Math.min(0, left), spare] : [middle, middle];
+  useLayoutEffect(() => pan.room(first, last, calm), [pan, first, last, calm]);
+  useEffect(() => {
+    // The panel is measured first, and the scene is put where it belongs.
+    const settled = setTimeout(() => pan.seen(), 600);
+    return () => {
+      clearTimeout(settled);
+      pan.stop();
+    };
+  }, [pan]);
+  useEffect(() => {
+    if (look !== null) pan.go(look - SCENE.phone / 2);
+  }, [pan, look]);
+  const finger = useRef<{ id: number; x: number; y: number; has: boolean } | null>(null);
+  const letGo = (event: React.PointerEvent) => {
+    if (finger.current?.id !== event.pointerId) return;
+    finger.current = null;
+    pan.letGo(event.timeStamp);
+  };
+  const handlers = moves
+    ? {
+        onPointerDown: ({ pointerId, clientX, clientY, button }: React.PointerEvent) => {
+          if (button !== 0 || (finger.current && finger.current.id !== pointerId)) return;
+          finger.current = { id: pointerId, x: clientX, y: clientY, has: false };
+        },
+        onPointerMove: (event: React.PointerEvent) => {
+          const from = finger.current;
+          if (from?.id !== event.pointerId) return;
+          // The mouse was let go outside the scene.
+          if (event.buttons === 0) return letGo(event);
+          if (!from.has) {
+            const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+            if (Math.abs(dx) < SLOP || Math.abs(dx) < Math.abs(dy)) return;
+            from.has = true;
+            // From here on nobody under the finger is touched.
+            ref.current?.setPointerCapture(event.pointerId);
+            pan.hold(event.clientX / fit.scale);
+          }
+          pan.drag(event.clientX / fit.scale, event.timeStamp);
+        },
+        onPointerUp: letGo,
+        onPointerCancel: letGo,
+      }
+    : {};
+  const { look: looks } = useTranslation().camp;
+  const Chevron = far ? ChevronLeft : ChevronRight;
   return (
-    <div ref={ref} data-scene={name} className="scene absolute inset-0 overflow-clip">
+    <div
+      ref={ref}
+      data-scene={name}
+      className={`scene absolute inset-0 overflow-clip ${moves ? 'touch-pan-y touch-pinch-zoom' : ''}`}
+      {...handlers}
+    >
       <div
         className={`absolute left-0 top-0 origin-top-left ${seen.glides ? 'scene-glides' : ''}`}
         style={{ transform: `translate(${fit.left}px, ${fit.top}px) scale(${fit.scale})` }}
       >
-        <img
-          src={url}
-          alt=""
-          draggable={false}
-          className="absolute top-0 max-w-none select-none"
-          style={{
-            left: (SCENE.phone - SCENE.width) / 2,
-            width: SCENE.width,
-            height: SCENE.height,
-          }}
-        />
-        {children}
+        <div ref={attach} className={`scene-pans ${moves ? 'will-change-transform' : ''}`}>
+          <img
+            src={url}
+            alt=""
+            draggable={false}
+            className="absolute top-0 max-w-none select-none"
+            style={{
+              left: (SCENE.phone - SCENE.width) / 2,
+              width: SCENE.width,
+              height: SCENE.height,
+            }}
+          />
+          <PanContext value={isWide ? pan : null}>{children}</PanContext>
+        </div>
       </div>
+      {moves && (
+        <button
+          type="button"
+          data-testid="scene-arrow"
+          aria-label={far ? looks.left : looks.right}
+          onClick={() => pan.go(far ? first : last)}
+          className={`scene-arrow ${far ? 'left-2' : ''}`}
+          style={{
+            top: fit.top + ARROW_ROW * fit.scale,
+            ...(!far && { right: 8 + (fit.low && !clear ? keep.beside : 0) }),
+          }}
+        >
+          <Chevron size={28} strokeWidth={3} aria-hidden />
+        </button>
+      )}
       {over?.((x, y) => ({
         left: fit.left + x * fit.scale,
         top: fit.top + y * fit.scale,

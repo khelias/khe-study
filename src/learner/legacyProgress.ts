@@ -2,6 +2,7 @@ import { EMPTY_BALL, NO_GOLD } from '../engine/lallipall';
 import { EMPTY_FOREST } from '../engine/ownForest';
 import { NO_SONGS } from '../engine/song';
 import { createCamps } from '../meta/camps';
+import { NO_FOOD } from '../meta/food';
 import { NO_GUESTS } from '../meta/guests';
 import { createLearnerMeta } from '../meta/learnerMeta';
 import { NO_RECORDS } from '../meta/records';
@@ -257,6 +258,7 @@ export function createLearnerProfileFromLegacyProgress({
     songs: NO_SONGS,
     records: NO_RECORDS,
     guests: NO_GUESTS,
+    food: NO_FOOD,
     createdAt: now,
     updatedAt: now,
   };

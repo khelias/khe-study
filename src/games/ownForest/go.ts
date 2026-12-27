@@ -1,7 +1,9 @@
 /** What the helps share in how a go runs: a hint for one who is stuck, words that pass, and the end. */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { playMoment } from '../../engine/audio';
 import type React from 'react';
+
+export { useLater, useSaid } from '../../hooks/useTimed';
 
 /** True once nothing has come of it for so long; it starts anew with `since`. */
 export function useStuck(since: unknown, off: boolean, after = 9000): boolean {
@@ -13,34 +15,6 @@ export function useStuck(since: unknown, off: boolean, after = 9000): boolean {
     return () => clearTimeout(timer);
   }, [key, off, after]);
   return !off && stuck === key;
-}
-
-/** Something said for a while; the same said again stays as long anew. */
-export function useSaid<T>(ms = 3600) {
-  const [said, setSaid] = useState<{ what: T } | null>(null);
-  useEffect(() => {
-    if (!said) return;
-    const timer = setTimeout(() => setSaid(null), ms);
-    return () => clearTimeout(timer);
-  }, [said, ms]);
-  const say = useCallback((what: T | null) => setSaid(what === null ? null : { what }), []);
-  return [said ? said.what : null, say] as const;
-}
-
-/** Does something later, unless the child has left by then. */
-export function useLater(): (what: () => void, ms: number) => void {
-  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const all = timers.current;
-    return () => all.forEach(clearTimeout);
-  }, []);
-  return useCallback((what, ms) => {
-    const timer = setTimeout(() => {
-      timers.current.delete(timer);
-      what();
-    }, ms);
-    timers.current.add(timer);
-  }, []);
 }
 
 const onSight = (tell: () => void) => {

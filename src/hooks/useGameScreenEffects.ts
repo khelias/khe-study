@@ -6,6 +6,7 @@ import type { Problem } from '../types/game';
 interface UseGameScreenEffectsParams {
   setShowGameDescription: (v: boolean) => void;
   generateProblemForGame: (gameType: string, level: number) => Problem | null;
+  dealEndlessTask: (held: Problem | null, gameType: string) => Problem | null;
 }
 
 /**
@@ -15,6 +16,7 @@ interface UseGameScreenEffectsParams {
 export const useGameScreenEffects = ({
   setShowGameDescription,
   generateProblemForGame,
+  dealEndlessTask,
 }: UseGameScreenEffectsParams): void => {
   const hasAutoShownDescriptionRef = useRef(false);
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
@@ -30,11 +32,12 @@ export const useGameScreenEffects = ({
   // Generate initial problem on mount
   useEffect(() => {
     if (gameType && !problem) {
-      const currentLevel = getLevelForGame(gameType);
-      const newProblem = generateProblemForGame(gameType, currentLevel);
+      const newProblem = usePlaySessionStore.getState().climb
+        ? dealEndlessTask(null, gameType)
+        : generateProblemForGame(gameType, getLevelForGame(gameType));
       setProblem(newProblem);
     }
-  }, [gameType, problem, getLevelForGame, generateProblemForGame, setProblem]);
+  }, [gameType, problem, getLevelForGame, generateProblemForGame, dealEndlessTask, setProblem]);
 
   // Auto-show game description on first entry. Defer open to next frame so modal opens after first paint (fixes iOS).
   // Do not cancel rAF in cleanup: clearing the flag re-runs this effect and would cancel the scheduled open.

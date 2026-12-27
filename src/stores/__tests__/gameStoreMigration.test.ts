@@ -380,6 +380,41 @@ describe('gameStore persist migration', () => {
     expect(learner('ott')).toMatchObject(kept);
   });
 
+  it('gives a v21 learner no food for the camp, and keeps everything else', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { food: _food, ...v21 } = createActiveLearnerProfile();
+    const mia = {
+      ...v21,
+      id: 'mia',
+      records: { echo: 6 },
+      guests: { here: ['moose'], owed: 1 },
+      camps: {
+        ...v21.camps,
+        things: { ...v21.camps.things, summer: ['seats'] },
+        sets: 3,
+        owed: 1,
+      },
+      meta: { ...v21.meta, stars: 42 },
+    };
+    const others = [
+      { ...mia, id: 'jaan', food: { berries: 1 } },
+      { ...mia, id: 'ott', food: ['berries', 'dragon', 'nut', 'berries'] },
+    ];
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: { learners: [mia, ...others], activeLearnerId: 'mia', activeLearnerProfile: mia },
+        version: 21,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const learner = (id: string) => useGameStore.getState().learners.find((one) => one.id === id);
+    expect(learner('mia')).toEqual({ ...mia, food: [] });
+    expect(learner('jaan')).toEqual({ ...mia, id: 'jaan', food: [] });
+    expect(learner('ott')).toEqual({ ...mia, id: 'ott', food: ['berries', 'nut'] });
+  });
+
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };

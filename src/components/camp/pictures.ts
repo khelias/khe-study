@@ -4,6 +4,7 @@ import type { Guest } from '../../meta/guests';
 import type { AnimalName } from '../animals/pictures';
 import { byName } from '../world/pictureSet';
 import drawn from './art/places.json';
+import { siteOf } from './sites';
 import river from './art/map.json';
 
 const URLS = byName(
@@ -34,8 +35,12 @@ export interface Part extends Layer {
   foot: number;
 }
 
-function layer(name: string, [left = 0, top = 0, width = 0, height = 0]: number[] = []): Layer {
-  return { url: URLS[name] ?? '', box: { left, top, width, height } };
+function layer(
+  name: string,
+  [left = 0, top = 0, width = 0, height = 0]: number[] = [],
+  by = { x: 0, y: 0 },
+): Layer {
+  return { url: URLS[name] ?? '', box: { left: left + by.x, top: top + by.y, width, height } };
 }
 
 /**
@@ -45,11 +50,12 @@ function layer(name: string, [left = 0, top = 0, width = 0, height = 0]: number[
 export function thingLayers(place: CampPlace, thing: CampThing): { shade: Layer; parts: Part[] } {
   const name = `${place}-${thing}`;
   const { shade, parts } = drawn.things[name as keyof typeof drawn.things];
+  const by = siteOf(place).moved[thing] ?? { x: 0, y: 0 };
   return {
-    shade: layer(`${name}-shade`, shade),
+    shade: layer(`${name}-shade`, shade, by),
     parts: parts.map((box, i) => ({
-      ...layer(i === 0 ? name : `${name}-${i + 1}`, box),
-      foot: box[4] ?? 0,
+      ...layer(i === 0 ? name : `${name}-${i + 1}`, box, by),
+      foot: (box[4] ?? 0) + by.y,
     })),
   };
 }
@@ -66,11 +72,6 @@ export const cardUrl = (place: CampPlace, thing: CampThing): string =>
 export const mapLayer = (name: CampPlace | 'raft'): Layer =>
   layer(`map-${name}`, river.things[`map-${name}`]);
 
-/** Where the squirrel and the animals stand in every camp. */
-export const SPOTS = Object.fromEntries(
-  Object.entries(drawn.spots).map(([who, [x = 0, y = 0]]) => [who, { x, y }]),
-) as Record<CampAnimal | 'squirrel', { x: number; y: number }>;
-
 /** Lallipall's place in every camp, before everything a child has put there. */
 export const HIS_PLACE = { x: 268, y: 628, size: 0.86 };
 
@@ -84,14 +85,6 @@ export const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
   frog: { name: 'frog', size: 0.75 },
 };
 
-/** Where a camp's guests stand, in the order they come, among all that a full camp holds. */
-export const GUEST_SPOTS: readonly { x: number; y: number }[] = [
-  { x: 345, y: 500 },
-  { x: 352, y: 624 },
-  { x: 108, y: 622 },
-  { x: 62, y: 560 },
-  { x: 184, y: 612 },
-];
 export const GUEST_SIZES: Record<Guest, number> = {
   moose: 0.95,
   lynx: 0.85,

@@ -13,7 +13,7 @@ import { isLow } from '../../components/world/fit';
 import { FlatPiece } from '../../components/world/FlatPiece';
 import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
-import { isAhead, RACE_S, STONES, type Race } from '../../engine/race';
+import { isAhead, RACE_S, STONES, type Race, type Rival } from '../../engine/race';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -40,6 +40,7 @@ const rivalShare = ({ seconds }: Race): number => seconds / RACE_S;
 
 /** Moves the rival, beside the stones and on the line, to where it is by now. */
 function paintRival(root: HTMLElement, race: Race, layout: RaceLayout, leaps: number): void {
+  if (!race.rival) return;
   const beside = root.querySelector<HTMLElement>('[data-rival]');
   const onLine = root.querySelector<HTMLElement>('[data-rival-line]');
   const rows = rivalShare(race) * race.rival.answers - leaps;
@@ -126,9 +127,9 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
                       transform: `translateY(${leaps * row}px)`,
                     }}
                   >
-                    <Finish layout={layout} y={yOf(rival.answers)} />
+                    {rival && <Finish layout={layout} y={yOf(rival.answers)} />}
                     {Array.from({ length: leaps + ROWS.ahead + 1 - from }, (_, i) => from + i)
-                      .filter((at) => at < rival.answers + 1)
+                      .filter((at) => !rival || at < rival.answers + 1)
                       .map((at) => (
                         <React.Fragment key={at}>
                           {Array.from({ length: STONES }, (_, column) => {
@@ -221,20 +222,22 @@ export const FactDrillView: React.FC<FactDrillViewProps> = ({
                     )}
                   </div>
                 </div>
-                <div
-                  data-rival
-                  data-testid="race-rival"
-                  aria-hidden
-                  className={`absolute left-0 top-0 z-10 ${over ? 'race-settles' : ''}`}
-                >
-                  <Animal
-                    name={over ? `${rival.animal}-right` : walkOf(rival.animal)}
-                    x={0}
-                    y={16}
-                    size={RIVAL}
-                  />
-                </div>
-                <Line layout={layout} race={race} />
+                {rival && (
+                  <div
+                    data-rival
+                    data-testid="race-rival"
+                    aria-hidden
+                    className={`absolute left-0 top-0 z-10 ${over ? 'race-settles' : ''}`}
+                  >
+                    <Animal
+                      name={over ? `${rival.animal}-right` : walkOf(rival.animal)}
+                      x={0}
+                      y={16}
+                      size={RIVAL}
+                    />
+                  </div>
+                )}
+                {rival && <Line layout={layout} race={race} rival={rival} />}
                 {!over && (
                   <p
                     data-testid="race-sum"
@@ -313,9 +316,13 @@ const Leaper: React.FC<{
 };
 
 /** The whole race as one line, with both of them on it. */
-const Line: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) => {
+const Line: React.FC<{ layout: RaceLayout; race: Race; rival: Rival }> = ({
+  layout,
+  race,
+  rival,
+}) => {
   const { y, from, to, size } = layout.line;
-  const share = race.leaps / race.rival.answers;
+  const share = race.leaps / rival.answers;
   return (
     <div
       aria-hidden
@@ -337,7 +344,7 @@ const Line: React.FC<{ layout: RaceLayout; race: Race }> = ({ layout, race }) =>
       </span>
       <FlatPiece url={POST.url} box={POST.box} x={to + 4} y={2} size={0.2 * size} />
       <div data-rival-line className="absolute left-0 top-0">
-        <Animal name={walkOf(race.rival.animal)} x={0} y={0} size={0.3 * size} />
+        <Animal name={walkOf(rival.animal)} x={0} y={0} size={0.3 * size} />
       </div>
       <div
         className="race-runner absolute left-0 top-0"
@@ -354,6 +361,7 @@ function sayingOf(
   { race, started, over }: Shown,
   text: ReturnType<typeof useTranslation>['gameScreen']['factDrill'],
 ): string {
+  if (!race.rival) return race.stumble > 0 && !over ? text.stumble : text.start;
   const name = text.rivals[race.rival.animal];
   if (over === 'won') return text.won;
   if (over === 'lost') return text.lost.replace('{rival}', name);

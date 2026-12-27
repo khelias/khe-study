@@ -32,6 +32,8 @@ The finger (or mouse, or arrow keys) leads the squirrel. Spelling is in the move
 | 19                        | more chestnuts and magpie                                   | harder       |
 | 6, 10, 12, 14, 16, 18, 20 | nothing new, at most a longer word                          | flat         |
 
+Played without an end, one word follows another at the level the child's catches have brought it to.
+
 ## Measured against
 
 - ZType: it has speed, score and a boss. Ours suits small hands and is in Estonian.
@@ -47,6 +49,8 @@ The finger (or mouse, or arrow keys) leads the squirrel. Spelling is in the move
 
 - Until 2026-12-24 columns of letters tapped as they went by. Replaced by the catching squirrel.
 - 2026-12-27, the operator called the animals' movement simple and clumsy: the squirrel with the basket slid on a two-step run. Its feet now follow the finger's way.
+- 2026-12-27: played without an end (`?endless`, from the menu or a round's end), each task as hard as the answers so far make it. The operator tried the draft and had it put live. Worked, if a child starts a second one by itself.
+- 2026-12-27, script: without an end a word takes about 18 seconds, so eight right take over two minutes; step 1 under Next would shorten it.
 
 ## Next
 

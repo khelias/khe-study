@@ -3,6 +3,7 @@ import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useHush } from '../../components/animals/voices';
 import { Camp } from '../../components/camp/Camp';
+import { wideOf } from '../../components/camp/sites';
 import { Scene } from '../../components/scenes/Scene';
 import { BackLink } from '../../components/shared';
 import { useProfileText } from '../../hooks/useProfileText';
@@ -23,7 +24,7 @@ export const CampScreen: React.FC = () => {
   if (!place || !isFull(camps, place)) return <Navigate to="/album" replace />;
   return (
     <div className="relative h-full overflow-hidden">
-      <Scene name={place} clear>
+      <Scene name={place} clear wide={wideOf(camps, guests, place)}>
         <Camp
           camps={camps}
           place={place}

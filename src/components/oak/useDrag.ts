@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 /** A finger that moves less than this has not begun to drag. */
-const SLOP = 8;
+export const SLOP = 8;
 
 interface Drag {
   dx: number;

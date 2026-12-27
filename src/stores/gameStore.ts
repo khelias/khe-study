@@ -20,8 +20,11 @@ import type { Forest } from '../engine/ownForest';
 import type { Songs } from '../engine/song';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
-import { askOver, type Guest } from '../meta/guests';
-import { withRecord, type RecordKind } from '../meta/records';
+import { bringFood, dinersIn, eatUp } from '../meta/food';
+import { askOver, campNow, type Guest } from '../meta/guests';
+import { createRng } from '../engine/rng';
+import type { Food } from '../games/ownForest/foods';
+import { bestOf, withRecord, type KeptKind } from '../meta/records';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
 import { pathCandidates } from '../games/pathCandidates';
@@ -130,7 +133,7 @@ export interface GameStore {
   /** The same as `changeForest` for the songs the learner has kept. */
   changeSongs: (how: (songs: Songs) => Songs) => void;
   /** The active learner made `value` in a game with a record; kept when it is the best. */
-  keepRecord: (kind: RecordKind, gameType: string, value: number) => void;
+  keepRecord: (kind: KeptKind, gameType: string, value: number) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, a guest or stars. */
@@ -139,6 +142,10 @@ export interface GameStore {
   pickCampThing: (thing: CampThing) => boolean;
   /** Asks an animal on offer over to the full camps; false when it was not on offer. */
   askGuest: (guest: Guest) => boolean;
+  /** A finished round brings food for the camp. */
+  bringFood: (seed?: number) => void;
+  /** Somebody in the camp eats what lay there. */
+  eatFood: (food: Food) => void;
   /** The map has shown the raft sail on from a full camp. */
   sailOn: () => void;
   /** The active learner's focus; the path's open rounds follow it at once. */
@@ -174,7 +181,7 @@ const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
-function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests'>(
+function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests' | 'food'>(
   state: LearnerState,
   key: K,
   how: (own: LearnerProfile[K]) => LearnerProfile[K],
@@ -454,6 +461,7 @@ export const useGameStore = create<GameStore>()(
           );
           return;
         }
+        if (value <= bestOf(get().activeLearnerProfile, kind, gameType)) return;
         set((state) =>
           withOwn(state, 'records', (records) => withRecord(records, kind, gameType, value)),
         );
@@ -496,6 +504,16 @@ export const useGameStore = create<GameStore>()(
         const next = askOver(camps, guests, id, guest);
         if (next) set((state) => withOwn(state, 'guests', () => next));
         return next !== null;
+      },
+
+      bringFood: (seed = Date.now()) => {
+        const { camps, guests } = get().activeLearnerProfile;
+        const diners = dinersIn(camps, guests, campNow(camps, guests));
+        set((state) => withOwn(state, 'food', (food) => bringFood(food, diners, createRng(seed))));
+      },
+
+      eatFood: (food) => {
+        set((state) => withOwn(state, 'food', (lies) => eatUp(lies, food)));
       },
 
       sailOn: () => {

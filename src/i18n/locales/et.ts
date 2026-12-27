@@ -779,6 +779,15 @@ export const et = {
     pick: 'Mille me laagrisse paneme?',
     pickLast: 'Laagri viimane asi!',
     invite: 'Kelle kutsume külla?',
+    /** Over the edge of a camp wider than the screen. */
+    look: { right: 'Vaata edasi', left: 'Vaata tagasi' },
+    /** What an animal of the camp is given to eat. */
+    food: {
+      asks: 'Tõime süüa! Kes mida sööb?',
+      eats: 'Nämm, kui hea!',
+      never: '{who} ei söö {food}. Kes sööb?',
+      later: '{who} praegu ei taha. Kes sööb?',
+    },
     /** Who lives there, besides the guests. */
     animals: {
       bear: 'Karu',
@@ -1234,6 +1243,20 @@ export const et = {
     },
   },
 
+  // The endless game (`src/engine/climb.ts`)
+  endless: {
+    name: 'Lõputu mäng',
+    how: 'Mängid, kuni elud saavad otsa. Raskem ülesanne annab rohkem punkte.',
+    best: 'Sinu rekord on {count}.',
+    usual: 'Tavaline mäng',
+    counted: 'Üks laagri mäng tehtud!',
+    over: 'Mäng läbi!',
+    broken: 'Sinu uus rekord!',
+    got: 'Sinu punktid',
+    right: 'Õigeid vastuseid: {count}.',
+    points: 'Punktid',
+    pointsOf: 'Punktid: {count}. Rekord: {best}.',
+  },
   roundEnd: {
     reachedTitle: 'Tehtud!',
     lostTitle: 'Elud said otsa',

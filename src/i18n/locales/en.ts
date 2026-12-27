@@ -779,6 +779,15 @@ export const en = {
     pick: 'What shall we put in the camp?',
     pickLast: 'The last thing for this camp!',
     invite: 'Whom shall we ask over?',
+    /** Over the edge of a camp wider than the screen. */
+    look: { right: 'Look further', left: 'Look back' },
+    /** What an animal of the camp is given to eat. */
+    food: {
+      asks: 'We brought food! Who eats what?',
+      eats: 'Yum, so good!',
+      never: "{who} doesn't eat {food}. Who does?",
+      later: "{who} doesn't want it now. Who does?",
+    },
     /** Who lives there, besides the guests. */
     animals: {
       bear: 'Bear',
@@ -1228,6 +1237,20 @@ export const en = {
     },
   },
 
+  // The endless game (`src/engine/climb.ts`)
+  endless: {
+    name: 'Endless game',
+    how: 'You play until your lives run out. A harder task gives more points.',
+    best: 'Your best is {count}.',
+    usual: 'Usual game',
+    counted: 'One game for the camp done!',
+    over: 'Game over!',
+    broken: 'Your new best!',
+    got: 'Your points',
+    right: 'Right answers: {count}.',
+    points: 'Points',
+    pointsOf: 'Points: {count}. Best: {best}.',
+  },
   roundEnd: {
     reachedTitle: 'Round done!',
     lostTitle: 'Out of lives',

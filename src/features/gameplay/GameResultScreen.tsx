@@ -16,6 +16,7 @@ import { isTimedRound, ROUND_LIVES } from '../../engine/round';
 import { MOST_BEADS } from '../../engine/snakeMeadow';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
+import { hasEndless } from '../../games/registry';
 import { isGrown, STAGE, stageOf } from '../../learner';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
@@ -27,9 +28,9 @@ import { useHeight } from '../../components/scenes/useHeight';
 import { AchievementSticker } from '../../components/stickers/Sticker';
 import { FULL_CAMPS_STARS } from '../../meta/camps';
 import { nextAfterRound } from '../../meta/path';
-import type { ShownRecord } from '../../meta/records';
+import { bestOf, type ShownRecord } from '../../meta/records';
 import { fill } from '../../utils/fill';
-import { chooseUrl, pathRoundUrl } from '../../utils/gameSlug';
+import { chooseUrl, endlessUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { setLine } from '../menu/gameTitle';
 import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
@@ -50,6 +51,7 @@ export const GameResultScreen: React.FC = () => {
   const result = usePlaySessionStore((state) => state.roundResult);
   const startNextRound = usePlaySessionStore((state) => state.startNextRound);
   const met = usePlaySessionStore((state) => state.race);
+  const endless = usePlaySessionStore((state) => state.climb !== null);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
@@ -80,16 +82,20 @@ export const GameResultScreen: React.FC = () => {
 
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
+  /** An endless game always ends well. */
+  const well = reached || endless;
   const race = isTimed ? met : null;
   const pathDone = !!result.path?.brings;
 
-  const title = pathDone
-    ? t.path.done
-    : reached
-      ? t.roundEnd.reachedTitle
-      : isTimed
-        ? t.game.raceOver
-        : t.roundEnd.lostTitle;
+  const title = endless
+    ? t.endless.over
+    : pathDone
+      ? t.path.done
+      : reached
+        ? t.roundEnd.reachedTitle
+        : isTimed
+          ? t.game.raceOver
+          : t.roundEnd.lostTitle;
   const line = roundLevelLine(result.level, result);
   const levelLine =
     line.kind === 'leveledUp'
@@ -163,7 +169,7 @@ export const GameResultScreen: React.FC = () => {
   };
 
   // A round lost where the child's school stage or a quick climb took it: the way down is right here.
-  const easier = !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
+  const easier = !endless && !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
   const handleEasier = (level: number) => {
     playClick();
     useGameStore.getState().setLevel(gameType, level);
@@ -173,6 +179,12 @@ export const GameResultScreen: React.FC = () => {
   const handleAgain = () => {
     playClick();
     playRound(null);
+  };
+
+  const handleEndless = () => {
+    playClick();
+    // Begun for the free place, it fills that one, unless this round has.
+    void navigate(endlessUrl(gameType, true, result.path ? null : pathSlot), { replace: true });
   };
 
   const handleMenu = () => {
@@ -186,12 +198,14 @@ export const GameResultScreen: React.FC = () => {
         {PLACES.arrival[0] && (
           <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />
         )}
-        <Lallipall {...HIS_ARRIVAL} arrives={reached} mood={reached ? 'glad' : 'sorry'} />
+        <Lallipall {...HIS_ARRIVAL} arrives={well} mood={well ? 'glad' : 'sorry'} />
       </Scene>
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">
           <h2 className="ui-title ui-title-cut">{formatText(title)}</h2>
-          <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
+          {!endless && (
+            <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
+          )}
           {result.starsEarned > 0 && (
             <span className="sr-only">
               {formatText(
@@ -232,6 +246,7 @@ export const GameResultScreen: React.FC = () => {
                 </p>
               </div>
             )}
+            {endless && <ClimbCard thing={menuObject(gameType)} />}
             {result.record && <RecordCard record={result.record} thing={menuObject(gameType)} />}
             {reached && !isTimed && (
               <div data-testid="round-end-level" className="ui-card px-4 py-3">
@@ -279,10 +294,20 @@ export const GameResultScreen: React.FC = () => {
               {formatText(t.roundEnd.easier.replace('{level}', String(easier)))}
             </button>
           )}
+          {!endless && hasEndless(gameType) && (
+            <button
+              type="button"
+              data-testid="round-end-endless"
+              onClick={handleEndless}
+              className="ui-btn mt-2 shrink-0"
+            >
+              {formatText(t.endless.name)}
+            </button>
+          )}
           <div className="ui-sign-row shrink-0 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-5">
             <SignButton sign="home" label={formatText(t.gameMenu.home)} onClick={handleMenu} />
             <SignButton
-              sign={reached ? 'play' : 'again'}
+              sign={reached || after.kind !== 'again' ? 'play' : 'again'}
               main
               size={104}
               label={formatText(nextLabel)}
@@ -353,6 +378,38 @@ const RecordCard: React.FC<{ record: ShownRecord; thing: string }> = ({ record, 
           )}
         </p>
       )}
+    </div>
+  );
+};
+
+/** What an endless game brought, beside the child's own best. */
+const ClimbCard: React.FC<{ thing: string }> = ({ thing }) => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const climb = usePlaySessionStore((state) => state.climb);
+  const gameType = usePlaySessionStore((state) => state.gameType ?? '');
+  const before = usePlaySessionStore((state) => state.best?.before ?? 0);
+  // Another game may have made more while this one was left.
+  const best = useGameStore((state) => bestOf(state.activeLearnerProfile, 'climb', gameType));
+  if (!climb) return null;
+  const { points, right } = climb;
+  const broken = points > before && points >= best;
+  const lines = [
+    fill(t.endless.right, { count: right }),
+    ...(!broken && best > 0 ? [fill(t.endless.best, { count: best })] : []),
+  ];
+  return (
+    <div data-testid="round-end-climb" data-broken={broken} className={cardClass}>
+      <Thing name={thing} size={56} className="shrink-0" />
+      <p className="min-w-0 flex-1 text-xl">
+        {formatText(broken ? t.endless.broken : t.endless.got)}
+        {lines.map((line) => (
+          <span key={line} className="block text-[17px] font-normal">
+            {formatText(line)}
+          </span>
+        ))}
+      </p>
+      <p className="font-display shrink-0 text-[44px] font-normal leading-none">{points}</p>
     </div>
   );
 };

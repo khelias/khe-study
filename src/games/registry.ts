@@ -99,6 +99,12 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
    */
   record?: RecordKind;
 
+  /**
+   * The endless game (`engine/climb.ts`): the problem with one more task, or with its first when `held`
+   * is null. `dealt` is a round of the level the next task should be at. Default: there is none.
+   */
+  endless?(held: P | null, dealt: P): P;
+
   /** Curriculum skills this binding practices, when its content lives in `src/curriculum/`. */
   skillIds?: SkillId[];
 
@@ -218,3 +224,6 @@ class GameRegistry {
  * Singleton game registry instance
  */
 export const gameRegistry = new GameRegistry();
+
+export const hasEndless = (gameType: string): boolean =>
+  gameRegistry.get(gameType)?.endless !== undefined;

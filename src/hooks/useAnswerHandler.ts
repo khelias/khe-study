@@ -13,7 +13,8 @@ import type { useGameEngine } from './useGameEngine';
 import { processAnswer } from '../engine/answerHandler';
 import { GAME_CONFIG } from '../games/data';
 import { gameRegistry } from '../games/registry';
-import { useRoundFlow } from './useRoundFlow';
+import { COUNTS_AS_ROUND } from '../engine/climb';
+import { countAsRound, useRoundFlow } from './useRoundFlow';
 import { playMoment } from '../engine/audio';
 import type { Problem } from '../types/game';
 
@@ -82,6 +83,7 @@ export interface UseAnswerHandlerResult {
 export function useAnswerHandler({
   getRng,
   generateProblemForGame,
+  dealEndlessTask,
 }: ReturnType<typeof useGameEngine>): UseAnswerHandlerResult {
   const { finishRound, failTask } = useRoundFlow();
 
@@ -155,6 +157,9 @@ export function useAnswerHandler({
       // which also ends the round and restarts the task.
       const round = recordRoundAnswer(isCorrect, { confirmsWin: confirmsGameWin });
       const roundOver = round !== null && round.status !== 'playing';
+      const { climb, climbOn } = usePlaySessionStore.getState();
+      if (isAttempt) climbOn(isCorrect);
+      if (climb && isAttempt && isCorrect && climb.right + 1 === COUNTS_AS_ROUND) countAsRound();
 
       const entry = gameRegistry.get(gameType);
       const sessionMode = GAME_CONFIG[gameType]?.sessionMode ?? 'single';
@@ -172,7 +177,11 @@ export function useAnswerHandler({
 
         // Continuous-session games keep their own current problem and pick the
         // next one in-view, so the handler must not push a fresh one in.
-        if (!roundOver && sessionMode !== 'continuous') {
+        if (climb && sessionMode !== 'continuous') {
+          const held = usePlaySessionStore.getState().problem;
+          const longer = held && dealEndlessTask(held, gameType);
+          if (longer) setProblem(longer);
+        } else if (!roundOver && sessionMode !== 'continuous') {
           setTimeout(() => {
             // The child left meanwhile, and may already be at another task.
             if (usePlaySessionStore.getState().problem?.uid !== problem.uid) return;
@@ -213,6 +222,7 @@ export function useAnswerHandler({
       getLevelForGame,
       getRng,
       generateProblemForGame,
+      dealEndlessTask,
       updateHighScore,
     ],
   );
