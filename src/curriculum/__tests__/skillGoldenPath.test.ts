@@ -7,6 +7,7 @@
  * bound to the skill), and exercises the binding's generator at level 1 with a
  * deterministic seed. Failure means a skill has no consumer or its consumer
  * crashes on first call — both of which the Phase 1 contract forbids.
+ * No skill is without a content pack either, and no pack without a game.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -42,6 +43,30 @@ function findBindingForSkill(skillId: string): SkillBinding | undefined {
 
   return undefined;
 }
+
+describe('content packs', () => {
+  it('are there for every skill', () => {
+    const bare = skillRegistry
+      .getAll()
+      .filter(({ id }) => contentPackRegistry.getBySkill(id).length === 0);
+    expect(bare.map(({ id }) => id)).toEqual([]);
+  });
+
+  it('are each bound to a game', () => {
+    const games = gameRegistry.getAll();
+    const unused = contentPackRegistry
+      .getAll()
+      .filter(
+        (pack) =>
+          !games.some((game) =>
+            game.contentPackId
+              ? game.contentPackId === pack.id
+              : game.skillIds?.includes(pack.skillId),
+          ),
+      );
+    expect(unused.map(({ id }) => id)).toEqual([]);
+  });
+});
 
 describe('Phase 1 skill golden path', () => {
   const skills = skillRegistry.getAll();

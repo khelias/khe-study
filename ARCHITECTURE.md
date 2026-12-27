@@ -55,7 +55,6 @@ src/
 ├── curriculum/          # Skills + ContentPacks (what is learned + its data)
 ├── games/               # Game registry, data.ts, one folder per mechanic
 ├── learner/             # LearnerProfile types, legacy-progress migration, skill classification
-├── diagnostics/         # Curriculum audit report (skills, packs, bindings), asserted by its test
 ├── meta/                # Meta-progression: the path, the camps, theme catalog + purchase/apply rules (pure), themes/<id>/ data
 ├── hooks/               # Reusable React hooks (useGameEngine, useAnswerHandler, …)
 ├── i18n/                # Type-safe translations (see src/i18n/README.md)

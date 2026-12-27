@@ -506,28 +506,23 @@ describe('curriculum', () => {
       }
     });
 
-    it('addition packs contain only add_* specs', () => {
-      for (const pack of [MATH_ADDITION_WITHIN_20_PACK, MATH_ADDITION_WITHIN_100_PACK]) {
-        for (const spec of pack.items) {
-          expect(spec.op.startsWith('add_')).toBe(true);
-        }
-      }
+    it('addition packs ask for the result and for what is missing', () => {
+      for (const pack of [MATH_ADDITION_WITHIN_20_PACK, MATH_ADDITION_WITHIN_100_PACK])
+        expect(pack.items.map(({ op }) => op)).toEqual(['add_result', 'add_missing']);
     });
 
-    it('subtraction packs contain only sub_* specs', () => {
-      for (const pack of [MATH_SUBTRACTION_WITHIN_20_PACK, MATH_SUBTRACTION_WITHIN_100_PACK]) {
-        for (const spec of pack.items) {
-          expect(spec.op.startsWith('sub_')).toBe(true);
-        }
-      }
+    it('subtraction packs ask for the result and for what is missing', () => {
+      for (const pack of [MATH_SUBTRACTION_WITHIN_20_PACK, MATH_SUBTRACTION_WITHIN_100_PACK])
+        expect(pack.items.map(({ op }) => op)).toEqual([
+          'sub_result',
+          'sub_missing_minuend',
+          'sub_missing_subtrahend',
+        ]);
     });
 
-    it('multiplication packs contain only mul_* specs', () => {
-      for (const pack of [MATH_MULTIPLICATION_1_5_PACK, MATH_MULTIPLICATION_1_10_PACK]) {
-        for (const spec of pack.items) {
-          expect(spec.op.startsWith('mul_')).toBe(true);
-        }
-      }
+    it('multiplication packs ask for the result and for what is missing', () => {
+      for (const pack of [MATH_MULTIPLICATION_1_5_PACK, MATH_MULTIPLICATION_1_10_PACK])
+        expect(pack.items.map(({ op }) => op)).toEqual(['mul_result', 'mul_missing']);
     });
 
     it('addition_within_20 caps values at 20', () => {

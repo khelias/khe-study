@@ -163,7 +163,7 @@ src/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
-  hooks/ utils/ types/ diagnostics/
+  hooks/ utils/ types/
 docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 the dark theme that ended, 0005 rounds and
                 progress per learner, 0006 the backend language,

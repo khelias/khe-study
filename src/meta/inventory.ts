@@ -35,14 +35,6 @@ export function purchaseTheme(
   };
 }
 
-export function canPurchaseTheme(
-  wallet: ThemeWallet,
-  themeId: string,
-  catalog: readonly ThemeDefinition[] = THEME_CATALOG,
-): boolean {
-  return purchaseTheme(wallet, themeId, catalog).ok;
-}
-
 export function canApplyTheme(
   themeId: string,
   ownedThemeIds: readonly string[],
