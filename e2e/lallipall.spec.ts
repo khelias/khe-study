@@ -4,6 +4,7 @@ import {
   goHome,
   learnerAtLevel,
   outOfReach,
+  promptFits,
   SCREENS,
   seedForPlay,
   test,
@@ -253,14 +254,14 @@ test('a friend comes at the end of a round, and then the hat that is due', async
   }
   await expect(round(page)).toHaveAttribute('data-track', 'friend-nunnu', SLOW);
   await waits(page);
-  await expect(says(page)).toContainText('Nunnu kiiver lõhub müüri.');
+  await expect(says(page)).toContainText('Nunnupalli kiiver lõhub müüri.');
   await throwByKeys(page, 1, 0);
   // His touch counts once, and as soon as he can.
   await expect(async () => {
     await page.keyboard.press('Space');
     await expect(says(page)).not.toContainText('tormab', { timeout: 100 });
   }).toPass(SLOW);
-  await expect(page.getByTestId('lalli-arrival')).toContainText('Nunnu tuli sulle appi!', SLOW);
+  await expect(page.getByTestId('lalli-arrival')).toContainText('Nunnupall tuli sulle appi!', SLOW);
   await page.getByRole('button', { name: 'Edasi' }).tap();
   // The hat the same track brings comes after.
   await expect(page.getByTestId('lalli-new-hat')).toContainText('Said ujumisprillid!');
@@ -272,7 +273,7 @@ test('Muki stops the time for a finger that shows the way, also after one that w
   page,
 }) => {
   await openGame(page, { ball: FRIENDLY });
-  await throwFriend(page, 'Muki', -40);
+  await throwFriend(page, 'Mukipall', -40);
   const one = await finger(page);
   await expect(async () => {
     await one.down();
@@ -297,7 +298,7 @@ test('Liisu is steered by a finger that stays, and falls when it is taken away',
   await openGame(page, { ball: FRIENDLY });
   for (const end of ['lift', 'cancel'] as const) {
     await waits(page);
-    await throwFriend(page, 'Liisu', -110);
+    await throwFriend(page, 'Liisupall', -110);
     await expect(says(page)).toContainText('Hoia sõrme ekraanil');
     const one = await finger(page);
     // Further away from the crates, so that none falls.
@@ -317,6 +318,11 @@ test('all who can be thrown are in reach on every screen', async ({ page }) => {
     6,
   );
   await checkEveryScreen(page, '[data-testid="lalli-round"] button', 'the round with the friends');
+  // On a phone that lies the longest line stands beside the faces, not on them.
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.getByRole('button', { name: 'Krästupall' }).tap();
+  await expect(says(page)).toContainText('Kastid jäävad Krästupalli külge kinni.');
+  await promptFits(page, 'the round on a phone that lies');
 });
 
 test('plays with little movement and no sound', async ({ page }) => {

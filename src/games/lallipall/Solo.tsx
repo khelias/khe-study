@@ -12,7 +12,7 @@ import { CrateIcon, Crates, Throws } from './Counter';
 import { Cast } from './Cast';
 import { ThrowPad } from './FlightPad';
 import { friendSays } from './friendSays';
-import { flyerOn, PLAYABLE, trackOf } from './friends';
+import { flyerOn, hasChoice, PLAYABLE, trackOf } from './friends';
 import { afterThrow, type Flight } from './play';
 import { callAll } from './sounds';
 import type { Throw } from './stage/sim';
@@ -157,7 +157,7 @@ export const Solo: React.FC<SoloProps> = ({
           <RotateCcw size={24} strokeWidth={2.8} aria-hidden />
         </button>
       </div>
-      <div className="lalli-said">
+      <div className={`lalli-said ${hasChoice(track, flyers) ? 'lalli-choice' : ''}`}>
         {phase === 'aim' && !held && (
           <Cast
             {...{ fieldRef, soundEnabled, flyers, portraits, track, who }}

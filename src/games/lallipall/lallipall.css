@@ -437,4 +437,13 @@
     width: 58px;
     height: 58px;
   }
+
+  /* What is said stands beside the two columns, which end at 132 px; its box begins at 68 (WorldFrame). */
+  .lalli-choice :has(> .world-prompt) {
+    padding-left: 72px;
+  }
+
+  .lalli-said.lalli-choice > p {
+    padding-left: 128px;
+  }
 }

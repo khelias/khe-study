@@ -31,7 +31,7 @@ import { useThrowing } from './useThrowing';
 import { HatIcon } from './HatIcon';
 import { ThrowPad } from './FlightPad';
 import { friendSays } from './friendSays';
-import { flyerOn, trackOf } from './friends';
+import { flyerOn, hasChoice, trackOf } from './friends';
 import { fullPull } from './pull';
 import { afterThrow, freshPlay, goOn, isAimed, type Phase, type Play } from './play';
 import { callAll } from './sounds';
@@ -278,7 +278,7 @@ export const Round: React.FC<RoundProps> = ({
     <>
       <div data-phase={phase} data-track={track.id} data-testid="lalli-round" className="contents">
         <WorldFrame
-          className="lalli-over"
+          className={`lalli-over ${hasChoice(track, flyers) ? 'lalli-choice' : ''}`}
           taskKey={`${uid} ${turn} ${laid}`}
           ready
           status={line}
