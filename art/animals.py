@@ -1067,7 +1067,7 @@ FOREST = (
     "otter", "stoat", "stoat-white", "mole", "red-deer", "capercaillie", "raven", "jay",
     "cuckoo", "crossbill", "hawk", "crane", "adder", "lizard", "ant", "ladybird", "butterfly",
 )
-WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "red-deer", "marten")
+WALKERS = ("beaver", "otter", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "red-deer", "marten")
 FLYERS = ("owl", "woodpecker", "tit", "bullfinch", "raven", "jay", "cuckoo", "crossbill", "crane")
 # Of each strip: whose it is, whether it goes, and whether to the right (joints.py has what it does).
 LIVING = {

@@ -22,6 +22,8 @@ export const CALLS: Readonly<Partial<Record<ForestAnimal, Call>>> = {
   'red-deer': { like: 'bark', months: [9, 10] },
   squirrel: { like: 'harsh' },
   hedgehog: { like: 'harsh' },
+  beaver: { like: 'howl' },
+  otter: { like: 'song' },
   owl: { like: 'howl' },
   woodpecker: { like: 'harsh', months: [1, 5] },
   duck: { like: 'harsh' },

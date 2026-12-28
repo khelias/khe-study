@@ -33,6 +33,11 @@ describe('the voices', () => {
     expect(winnable('snail')).not.toContain('voice');
   });
 
+  it('are each told by a word of their own when there is no sound', () => {
+    const words = FOREST_ANIMALS.flatMap((id) => ANIMAL_ITEMS[id].call?.does.et ?? []);
+    expect(new Set(words).size).toBe(words.length);
+  });
+
   it('are enough in every season, by day and in the dark', () => {
     for (const step of STEPS) expect(callersIn(step).length, `${step}`).toBeGreaterThan(5);
   });
