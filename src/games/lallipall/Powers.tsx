@@ -1,24 +1,29 @@
-/** A draft (`?proov`): friends stand on the track and give him their skill; three balls instead of a golden crate. */
+/**
+ * A draft (`?proov`): friends stand on the track and give him their skill. A cleared track brings two more
+ * of him hopping, and a cleared level a crate with whoever helps on the next one.
+ */
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Eye, RotateCcw } from 'lucide-react';
-import { playMoment, playSound } from '../../engine/audio';
+import { ArrowRight, ChevronLeft, ChevronRight, Eye, RotateCcw, Star } from 'lucide-react';
+import { playMoment, playSinger, playSound } from '../../engine/audio';
 import type { Flyer, Friend } from '../../engine/lallipall';
 import { usePhases } from '../../hooks/usePhases';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useAct, type OnField } from './act';
 import { Back } from './Back';
-import { Crates, Throws } from './Counter';
+import { Crates } from './Counter';
 import { ThrowPad } from './FlightPad';
 import type { Flight } from './play';
-import { BRINGS, LADDER, type Rung } from './ladder';
-import { ballsFor, withFriends, type Placed } from './powerTracks';
+import { BRINGS, COMES, LADDER, type Rung } from './ladder';
+import { isBest, withFriends, type Placed } from './powerTracks';
 import { callWin } from './sounds';
 import type { Throw } from './stage/sim';
+import { FALLS } from './stage/measures';
 import { useHeard, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 
 interface DraftPlay {
-  phase: Flight | 'done';
+  /** Cleared is `done`; then the crate `falls`, is `shut` till it is touched, and `open`. */
+  phase: Flight | 'done' | 'falls' | 'shut' | 'open';
   throws: readonly Throw[];
   left: number;
   who: Flyer;
@@ -40,17 +45,29 @@ const TOUCH: Partial<Record<Flyer, string>> = {
 };
 
 const KEPT = 'lallipall_draft';
-const readKept = (): { at: number; won: Readonly<Record<number, number>> } => {
+interface Kept {
+  at: number;
+  /** The best of each cleared track: `BEST`, or less when it took more throws than it is made for. */
+  won: Readonly<Record<number, number>>;
+  /** The levels whose crate has been opened. */
+  opened: readonly number[];
+}
+const BEST = 3;
+const readKept = (): Kept => {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEPT) ?? '') as {
-      at: number;
-      won: Record<number, number>;
+    const kept = JSON.parse(localStorage.getItem(KEPT) ?? '') as Partial<Kept>;
+    return {
+      at: LADDER[kept.at ?? 0] ? (kept.at ?? 0) : 0,
+      won: { ...kept.won },
+      opened: Array.isArray(kept.opened) ? kept.opened : [],
     };
-    return { at: LADDER[kept.at] ? kept.at : 0, won: { ...kept.won } };
   } catch {
-    return { at: 0, won: {} };
+    return { at: 0, won: {}, opened: [] };
   }
 };
+/** Seconds the three of them hop before the crate comes down. */
+const HOPS = 2.4;
+const THROWS = ['ühe viskega', 'kahe viskega', 'kolme viskega'];
 
 interface PowersProps extends OnField {
   onQuit: () => void;
@@ -58,7 +75,7 @@ interface PowersProps extends OnField {
 
 export const Powers: React.FC<PowersProps> = (props) => {
   const [kept, setKept] = useState(readKept);
-  const { at, won } = kept;
+  const { at, won, opened } = kept;
   useEffect(() => {
     try {
       localStorage.setItem(KEPT, JSON.stringify(kept));
@@ -75,6 +92,8 @@ export const Powers: React.FC<PowersProps> = (props) => {
       onWon={(balls) =>
         setKept((old) => ({ ...old, won: { ...old.won, [at]: Math.max(old.won[at] ?? 0, balls) } }))
       }
+      isOpened={opened.includes(LADDER[at]!.level)}
+      onOpen={() => setKept((old) => ({ ...old, opened: [...old.opened, LADDER[old.at]!.level] }))}
       onPick={(next) => setKept((old) => ({ ...old, at: next }))}
     />
   );
@@ -84,6 +103,9 @@ interface DraftTrackProps extends PowersProps {
   number: number;
   won: Readonly<Record<number, number>>;
   onWon: (balls: number) => void;
+  /** Whether the crate of this level has been opened. */
+  isOpened: boolean;
+  onOpen: () => void;
   onPick: (number: number) => void;
 }
 
@@ -107,6 +129,8 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
   number,
   won,
   onWon,
+  isOpened,
+  onOpen,
   onPick,
   onQuit,
   fieldRef,
@@ -120,7 +144,8 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
   const words = useTranslation().games.lallipall;
   const { track, choice, level }: Rung = LADDER[number]!;
   const spots = track.spots ?? [];
-  const { now, nowRef, change } = usePhases<DraftPlay>(FRESH, () => undefined);
+  const comes = COMES[level];
+  const { now, nowRef, sinceRef, change } = usePhases<DraftPlay>(FRESH, () => undefined);
   const { phase, throws, left, who } = now;
   const [placed, setPlaced] = useState<Placed>(() => spots.map(() => null));
   const placedRef = useRef<Placed>(placed);
@@ -135,15 +160,28 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
   const draggedRef = useRef(false);
   const { held, pad } = useThrowing({ fieldRef, soundEnabled, change });
 
+  /** Tracks of this level that are not cleared yet, the ones after this first. */
+  const ahead = [1, 2, 3]
+    .map((by) => (level - 1) * 3 + ((number + by) % 3))
+    .filter((one) => !won[one]);
+  const isDue = comes !== undefined && !isOpened && ahead.length === 0;
+  const isAhead = comes !== undefined && !isOpened && !isDue;
+  const bring = () => {
+    fieldRef.current?.bring(comes!.who);
+    playSound('take', soundEnabled);
+    change({ phase: 'falls' });
+  };
+
   const goOn = (stand: number) => {
     const field = fieldRef.current;
     if (stand > 0) return change({ phase: 'aim', left: stand, who: 'lalli' });
-    const balls = ballsFor(track, nowRef.current.throws.length);
+    const best = isBest(track, nowRef.current.throws.length);
     change({ phase: 'done', left: 0, who: 'lalli' });
     field?.setMood('joy');
-    playMoment(balls === 3 ? 'streak' : 'right', soundEnabled);
+    field?.feast(best);
+    playMoment(best ? 'streak' : 'right', soundEnabled);
     callWin(soundEnabled);
-    onWon(balls);
+    onWon(best ? BEST : 1);
   };
   const lay = useLaying({
     fieldRef,
@@ -156,9 +194,17 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
     },
     onLaid: (stand) => {
       change({ ...FRESH, left: stand });
-      fieldRef.current?.peek();
+      // One that was left unopened is there when the child comes back.
+      if (isDue) bring();
+      else fieldRef.current?.peek();
     },
   });
+  // Heads take long to make, so they are ready before the win.
+  const expected = isOpened ? undefined : comes?.who;
+  useEffect(() => {
+    const timer = setTimeout(() => fieldRef.current?.expect(expected), 900);
+    return () => clearTimeout(timer);
+  }, [fieldRef, made, expected]);
   const again = () => {
     playSound('tap', soundEnabled);
     lay();
@@ -189,6 +235,13 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
     },
     onHome: () => goOn(nowRef.current.left),
     onFrame: (dt) => {
+      sinceRef.current += dt;
+      if (nowRef.current.phase === 'done' && isDue && sinceRef.current > HOPS) {
+        bring();
+      } else if (nowRef.current.phase === 'falls' && sinceRef.current > FALLS) {
+        playSound('splash', soundEnabled);
+        change({ phase: 'shut' });
+      }
       if (!(picked || drag) || (lookRef.current -= dt) > 0) return;
       lookRef.current = 0.12;
       const field = fieldRef.current;
@@ -201,9 +254,17 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
     },
   });
   const chooses = spots.length > 0 && phase === 'aim' && !held;
-  const done = phase === 'done';
-  const made3 = ballsFor(track, throws.length + (phase === 'aim' ? 1 : 0));
-  const throwsMeant = ['ühe viskega', 'kahe viskega', 'kolme viskega'][track.gold - 1]!;
+  const opens = phase === 'falls' || phase === 'shut' || phase === 'open';
+  const done = phase === 'done' || opens;
+  const best = isBest(track, throws.length);
+  const open = () => {
+    fieldRef.current?.open();
+    playMoment('levelUp', soundEnabled);
+    if (comes?.who === 'frog') playSinger('frog', soundEnabled);
+    change({ phase: 'open' });
+    onOpen();
+  };
+  const throwsMeant = THROWS[track.gold - 1]!;
   /** What is said before the first throw: what the level brings, whom to choose, or how few throws do. */
   const asks = () => {
     if (throws.length > 0 || held) return '';
@@ -212,8 +273,20 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
       return `Selle raja saab ${throwsMeant}.`;
     return spots.length === 1 ? 'Kes siin aitab? Pane ta kivile!' : 'Pane sõbrad kividele!';
   };
+  const title = () => {
+    if (phase === 'open') return comes!.was;
+    if (opens) return 'Mis on kastis?';
+    const made = best && THROWS[throws.length - 1];
+    return made ? `${made[0]!.toUpperCase()}${made.slice(1)}!` : 'Kõik maas!';
+  };
+  const afterWin = () => {
+    if (isDue) return '';
+    if (isAhead) return `Veel ${ahead.length === 1 ? 'üks rada' : 'kaks rada'}, siis avaneb kast!`;
+    return best ? '' : `Selle raja saab ${throwsMeant}.`;
+  };
   const says: Partial<Record<DraftPlay['phase'], string>> = {
-    done: made3 === 3 ? 'Kolm palli!' : `Kõik maas! Kas ${throwsMeant} ka?`,
+    done: afterWin(),
+    shut: 'Puuduta kasti!',
     again: words.again_pull,
     swing: words.swing,
     point: 'Näita, kuhu ta lendab!',
@@ -232,7 +305,6 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
       data-testid="lalli-draft"
       data-phase={phase}
       data-number={number + 1}
-      data-balls={made3}
       className="absolute inset-0"
     >
       <ThrowPad
@@ -254,16 +326,16 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
               <button
                 key={one}
                 type="button"
-                aria-label={`Tase ${level}, rada ${one + 1}, palle ${won[i] ?? 0}`}
+                aria-label={`Tase ${level}, rada ${one + 1}${!won[i] ? '' : won[i] === BEST ? ', parim' : ', tehtud'}`}
                 aria-current={i === number}
                 onClick={() => onPick(i)}
               >
                 {level}.{one + 1}
-                <span aria-hidden>
-                  {[0, 1, 2].map((ball) => (
-                    <i key={ball} className={ball < (won[i] ?? 0) ? 'lalli-has' : ''} />
-                  ))}
-                </span>
+                {won[i] === BEST ? (
+                  <Star size={16} strokeWidth={2.4} className="lalli-best" aria-hidden />
+                ) : (
+                  <i className={won[i] ? 'lalli-has' : ''} aria-hidden />
+                )}
               </button>
             );
           })}
@@ -280,24 +352,30 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
         </button>
       </div>
       <div className="lalli-said lalli-draft-said">
-        <div className="lalli-side lalli-plays">
-          <Throws left={made3} all={3} fades large={done} label="Palle: {count}" />
-          {!done && <Crates left={left} />}
-          {!done && track.walls.length > 0 && (
-            <button
-              type="button"
-              className="lalli-peek"
-              aria-label="Vaata üle müüri"
-              disabled={phase !== 'aim'}
-              onClick={({ currentTarget }) => {
-                currentTarget.blur();
-                fieldRef.current?.peek(true);
-              }}
-            >
-              <Eye size={24} strokeWidth={2.8} aria-hidden />
-            </button>
-          )}
-        </div>
+        {!done && (
+          <div className="lalli-side lalli-plays">
+            <Crates left={left} />
+            {track.walls.length > 0 && (
+              <button
+                type="button"
+                className="lalli-peek"
+                aria-label="Vaata üle müüri"
+                disabled={phase !== 'aim'}
+                onClick={({ currentTarget }) => {
+                  currentTarget.blur();
+                  fieldRef.current?.peek(true);
+                }}
+              >
+                <Eye size={24} strokeWidth={2.8} aria-hidden />
+              </button>
+            )}
+          </div>
+        )}
+        {done && (
+          <h2 key={title()} className="ui-title ui-title-cut lalli-cheer">
+            {title()}
+          </h2>
+        )}
         {chooses && (
           <div role="group" aria-label="Sõbrad" className="lalli-cast">
             {choice.map((one) => (
@@ -368,24 +446,29 @@ const DraftTrack: React.FC<DraftTrackProps> = ({
           style={{ left: drag.x, top: drag.y }}
         />
       )}
-      {done && (
+      {phase === 'shut' && (
+        <button type="button" className="lalli-gift" aria-label="Ava kast" onClick={open} />
+      )}
+      {done && !isDue && (
         <div className="lalli-foot" data-testid="lalli-draft-end">
           <div className="flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              className={`ui-btn ${made3 === 3 && number < LADDER.length - 1 ? '' : 'ui-btn-primary'}`}
-              onClick={again}
-            >
-              <RotateCcw size={22} strokeWidth={3} aria-hidden />
-              {words.again}
-            </button>
+            {!opens && (
+              <button
+                type="button"
+                className={`ui-btn ${number < LADDER.length - 1 ? '' : 'ui-btn-primary'}`}
+                onClick={again}
+              >
+                <RotateCcw size={22} strokeWidth={3} aria-hidden />
+                {words.again}
+              </button>
+            )}
             {number < LADDER.length - 1 && (
               <button
                 type="button"
-                className={`ui-btn ${made3 === 3 ? 'ui-btn-primary' : ''}`}
-                onClick={() => onPick(number + 1)}
+                className="ui-btn ui-btn-primary"
+                onClick={() => onPick(opens ? level * 3 : isAhead ? ahead[0]! : number + 1)}
               >
-                {words.next}
+                {opens ? comes!.go : words.next}
                 <ArrowRight size={22} strokeWidth={3} aria-hidden />
               </button>
             )}

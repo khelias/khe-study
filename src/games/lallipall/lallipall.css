@@ -484,20 +484,49 @@
   flex-basis: 38px;
 }
 
-.lalli-steps span {
-  display: flex;
-  gap: 2px;
-}
-
 .lalli-steps i {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
 }
 
 .lalli-steps i.lalli-has {
   background: #eda57c;
+}
+
+.lalli-best {
+  fill: var(--sun);
+}
+
+.lalli-cheer {
+  animation: lalli-cheer 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes lalli-cheer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* The crate is touched anywhere on the field below the signs. */
+.lalli-gift {
+  position: absolute;
+  inset: 170px 0 0;
+}
+
+/* On a phone that lies what is said would hide the crate, so it stands beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lalli-draft-said:has(.lalli-cheer) {
+    right: auto;
+    left: calc(12px + env(safe-area-inset-left));
+    width: 36%;
+  }
+
+  .lalli-gift {
+    top: 68px;
+  }
 }
 
 .lalli-draft-said .lalli-side {
@@ -516,11 +545,6 @@
 
 .lalli-peek:disabled {
   opacity: 0.4;
-}
-
-.lalli-large svg {
-  width: 58px;
-  height: 58px;
 }
 
 .lalli-drags {

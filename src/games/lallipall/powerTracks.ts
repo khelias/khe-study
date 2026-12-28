@@ -18,6 +18,5 @@ export const withFriends = (track: Track, placed: Placed): Track => ({
     ...(track.spots ?? []).flatMap(({ x, z }, i) => (placed[i] ? [friend(placed[i], x, z)] : [])),
   ],
 });
-/** Three balls within the throws a track is made for, one fewer for each more, and never none. */
-export const ballsFor = ({ gold }: Track, made: number): number =>
-  Math.max(1, 3 - Math.max(0, made - gold));
+/** Cleared within the throws the track is made for. */
+export const isBest = ({ gold }: Track, made: number): boolean => made <= gold;

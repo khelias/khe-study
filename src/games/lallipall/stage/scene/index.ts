@@ -25,14 +25,15 @@ import {
 } from 'three';
 import type { Flyer, Friend, Hat } from '../../../../engine/lallipall';
 import { clamp } from '../../../../utils/clamp';
-import type { Dweller, Place } from '../../tracks';
+import type { Beast, Dweller, Place } from '../../tracks';
 import { CRATE, RADIUS, SHORE, type Point } from '../measures';
 import { cratesOf, type Aim, type Sim, type SimEvent, type Way } from '../sim';
-import { CALM, makeBall, OLIVE, type Face } from './ball';
+import { CALM, makeBall, OLIVE, towards, type Face } from './ball';
 import { makeFriend, makeMeatball, type Thrown } from './friends';
+import { GIFT, makeFeast, type Comer } from './feast';
 import { makeSigns } from './signs';
 import { makeWreck } from './wreck';
-import { loadModels, makeBeast, type LiveBeast } from './beasts';
+import { loadModels, makeBeast, type LiveBeast, type Models } from './beasts';
 import { makeBits } from './bits';
 import { pixelScale } from '../../../../utils/pixelScale';
 import { clay, dispose } from './clay';
@@ -82,6 +83,13 @@ export interface Scene {
   /** The crates turn to gold. */
   gild: () => void;
   bounce: () => void;
+  /** He is glad with two more of him; `best` when it took no throw too many. */
+  feast: (best: boolean) => void;
+  /** Makes the two, and whoever is to be in the crate, ahead of time. */
+  expect: (who?: Comer) => void;
+  /** A crate comes down, and opens later. */
+  bring: (who: Comer) => void;
+  open: () => void;
   leave: (part: Free | null) => void;
   /** Who is thrown from now on. */
   cast: (who: Flyer) => void;
@@ -104,6 +112,8 @@ const START = new Vector3(0, RADIUS, 0);
 /** Frames slower than this, for so long, draw fewer pixels, and at last no shadows. */
 const LATE = { seconds: 0.026, frames: 50 };
 const PIXELS = [2, 1.5, 1];
+
+const isBeast = (who: Comer, models: Models): who is Beast => who in models;
 
 /** Null where the device cannot draw it. */
 export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Promise<Scene | null> {
@@ -186,6 +196,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     ...Object.values(models),
   ]);
 
+  const feast = makeFeast(stage, bits, box, wood, calm);
+
   let laid = new Group();
   stage.add(laid);
   let sim: Sim | null = null;
@@ -217,7 +229,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   let opened = 0;
   /** Seconds it still looks over the walls. */
   let peeks = 0;
-  let peeked = false;
+  /** The view that comes by itself, for who wants little motion: it is cut to, not flown to. */
+  let viewed = '';
   const showHair = (under: Hat, covered = false) => {
     lalli.hair.tuft.visible = !covered && LEAVES_TUFT.includes(under);
     lalli.hair.locks.visible = !covered && !HIDES_LOCKS.includes(under);
@@ -254,7 +267,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const wanted = new Quaternion();
   const roll = new Quaternion();
   const euler = new Euler();
-  const ahead = new Vector3(0, 0, 1);
+  const forward = new Vector3(0, 0, 1);
   const across = new Vector3(1, 0, 0);
   /** How far he leans into it with his helmet, 0 to 1. */
   let dives = 0;
@@ -301,6 +314,11 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
   /** The friends stay made, since a head takes long; the animals stay as they are till the next track. */
   const standers = new Map<Friend, ReturnType<typeof makeStander>>();
+  const standerOf = (who: Friend) => {
+    const stander = standers.get(who) ?? makeStander(who, calm);
+    standers.set(who, stander);
+    return stander;
+  };
   const animals = new Map<Dweller, LiveBeast>();
   let stones = new Group();
   const clearStones = () => {
@@ -317,8 +335,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     const { beasts: all, spots = [] } = sim.track;
     beasts = all.map((one) => {
       if (one.gives) {
-        const stander = standers.get(one.gives) ?? makeStander(one.gives, calm);
-        standers.set(one.gives, stander);
+        const stander = standerOf(one.gives);
+        stander.root.visible = true;
         stander.place(one);
         addShore(stones, place, one);
         stones.add(stander.root);
@@ -349,6 +367,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   };
 
   const lay = (next: Sim | null, where: Place) => {
+    feast.clear();
     clearStones();
     animals.clear();
     stage.remove(laid);
@@ -434,16 +453,20 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         else if (mood === 'waits' && where === 'home')
           ball.face({ x: Math.sin(time * 0.7) * 0.35, y: 0.05 });
         else ball.face(FACES[mood]);
+        const hops = feast.hops();
+        if (hops) {
+          root.position.y += hops.high * 0.55;
+          ball.face(hops.face);
+        }
       }
     }
     // His face is towards the player, also when he spins: like a wheel.
-    const { x, y, z } = root.position;
-    const up = Math.atan2(eyeAt.y - y, Math.hypot(eyeAt.x - x, eyeAt.z - z));
+    const { tilt, round: ahead } = towards(root.position, eyeAt);
     const sways = where === 'face' ? Math.sin(time * 0.9) * 0.45 : 0;
-    const round = Math.atan2(eyeAt.x - x, eyeAt.z - z) + (aim ? aim.turn * 0.5 : 0) + sways;
-    wanted.setFromEuler(euler.set(-up * 0.62, round, 0, 'YXZ'));
+    const round = ahead + (aim ? aim.turn * 0.5 : 0) + sways;
+    wanted.setFromEuler(euler.set(tilt, round, 0, 'YXZ'));
     facing.slerp(wanted, 1 - Math.exp(-dt * (where === 'fly' ? 14 : 7)));
-    turner.quaternion.copy(facing).multiply(roll.setFromAxisAngle(ahead, rolled));
+    turner.quaternion.copy(facing).multiply(roll.setFromAxisAngle(forward, rolled));
     const inAir = where === 'fly' ? sim : null;
     dives += ((inAir?.charging ? 1 : 0) - dives) * Math.min(1, dt * 16);
     if (dives > 0.01) turner.quaternion.multiply(roll.setFromAxisAngle(across, -1.15 * dives));
@@ -503,7 +526,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         Math.min(body.velocity.length(), 14) * dt;
       one.quaternion
         .copy(facing)
-        .multiply(roll.setFromAxisAngle(ahead, one.userData.rolled as number));
+        .multiply(roll.setFromAxisAngle(forward, one.userData.rolled as number));
     });
   };
 
@@ -526,6 +549,9 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
   const watchOf = ({ at: where, aim }: Shot): Watch => {
     if (where === 'face') return { at: 'face' };
+    const shows = feast.shows();
+    if (where === 'home' && shows !== 'nothing')
+      return { at: 'feast', gift: shows === 'gift' ? { ...GIFT, y: SHORE } : null };
     const helper =
       where === 'fly' && sim?.waits && sim.trick ? sim.track.beasts[sim.trick.index] : null;
     if (helper && !calm)
@@ -643,8 +669,10 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       peeks -= real;
       time += dt;
       const watch = watchOf(shot);
-      if (calm && (watch.at === 'peek') !== peeked) eye.cut();
-      peeked = watch.at === 'peek';
+      const view =
+        watch.at === 'feast' ? `feast ${!!watch.gift}` : watch.at === 'peek' ? 'peek' : '';
+      if (calm && view !== viewed) eye.cut();
+      viewed = view;
       eye.tick(real, watch);
       pose(dt, real, shot);
       ball.tick(dt);
@@ -676,6 +704,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
         signs.forEach((sign, who) => (sign.visible = who === (sim?.who ?? cast)));
       }
+      feast.tick(dt, ball.root.position, eye.camera.position);
       bits.tick(dt);
       wreck.tick(dt);
       places.tick(dt, time);
@@ -710,6 +739,23 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     bounce: () => {
       squashing = 8;
     },
+    feast: (best) => feast.join(place, best),
+    expect: (who) => {
+      feast.make();
+      if (who && !isBeast(who, models)) standerOf(who);
+    },
+    bring: (who) => {
+      // Who stood on the track would stand right behind it.
+      for (const { root } of beasts) root.visible = false;
+      stones.visible = false;
+      if (isBeast(who, models))
+        return feast.bring(place, makeBeast({ beast: who, x: GIFT.x, z: GIFT.z }, models, calm));
+      const stander = standerOf(who);
+      stander.place(GIFT);
+      stander.root.visible = true;
+      feast.bring(place, stander);
+    },
+    open: feast.open,
     leave: eye.leave,
     peek: (asked = false) => {
       if (sim?.track.walls.length && (asked || !calm)) peeks = 2;
@@ -778,6 +824,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       return { x: ((at.x + 1) / 2) * size.width, y: ((1 - at.y) / 2) * size.height };
     },
     dispose: () => {
+      feast.dispose();
       dispose(stage);
       dispose(lalli.root);
       balls.forEach(({ root }) => dispose(root));
