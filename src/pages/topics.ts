@@ -38,7 +38,7 @@ export const LIST = {
   heading: 'Õppemängud lastele',
   title: 'Õppemängud lastele teemade kaupa',
   description:
-    'Eestikeelsed õppemängud lasteaiast 3. klassini: korrutustabel, liitmine, silbid, tähed, kell, mõõtühikud ja metsloomad. Tasuta ja ilma reklaamideta.',
+    'Eestikeelsed õppemängud lasteaiast 3. klassini: korrutustabel, liitmine, silbid, tähed, kell, mõõtühikud ja metsaloomad. Tasuta ja ilma reklaamideta.',
   text: 'Lühikesed eestikeelsed mängud lasteaiast 3. klassini. Vali, mida laps harjutab.',
 } as const;
 
@@ -175,11 +175,11 @@ export const TOPICS: readonly Topic[] = [
     more: ['battlelearn_multiplication'],
   },
   {
-    slug: 'metsloomad',
-    heading: 'Metsloomad',
-    title: 'Eesti metsloomade mängud lastele',
+    slug: 'metsaloomad',
+    heading: 'Metsaloomad',
+    title: 'Eesti metsaloomade mängud lastele',
     description:
-      'Eesti metsloomade mängud: kes pimedas hüüab, kelle jäljed need on ja mida keegi sööb. Loomade päris hääled. Tasuta ja ilma reklaamideta.',
+      'Eesti metsaloomade mängud: kes pimedas hüüab, kelle jäljed need on ja mida keegi sööb. Loomade päris hääled. Tasuta ja ilma reklaamideta.',
     text: 'Öises metsas on kuulda loomade päris hääli ja laps arvab, kes hüüab. Oma metsas elab nelikümmend looma, kes paluvad lapselt abi.',
     line: 'Hääled, jäljed ja toit',
     gameId: 'forest_choir',

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { skillRegistry } from '../../curriculum';
 import { GAME_CONFIG } from '../../games/data';
 import { startLevel } from '../../games/startLevels';
 import { classStage } from '../../learner/classParam';
@@ -62,6 +63,20 @@ describe('the pages for a parent', () => {
         expect(startLevel(id, classStage(klass)), `${slug}, ${klass}`).toBe(level);
       }
       expect(existsSync(`public/pages/${slug}.jpg`), slug).toBe(true);
+    }
+  });
+
+  test('a subject has the name the parent picks it by in the app', () => {
+    const named = {
+      silbid: 'language.syllabification',
+      kell: 'math.time_reading',
+      mootuhikud: 'math.unit_conversions',
+      tekstulesanded: 'math.mixed_problem_solving',
+      metsaloomad: 'nature.forest_animals',
+    };
+    for (const [slug, skillId] of Object.entries(named)) {
+      const heading = TOPICS.find((topic) => topic.slug === slug)?.heading;
+      expect(heading, slug).toBe(skillRegistry.get(skillId)?.name.et);
     }
   });
 

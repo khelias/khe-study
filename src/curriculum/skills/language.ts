@@ -10,7 +10,7 @@ import type { Skill } from '../types';
 export const LANGUAGE_SYLLABIFICATION_SKILL: Skill = {
   id: 'language.syllabification',
   name: {
-    et: 'Silbitamine',
+    et: 'Silbid',
     en: 'Syllables',
   },
   taxonomy: {

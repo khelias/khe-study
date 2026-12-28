@@ -71,7 +71,7 @@ const SHOTS: Readonly<Record<string, Shot>> = {
       await expect(page.getByTestId('battlelearn-prompt')).toHaveText(/\p{L}{3}/u);
     },
   },
-  metsloomad: {
+  metsaloomad: {
     stage: STAGE.grade1,
     seed: 4,
     // Those who have been found sit by the fire.
