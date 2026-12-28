@@ -21,7 +21,6 @@ export interface AchievementData {
   icon: string;
 }
 
-export const DEFAULT_FAVOURITE_GAME_IDS: string[] = [];
 /** What a learner nobody has named is stored as; `learnerName` shows it in the app's language. */
 export const DEFAULT_LEARNER_NAME = 'Learner';
 

@@ -2,8 +2,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
+import { STAGE } from '../../../learner/schoolStage';
 import { useGameStore } from '../../../stores/gameStore';
 import { ChooseScreen } from '../ChooseScreen';
+import { MENU_ITEMS } from '../menuItems';
 
 const renderChoose = () =>
   render(
@@ -11,62 +13,84 @@ const renderChoose = () =>
       <ChooseScreen />
     </MemoryRouter>,
   );
-const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+const playEach = (...gameIds: string[]) =>
+  gameIds.forEach((id) => useGameStore.getState().recordGameStart(id));
+const tileNames = (region: string) =>
+  within(screen.getByRole('region', { name: region }))
+    .getAllByRole('button')
+    .map((tile) => tile.textContent.replace(/\u00AD/g, ''));
+const openPacks = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name} - `) }));
+  return within(screen.getByRole('dialog', { name }));
+};
+const packNames = (dialog: ReturnType<typeof within>) =>
+  within(dialog.getByRole('list'))
+    .getAllByRole('button')
+    .map((pack) => pack.textContent);
 
 describe('ChooseScreen', () => {
   beforeEach(() => {
     setLocale('et');
-    useGameStore.setState({ soundEnabled: false, favouriteGameIds: ['addition_snake'] });
+    useGameStore.getState().resetGame();
+    useGameStore.setState({ soundEnabled: false });
   });
 
-  it('lists favourites, then every category', () => {
+  it('shows a new child every game on one list', () => {
     renderChoose();
-    expect(sections()).toEqual([
-      'Lemmikud',
-      'Keelemängud',
-      'Matemaatika',
-      'Nuputamine',
-      'Mälu',
-      'Loodus',
-      'Niisama lõbuks',
-    ]);
+    expect(headings()).toEqual(['Kõik mängud']);
+    expect(tileNames('Kõik mängud')).toHaveLength(MENU_ITEMS.length);
   });
 
-  it("shows a game by its thing and a mechanic's variant by the mechanic's", () => {
+  it('puts the three games the child plays the most first, and shows none twice', () => {
+    playEach('balance_scale', 'lallipall', 'lallipall', 'own_forest', 'pattern', 'pattern');
+    playEach('addition_snake', 'subtraction_snake', 'subtraction_snake');
+    renderChoose();
+    expect(headings()).toEqual(['Sinu mängud', 'Veel mänge']);
+    expect(tileNames('Sinu mängud')).toEqual(['Numbrimadu', 'Laulurong', 'Lenda, Lallipall!']);
+    const more = tileNames('Veel mänge');
+    expect(more).toHaveLength(MENU_ITEMS.length - 3);
+    expect(more).not.toContain('Numbrimadu');
+  });
+
+  it("shows a game by its thing and a mechanic's card by the mechanic's", () => {
     renderChoose();
     const thing = (name: RegExp) =>
       screen.getByRole('button', { name }).querySelector('img')?.dataset.thing;
     expect(thing(/^Kaalud - .* - Tase 1$/)).toBe('balance-scale');
-    expect(thing(/^Liitmismadu - /)).toBe('math-snake');
     expect(thing(/^Numbrimadu - .* - 6 harjutust$/)).toBe('math-snake');
   });
 
-  it("opens a mechanic's packs", () => {
+  it("offers the sums of the child's school stage, and the others behind a button", () => {
+    useGameStore.getState().setSchoolStage(STAGE.kindergarten);
     renderChoose();
-    fireEvent.click(screen.getByRole('button', { name: /^Numbrimadu - / }));
-    const dialog = screen.getByRole('dialog', { name: 'Numbrimadu' });
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(6);
-    expect(within(dialog).getAllByText('Tase 1')).toHaveLength(6);
+    const dialog = openPacks('Võidujooks');
+    expect(packNames(dialog)).toEqual(['+kuni 20', '−kuni 20']);
+    fireEvent.click(dialog.getByRole('button', { name: 'Näita kõiki' }));
+    expect(packNames(dialog)).toHaveLength(8);
+    expect(dialog.getByRole('button', { name: /^Liitmisjooks 100 - / })).toHaveFocus();
+    expect(dialog.queryByRole('button', { name: 'Näita kõiki' })).toBeNull();
   });
 
-  it('names no level of a race, which has none', () => {
-    useGameStore.setState({ favouriteGameIds: ['addition_fact_drill_within_20'] });
+  it('keeps the focus in the sheet when more packs have come', () => {
+    useGameStore.getState().setSchoolStage(STAGE.kindergarten);
     renderChoose();
-    expect(screen.getByRole('button', { name: /^Liitmisjooks/ })).not.toHaveAccessibleName(/Tase/);
-    fireEvent.click(screen.getByRole('button', { name: /^Võidujooks - / }));
-    const dialog = screen.getByRole('dialog', { name: 'Võidujooks' });
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(8);
-    expect(within(dialog).queryByText(/Tase/)).toBeNull();
+    const dialog = openPacks('Võidujooks');
+    fireEvent.click(dialog.getByRole('button', { name: 'Näita kõiki' }));
+    const close = dialog.getByRole('button', { name: 'Sulge' });
+    const last = dialog.getByRole('button', { name: /^Jagamisjooks 1–10 - / });
+    last.focus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
   });
 
-  it('has no favourites section until one is picked', () => {
-    useGameStore.setState({ favouriteGameIds: [] });
+  it('names a pack without sums by its own thing', () => {
     renderChoose();
-    expect(sections()).not.toContain('Lemmikud');
-    fireEvent.click(screen.getByRole('button', { name: 'Muuda lemmikuid' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Kaalud' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvesta' }));
-    expect(useGameStore.getState().favouriteGameIds).toEqual(['balance_scale']);
-    expect(sections()[0]).toBe('Lemmikud');
+    const dialog = openPacks('Haraka mälumäng');
+    const sums = dialog.getByRole('button', { name: /^Haraka summad - / });
+    expect(sums.querySelector('img')?.dataset.thing).toBe('memory-math');
+    expect(sums).toHaveTextContent('Haraka summad');
   });
 });

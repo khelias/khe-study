@@ -7,7 +7,7 @@ import type { ParentFocus } from '../../meta/types';
 export const skillName = (skillId: string): string =>
   skillRegistry.get(skillId)?.name[getLocale()] ?? skillId;
 
-/** A subject's name, as the picker's headings call it. */
+/** A subject's name in the app's language. */
 export const subjectName = (t: Translations, subject: string): string =>
   t.categories[subject as keyof typeof t.categories]?.name ?? subject;
 

@@ -134,6 +134,6 @@ test('the statistics question is asked on home only and covers nothing there', a
     await expect.poll(covered).toEqual([]);
   }
   await page.getByRole('link', { name: 'Kõik mängud' }).click();
-  await expect(page.getByRole('heading', { name: 'Kõik mängud' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mängud' })).toBeVisible();
   await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
 });

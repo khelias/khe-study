@@ -1,6 +1,10 @@
+import { createStats } from '../src/engine/stats';
 import { test, expect, seedStore, type Page } from './fixtures';
 
-const CATEGORIES = ['Keelemängud', 'Matemaatika', 'Nuputamine', 'Mälu'];
+const PLAYED = {
+  ...createStats(),
+  gamesByType: { multiplication_big_snake: 5, star_mapper: 4, compare_sizes: 3, balance_scale: 1 },
+};
 
 const titlesFit = (page: Page) =>
   page
@@ -13,17 +17,15 @@ for (const [width, height] of [
   [768, 1024],
   [1280, 800],
 ] as const) {
-  test(`every category's games fit their tiles at ${width}px, and one opens by its name`, async ({
-    page,
-  }) => {
+  test(`the games fit their tiles at ${width}px, and one opens by its name`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await seedStore(page, { favouriteGameIds: ['multiplication_big_snake'] });
+    await seedStore(page, { stats: PLAYED });
     await page.goto('/');
     await page.getByRole('link', { name: 'Kõik mängud' }).click();
     await expect(page).toHaveURL(/\/choose$/);
-    for (const name of ['Lemmikud', ...CATEGORIES]) {
-      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
-    }
+    const own = page.getByRole('region', { name: 'Sinu mängud' }).getByRole('button');
+    await expect(own).toHaveText([/Numbri.?madu/, /Tähis.?taevas/, /Kiirem kui harakas/]);
+    await expect(page.getByRole('heading', { level: 2, name: 'Veel mänge' })).toBeVisible();
     expect(await titlesFit(page)).toBe(true);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -54,23 +56,4 @@ test('the two magpie games share one card', async ({ page }) => {
     .getByRole('button', { name: /^Haraka summad/ })
     .click();
   await expect(page).toHaveURL(/\/games\/memory-math/);
-});
-
-test('favourites are picked and dropped behind the pencil', async ({ page }) => {
-  await seedStore(page, { favouriteGameIds: [] });
-  await page.goto('/choose');
-  const favourites = page.getByRole('heading', { name: 'Lemmikud', exact: true });
-  await expect(page.getByRole('heading', { name: 'Keelemängud' })).toBeVisible();
-  await expect(favourites).toHaveCount(0);
-
-  const pick = async (checked: boolean) => {
-    await page.getByRole('button', { name: 'Muuda lemmikuid' }).click();
-    await page.getByRole('checkbox', { name: 'Kaalud' }).setChecked(checked);
-    await page.getByRole('button', { name: 'Salvesta' }).click();
-  };
-  await pick(true);
-  await expect(favourites).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Kaalud - / })).toHaveCount(2);
-  await pick(false);
-  await expect(favourites).toHaveCount(0);
 });

@@ -8,6 +8,7 @@ import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
 import type { ChoirTask } from '../engine/forestChoir';
 import type { SongTask } from '../engine/songTrain';
+import type { FactOperator } from '../engine/factDrill';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { BallState } from '../engine/lallipall';
@@ -80,6 +81,8 @@ export interface GameConfig {
   mechanic?: string;
   /** The card (`MECHANICS`) a game of its own mechanic shares in the picker; levels and records stay apart. */
   card?: string;
+  /** The one kind of sum it asks and how far its numbers go, which its card in the pack picker shows. */
+  drills?: { sign: FactOperator; to: number };
   /** The game asks the child to read words or sentences, so the path leaves it out under 7. */
   needsReading?: boolean;
   /** It is played by working out sums, of which the path has at most one in three. */

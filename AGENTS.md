@@ -32,8 +32,7 @@ The app leaves the KHE family's look and frame
 ([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)
 point 17): no KHE header, its own name, mark and type, light only
 ([ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)). Links to khe.ee
-are in `src/components/SiteLinks.tsx`, at the foot of the picker and the
-parent's page.
+are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
 
 - The values are custom properties on `:root` in `src/index.css` (`--paper`,
   `--surface`, `--ink`, `--sun` and the rest), exposed through `@theme inline`

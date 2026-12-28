@@ -22,6 +22,7 @@ export const ADDITION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '+', to: 20 },
   ...MEADOW_STAGE,
   paidHints: [{ id: 'eliminate', cost: 1, labelKey: 'games.addition_snake.hintEliminateCost' }],
 };
@@ -33,6 +34,7 @@ export const ADDITION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '+', to: 100 },
   ...MEADOW_STAGE,
   paidHints: [
     {
@@ -50,6 +52,7 @@ export const SUBTRACTION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '−', to: 20 },
   ...MEADOW_STAGE,
   paidHints: [
     {
@@ -67,6 +70,7 @@ export const SUBTRACTION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '−', to: 100 },
   ...MEADOW_STAGE,
   paidHints: [
     {
@@ -84,6 +88,7 @@ export const MULTIPLICATION_SNAKE_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '×', to: 5 },
   ...MEADOW_STAGE,
   paidHints: [
     {
@@ -101,6 +106,7 @@ export const MULTIPLICATION_BIG_SNAKE_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   mechanic: 'math_snake',
+  drills: { sign: '×', to: 10 },
   ...MEADOW_STAGE,
   paidHints: [
     {
