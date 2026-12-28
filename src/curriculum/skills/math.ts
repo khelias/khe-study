@@ -157,7 +157,7 @@ export const MATH_PATTERN_SEQUENCES_SKILL: Skill = {
 
 export const MATH_UNIT_CONVERSIONS_SKILL: Skill = {
   id: 'math.unit_conversions',
-  name: { et: 'Ühikute teisendamine', en: 'Unit conversions' },
+  name: { et: 'Mõõtühikud', en: 'Unit conversions' },
   taxonomy: {
     subject: 'matemaatika',
     grade: 3,
@@ -179,7 +179,7 @@ export const MATH_COMPARE_NUMBERS_SKILL: Skill = {
 
 export const MATH_TIME_READING_SKILL: Skill = {
   id: 'math.time_reading',
-  name: { et: 'Kellaaja lugemine', en: 'Reading time' },
+  name: { et: 'Kella tundmine', en: 'Reading time' },
   taxonomy: {
     subject: 'matemaatika',
     grade: 2,
@@ -223,7 +223,7 @@ export const MATH_GRID_NAVIGATION_SKILL: Skill = {
 
 export const MATH_MIXED_PROBLEM_SOLVING_SKILL: Skill = {
   id: 'math.mixed_problem_solving',
-  name: { et: 'Segatüüpi probleemülesanded', en: 'Mixed problem solving' },
+  name: { et: 'Tekstülesanded', en: 'Mixed problem solving' },
   taxonomy: {
     subject: 'matemaatika',
     grade: 3,

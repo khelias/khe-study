@@ -135,6 +135,7 @@ export const et = {
   // Menu
   menu: {
     title: 'Lallipall',
+    siteTitle: 'Lallipall: õppemängud lastele',
     stats: 'Tulemused',
     settings: 'Seaded',
     sound: 'Heli',
@@ -911,6 +912,7 @@ export const et = {
   parent: {
     focus: 'Mida laps harjutab',
     howItWorks: 'Kuidas mängud töötavad',
+    byTopic: 'Õppemängud teemade kaupa',
     paste: 'Kleebi mänguseis',
     pasted: 'Mänguseis on nüüd siin.',
     pasteFailed: 'Kopeeritud tekst ei ole Lallipalli mänguseis.',

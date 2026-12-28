@@ -136,6 +136,7 @@ export const en = {
   // Menu
   menu: {
     title: 'Lallipall',
+    siteTitle: 'Lallipall: learning games for children',
     stats: 'Statistics',
     settings: 'Settings',
     sound: 'Sound',
@@ -911,6 +912,7 @@ export const en = {
   parent: {
     focus: 'What the child practises',
     howItWorks: 'How the games work',
+    byTopic: 'Learning games by subject',
     paste: 'Paste progress',
     pasted: 'The progress is here now.',
     pasteFailed: 'The copied text is not Lallipall progress.',

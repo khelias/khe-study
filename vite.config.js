@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { siteHtmlPlugin } from './src/move/htmlPlugin';
+import { topicPagesPlugin } from './src/pages/topicPagesPlugin';
 import { serviceWorkerPlugin } from './src/offline/serviceWorkerPlugin';
 
 const LICENSE_FILE = 'third-party-licenses.md';
@@ -25,6 +26,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     siteHtmlPlugin(),
+    topicPagesPlugin(),
     serviceWorkerPlugin(),
     skyDataLicensePlugin(),
   ],

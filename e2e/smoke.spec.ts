@@ -9,7 +9,7 @@ test.beforeEach(({ page }) => seedStore(page));
 test.describe('smart games — smoke', () => {
   test("home shows the path's games, and the picker lists the games", async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Lallipall');
+    await expect(page).toHaveTitle('Lallipall: õppemängud lastele');
     await expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
     await page.getByRole('link', { name: 'Kõik mängud' }).click();
@@ -41,7 +41,7 @@ test.describe('smart games — smoke', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/choose$/);
     await expect(page.getByRole('button', { name: /^Kaalud - / })).toBeVisible();
-    await expect(page).toHaveTitle('Lallipall');
+    await expect(page).toHaveTitle('Lallipall: õppemängud lastele');
   });
 
   test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {

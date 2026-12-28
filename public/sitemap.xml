@@ -6,4 +6,31 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lallipall.ee/?lang=en" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lallipall.ee/" />
   </url>
+  <url>
+    <loc>https://lallipall.ee/oppemangud/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/korrutustabel/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/liitmine-ja-lahutamine/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/silbid/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/tahed-ja-sonad/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/kell/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/mootuhikud/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/tekstulesanded/</loc>
+  </url>
+  <url>
+    <loc>https://lallipall.ee/metsaloomad/</loc>
+  </url>
 </urlset>

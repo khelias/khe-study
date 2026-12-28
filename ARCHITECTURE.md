@@ -59,6 +59,7 @@ src/
 ├── hooks/               # Reusable React hooks (useGameEngine, useAnswerHandler, …)
 ├── i18n/                # Type-safe translations (see src/i18n/README.md)
 ├── offline/             # Installed app: service worker, kill-switch, build plugin, registration
+├── pages/               # The pages a parent's search finds: texts, HTML, build plugin
 ├── stores/              # Zustand: gameStore (persistent) + playSessionStore (session)
 ├── types/               # Shared type definitions
 ├── utils/               # Cross-cutting helpers
@@ -288,7 +289,7 @@ None in code: everything is free. ADR-0001 names the **Entitlement** bounded con
 - **Engine unit tests** (`src/engine/__tests__/`) — deterministic, no DOM. 76% coverage target 80%+.
 - **Hook + utility tests** — `src/hooks/__tests__/`, `src/utils/__tests__/`, `src/stores/__tests__/`.
 - **Component tests** — colocated `__tests__/` folders using Happy DOM + React Testing Library.
-- **End-to-end** (`e2e/`) — Playwright smoke suite: the path's games stay in sight under the camp on five screens, a set is played through to its pick, a full camp sails on, the picker's tiles fit and open their games, balance-scale answer records in stats, and every `GAME_CONFIG` route renders without runtime console/page errors. `offline.spec.ts` runs on production builds: an offline reload and a played round, an update to a new build, a failed update, and the kill-switch.
+- **End-to-end** (`e2e/`) — Playwright smoke suite: the path's games stay in sight under the camp on five screens, a set is played through to its pick, a full camp sails on, the picker's tiles fit and open their games, balance-scale answer records in stats, and every `GAME_CONFIG` route renders without runtime console/page errors. `offline.spec.ts` runs on production builds: an offline reload and a played round, an update to a new build, a failed update, and the kill-switch. `pages.spec.ts` goes on one of them from a parent's page into a game.
 
 ### Principles
 
@@ -463,6 +464,8 @@ Three workflows in `.github/workflows/`:
 - **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck and unit tests, then commit to the branch `site` the app as `lallipall/` (lallipall.ee) and the hand-over page as `study/` (`games.khe.ee/study/`), which the homelab fetches every two minutes. It does not wait for CI.
 
 The build also holds the web app manifest and the service worker that make the app installable and playable offline ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)); `AGENTS.md` "Installed app" has how it updates and how to withdraw it.
+
+`topicPagesPlugin` (`src/pages/`) writes a plain HTML page a subject (`/korrutustabel/`, `/kell/` and the rest, listed at `/oppemangud/`) beside the app, at the root of lallipall.ee only: the app's stylesheet, no script and no consent banner, so a search engine reads them as they are and nginx serves them as folders. Their buttons lead to a game with `?klass=`, which `GameRoute` keeps as the learner's school stage when nobody has said one (`src/learner/classParam.ts`; in one tab a later class takes the place of an earlier one). The service worker does not save them, count them in its version or answer for them. They exist in a build only, not on the dev server.
 
 There is no runtime backend today; Phase 2 adds one per ROADMAP §4.
 
