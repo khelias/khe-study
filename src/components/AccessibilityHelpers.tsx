@@ -32,35 +32,28 @@ const FocusTrap: React.FC<FocusTrapProps> = ({ children, active = true, classNam
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!active || !containerRef.current) return;
+    const container = containerRef.current;
+    if (!active || !container) return;
 
-    const focusableElements = containerRef.current.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
+    // Looked up each time, since a dialog's controls come and go.
+    const ends = (): [HTMLElement | undefined, HTMLElement | undefined] => {
+      const controls = container.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      return [controls[0], controls[controls.length - 1]];
+    };
 
     const handleTab = (e: KeyboardEvent): void => {
       if (e.key !== 'Tab') return;
-
-      if (e.shiftKey) {
-        if (document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement?.focus();
-        }
-      } else {
-        if (document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement?.focus();
-        }
-      }
+      const [first, last] = ends();
+      const [edge, opposite] = e.shiftKey ? [first, last] : [last, first];
+      if (document.activeElement !== edge) return;
+      e.preventDefault();
+      opposite?.focus();
     };
 
     document.addEventListener('keydown', handleTab);
-    (
-      containerRef.current.querySelector<HTMLElement>('[data-first-focus]') ?? firstElement
-    )?.focus();
+    (container.querySelector<HTMLElement>('[data-first-focus]') ?? ends()[0])?.focus();
 
     return () => {
       document.removeEventListener('keydown', handleTab);

@@ -6,11 +6,7 @@ import {
   type LearnerProfile,
   type MechanicPreference,
 } from '../learner';
-import {
-  createActiveLearnerProfile,
-  DEFAULT_FAVOURITE_GAME_IDS,
-  readMechanicLevelProgress,
-} from './gameStoreHelpers';
+import { createActiveLearnerProfile, readMechanicLevelProgress } from './gameStoreHelpers';
 import { normalizeBall, normalizeGolden } from '../engine/lallipall';
 import { normalizeForest } from '../engine/ownForest';
 import { normalizeSongs } from '../engine/song';
@@ -181,7 +177,6 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
     activeLearnerProfile: defaultLearner,
     soundEnabled: true,
     hasSeenTutorial: false,
-    favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
     demoStarsEnabled: false,
     parentPin: null,
   };
@@ -228,13 +223,9 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
 
   // v9 -> v10: a round has lives of its own; the device's hearts go (ADR 0005 point 2).
   delete stateObj.hearts;
-  if (Array.isArray(stateObj.featuredGameIds)) {
-    stateObj.favouriteGameIds = stateObj.featuredGameIds.filter((id) => typeof id === 'string');
-    delete stateObj.featuredGameIds;
-  }
-  if (!Array.isArray(stateObj.favouriteGameIds)) {
-    stateObj.favouriteGameIds = DEFAULT_FAVOURITE_GAME_IDS;
-  }
+  // The games a child plays the most stand first in the picker, so nobody picks favourites.
+  delete stateObj.featuredGameIds;
+  delete stateObj.favouriteGameIds;
   // v14 -> v15: what was seen is each learner's and per game, and starts empty.
   delete stateObj.playedContentByPack;
   // v15 -> v16: `meta.movesShown` starts empty, so the hand shows its move once more in every game.

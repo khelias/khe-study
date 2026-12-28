@@ -21,7 +21,6 @@ function save(learners: ReturnType<typeof learner>[], rest: Partial<SavedState> 
     activeLearnerProfile: learners[0]!,
     soundEnabled: true,
     hasSeenTutorial: false,
-    favouriteGameIds: [],
     demoStarsEnabled: false,
     parentPin: null,
     ...rest,

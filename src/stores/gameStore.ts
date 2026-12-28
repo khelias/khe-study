@@ -34,7 +34,6 @@ import {
   commitActiveLearner,
   commitLearner,
   createActiveLearnerProfile,
-  DEFAULT_FAVOURITE_GAME_IDS,
   pathLearnerOf,
   levelProgressOf,
   unlockAchievementsFor,
@@ -62,14 +61,12 @@ export interface GameStore {
   activeLearnerProfile: LearnerProfile;
   soundEnabled: boolean;
   hasSeenTutorial: boolean;
-  favouriteGameIds: string[]; // User-chosen games shown in Favourites section
   /** The shop's free stars, for showing the app without playing (ADR 0005 point 5). */
   demoStarsEnabled: boolean;
   /** The parent's PIN on this device, null until a parent sets one (ADR 0005 point 6). */
   parentPin: ParentPin | null;
 
   // Actions
-  setFavouriteGameIds: (ids: string[]) => void;
   updateStats: (updater: (stats: Stats) => Stats) => void;
   recordAnswer: (isCorrect: boolean, points?: number) => { newAchievements: AchievementData[] };
   recordGameStart: (gameType: string) => { newAchievements: AchievementData[] };
@@ -229,7 +226,6 @@ export const savedState = (state: GameStore) => ({
   activeLearnerProfile: state.activeLearnerProfile,
   soundEnabled: state.soundEnabled,
   hasSeenTutorial: state.hasSeenTutorial,
-  favouriteGameIds: state.favouriteGameIds,
   demoStarsEnabled: state.demoStarsEnabled,
   parentPin: state.parentPin,
 });
@@ -244,7 +240,6 @@ export const useGameStore = create<GameStore>()(
       activeLearnerProfile: initialActiveLearner,
       soundEnabled: true,
       hasSeenTutorial: false,
-      favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
       demoStarsEnabled: false,
       parentPin: null,
 
@@ -389,7 +384,6 @@ export const useGameStore = create<GameStore>()(
           activeLearnerProfile: fresh,
           soundEnabled: true,
           hasSeenTutorial: false,
-          favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
           demoStarsEnabled: false,
           parentPin: null,
         });
@@ -607,10 +601,6 @@ export const useGameStore = create<GameStore>()(
           const asked = askedNow ? noteAsked(met, [item], now) : met;
           return right === null ? asked : noteAnswer(asked, item, right, now);
         });
-      },
-
-      setFavouriteGameIds: (ids: string[]) => {
-        set({ favouriteGameIds: ids });
       },
 
       setActiveLearner: (id: string) => {

@@ -58,7 +58,8 @@ describe('gameStore persist migration', () => {
     expect(state.activeLearnerProfile.meta.stars).toBe(14);
     expect(state.activeLearnerProfile.meta.stats.collectedStars).toBe(14);
     expect('hearts' in state).toBe(false);
-    expect(state.favouriteGameIds).toEqual(['battlelearn', 'word_cascade']);
+    expect('favouriteGameIds' in state).toBe(false);
+    expect('featuredGameIds' in state).toBe(false);
     expect('playedContentByPack' in state).toBe(false);
     // Legacy `levels` (v4 nested + v5 flat) is folded into the learner's
     // skill mastery so v6 keeps the highest level reached, then dropped from
@@ -586,7 +587,7 @@ describe('gameStore persist migration', () => {
       expect(state.learners[0]?.meta).toEqual(state.activeLearnerProfile.meta);
       expect(state.soundEnabled).toBe(false);
       expect(state.hasSeenTutorial).toBe(true);
-      expect(state.favouriteGameIds).toEqual(['word_builder']);
+      expect('favouriteGameIds' in state).toBe(false);
       expect('playedContentByPack' in state).toBe(false);
       expect(state.demoStarsEnabled).toBe(false);
       const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}').state;
