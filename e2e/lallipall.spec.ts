@@ -371,3 +371,39 @@ test('the draft at ?proov: a friend is put on the stone, a track is cleared, and
   await draft.getByRole('button', { name: 'Tagasi' }).click();
   await waits(page);
 });
+
+test('the draft: a cleared level brings a crate, and the one in it plays on the next level', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.evaluate(() =>
+    localStorage.setItem('lallipall_draft', JSON.stringify({ at: 0, won: { 1: 3, 2: 1 } })),
+  );
+  await page.goto('/games/lallipall?proov');
+  const draft = page.getByTestId('lalli-draft');
+  await expect(page.getByTestId('lalli-crates')).toHaveAttribute('data-left', '2', SLOW);
+  for (const harder of [1, -1, 2, -2, 3, 4]) {
+    await throwByKeys(page, harder, 0);
+    await expect(draft).toHaveAttribute('data-phase', 'fly', SLOW);
+    await expect(draft).toHaveAttribute('data-phase', /aim|done/, SLOW);
+    if ((await draft.getAttribute('data-phase')) === 'done') break;
+  }
+  await draft.getByRole('button', { name: 'Ava kast' }).click(SLOW);
+  await expect(draft.getByRole('heading')).toHaveText('Kastis oli konn!');
+  await draft.getByRole('button', { name: 'Mängi konnaga' }).click();
+  await expect(draft).toHaveAttribute('data-number', '4');
+
+  // One that was earned but not opened waits for the child.
+  await page.evaluate(() =>
+    localStorage.setItem('lallipall_draft', JSON.stringify({ at: 1, won: { 0: 3, 1: 3, 2: 1 } })),
+  );
+  await page.reload();
+  await draft.getByRole('button', { name: 'Ava kast' }).click(SLOW);
+  await draft.getByRole('button', { name: 'Mängi konnaga' }).click();
+
+  // Once opened it does not come again.
+  await page.reload();
+  await expect(draft).toHaveAttribute('data-number', '4', SLOW);
+  const kept = await page.evaluate(() => localStorage.getItem('lallipall_draft'));
+  expect(JSON.parse(kept!)).toMatchObject({ opened: [1] });
+});

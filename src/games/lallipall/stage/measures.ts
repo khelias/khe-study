@@ -7,6 +7,8 @@ export const GRAVITY = 15;
 export const WATER = -0.62;
 export const RADIUS = 0.78;
 export const CRATE = 0.92;
+/** Seconds the crate after a level is on its way down. */
+export const FALLS = 0.55;
 /** Where the animals stand. */
 export const SHORE = WATER + 0.16;
 

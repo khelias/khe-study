@@ -27,6 +27,8 @@ export type Watch =
   | { at: 'glide'; ball: Point }
   /** From high up, at what stands behind the walls. */
   | { at: 'peek'; over: Point; wide: number; deep: number }
+  /** The three of them, or the crate that has come down before him. */
+  | { at: 'feast'; gift: Point | null }
   | { at: 'face' };
 
 export function makeEye() {
@@ -125,6 +127,16 @@ export function makeEye() {
     toLook.set(x + 5, y * 0.5 + 0.2, z * 0.7);
   };
 
+  const feast = (gift: Point | null) => {
+    if (gift) {
+      toPlace.set(tall ? -6.4 : -7.4, tall ? 6.4 : 5.4, 0);
+      toLook.set(gift.x, tall ? 0.1 : -0.7, 0);
+    } else {
+      toPlace.set(tall ? -11.2 : -7.6, tall ? 7 : 4, 0);
+      toLook.set(2, tall ? 0.9 : 0.6, 0);
+    }
+  };
+
   return {
     camera,
     resize: (width: number, height: number) => {
@@ -150,6 +162,7 @@ export function makeEye() {
     tick: (dt: number, watch: Watch) => {
       if (watch.at === 'face') face();
       else if (watch.at === 'flight') flight(watch);
+      else if (watch.at === 'feast') feast(watch.gift);
       else if (watch.at === 'glide') glide(watch.ball);
       else if (watch.at === 'peek') {
         // Steep enough for the highest wall, and as far off as shows both sides.

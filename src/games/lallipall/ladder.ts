@@ -1,7 +1,7 @@
 /** A draft: the whole ladder, twenty levels of three tracks, each with the way it is meant to be cleared. */
 import { FRIENDS, type Friend } from '../../engine/lallipall';
 import { friend } from './powerTracks';
-import type { Dweller, Place, Spot, Stand, Track, Wall } from './tracks';
+import type { Beast, Dweller, Place, Spot, Stand, Track, Wall } from './tracks';
 import { beast, HIGH, PAIR, PYRAMID, stand, TWO, wall, whole } from './tracks';
 
 /** One throw of the way it is meant: who stands on the stones, and what he is thrown at. */
@@ -681,6 +681,13 @@ export const LADDER: readonly Rung[] = LEVELS.flatMap((tracks, level) =>
   })),
 );
 
+/** Who is in the crate that comes after a level: the helper of the next one. The first two are tried. */
+export const COMES: Readonly<
+  Partial<Record<number, { who: Beast | Friend; was: string; go: string }>>
+> = {
+  1: { who: 'frog', was: 'Kastis oli konn!', go: 'Mängi konnaga' },
+  2: { who: 'nunnu', was: 'Kastis oli Nunnupall!', go: 'Mängi Nunnupalliga' },
+};
 /** What each level brings, for its first track. */
 export const BRINGS: readonly string[] = [
   'Tõmba, sihi ja lase lahti!',
