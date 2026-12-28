@@ -61,11 +61,17 @@ describe('packsFor', () => {
     expect(suited.length + others.length).toBe(race.length);
   });
 
-  it('shows them all when the stage is not known or none is for it', () => {
-    const snakes = packs('math_snake');
-    expect(packsFor(snakes, undefined).others).toEqual([]);
-    const tables = snakes.filter(({ drills }) => drills?.sign === '×');
-    expect(packsFor(tables, STAGE.kindergarten)).toEqual({ suited: tables, others: [] });
+  it('shows them all when the stage is not known', () => {
+    expect(packsFor(packs('math_snake'), undefined).others).toEqual([]);
+  });
+
+  it('gives a child too young for every pack the first ones to come', () => {
+    const { suited, others } = packsFor(packs('fact_drill'), STAGE.kindergarten);
+    expect(ids(suited)).toEqual([
+      'addition_fact_drill_within_20',
+      'subtraction_fact_drill_within_20',
+    ]);
+    expect(others).toHaveLength(6);
   });
 
   it('keeps the tables from a child who has not come to them', () => {

@@ -27,6 +27,8 @@ const OWN: Readonly<Record<string, Starts>> = {
 /** The path brings a game from this stage on, by when the curriculum teaches what it asks. */
 export const SUITS_FROM: Readonly<Record<string, SchoolStage>> = {
   unit_conversion: STAGE.grade1,
+  addition_fact_drill_within_20: STAGE.grade1,
+  subtraction_fact_drill_within_20: STAGE.grade1,
   addition_big_snake: STAGE.grade2,
   subtraction_big_snake: STAGE.grade2,
   addition_fact_drill_within_100: STAGE.grade2,

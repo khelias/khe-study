@@ -7,12 +7,13 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { APP_KEY, LOCALE_KEY } from '../src/games/appKey.ts';
 import { writeKillSwitch } from '../src/offline/serviceWorkerPlugin.ts';
-import { SITE_ORIGIN } from '../src/site.ts';
+import { SITE_DESCRIPTION, SITE_ORIGIN } from '../src/site.ts';
 
 export async function buildHandover(outDir: string, siteOrigin: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   const page = readFileSync('handover/index.html', 'utf8')
     .replace(/%SITE_ORIGIN%/g, siteOrigin)
+    .replace(/%DESCRIPTION%/g, SITE_DESCRIPTION)
     .replace(/%APP_KEY%/g, APP_KEY)
     .replace(/%LOCALE_KEY%/g, LOCALE_KEY);
   writeFileSync(join(outDir, 'index.html'), page);

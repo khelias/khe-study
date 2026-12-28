@@ -2271,7 +2271,7 @@ export const et = {
         desc: 'Neli heledat nurka ja keskel kolm tähte reas nagu vöö.',
         folk: 'Koot ja Reha; vöö: Oda, Sandisauad, Moosese kepp',
         story:
-          'Vanad eestlased nägid Orionis viljapeksu tööriistu, koodi ja reha. Kui Koodid ja Rehad mardipäeva ajal hommikuks looja läksid, oodati head viljaaastat.',
+          'Vanad eestlased nägid Orionis viljapeksu tööriistu, koodi ja reha. Kui Koodid ja Rehad mardipäeva ajal hommikuks looja läksid, oodati head vilja-aastat.',
       },
       cygnus: {
         name: 'Luik',

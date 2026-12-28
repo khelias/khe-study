@@ -1,12 +1,9 @@
 import type { Plugin } from 'vite';
 import { APP_KEY, LOCALE_KEY } from '../games/appKey';
 import { et } from '../i18n/locales/et';
-import { siteOrigins, TOPIC_LIST } from '../site';
+import { SITE_DESCRIPTION, siteOrigins, TOPIC_LIST } from '../site';
 import { ARRIVAL, ASKED_KEY, TAKEN_KEY, takeArrival } from './arrival';
 import { readSave } from './readSave';
-
-const DESCRIPTION =
-  'Eestikeelsed õppemängud lastele: laps harjutab lugemist, arvutamist ja nuputamist. Tasuta ja ilma reklaamideta.';
 
 /** What `index.html` says differently at the root of its own domain and under /study/. */
 function pageValues(moved: boolean, siteOrigin: string, oldOrigin: string) {
@@ -16,7 +13,7 @@ function pageValues(moved: boolean, siteOrigin: string, oldOrigin: string) {
     '@id': `${url}#app`,
     url,
     name: 'Lallipall',
-    description: DESCRIPTION,
+    description: SITE_DESCRIPTION,
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'Any',
     isAccessibleForFree: true,
@@ -36,7 +33,7 @@ function pageValues(moved: boolean, siteOrigin: string, oldOrigin: string) {
   );
   return {
     PAGE_URL: url,
-    DESCRIPTION,
+    DESCRIPTION: SITE_DESCRIPTION,
     SITE_NAME: moved ? 'Lallipall' : 'KHE Games',
     PAGE_TITLE: moved ? et.menu.siteTitle : 'Lallipall | KHE Games',
     // One Web Analytics site an address.
@@ -49,7 +46,7 @@ function pageValues(moved: boolean, siteOrigin: string, oldOrigin: string) {
       '@graph': moved ? [website, app] : [app],
     }),
     WITHOUT_SCRIPT: moved
-      ? `<noscript><h1>${et.menu.siteTitle}</h1><p>${DESCRIPTION}</p><a href="/${TOPIC_LIST}/">${et.parent.byTopic}</a></noscript>`
+      ? `<noscript><h1>${et.menu.siteTitle}</h1><p>${SITE_DESCRIPTION}</p><a href="/${TOPIC_LIST}/">${et.parent.byTopic}</a></noscript>`
       : '',
     ARRIVAL_SCRIPT: moved
       ? `<script>(${takeArrival.toString()})(${readSave.toString()}, ${args.join(', ')})</script>`

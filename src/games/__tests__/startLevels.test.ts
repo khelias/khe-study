@@ -3,7 +3,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { en } from '../../i18n/locales/en';
 import { et } from '../../i18n/locales/et';
 import { getMechanicIdForGame, GAME_CONFIG } from '../data';
-import { PATH_CANDIDATES } from '../pathCandidates';
+import { PATH_CANDIDATES, suitsGame } from '../pathCandidates';
 import { pickPath } from '../../meta/path';
 import { startLevel } from '../startLevels';
 import { STAGE, stageOf } from '../../learner';
@@ -103,6 +103,15 @@ describe('where a child begins', () => {
     expect(picked({})).not.toContain('addition_snake');
     const skillId = PATH_CANDIDATES.find((c) => c.gameId === 'addition_snake')!.skillIds[0]!;
     expect(picked({ focus: { kind: 'skill', skillId } })).toContain('addition_snake');
+  });
+
+  it('brings sums within 20 from grade 1 on', () => {
+    const races = ['addition_fact_drill_within_20', 'subtraction_fact_drill_within_20'];
+    for (const race of races) {
+      expect(suitsGame(race, STAGE.kindergarten)).toBe(false);
+      expect(suitsGame(race, STAGE.reader)).toBe(false);
+      expect(suitsGame(race, STAGE.grade1)).toBe(true);
+    }
   });
 
   it('has the same news in both languages, for games there are, in the order of levels', () => {

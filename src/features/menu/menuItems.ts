@@ -1,6 +1,6 @@
 import { cardOf, CATEGORIES, GAME_CONFIG } from '../../games/data';
 import { suitsGame } from '../../games/pathCandidates';
-import type { SchoolStage } from '../../learner/schoolStage';
+import { STAGE, type SchoolStage } from '../../learner/schoolStage';
 import { pickMenu, splitPacks, type Menu, type Packs } from '../../meta/picker';
 import type { GameConfig, MechanicConfig } from '../../types/game';
 
@@ -28,14 +28,21 @@ export const menuFor = (plays: Readonly<Record<string, number>>): Menu<MenuItem>
 const SIGNS = ['+', '−', '×', '÷'];
 const signOrder = ({ drills }: GameConfig): number => (drills ? SIGNS.indexOf(drills.sign) : -1);
 
-/** A card's packs, the easier sums first: those for the child's school stage, and the others. */
+/**
+ * A card's packs, the easier sums first: those for the child's school stage, and the others. A child too
+ * young for them all gets those of the first stage that has any.
+ */
 export const packsFor = (
   packs: readonly GameConfig[],
   stage: SchoolStage | undefined,
-): Packs<GameConfig> =>
-  splitPacks(
+): Packs<GameConfig> => {
+  const soonest = Object.values(STAGE).find(
+    (one) => one >= (stage ?? one) && packs.some(({ id }) => suitsGame(id, one)),
+  );
+  return splitPacks(
     [...packs].sort(
       (a, b) => signOrder(a) - signOrder(b) || (a.drills?.to ?? 0) - (b.drills?.to ?? 0),
     ),
-    ({ id }) => suitsGame(id, stage),
+    ({ id }) => suitsGame(id, stage === undefined ? stage : soonest),
   );
+};

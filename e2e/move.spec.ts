@@ -1,5 +1,6 @@
 import { APP_KEY } from '../src/games/data';
 import { ASKED_KEY } from '../src/move/arrival';
+import { SITE_DESCRIPTION } from '../src/site';
 import { GAME_STORE_VERSION } from '../src/stores/gameStoreMigration';
 import { expect, learnerProfile, test, type Page } from './fixtures';
 import { NEW_ORIGIN, OLD_ORIGIN } from './offline-paths';
@@ -121,6 +122,15 @@ test('a save here is joined with the arriving one, and again changes nothing', a
     await expect.poll(() => here(page)).toEqual(['Juku', 'Mari']);
     expect(await loadedAs(page)).not.toContain('seis=');
   }
+});
+
+test('a link to the old address is shared with the picture and description of the new one', async ({
+  request,
+}) => {
+  const page = await (await request.get(`${OLD_ORIGIN}/study/`)).text();
+  expect(page).toContain(`content="${NEW_ORIGIN}/share-lallipall-games.jpg"`);
+  expect(page).toContain(`property="og:description" content="${SITE_DESCRIPTION}"`);
+  expect(page).not.toMatch(/%[A-Z_]+%/);
 });
 
 test('what was deleted here does not come back from the old copy', async ({ page }) => {

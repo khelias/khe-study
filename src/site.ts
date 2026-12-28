@@ -6,6 +6,9 @@
 const env = import.meta.env as ImportMetaEnv | undefined;
 export const MOVED = env?.BASE_URL === '/';
 export const SITE_ORIGIN = env?.VITE_SITE_ORIGIN ?? 'https://lallipall.ee';
+/** What the site says of itself in a search and in a shared link, on both addresses. */
+export const SITE_DESCRIPTION =
+  'Eestikeelsed õppemängud lastele: laps harjutab lugemist, arvutamist ja nuputamist. Tasuta ja ilma reklaamideta.';
 /** The list of the pages for a parent (`src/pages/`), outside the app's routes. */
 export const TOPIC_LIST = 'oppemangud';
 export const OLD_ORIGIN = env?.VITE_OLD_ORIGIN ?? 'https://games.khe.ee';
