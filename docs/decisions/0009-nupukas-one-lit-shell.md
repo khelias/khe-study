@@ -22,8 +22,6 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 
 ## Alternatives considered
 
-**The picker's games on the camp's meadow, without cards** (2026-12-28). Rejected on measurement: 88% of the snake's pixels had less than 3:1 against the grass, 46% on white, and nothing showed where one button ended. Views of the games themselves on the cards were worse still, since most are the same green forest.
-
 **Another name for the app** (2026-12-26). Some twenty were looked at when nupukas.ee was found taken. Rejected by the operator: none was as good to say, and none came with someone in it.
 
 **Lallipall in every game, as a guide or a helper.** Rejected: he would stand between the child and the task, and the games' own animals would have nothing to do.
@@ -35,6 +33,8 @@ Kaalud moved into the lit world (ADR-0008) while everything around it stayed as 
 **Keep the dark theme.** Rejected: a second set of pictures lit for night, or day pictures in a dark frame.
 
 **A scene per game on the home page.** Rejected: 19 games in any order would need a scene for every combination, or a map that hides the path's three among the rest.
+
+**The picker's games on the camp's meadow, without cards** (2026-12-28). Rejected on measurement: 88% of the snake's pixels had less than 3:1 against the grass, 46% on white, and nothing showed where one button ended. Views of the games themselves on the cards were worse still, since most are the same green forest.
 
 **The path as a trail of stops to a present** (2026-12-25). Rejected by the operator for the cards under the camp: the camp would not be in sight on home, and with it what the present is for.
 
