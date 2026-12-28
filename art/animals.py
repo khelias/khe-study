@@ -30,9 +30,20 @@ def eye(o, at, r=0.0135, out=(0, -1)):
     ball(glow("ffffff", 2), r * 0.32, glint, o, n=12)
 
 
+def lying_eye(o, at, r):
+    """a black eye on the round of the head, broad and thin and turned outwards with it, so that the far one does not
+    stand out of the head from the side"""
+    x, y, z = at
+    s = math.copysign(1, x)
+    at, turn = Vector((x + s * 0.0015, y + 0.0035, z)), Vector((s * 0.46, -1, 0.16)).to_track_quat("-Y", "Z")
+    r *= 1.04
+    ball(black, r, tuple(at), o, (0.98, 0.42, 1.2)).rotation_euler = turn.to_euler()
+    ball(glow("ffffff", 2), r * 0.3, tuple(at + turn @ Vector((-r * 0.3, -r * 0.36, r * 0.46))), o, (1, 0.5, 1), n=12)
+
+
 def face(o, z=0.214, half=0.034, y=-0.0785, r=0.0135, cheeks=True):
     for s in (-1, 1):
-        eye(o, (s * half, y, z), r)
+        lying_eye(o, (s * half, y, z), r)
         if cheeks:
             ball(pink, 0.013, (s * (half + 0.024), y + 0.0125, z - 0.026), o, (0.9, 0.45, 0.6))
 
@@ -114,7 +125,7 @@ def fox():
     for s in (-1, 1):
         ears += limb((s * 0.046, -0.002, 0.25), (s * 0.068, 0.002, 0.318), 0.032, 0.009, 7)
         ball(dark, 0.0125, (s * 0.0685, 0.002, 0.318), o, (0.9, 0.8, 1.4))
-        inner = ball(mat("f7d2b4", 0.8), 0.02, (s * 0.055, -0.0215, 0.272), o, (0.62, 0.35, 1.25))
+        inner = ball(mat("f7d2b4", 0.8), 0.02, (s * 0.0555, -0.0172, 0.274), o, (0.6, 0.24, 1.3))
         inner.rotation_euler = (0.1, s * 0.3, 0)
     body(o, coat, light, [*ears, *limb((0, -0.06, 0.196), (0, -0.112, 0.184), 0.032, 0.014)])
     clay([((s * 0.034, -0.063, 0.178), 0.026, (1.1, 0.8, 0.8)) for s in (-1, 1)] + limb((0, -0.075, 0.176), (0, -0.108, 0.176), 0.02, 0.011), light, o)
@@ -369,7 +380,7 @@ def flying_squirrel():
         clay(limb((s * 0.066, -0.012, 0.14), (s * 0.077, -0.02, 0.035), 0.017, 0.021, 8), fur("8b9097"), o)
     clay([((0.07 + 0.008 * i, 0.088, 0.03 + 0.0145 * i), 0.034 - 0.0011 * abs(i - 7), (1.2, 0.42, 1)) for i in range(15)], coat, o)
     for s in (-1, 1):
-        eye(o, (s * 0.036, -0.0735, 0.212), 0.0215)
+        lying_eye(o, (s * 0.036, -0.0735, 0.212), 0.0215)
         ball(pink, 0.011, (s * 0.06, -0.062, 0.182), o, (0.9, 0.45, 0.6))
     ball(mat("d98a86", 0.4, coat=0.6), 0.0075, (0, -0.0935, 0.191), o, (1.2, 0.8, 0.8))
 
@@ -521,7 +532,7 @@ def badger():
     clay(ears, ink, o)
     for s in (-1, 1):  # the two dark stripes through its eyes
         clay(limb((s * 0.042, 0.012, 0.268), (s * 0.039, -0.062, 0.232), 0.019, 0.02, 6) + limb((s * 0.039, -0.066, 0.222), (s * 0.02, -0.095, 0.186), 0.018, 0.009, 5), ink, o)
-        eye(o, (s * 0.038, -0.0865, 0.219), 0.0125)
+        lying_eye(o, (s * 0.038, -0.0865, 0.219), 0.0125)
     ball(mat("1c1412", 0.3, coat=0.8), 0.0125, (0, -0.128, 0.184), o, (1.2, 0.9, 0.9))
 
 
@@ -533,7 +544,7 @@ def raccoon_dog():
     clay([((0, -0.062, 0.18), 0.03, (1.15, 1, 0.8)), *limb((0, -0.07, 0.186), (0, -0.108, 0.18), 0.02, 0.012), ((0, -0.05, 0.236), 0.024, (1.3, 0.7, 0.7))], light, o)
     for s in (-1, 1):  # its mask
         clay([((s * 0.036, -0.06, 0.208), 0.023, (1.25, 0.75, 0.95)), ((s * 0.056, -0.043, 0.188), 0.018, (1, 0.8, 1))], ink, o)
-        eye(o, (s * 0.034, -0.081, 0.212), 0.0115)
+        lying_eye(o, (s * 0.034, -0.081, 0.212), 0.0115)
     ball(mat("1c1412", 0.3, coat=0.8), 0.0105, (0, -0.121, 0.184), o, (1.2, 0.9, 0.9))
     clay([((0.06 + 0.02 * i, 0.05, 0.036 + 0.006 * i), r, (1, 0.95, 1)) for i, r in enumerate((0.028, 0.036, 0.038, 0.03))], coat, o)
 
@@ -1094,7 +1105,7 @@ if __name__ == "__main__":  # objects.py draws some of these too
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         R.seed(4)
-        frames, pose, mark = (), None, {}
+        frames, pose, walks, mark = (), None, False, {}
         if name in LIVING:
             who, walks, right = LIVING[name]
             young = YOUNG.get(who.removeprefix("young-")) if who.startswith("young-") else None
@@ -1107,7 +1118,7 @@ if __name__ == "__main__":  # objects.py draws some of these too
         else:
             ALL[name]()
             w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
-        stands, flies = not name.startswith(AIRY), "-fly" in name
+        stands, flies = not name.startswith(AIRY), walks == "fly"
         if stands and not flies:
             catch_shadows()
         elif not stands:  # its point is the middle of the picture

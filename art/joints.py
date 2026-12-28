@@ -146,8 +146,8 @@ def wipe(made):
 
 
 def run(a, b, r0, r1, n=7):
-    """`limb`'s balls, as `melt` takes them; an arm that reaches gets more of them, or it would be a string of beads"""
-    n = max(n, math.ceil((Vector(b) - Vector(a)).length / (0.75 * min(r0, r1))) + 1)
+    """`limb`'s balls, as `melt` takes them, so close that none shows as a rib or a bead"""
+    n = max(n, math.ceil((Vector(b) - Vector(a)).length / (0.22 * min(r0, r1))) + 1)
     return [(Vector(at), r, scale, None) for at, r, scale in limb(a, b, r0, r1, n)]
 
 
@@ -329,7 +329,7 @@ class Body(Face):
             tip = Matrix.Rotation(0.75 * min(1.0, h / 0.03), 3, "X")
             paw = [(foot + tip @ Vector((0, -b.foot * 0.5, -b.foot * 0.3)), b.foot, (0.98, 1.4, 0.68), tip)]
             if b.sock:
-                socks += run(knee.lerp(foot, cut), foot, 0.0185 * r, 0.0175 * r, 5) + paw
+                socks.append(run(knee.lerp(foot, cut), foot, 0.0185 * r, 0.0175 * r, 5) + paw)
             else:
                 body += paw
         # The head leads and stays calmer than the trunk.
@@ -345,8 +345,7 @@ class Body(Face):
         self._face(w)
         self._tail(w, hips, spine, up, body, p if go else None)
         self.made.append(melt(body, self.coat, self.root))
-        if socks:
-            self.made.append(melt(socks, mat(b.sock, 0.75), self.root))
+        self.made += [melt(one, mat(b.sock, 0.75), self.root) for one in socks]
         if b.belly:
             low = [(chest + spine * b.chest * (0.5 - 0.1 * s) - up * b.chest * 0.12 * (1 - s), b.chest * b.throat, (0.9, 0.85, 1.2), None)]
             low += run(chest - up * b.chest * 0.44 * (1 - 0.35 * s) + spine * 0.012 * s - up * 0.004 * s, hips - up * b.rump * 0.42, b.chest * b.throat, b.rump * 0.68, 12)
@@ -681,7 +680,7 @@ class Bird(Face):
 
 
 STUB = Tail(radii=(0.016, 0.013, 0.008), link=0.013, lift=-0.9, sit_lift=-0.3, side=0.3)
-BRUSH = (0.021, 0.028, 0.036, 0.042, 0.044, 0.040, 0.030, 0.018)
+BRUSH = (0.016, 0.022, 0.030, 0.037, 0.041, 0.038, 0.029, 0.017)
 HARE = dict(
     leg=0.092, long=0.118, chest=0.045, rump=0.058, limb=0.86, foot=0.0195, apart=0.034, neck=(0.02, 0.03), belly="fbf3e6",
     gait="bound", stride=0.1, lift=0.05, upright=True, sit=0.95,
@@ -701,8 +700,8 @@ BUILDS = {
         tail=Tail(None, (0.03, 0.043, 0.055, 0.063, 0.066, 0.062, 0.05, 0.034), 0.041, 0.25, (0.1, 0.12, -0.05, -0.2, -0.2, 0.25, 0.3), 1.2, 0.5, ("fbe6c6", 1)),
     ),
     "fox": Build(
-        leg=0.118, belly="fff4e2", sock="3a2018", gait="trot", stride=0.1, lift=0.034, sit=0.86,
-        tail=Tail(None, BRUSH, 0.0265, -0.05, (0, -0.03, -0.03, 0.07, 0.07, 0.07, 0.05), 0.0, 1.35, ("fff4e2", 3)),
+        leg=0.128, long=0.142, limb=0.9, foot=0.0185, belly="fff4e2", sock="3a2018", sock_from=0.5, gait="trot", stride=0.1, lift=0.036, sit=0.86,
+        tail=Tail(None, BRUSH, 0.0265, -0.62, (0, 0.02, 0.06, 0.12, 0.17, 0.2, 0.2), 0.0, 1.35, ("fff4e2", 3)),
     ),
     "wolf": Build(
         leg=0.13, long=0.14, chest=0.057, belly="e9e4d8", gait="trot", stride=0.11, lift=0.036, sit=0.86,
