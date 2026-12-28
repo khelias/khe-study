@@ -15,7 +15,7 @@ const lives = (page: Page, count: number) =>
   expect(page.getByTestId('round-lives')).toHaveAccessibleName(`Elusid alles: ${count}`);
 
 async function openFall(page: Page, id = 'word-cascade', seed = 3): Promise<void> {
-  await page.goto(`/study/games/${id}?seed=${seed}`);
+  await page.goto(`/games/${id}?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -25,7 +25,7 @@ async function openFall(page: Page, id = 'word-cascade', seed = 3): Promise<void
 /** Leads the squirrel with a finger as a child who can spell does; in word `errs` to a wrong leaf first. */
 const playForMe = (page: Page, errs = -1) =>
   page.evaluate(async (errs) => {
-    const load = <T>(path: string) => import(/* @vite-ignore */ `/study/src/${path}`) as Promise<T>;
+    const load = <T>(path: string) => import(/* @vite-ignore */ `/src/${path}`) as Promise<T>;
     const { usePlaySessionStore, keptOf } = await load<
       typeof import('../src/stores/playSessionStore')
     >('stores/playSessionStore.ts');

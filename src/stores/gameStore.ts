@@ -20,10 +20,14 @@ import type { Forest } from '../engine/ownForest';
 import type { Songs } from '../engine/song';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
 import { pickThing, sailOn, type Camps, type CampThing } from '../meta/camps';
-import { askOver, type Guest } from '../meta/guests';
-import { withRecord, type RecordKind } from '../meta/records';
+import { bringFood, dinersIn, eatUp } from '../meta/food';
+import { askOver, campNow, type Guest } from '../meta/guests';
+import { createRng } from '../engine/rng';
+import type { Food } from '../games/ownForest/foods';
+import { bestOf, withRecord, type KeptKind } from '../meta/records';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
+import { forgetDrafts } from '../utils/draft';
 import { pathCandidates } from '../games/pathCandidates';
 import type { Stats } from '../types/stats';
 import {
@@ -31,7 +35,6 @@ import {
   commitActiveLearner,
   commitLearner,
   createActiveLearnerProfile,
-  DEFAULT_FAVOURITE_GAME_IDS,
   pathLearnerOf,
   levelProgressOf,
   unlockAchievementsFor,
@@ -59,14 +62,12 @@ export interface GameStore {
   activeLearnerProfile: LearnerProfile;
   soundEnabled: boolean;
   hasSeenTutorial: boolean;
-  favouriteGameIds: string[]; // User-chosen games shown in Favourites section
   /** The shop's free stars, for showing the app without playing (ADR 0005 point 5). */
   demoStarsEnabled: boolean;
   /** The parent's PIN on this device, null until a parent sets one (ADR 0005 point 6). */
   parentPin: ParentPin | null;
 
   // Actions
-  setFavouriteGameIds: (ids: string[]) => void;
   updateStats: (updater: (stats: Stats) => Stats) => void;
   recordAnswer: (isCorrect: boolean, points?: number) => { newAchievements: AchievementData[] };
   recordGameStart: (gameType: string) => { newAchievements: AchievementData[] };
@@ -130,7 +131,7 @@ export interface GameStore {
   /** The same as `changeForest` for the songs the learner has kept. */
   changeSongs: (how: (songs: Songs) => Songs) => void;
   /** The active learner made `value` in a game with a record; kept when it is the best. */
-  keepRecord: (kind: RecordKind, gameType: string, value: number) => void;
+  keepRecord: (kind: KeptKind, gameType: string, value: number) => void;
   /** The active learner's path, dealt anew when there is none or the last one is done. */
   ensurePath: (now?: number) => GamePath;
   /** A round from slot `slot` of the path reached its goal; the last one brings a pick, a guest or stars. */
@@ -139,6 +140,10 @@ export interface GameStore {
   pickCampThing: (thing: CampThing) => boolean;
   /** Asks an animal on offer over to the full camps; false when it was not on offer. */
   askGuest: (guest: Guest) => boolean;
+  /** A finished round brings food for the camp. */
+  bringFood: (seed?: number) => void;
+  /** Somebody in the camp eats what lay there. */
+  eatFood: (food: Food) => void;
   /** The map has shown the raft sail on from a full camp. */
   sailOn: () => void;
   /** The active learner's focus; the path's open rounds follow it at once. */
@@ -174,7 +179,7 @@ const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
-function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests'>(
+function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests' | 'food'>(
   state: LearnerState,
   key: K,
   how: (own: LearnerProfile[K]) => LearnerProfile[K],
@@ -215,6 +220,18 @@ function withStats(
   };
 }
 
+/** What of the store is saved. */
+export const savedState = (state: GameStore) => ({
+  learners: state.learners,
+  activeLearnerId: state.activeLearnerId,
+  activeLearnerProfile: state.activeLearnerProfile,
+  soundEnabled: state.soundEnabled,
+  hasSeenTutorial: state.hasSeenTutorial,
+  demoStarsEnabled: state.demoStarsEnabled,
+  parentPin: state.parentPin,
+});
+export type SavedState = ReturnType<typeof savedState>;
+
 export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => ({
@@ -224,7 +241,6 @@ export const useGameStore = create<GameStore>()(
       activeLearnerProfile: initialActiveLearner,
       soundEnabled: true,
       hasSeenTutorial: false,
-      favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
       demoStarsEnabled: false,
       parentPin: null,
 
@@ -363,13 +379,13 @@ export const useGameStore = create<GameStore>()(
 
       resetGame: () => {
         const fresh = createActiveLearnerProfile();
+        forgetDrafts(get().learners);
         set({
           learners: [fresh],
           activeLearnerId: fresh.id,
           activeLearnerProfile: fresh,
           soundEnabled: true,
           hasSeenTutorial: false,
-          favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
           demoStarsEnabled: false,
           parentPin: null,
         });
@@ -441,6 +457,7 @@ export const useGameStore = create<GameStore>()(
           );
           return;
         }
+        if (value <= bestOf(get().activeLearnerProfile, kind, gameType)) return;
         set((state) =>
           withOwn(state, 'records', (records) => withRecord(records, kind, gameType, value)),
         );
@@ -483,6 +500,16 @@ export const useGameStore = create<GameStore>()(
         const next = askOver(camps, guests, id, guest);
         if (next) set((state) => withOwn(state, 'guests', () => next));
         return next !== null;
+      },
+
+      bringFood: (seed = Date.now()) => {
+        const { camps, guests } = get().activeLearnerProfile;
+        const diners = dinersIn(camps, guests, campNow(camps, guests));
+        set((state) => withOwn(state, 'food', (food) => bringFood(food, diners, createRng(seed))));
+      },
+
+      eatFood: (food) => {
+        set((state) => withOwn(state, 'food', (lies) => eatUp(lies, food)));
       },
 
       sailOn: () => {
@@ -578,10 +605,6 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
-      setFavouriteGameIds: (ids: string[]) => {
-        set({ favouriteGameIds: ids });
-      },
-
       setActiveLearner: (id: string) => {
         const state = get();
         const target = state.learners.find((l) => l.id === id);
@@ -653,6 +676,7 @@ export const useGameStore = create<GameStore>()(
         if (state.learners.length <= 1) return;
         const remaining = state.learners.filter((l) => l.id !== id);
         if (remaining.length === state.learners.length) return;
+        forgetDrafts([{ id }]);
         if (state.activeLearnerId === id) {
           const fallback = remaining[0]!;
           set({
@@ -668,16 +692,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: APP_KEY,
       version: GAME_STORE_VERSION,
-      partialize: (state) => ({
-        learners: state.learners,
-        activeLearnerId: state.activeLearnerId,
-        activeLearnerProfile: state.activeLearnerProfile,
-        soundEnabled: state.soundEnabled,
-        hasSeenTutorial: state.hasSeenTutorial,
-        favouriteGameIds: state.favouriteGameIds,
-        demoStarsEnabled: state.demoStarsEnabled,
-        parentPin: state.parentPin,
-      }),
+      partialize: savedState,
       migrate: migrateGameStoreState,
     },
   ),

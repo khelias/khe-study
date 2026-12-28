@@ -6,22 +6,19 @@ import {
   type LearnerProfile,
   type MechanicPreference,
 } from '../learner';
-import {
-  createActiveLearnerProfile,
-  DEFAULT_FAVOURITE_GAME_IDS,
-  readMechanicLevelProgress,
-} from './gameStoreHelpers';
+import { createActiveLearnerProfile, readMechanicLevelProgress } from './gameStoreHelpers';
 import { normalizeBall, normalizeGolden } from '../engine/lallipall';
 import { normalizeForest } from '../engine/ownForest';
 import { normalizeSongs } from '../engine/song';
 import { normalizeSeen } from '../learner/seen';
 import { afterSet, campsFromStickers, normalizeCamps } from '../meta/camps';
+import { normalizeFood } from '../meta/food';
 import { normalizeGuests } from '../meta/guests';
 import { isPathDone } from '../meta/path';
 import { normalizeRecords } from '../meta/records';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 21;
+export const GAME_STORE_VERSION = 22;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -180,7 +177,6 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
     activeLearnerProfile: defaultLearner,
     soundEnabled: true,
     hasSeenTutorial: false,
-    favouriteGameIds: DEFAULT_FAVOURITE_GAME_IDS,
     demoStarsEnabled: false,
     parentPin: null,
   };
@@ -227,13 +223,9 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
 
   // v9 -> v10: a round has lives of its own; the device's hearts go (ADR 0005 point 2).
   delete stateObj.hearts;
-  if (Array.isArray(stateObj.featuredGameIds)) {
-    stateObj.favouriteGameIds = stateObj.featuredGameIds.filter((id) => typeof id === 'string');
-    delete stateObj.featuredGameIds;
-  }
-  if (!Array.isArray(stateObj.favouriteGameIds)) {
-    stateObj.favouriteGameIds = DEFAULT_FAVOURITE_GAME_IDS;
-  }
+  // The games a child plays the most stand first in the picker, so nobody picks favourites.
+  delete stateObj.featuredGameIds;
+  delete stateObj.favouriteGameIds;
   // v14 -> v15: what was seen is each learner's and per game, and starts empty.
   delete stateObj.playedContentByPack;
   // v15 -> v16: `meta.movesShown` starts empty, so the hand shows its move once more in every game.
@@ -312,6 +304,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // v18 -> v19: so do the tracks cleared in Lallipall.
   // v19 -> v20: and its golden crates.
   // v20 -> v21: and the kept songs, the records and the guests.
+  // v21 -> v22: and the food in the camp.
   const upToDate = (learner: LearnerProfile) => ({
     ...withCamps(attachMeta(seedRoundProgress(learner)), version),
     forest: normalizeForest(learner.forest),
@@ -320,6 +313,7 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
     songs: normalizeSongs(learner.songs),
     records: normalizeRecords(learner.records),
     guests: normalizeGuests(learner.guests),
+    food: normalizeFood(learner.food),
   });
   stateObj.activeLearnerProfile = upToDate(activeLearner);
   stateObj.learners = (stateObj.learners as LearnerProfile[]).map((l) =>

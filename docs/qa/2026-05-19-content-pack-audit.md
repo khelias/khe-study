@@ -1,6 +1,6 @@
 # Content Pack Audit - 2026-05-19
 
-Supersedes [`2026-04-28-content-pack-audit.md`](2026-04-28-content-pack-audit.md). Refresh
+Supersedes the audit of 2026-04-28. Refresh
 triggered by the LearnerProfile migration capstone (Phase 3.5 + 5 + 6) and
 Slice 22 (fact_drill mechanic + division skill pair) landing.
 
@@ -12,8 +12,8 @@ Audit katab runtime registritest loetud curriculum seisu:
 - `contentPackRegistry`: kõik registreeritud `ContentPack` kirjed.
 - `gameRegistry`: kõik 34 mängu/bindingut pärast `src/games/registrations.ts` importi.
 
-Audit on korratav koodiga `buildCurriculumAuditReport()` failis
-`src/diagnostics/curriculumAudit.ts`.
+Auditi tegi skript, mida repos enam ei ole; et iga pack on mõnes mängus, kontrollib
+`src/curriculum/__tests__/skillGoldenPath.test.ts`.
 
 ## Kokkuvõte
 

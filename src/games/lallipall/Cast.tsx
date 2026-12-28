@@ -4,7 +4,7 @@ import { playSound } from '../../engine/audio';
 import type { Flyer } from '../../engine/lallipall';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { OnField } from './act';
-import { hintOn } from './friends';
+import { hasChoice, hintOn } from './friends';
 import type { Track } from './tracks';
 
 interface CastProps extends Pick<OnField, 'fieldRef' | 'soundEnabled' | 'flyers' | 'portraits'> {
@@ -26,8 +26,7 @@ export const Cast: React.FC<CastProps> = ({
   onPick,
 }) => {
   const text = useTranslation().games.lallipall.friends;
-  // Only the friend flies on the track that brings one.
-  if (flyers.length < 2 || track.brings) return null;
+  if (!hasChoice(track, flyers)) return null;
   const hinted = hintOn(track, who, wasted);
   return (
     <div role="group" aria-label={text.whom} className="lalli-cast">

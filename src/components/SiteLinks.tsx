@@ -1,13 +1,14 @@
 import React from 'react';
 import { getLocale } from '../i18n';
 import { useTranslation } from '../i18n/useTranslation';
+import { MOVED, OLD_ORIGIN } from '../site';
 
 /** Whose app this is and what it keeps, at the foot of the pages a parent reads. */
 export const SiteLinks: React.FC = () => {
   const t = useTranslation();
   const locale = getLocale();
   const links = [
-    { label: t.siteFooter.privacy, href: `/privacy?lang=${locale}` },
+    { label: t.siteFooter.privacy, href: `${MOVED ? OLD_ORIGIN : ''}/privacy?lang=${locale}` },
     { label: 'KHE.ee', href: `https://khe.ee/?lang=${locale}` },
     { label: 'GitHub', href: 'https://github.com/khelias/khe-study' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/kaido-henrik-elias/' },

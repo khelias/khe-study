@@ -36,6 +36,8 @@ Six bindings (plus, minus, times; small and large) share one level.
 
 Number ranges also grow, differently per binding.
 
+Played without an end, a new task ripens at the level the child's answers have brought it to, and the snake keeps its length.
+
 ## Measured against
 
 - Snake and Slither.io: they win on speed and danger. Ours gives a reason to choose where to go.
@@ -52,6 +54,8 @@ Number ranges also grow, differently per binding.
 - Until 2026-12-05: a grid with a quiz sheet on every few apples. Dropped: the sum was a toll between bits of play.
 - 2026-12-05: answers as apples on a grid, the snake crawling by itself, walls and self-crashes. Dropped on 2026-12-24 for free crawling.
 - 2026-12-26: the longest snake shown as the child's record.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the hedgehog slid and the magpie glided. The hedgehog now walks as fast as it goes, and the magpie beats its wings.
+- 2026-12-27: played without an end (`?endless`, from the menu or a round's end), each task as hard as the answers so far make it. The operator tried the draft and had it put live. Worked, if a child starts a second one by itself.
 
 ## Next
 

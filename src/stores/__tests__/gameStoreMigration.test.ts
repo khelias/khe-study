@@ -58,7 +58,8 @@ describe('gameStore persist migration', () => {
     expect(state.activeLearnerProfile.meta.stars).toBe(14);
     expect(state.activeLearnerProfile.meta.stats.collectedStars).toBe(14);
     expect('hearts' in state).toBe(false);
-    expect(state.favouriteGameIds).toEqual(['battlelearn', 'word_cascade']);
+    expect('favouriteGameIds' in state).toBe(false);
+    expect('featuredGameIds' in state).toBe(false);
     expect('playedContentByPack' in state).toBe(false);
     // Legacy `levels` (v4 nested + v5 flat) is folded into the learner's
     // skill mastery so v6 keeps the highest level reached, then dropped from
@@ -380,6 +381,41 @@ describe('gameStore persist migration', () => {
     expect(learner('ott')).toMatchObject(kept);
   });
 
+  it('gives a v21 learner no food for the camp, and keeps everything else', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { food: _food, ...v21 } = createActiveLearnerProfile();
+    const mia = {
+      ...v21,
+      id: 'mia',
+      records: { echo: 6 },
+      guests: { here: ['moose'], owed: 1 },
+      camps: {
+        ...v21.camps,
+        things: { ...v21.camps.things, summer: ['seats'] },
+        sets: 3,
+        owed: 1,
+      },
+      meta: { ...v21.meta, stars: 42 },
+    };
+    const others = [
+      { ...mia, id: 'jaan', food: { berries: 1 } },
+      { ...mia, id: 'ott', food: ['berries', 'dragon', 'nut', 'berries'] },
+    ];
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: { learners: [mia, ...others], activeLearnerId: 'mia', activeLearnerProfile: mia },
+        version: 21,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const learner = (id: string) => useGameStore.getState().learners.find((one) => one.id === id);
+    expect(learner('mia')).toEqual({ ...mia, food: [] });
+    expect(learner('jaan')).toEqual({ ...mia, id: 'jaan', food: [] });
+    expect(learner('ott')).toEqual({ ...mia, id: 'ott', food: ['berries', 'nut'] });
+  });
+
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
     const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
     const { seen: _, ...v14 } = { ...createActiveLearnerProfile(), id: 'mia' };
@@ -551,7 +587,7 @@ describe('gameStore persist migration', () => {
       expect(state.learners[0]?.meta).toEqual(state.activeLearnerProfile.meta);
       expect(state.soundEnabled).toBe(false);
       expect(state.hasSeenTutorial).toBe(true);
-      expect(state.favouriteGameIds).toEqual(['word_builder']);
+      expect('favouriteGameIds' in state).toBe(false);
       expect('playedContentByPack' in state).toBe(false);
       expect(state.demoStarsEnabled).toBe(false);
       const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}').state;

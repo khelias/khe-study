@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canApplyTheme, canPurchaseTheme, isThemeOwned, purchaseTheme } from '../inventory';
+import { canApplyTheme, isThemeOwned, purchaseTheme } from '../inventory';
 import type { ThemeDefinition } from '../types';
 
 function theme(overrides: Partial<ThemeDefinition>): ThemeDefinition {
@@ -70,11 +70,6 @@ describe('purchaseTheme', () => {
 });
 
 describe('ownership checks', () => {
-  it('reports purchasability', () => {
-    expect(canPurchaseTheme({ stars: 30, ownedThemeIds: [] }, 'sea', catalog)).toBe(true);
-    expect(canPurchaseTheme({ stars: 5, ownedThemeIds: [] }, 'sea', catalog)).toBe(false);
-  });
-
   it('treats the default theme as owned', () => {
     expect(isThemeOwned(catalog[0]!, [])).toBe(true);
     expect(isThemeOwned(catalog[1]!, [])).toBe(false);

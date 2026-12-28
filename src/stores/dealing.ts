@@ -44,6 +44,17 @@ export function dealProblem(gameType: string, level: number, rng: RngFunction): 
   }
 }
 
+/** The endless game's problem with one more task of this level; `held` is null for the first. */
+export function dealEndless(
+  held: Problem | null,
+  gameType: string,
+  level: number,
+  rng: RngFunction,
+): Problem | null {
+  const dealt = dealProblem(gameType, level, rng);
+  return dealt && (gameRegistry.get(gameType)?.endless?.(held, dealt) ?? null);
+}
+
 /** The next question on the board `held`, for a game that keeps it; null when it stays as it is. */
 export function dealNextOn(held: Problem, gameType: string, rng: RngFunction): Problem | null {
   const { activeLearnerProfile, getLevelForGame, restedFor } = useGameStore.getState();

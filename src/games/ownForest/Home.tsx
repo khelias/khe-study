@@ -1,9 +1,9 @@
 /** The forest where three ask for help at a time, others pass by, and the book is at the foot. */
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Moon, Sun } from 'lucide-react';
 import { markAsked, markFirst, markNudge, useFirstMove } from '../../components/markFirst';
 import { FlatPiece } from '../../components/world/FlatPiece';
-import { fetchRecording, playMoment, playRecording, playSound } from '../../engine/audio';
+import { playMoment, playSound } from '../../engine/audio';
 import {
   seasonOf,
   YEAR,
@@ -14,7 +14,7 @@ import {
 } from '../../engine/ownForest';
 import { createRng, shuffle } from '../../engine/rng';
 import { useTranslation } from '../../i18n/useTranslation';
-import { callOut, hasVoice, voiceUrl } from './calls';
+import { callOut, hushCall, useVoices } from '../../components/animals/voices';
 import { aboutIn, CAST, member, type Haunt, type Member } from './cast';
 import { RngContext } from './Help';
 import { layForest, onGround, PROMPT, THING_AT } from './layout';
@@ -50,6 +50,9 @@ const OPEN: readonly (readonly [number, number])[] = [
   [0.9, 0.64],
 ];
 
+const ALL = CAST.map(({ id }) => id);
+const NOBODY: readonly string[] = [];
+
 export const Home: React.FC<{
   forest: Forest;
   soundEnabled: boolean;
@@ -68,8 +71,6 @@ export const Home: React.FC<{
   const [book, setBook] = useState(false);
   const [task, setTask] = useState<Need | null>(null);
   const [open, setOpen] = useState<ForestAnimal | null>(null);
-  const hush = useRef<() => void>(() => undefined);
-  useEffect(() => () => hush.current(), []);
   const [seed] = useState(() => Math.floor(rng() * 2 ** 31));
   const [seen] = useState({ met: forest.met, last: forest.last });
   // Those just helped stay on; then come those who were never met, and the rest by chance.
@@ -123,11 +124,9 @@ export const Home: React.FC<{
   );
   // The rest comes behind them, so a deploy under an open app takes nothing away (`sw.ts`).
   useEffect(() => {
-    if (!ready) return;
-    const ids = CAST.map(({ id }) => id);
-    fetchPictures(allUrls(ids));
-    for (const id of ids) if (hasVoice(id)) void fetchRecording(voiceUrl(id));
+    if (ready) fetchPictures(allUrls(ALL));
   }, [ready]);
+  useVoices(ready ? ALL : NOBODY);
 
   const { won, all } = countOf(forest);
   const isFirst = Object.keys(forest.helps).length === 0;
@@ -160,7 +159,7 @@ export const Home: React.FC<{
               nudges={!covered && !locked}
               onAsk={(need) => {
                 if (locked) return;
-                hush.current();
+                hushCall();
                 setOpen(null);
                 setTask(need);
                 playSound('hop', soundEnabled);
@@ -169,10 +168,9 @@ export const Home: React.FC<{
                 setOpen(id);
                 onMeet(id);
                 // One whose voice has been won calls with its own.
-                hush.current();
-                if (hasPart(forest, id, 'voice'))
-                  hush.current = playRecording(voiceUrl(id), soundEnabled);
-                else callOut(id, soundEnabled);
+                hushCall();
+                if (!hasPart(forest, id, 'voice') || !callOut(id, soundEnabled))
+                  playSound('hop', soundEnabled);
               }}
             />
           )

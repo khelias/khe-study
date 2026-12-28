@@ -19,9 +19,9 @@ import {
   type Stuff,
 } from './dam';
 import { useGoRng } from './Help';
-import { look, piece, useLoaded, type Piece } from './pictures';
+import { everyLook, piece, useLoaded, type Piece } from './pictures';
 import { EndCard, Ground, Hand, Prompt, Stage, Walker, type DeedProps, type Size } from './Stage';
-import { useSaid } from './go';
+import { useSaid, useStuck } from './go';
 
 const TICK = 0.1;
 const REACH = 74;
@@ -51,13 +51,7 @@ const HIGH = [38, 66, 94];
 
 export const Beaver: React.FC<DeedProps & { onHeld: () => void }> = (props) => {
   const ready = useLoaded(
-    () => [
-      ...PIECES.map(piece),
-      look('beaver', 'autumn'),
-      look('wolf', 'autumn'),
-      look('wolf', 'autumn', 'left'),
-      look('wolf', 'autumn', 'right'),
-    ],
+    () => [...PIECES.map(piece), ...everyLook('beaver', 'autumn'), ...everyLook('wolf', 'autumn')],
     ['autumn'],
   );
   return <Stage>{(size) => ready && <Stream {...props} size={size} />}</Stage>;
@@ -75,27 +69,38 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
   const text = useTranslation().games.own_forest;
   const rng = useGoRng();
   const [dam, setDam] = useState<Dam>(() => startDam(level, rng));
-  const [chosen, setChosen] = useState<Stuff | null>(null);
+  /** What is in hand: mud, until a log is taken. */
+  const [chosen, setChosen] = useState<Stuff>('mud');
   /** The first leak is stopped, so the hand goes. */
   const [knows, setKnows] = useState(false);
-  const [said, setSaid] = useSaid<'mud' | 'log'>(2600);
+  const [said, setSaid] = useSaid<'mud' | 'log' | 'gnaw'>(2600);
+  /** The leak that mud did not stop; it shows what it takes. */
+  const [wants, setWants] = useSaid<number>(2600);
   const [falls, setFalls] = useState(0);
   const [bit, setBit] = useState(0);
+  /** Whatever the child does begins the wait for the helping hand anew. */
+  const [moves, setMoves] = useState(0);
+  const [holds, setHolds] = useState(false);
+  const moved = (holding: boolean) => {
+    setHolds(holding);
+    setMoves((n) => n + 1);
+  };
   const [end, setEnd] = useState<'no' | 'wolf' | 'leaves' | 'card'>('no');
   const box = useRef<HTMLDivElement>(null);
   const held = isHeld(dam);
+  /** A leak was stopped and a tree felled, so the child knows both; until then nothing grows worse. */
+  const taught = knows && falls > 0;
 
   useEffect(() => {
     if (held) return;
     const timer = setInterval(() => {
-      // Nothing grows worse until the child has found out what to do.
       if (!document.hidden)
         setDam((one) =>
-          knows ? flow(one, TICK, level, rng) : { ...one, water: Math.min(14, one.water + 0.25) },
+          taught ? flow(one, TICK, level, rng) : { ...one, water: Math.min(14, one.water + 0.25) },
         );
     }, TICK * 1000);
     return () => clearInterval(timer);
-  }, [held, knows, level, rng]);
+  }, [held, taught, level, rng]);
 
   const mark = markOf(dam.water);
   const wasMark = useRef(mark);
@@ -126,34 +131,46 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
 
   const { width, height } = size;
   const low = isLow(size);
-  const unit = Math.min(width / 452, (height - (low ? 60 : 96)) / 560);
-  const edge = height * (low ? 0.3 : 0.31);
+  const edge = height * (low ? 0.3 : height > width ? 0.36 : 0.31);
+  // Under the dam is room for what stops the leaks; on a phone on its side that stands beside it.
+  const beside = low && width >= 640;
+  const under = Math.min(240, height * 0.34);
+  const unit = beside
+    ? Math.min((height - edge - 45) / 218, (width - 380) / 442)
+    : Math.min((height - edge - under) / 218, width / 452, 1.9);
   const foot = edge + 218 * unit;
   const middle = width / 2;
   const top = HIGH[mark]!;
   const lake = held || dam.water >= 80 ? 3 : dam.water >= 45 ? 2 : dam.water >= 12 ? 1 : 0;
-  const floor = height - 14;
-  const room = floor - foot;
-  const stuff = Math.min(unit, room / 178, 1.25);
+  const floor = Math.min(height - 14, foot + 260);
+  const stuff = beside ? 0.85 : Math.min((floor - foot) / 178, width / 330, 1.35);
   const leakAt = (at: number) => ({
     x: middle + (at - (PLACES - 1) / 2) * 64 * unit,
     y: foot - (top * (at % 2 ? 0.44 : 0.7) + 2) * unit,
   });
-  const tree = { x: Math.max(width * 0.17, 46 * stuff), y: floor - 6 };
-  const pile = { x: width * 0.55, y: floor - 26 * stuff };
-  const mud = { x: width - Math.max(width * 0.14, 52), y: floor - 24 * stuff };
+  // The tree stands so that it falls on the logs.
+  const apart = Math.min(width * 0.31, 172 * stuff);
+  const tree = { x: beside ? 84 : middle - apart, y: floor };
+  const pile = { x: beside ? 166 : middle, y: floor };
+  const mud = { x: beside ? width - 110 : middle + apart, y: floor };
+
+  /** How high the water is, by the lake, with the house it must reach on top. */
+  const post = { x: Math.max(30, middle - 240 * unit), y: foot - 200 * unit };
 
   const stop = (id: number, what: Stuff) => {
     const { dam: next, holds } = plug(dam, id, what);
     if (!holds) {
       const { size: big } = dam.leaks.find((leak) => leak.id === id) ?? {};
       playSound('splash', soundEnabled);
-      if (what === 'mud' && big && big > 1) setSaid('mud');
+      if (what === 'mud' && big && big > 1) {
+        setSaid('mud');
+        setWants(id);
+      }
       return;
     }
     setDam(next);
     setKnows(true);
-    setChosen(null);
+    setChosen('mud');
     playSound(what === 'mud' ? 'puff' : 'lay', soundEnabled);
     if (next.leaks.length < dam.leaks.length) playMoment('right', soundEnabled, 0.1);
   };
@@ -171,7 +188,7 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
     const from = box.current!.getBoundingClientRect();
     const near =
       event.detail > 0 ? nearest(event.clientX - from.left, event.clientY - from.top) : null;
-    stop(near ? near.leak.id : id, chosen ?? 'mud');
+    stop(near ? near.leak.id : id, chosen);
   };
   const bite = () => {
     if (held) return;
@@ -186,6 +203,10 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
     if (next.logs > dam.logs) setFalls((n) => n + 1);
   };
   const first = dam.leaks[0];
+  const large = dam.leaks.find((leak) => leak.size > 1);
+  const stuck = useStuck(`${large?.id} ${moves}`, held || holds || !taught || !large, 4000);
+  /** Only the tree helps now. */
+  const gnaws = !held && knows && (!taught || (dam.logs === 0 && large !== undefined));
 
   return (
     <div
@@ -193,6 +214,10 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
       data-testid="deed-dam"
       data-water={Math.round(dam.water)}
       className="absolute inset-0 isolate touch-none"
+      onPointerDownCapture={() => moved(true)}
+      onPointerUpCapture={() => moved(false)}
+      onPointerCancelCapture={() => moved(false)}
+      onKeyDownCapture={() => moved(false)}
     >
       <Ground layout={{ clearing: clearingFrom(size, edge), unit }} season="autumn" things={[]} />
       {([0, 1, 2, 3] as const).map((n) => (
@@ -214,11 +239,13 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
       <Walker
         id="beaver"
         season="autumn"
-        x={middle + (held ? 28 : -6) * unit}
-        y={foot - (lake > 1 ? 118 : 104) * unit}
-        size={unit * 0.62}
-        z={5}
-        act={held ? 'sing' : 'idle'}
+        x={knows && !held ? tree.x - 20 * stuff : middle + (held ? 28 : -6) * unit}
+        y={knows && !held ? tree.y - 12 * stuff : foot - (lake > 1 ? 118 : 104) * unit}
+        size={Math.max(unit * 0.66, stuff * 0.72)}
+        z={knows ? 14 : 5}
+        pace={220}
+        act={held ? 'sing' : gnaws || dam.bites > 0 ? 'eat' : 'idle'}
+        className="pointer-events-none"
       />
       {held && (
         <Walker
@@ -285,6 +312,15 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
                   zIndex: 9,
                 }}
               />
+              {wants === leak.id && leak.size > 1 && (
+                <span
+                  aria-hidden
+                  className="deed-wants"
+                  style={{ left: x, top: y - 6, zIndex: 12 }}
+                >
+                  <FlatPiece {...piece('log-2')} x={43} y={37} size={0.6} />
+                </span>
+              )}
               <button
                 type="button"
                 data-testid="deed-leak"
@@ -297,20 +333,26 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
             </React.Fragment>
           );
         })}
-      <span
-        aria-hidden
-        className="deed-gauge"
-        style={{
-          left: 14,
-          top: edge - 6,
-          height: Math.max(90, foot - edge - 40 * unit),
-          zIndex: 12,
-        }}
-      >
-        <i style={{ height: `${dam.water}%` }} />
-        <b style={{ bottom: '33%' }} />
-        <b style={{ bottom: '66%' }} />
-      </span>
+      {!held && (
+        <>
+          <span
+            aria-hidden
+            className="deed-gauge"
+            style={{ left: post.x - 9, top: post.y, height: 120 * unit, zIndex: 12 }}
+          >
+            <i style={{ height: `${dam.water}%` }} />
+            <b style={{ bottom: '33%' }} />
+            <b style={{ bottom: '66%' }} />
+          </span>
+          <FlatPiece
+            {...piece('lodge-wet')}
+            x={post.x - 4}
+            y={post.y - 8}
+            size={0.26}
+            style={{ zIndex: 12 }}
+          />
+        </>
+      )}
 
       <button
         type="button"
@@ -318,20 +360,25 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
         aria-label={text.dam.tree}
         className="absolute"
         style={{
-          left: tree.x - 44,
-          top: tree.y - 150 * stuff,
-          width: 88,
+          left: tree.x - (TILE.wide / 2) * stuff,
+          top: tree.y - 154 * stuff,
+          width: TILE.wide * stuff,
           height: 154 * stuff,
           zIndex: 13,
         }}
         onClick={bite}
       >
+        <span
+          aria-hidden
+          className={`deed-heap inset-x-0 bottom-0 ${gnaws ? 'deed-heap-on deed-calls' : ''}`}
+          style={{ height: TILE.tall * stuff }}
+        />
         {falls > 0 && (
           <span
             key={`fell ${falls}`}
             aria-hidden
             className="deed-fells absolute"
-            style={{ left: 44, top: 150 * stuff }}
+            style={{ left: 62 * stuff, top: 142 * stuff }}
           >
             <FlatPiece {...piece('tree-2-2')} x={0} y={0} size={stuff * 0.92} />
           </span>
@@ -339,7 +386,7 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
         <span
           key={`tree ${falls}`}
           className={`absolute ${falls ? 'deed-grows' : ''}`}
-          style={{ left: 44, top: 150 * stuff }}
+          style={{ left: 62 * stuff, top: 142 * stuff }}
         >
           <span key={bit} className={`absolute ${bit ? 'deed-shakes' : ''}`}>
             <FlatPiece
@@ -356,22 +403,30 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
         at={pile}
         size={stuff}
         chosen={chosen === 'log'}
-        off={held || dam.logs === 0}
+        quiet={gnaws}
+        off={held}
         count={dam.logs}
-        onChoose={() => setChosen(chosen === 'log' ? null : 'log')}
-        onDrop={dropAt(pile, 'log')}
+        onChoose={() => (dam.logs > 0 ? setChosen('log') : setSaid('gnaw'))}
+        onDrop={dropAt(middleOf(pile, stuff), 'log')}
       />
       <Heap
         what="mud"
         at={mud}
         size={stuff}
-        chosen={chosen === 'mud'}
+        chosen={chosen === 'mud' && !held}
+        quiet={gnaws}
         off={held}
         count={1}
-        onChoose={() => setChosen(chosen === 'mud' ? null : 'mud')}
-        onDrop={dropAt(mud, 'mud')}
+        onChoose={() => setChosen('mud')}
+        onDrop={dropAt(middleOf(mud, stuff), 'mud')}
       />
-      {!knows && first && <Hand from={mud} to={leakAt(first.at)} z={40} />}
+      {!knows && first && <Hand from={middleOf(mud, stuff)} to={leakAt(first.at)} z={40} />}
+      {gnaws && (!taught || stuck) && (
+        <Hand from={{ x: tree.x + 18 * stuff, y: tree.y - 50 * stuff }} z={40} />
+      )}
+      {stuck && large && dam.logs > 0 && (
+        <Hand from={middleOf(pile, stuff)} to={leakAt(large.at)} z={40} />
+      )}
       <Prompt
         say={
           held
@@ -380,7 +435,9 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
               ? text.dam.needsLog
               : said === 'log'
                 ? text.dam.enoughLogs
-                : text.dam.hold
+                : gnaws || said === 'gnaw'
+                  ? text.dam.gnaw
+                  : text.dam.hold
         }
         more={held ? undefined : said === 'mud' && dam.logs === 0 ? text.dam.gnaw : undefined}
         onQuit={onQuit}
@@ -399,23 +456,31 @@ const Stream: React.FC<DeedProps & { size: Size; onHeld: () => void }> = ({
   );
 };
 
+const TILE = { wide: 88, tall: 86 };
+const middleOf = ({ x, y }: { x: number; y: number }, size: number) => ({
+  x,
+  y: y - (TILE.tall / 2) * size,
+});
+
 /** What the beaver works with: it is dragged to a leak, or chosen and the leak then tapped. */
 const Heap: React.FC<{
   what: Stuff;
   at: { x: number; y: number };
   size: number;
   chosen: boolean;
+  /** Something else is the one thing to press now, so it has no ring. */
+  quiet: boolean;
   off: boolean;
   count: number;
   onChoose: () => void;
   onDrop: (dx: number, dy: number) => void;
-}> = ({ what, at, size, chosen, off, count, onChoose, onDrop }) => {
+}> = ({ what, at, size, chosen, quiet, off, count, onChoose, onDrop }) => {
   const text = useTranslation().games.own_forest.dam;
-  const { drag, handlers, wasDrag } = useDrag(!off, onDrop);
-  const tall = Math.max(56, 58 * size);
-  const wide = Math.max(64, 84 * size);
+  const { drag, handlers, wasDrag } = useDrag(!off && count > 0, onDrop);
+  const [wide, tall] = [TILE.wide * size, TILE.tall * size];
+  const from = middleOf(at, size);
   const drawn = what === 'mud' ? piece('mud') : piece('log-2');
-  const big = what === 'mud' ? 1.5 * size : 0.68 * size;
+  const big = (what === 'mud' ? 1.7 : 0.62) * size;
   return (
     <>
       <button
@@ -424,10 +489,10 @@ const Heap: React.FC<{
         aria-label={what === 'mud' ? text.mud : text.log}
         aria-pressed={chosen}
         disabled={off}
-        className={`deed-heap touch-none ${chosen ? 'deed-heap-on' : ''}`}
+        className={`deed-heap touch-none ${chosen && !quiet ? 'deed-heap-on' : ''}`}
         style={{
           left: at.x - wide / 2,
-          top: at.y - tall * 0.62,
+          top: at.y - tall,
           width: wide,
           height: tall,
           zIndex: 13,
@@ -436,24 +501,34 @@ const Heap: React.FC<{
         {...handlers}
       >
         {what === 'mud' ? (
-          <FlatPiece {...drawn} x={wide / 2} y={tall * 0.74} size={big} />
+          <FlatPiece {...drawn} x={wide / 2} y={tall * 0.68} size={big} />
         ) : (
-          Array.from({ length: MOST_LOGS }, (_, i) => (
-            <FlatPiece
-              key={i}
-              {...drawn}
-              x={wide / 2 + (i === 2 ? 0 : (i - 0.5) * 6)}
-              y={tall * 0.86 - i * 13 * size}
-              size={big * 0.92}
-              className={i < count ? '' : 'opacity-20'}
-            />
-          ))
+          Array.from({ length: MOST_LOGS }, (_, i) =>
+            i < count ? (
+              <FlatPiece
+                key={i}
+                {...drawn}
+                x={wide / 2}
+                y={tall - (6 + i * 26) * size}
+                size={big}
+              />
+            ) : (
+              <span
+                key={i}
+                className="deed-room"
+                style={{ inset: `auto ${9 * size}px ${(7 + i * 26) * size}px`, height: 20 * size }}
+              />
+            ),
+          )
         )}
       </button>
       {drag && (
         <span
           className="absolute left-0 top-0"
-          style={{ transform: `translate(${at.x + drag.dx}px, ${at.y + drag.dy}px)`, zIndex: 41 }}
+          style={{
+            transform: `translate(${from.x + drag.dx}px, ${from.y + drag.dy}px)`,
+            zIndex: 41,
+          }}
         >
           <FlatPiece {...drawn} x={0} y={10} size={big * 1.1} />
         </span>

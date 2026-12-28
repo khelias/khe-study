@@ -12,8 +12,8 @@ import {
 import { STAGE } from '../src/learner';
 import { APP_KEY } from '../src/games/data';
 
-async function openTrain(page: Page): Promise<void> {
-  await page.goto('/study/games/pattern?seed=5');
+async function openTrain(page: Page, more = ''): Promise<void> {
+  await page.goto(`/games/pattern?seed=5${more}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
@@ -135,12 +135,12 @@ test('three sizes and every car can be reached on every screen', async ({ page }
   await checkEveryScreen(page, CONTROLS, 'the family');
 });
 
-test('from grade 2 on two trains carry a family, and the second one hides under leaves', async ({
+test('the draft at ?proov: two trains carry a family, and the second one hides under leaves', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await seedForPlay(page, inGrade2(7));
-  await openTrain(page);
+  await openTrain(page, '&proov');
   const says = page.getByTestId('world-stage').getByRole('status');
   const done = page.getByTestId('round-goal').locator('.bg-study');
   for (let train = 1; train <= 4; train++) {
@@ -188,7 +188,7 @@ test('a song laid on the board is kept, sung at home after a reload, and thrown 
   await expect(page.getByTestId('world-prompt')).toHaveText('Laul ootab sind laagris!');
   expect((await stored(page)).songs).toHaveLength(1);
 
-  await page.goto('/study/');
+  await page.goto('/');
   await page.reload();
   await page.getByTestId('my-song').click();
   await expect(page.getByTestId('choir-singer')).toHaveCount(2);

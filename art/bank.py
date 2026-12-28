@@ -154,14 +154,14 @@ def stump(x, y, r):
     return (x, y, height(x, y) + 0.09), r
 
 
-def tent(x, y, turn=0.35, s=1):
+def tent(x, y, turn=0.35, s=1, colour="e08a2e"):
     o = at(x, y)
     bm = bmesh.new()
     corners = ((-0.2, -0.16, 0), (0.2, -0.16, 0), (0, -0.16, 0.29), (-0.2, 0.2, 0), (0.2, 0.2, 0), (0, 0.2, 0.29))
     v = [bm.verts.new([c * s for c in p]) for p in corners]
     for f in ((0, 3, 5, 2), (1, 2, 5, 4), (3, 4, 5), (0, 1, 2)):
         bm.faces.new([v[i] for i in f])
-    fin(bm, mat("e08a2e", 0.8), "tent", o, (0, 0, -0.01), (0, 0, turn))
+    fin(bm, mat(colour, 0.8), "tent", o, (0, 0, -0.01), (0, 0, turn))
 
 
 def fire(x, y):

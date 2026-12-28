@@ -171,18 +171,18 @@ const following = (song: Song, tasks: readonly SongTask[], grown: boolean): Song
 export const familyOf = ({ own, echo }: Song, task: SongTask): FillTrain | null =>
   !own && !echo && task.kind === 'fill' && task.cast ? task : null;
 
-/** Whether these are the seats of that train: another school stage since has other trains. */
+/** Whether these are the seats of that train: the draft has other trains than the game. */
 const areOf = (seats: Seats, task: SongTask): boolean =>
   task.kind === 'swap' || seatsOf(task).every((who, i) => !who || seats[i] === who);
 
 /** A round left before its end: a train that was right is over, and one that halted is mended. */
 const goOn = (song: Song, tasks: readonly SongTask[], grown: boolean): Song => {
-  const { phase, turn, own, seats, echo, left } = song;
+  const { phase, turn, own, seats, echo } = song;
   const task = tasks[turn]!;
-  const rests = { sings: null, leaving: [], puffs: [], lit: null };
-  const train = left ?? (own || echo ? null : seats);
-  // A train that was right is over at any stage.
-  if (phase !== 'joy' && train && !areOf(train, task)) return fresh(tasks, turn, grown);
+  const left = song.left && !areOf(song.left, task) ? seatsOf(task) : song.left;
+  const rests = { sings: null, leaving: [], puffs: [], lit: null, left };
+  // A train that was right is over, also when another has come in its place.
+  if (phase !== 'joy' && !own && !echo && !areOf(seats, task)) return fresh(tasks, turn, grown);
   if (echo) {
     // The same song once more, unless it is over or the child is at another school stage by now.
     const over = phase === 'slip' || phase === 'whole' || !grown;

@@ -4,10 +4,10 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animal } from '../../components/animals/Animal';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { markFirst, useFirstMove } from '../../components/markFirst';
 import { Leaves } from '../../components/animals/Leaves';
 import { OnClearing } from '../../components/oak/Clearing';
-import { Piece } from '../../components/oak/Piece';
 import { Thing } from '../../components/pictures/Thing';
 import { PaidHintButtons } from '../../components/shared';
 import { FlatPiece } from '../../components/world/FlatPiece';
@@ -318,8 +318,8 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                   className="absolute left-0 top-0"
                   style={{ transform: step({ ...home, scale: 1 }), zIndex: OVER }}
                 >
-                  <Piece
-                    name={phase === 'leap' && spot ? leaperFacing(home, spot) : 'squirrel-happy'}
+                  <Animal
+                    name={phase === 'leap' && spot ? leaperFacing(home, spot) : 'squirrel'}
                     x={0}
                     y={0}
                     size={SIZE.squirrel * unit}
@@ -327,13 +327,13 @@ export const SentenceLogicView: React.FC<SentenceLogicViewProps> = ({
                 </div>
               )}
               {spot && (phase === 'caught' || phase === 'safe') && (
-                <Piece
-                  name={phase === 'safe' ? 'squirrel-happy' : 'squirrel-oops'}
+                <Squirrel
+                  wrong={phase === 'caught'}
+                  cheers={phase === 'safe'}
+                  className="hide-pops"
                   x={spot.x}
                   y={spot.y}
                   size={SIZE.squirrel * unit}
-                  act={phase === 'safe' ? 'sing' : undefined}
-                  className={phase === 'safe' ? 'world-hop' : 'hide-pops'}
                   style={{ zIndex: spot.z + 60 }}
                 />
               )}

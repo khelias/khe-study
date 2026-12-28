@@ -135,11 +135,27 @@ export const et = {
   // Menu
   menu: {
     title: 'Lallipall',
+    siteTitle: 'Lallipall: õppemängud lastele',
     stats: 'Tulemused',
     settings: 'Seaded',
     sound: 'Heli',
     stars: 'Tähed',
-    favourites: 'Lemmikud',
+    games: 'Mängud',
+    yourGames: 'Sinu mängud',
+    moreGames: 'Veel mänge',
+  },
+
+  // Drafts a child may try beside the live game
+  drafts: {
+    title: 'Proovi uut',
+    lallipall: {
+      title: 'Lallipall ja sõbrad',
+      desc: 'Pane sõber rajale ja Lallipall saab tema oskuse.',
+    },
+    pattern: {
+      title: 'Laulurongi pere',
+      desc: 'Rongis sõidab üks pere: väike laulab kõrgelt, suur madalalt.',
+    },
   },
 
   // Game
@@ -305,12 +321,9 @@ export const et = {
     deleteProgress: 'Kustuta kõik tulemused',
     newGame: 'Uus',
     language: 'Keel',
-    editFavourites: 'Muuda lemmikuid',
-    editFavouritesTitle: 'Vali lemmikud',
-    save: 'Salvesta',
-    choosePack: 'Vali harjutus',
-    packCount_one: '{count} harjutus',
-    packCount_other: '{count} harjutust',
+    showAllPacks: 'Näita kõiki',
+    numbersTo: 'kuni {count}',
+    packCount: '{count} harjutust',
     learnersHeading: 'Mängija',
     addLearner: 'Lisa mängija',
     addLearnerTitle: 'Lisa mängija',
@@ -504,6 +517,11 @@ export const et = {
         'Puuduta ekraani, kui Lallipall lendab, siis hüppab ta õhus veel korra.',
         'Sama tõmme annab alati sama lennu. Kui läks natuke mööda, muuda ainult natuke.',
         'Kui saad kõik kastid maha ühe või kahe viskega, saad kuldse kasti. Nupust Rajad saad läbitud rada uuesti proovida.',
+      ],
+      forest_choir: [
+        'Puuduta kõrva, siis kuuled igaüht eraldi.',
+        'Kui puudutad valet looma, teeb tema ka häält. Kuula, mis vahe neil on!',
+        'Alguses hüüavad öised loomad. Koidikul ärkavad linnud.',
       ],
       own_forest: [
         'Puuduta looma, kellel on pea kohal mull. Ta räägib, millega saad teda aidata.',
@@ -774,6 +792,25 @@ export const et = {
     pick: 'Mille me laagrisse paneme?',
     pickLast: 'Laagri viimane asi!',
     invite: 'Kelle kutsume külla?',
+    /** Over the edge of a camp wider than the screen. */
+    look: { right: 'Vaata edasi', left: 'Vaata tagasi' },
+    /** What an animal of the camp is given to eat. */
+    food: {
+      asks: 'Tõime süüa! Kes mida sööb?',
+      eats: 'Nämm, kui hea!',
+      never: '{who} ei söö {food}. Kes sööb?',
+      later: '{who} praegu ei taha. Kes sööb?',
+    },
+    /** Who lives there, besides the guests. */
+    animals: {
+      bear: 'Karu',
+      hare: 'Jänes',
+      hedgehog: 'Siil',
+      owl: 'Öökull',
+      fox: 'Rebane',
+      frog: 'Konn',
+      squirrel: 'Orav',
+    },
     guests: {
       moose: 'Põder',
       lynx: 'Ilves',
@@ -887,6 +924,10 @@ export const et = {
   parent: {
     focus: 'Mida laps harjutab',
     howItWorks: 'Kuidas mängud töötavad',
+    byTopic: 'Õppemängud teemade kaupa',
+    paste: 'Kleebi mänguseis',
+    pasted: 'Mänguseis on nüüd siin.',
+    pasteFailed: 'Kopeeritud tekst ei ole Lallipalli mänguseis.',
     entry: 'Lapsevanemale',
     who: 'Kes mängib',
     practice: 'Harjutamine',
@@ -1086,8 +1127,6 @@ export const et = {
     },
     // From grade 2 on, in place of the same levels above: the last song is repeated.
     'pattern:grade2': {
-      7: 'loomad lehtede all, kelle tunned ära kuulmise järgi',
-      10: 'lehtede all laulab kolm eri häält',
       13: 'kolm ühesugust järjest, ja viimast laulu kordad ainult kuulmise järgi',
     },
     memory_math: {
@@ -1122,6 +1161,15 @@ export const et = {
       7: 'kaks abilist ühel rajal',
       8: 'kõige rohkem kaste',
       9: 'rajad teistpidi ja igal pool tuul',
+    },
+    forest_choir: {
+      2: 'kaks looma, üks teise järel',
+      3: 'kaks looma korraga',
+      5: 'kes hüüab enne, kes pärast',
+      7: 'keegi jääb vait',
+      9: 'kolm looma korraga',
+      11: 'sarnased hääled',
+      13: 'neli looma korraga',
     },
     own_forest: {
       4: 'raskemad ülesanded, näiteks rohkem jälgi ja vähem vihjeid',
@@ -1209,6 +1257,20 @@ export const et = {
     },
   },
 
+  // The endless game (`src/engine/climb.ts`)
+  endless: {
+    name: 'Lõputu mäng',
+    how: 'Mängid, kuni elud saavad otsa. Raskem ülesanne annab rohkem punkte.',
+    best: 'Sinu rekord on {count}.',
+    usual: 'Tavaline mäng',
+    counted: 'Üks laagri mäng tehtud!',
+    over: 'Mäng läbi!',
+    broken: 'Sinu uus rekord!',
+    got: 'Sinu punktid',
+    right: 'Õigeid vastuseid: {count}.',
+    points: 'Punktid',
+    pointsOf: 'Punktid: {count}. Rekord: {best}.',
+  },
   roundEnd: {
     reachedTitle: 'Tehtud!',
     lostTitle: 'Elud said otsa',
@@ -1286,7 +1348,7 @@ export const et = {
       gameDescription:
         'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Noodiga nupust saad teha oma laulu ja selle alles jätta.',
       gameDescriptionGrade2:
-        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Vahel sõidab rongis ühe looma pere: väike laulab kõrgelt ja suur madalalt. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Viimast laulu laulad loomadele järele ja see läheb iga korraga pikemaks. Noodiga nupust saad teha oma laulu ja selle alles jätta, kõrvaga nupust saad kohe järele laulda.',
+        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Viimast laulu laulad loomadele järele ja see läheb iga korraga pikemaks. Noodiga nupust saad teha oma laulu ja selle alles jätta, kõrvaga nupust saad kohe järele laulda.',
       hintPlace: 'Näita õiget kohta',
       listen: 'Kuula laulu!',
       repeats: 'Pane tähele, kuidas see kordub.',
@@ -1329,19 +1391,19 @@ export const et = {
         choose: 'Vali ise, keda viskad',
         whom: 'Keda viskad?',
         names: {
-          krastu: 'Krästu',
-          nunnu: 'Nunnu',
-          ossu: 'Ossu',
+          krastu: 'Krästupall',
+          nunnu: 'Nunnupall',
+          ossu: 'Ossupall',
           lalli: 'Lallipall',
-          muki: 'Muki',
-          liisu: 'Liisu',
+          muki: 'Mukipall',
+          liisu: 'Liisupall',
         },
         does: {
-          krastu: 'Kastid jäävad Krästu külge kinni.',
-          nunnu: 'Nunnu kiiver lõhub müüri.',
-          ossu: 'Ossust saab kolm lihapalli.',
-          muki: 'Muki peatab aja.',
-          liisu: 'Liisu hõljub juuste all.',
+          krastu: 'Kastid jäävad Krästupalli külge kinni.',
+          nunnu: 'Nunnupalli kiiver lõhub müüri.',
+          ossu: 'Ossupallist saab kolm lihapalli.',
+          muki: 'Mukipall peatab aja.',
+          liisu: 'Liisupall hõljub juuste all.',
         },
         touch: {
           krastu: 'Puuduta, kui kastid on küljes!',
@@ -1350,7 +1412,7 @@ export const et = {
           muki: 'Puuduta!',
           liisu: 'Hoia sõrme ekraanil ja juhi teda!',
         },
-        point: 'Näita, kuhu Muki lendab!',
+        point: 'Näita, kuhu Mukipall lendab!',
         field: 'Mänguväli. Tühik teeb nipi, nooleklahvid juhivad.',
         came: '{name} tuli sulle appi!',
       },
@@ -1449,6 +1511,31 @@ export const et = {
       noWebgl: 'See mäng selles seadmes ei tööta. Vali mõni teine!',
       notHere: 'Mäng ei läinud käima. Kas internet on olemas?',
       tryAgain: 'Proovi uuesti',
+    },
+    forest_choir: {
+      title: 'Öine metsakoor',
+      desc: 'Arva hääle järgi, kes pimedas hüüab',
+      gameDescription:
+        'Mets on pime, aga loomad hüüavad. Puuduta neid, keda kuuled, ja nad tulevad lõkke äärde. Hommikuks on sul oma metsakoor.',
+      hintWho: 'Näita, keda puudutada',
+      who: 'Kes hüüab? Puuduta teda!',
+      all: 'Puuduta kõiki, keda kuuled!',
+      order: 'Kes hüüab enne? Puuduta järjekorras!',
+      sing: 'Kuula, kes laulavad.',
+      cloud: 'Suur pilv läheb üle…',
+      silent: 'Üks jäi vait. Kes?',
+      left: 'Leia veel {count}',
+      someone: 'keegi {does}',
+      found: '{who} {does}!',
+      wrong: '{who} {does} nii. Kuula veel!',
+      later: '{who} hüüab hiljem. Kes on enne?',
+      still: '{who} laulab ikka.',
+      fell: '{who} jäi vait!',
+      dawn: 'Läheb valgeks, linnud ärkavad.',
+      yours: 'See on sinu metsakoor!',
+      touch: 'Puuduta looma: ta hüüab või jääb vait.',
+      hear: 'Kuula igaüht eraldi',
+      done: 'Valmis',
     },
     own_forest: {
       title: 'Oma mets',
@@ -2202,7 +2289,7 @@ export const et = {
         desc: 'Neli heledat nurka ja keskel kolm tähte reas nagu vöö.',
         folk: 'Koot ja Reha; vöö: Oda, Sandisauad, Moosese kepp',
         story:
-          'Vanad eestlased nägid Orionis viljapeksu tööriistu, koodi ja reha. Kui Koodid ja Rehad mardipäeva ajal hommikuks looja läksid, oodati head viljaaastat.',
+          'Vanad eestlased nägid Orionis viljapeksu tööriistu, koodi ja reha. Kui Koodid ja Rehad mardipäeva ajal hommikuks looja läksid, oodati head vilja-aastat.',
       },
       cygnus: {
         name: 'Luik',

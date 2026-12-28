@@ -9,8 +9,9 @@ export const Hop: React.FC<{
   /** Its feet, where they are not at the corner it hangs from. */
   feet?: { x: number; y: number };
   className?: string;
+  style?: React.CSSProperties | undefined;
   children: React.ReactNode;
-}> = ({ on, up, note = 0, feet, className = 'absolute left-0 top-0', children }) => (
+}> = ({ on, up, note = 0, feet, className = 'absolute left-0 top-0', style, children }) => (
   <span
     className={`${className} ${on ? 'rider-sings' : ''}`}
     // By another name the hop starts anew, and the animal need not be drawn again, which blinks.
@@ -19,6 +20,7 @@ export const Hop: React.FC<{
       {
         '--up': `${-up}px`,
         transformOrigin: feet && `${feet.x}px ${feet.y}px`,
+        ...style,
       } as React.CSSProperties
     }
   >

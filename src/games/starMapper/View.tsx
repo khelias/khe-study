@@ -9,6 +9,7 @@ import { HandOver } from '../../components/world/HandOver';
 import { WorldFrame } from '../../components/world/WorldFrame';
 import { getPackItems } from '../../curriculum';
 import { ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK } from '../../curriculum/packs/astronomy/visibleFromEstonia';
+import { stripOf } from '../../engine/alive';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -263,7 +264,7 @@ const Camp: React.FC<{
   sings: boolean;
 }> = ({ stage: { width, height }, campRef, sings }) => {
   const scale = Math.max(width / CAMP.width, Math.min(0.9, Math.max(0.45, height / 1100)));
-  const [left, , wide, high, frames] = OWL.place;
+  const [left = 0, , wide = 0, high = 0]: readonly number[] = OWL.box;
   // The owl is drawn 230 units to a Blender unit, and stands as high as the camp says one is there.
   const owl = CAMP.owl.size / 230;
   return (
@@ -295,7 +296,7 @@ const Camp: React.FC<{
         />
         <Drawn
           url={OWL.url}
-          frames={frames}
+          strip={stripOf(OWL.box)}
           act={sings ? 'sing' : 'idle'}
           style={{
             left: CAMP.owl.x + left * owl,

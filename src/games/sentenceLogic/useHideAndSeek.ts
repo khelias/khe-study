@@ -45,12 +45,12 @@ const LASTS: Partial<Record<Phase, number>> = {
   found: 1.3,
   other: 1.5,
   turn: 1.4,
-  leap: 0.65,
+  leap: 1.05,
   caught: 2.6,
   safe: 2,
 };
 /** The fox on its way to a heap, nosing at it, and all of it until it goes on. */
-const LOOK = { walk: 0.8, nose: 1.1, all: 1.7 };
+const LOOK = { walk: 1.3, nose: 1.6, all: 2.2 };
 
 /** `move` puts the squirrel and the fox at a share of their way; on every frame, past React. */
 export function useHideAndSeek(

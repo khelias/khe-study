@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react';
-import { Outlet, Routes, Route } from 'react-router-dom';
+import { Navigate, Outlet, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './engine/errorBoundary';
 import { ErrorPage } from './features/error/ErrorPage';
 import { usePlaySessionStore } from './stores/playSessionStore';
@@ -41,6 +41,7 @@ const App: React.FC = () => (
           <Route path="/map/:place" element={<CampScreen />} />
           <Route path="/album" element={<AlbumScreen />} />
           <Route path="/parent" element={<ParentScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         <Route path="/games/:gameSlug" element={<GameRoute />} />
       </Routes>

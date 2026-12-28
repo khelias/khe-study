@@ -91,8 +91,8 @@ export interface Offered<Id extends string> {
   id: Id;
   name: string;
   picture: React.ReactNode;
-  /** Its picture in the camp, where it is as soon as it is picked: fetched while the child thinks. */
-  url: string;
+  /** Its pictures in the camp, where it is as soon as it is picked: fetched while the child thinks. */
+  urls: readonly string[];
   /** Has it come; false when it was not on offer any more. */
   take: () => boolean;
 }
@@ -111,7 +111,7 @@ export const Pick = <Id extends string>({
   onPick: (one: Offered<Id>) => void;
 }): React.ReactElement => {
   const { formatText } = useProfileText();
-  usePictures(offer.map(({ url }) => url));
+  usePictures(offer.flatMap(({ urls }) => urls));
   return (
     <section data-testid="camp-pick" aria-labelledby="pick-title" className="text-center">
       <Says id="pick-title" asks>
@@ -178,18 +178,22 @@ export const NextGames: React.FC<{
   /** What the set brings, and a word before it for a child who is here for the first time. */
   line: string;
   welcome: string | null;
+  /** The line is about food in the camp and not about what the set brings. */
+  feeds?: boolean;
   onPlay: (slot: number, gameId: string) => void;
   /** The place whose game the child picks. */
   onChoose: (slot: number) => void;
   onGo: () => void;
-}> = ({ path, next, line, welcome, onPlay, onChoose, onGo }) => {
+}> = ({ path, next, line, welcome, feeds = false, onPlay, onChoose, onGo }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   return (
     <section>
       <div className="flex items-center gap-2 pl-1 sm:justify-center sm:gap-3 low:justify-start">
-        <Thing name="gift" size={64} className="-my-2 squat:size-12" />
-        <div>
+        {!feeds && <Thing name="gift" size={64} className="-my-2 squat:size-12" />}
+        <div
+          className={feeds ? 'flex min-h-12 flex-1 items-center justify-center text-center' : ''}
+        >
           <Says>{welcome ?? line}</Says>
           {welcome && <p className="text-[17px] font-bold leading-snug">{line}</p>}
         </div>

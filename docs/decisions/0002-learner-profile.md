@@ -1,6 +1,6 @@
 # ADR-0002: Learner identity separates from difficulty tier
 
-- **Status:** Accepted (2026-04-23), amended 2026-12-24, 2026-12-25 and 2026-12-26
+- **Status:** Accepted (2026-04-23), amended 2026-12-24, 2026-12-25, 2026-12-26 and 2026-12-27
 - **Supersedes:** none
 - **Superseded by:** none
 - **Related:** [ADR-0001](0001-bounded-contexts.md)
@@ -81,6 +81,8 @@ Four properties of this shape are load-bearing:
 **And what they won in Lallipall (2026-12-25).** `ball`, beside `forest` (store v19), keeps the tracks cleared, each once, and the hat he wears; which hats are won follows from the number of tracks, and which friends have come from their own tracks among them (`src/engine/lallipall.ts`). `ball.since` counts the tracks cleared in rounds since the last friend's track (2026-12-26); without it the count is 0, so the store keeps its version, and an older build that drops it only makes the next friend come later. `golden` (store v20, 2026-12-26) keeps the tracks cleared with as few throws as a golden crate asks. It stands beside `ball` and not in it, since a build from before it writes `ball` back without what it does not know.
 
 **And what they come back for (2026-12-26, store v21).** Three more fields stand beside `meta` for the same reason. `songs` holds the songs made in Laulurong and kept, at most 24 (`src/engine/song.ts`); `records` the quickest won race in each of Võidujooks's games and the longest song repeated (`src/meta/records.ts`), while the longest snake stays in the stats, where it was; `guests` who has come to visit the full camps and how many are still to be asked (`src/meta/guests.ts`).
+
+**And the food for the camp (2026-12-27, store v22).** `food`, beside them for the same reason, holds what the child has brought from the games and not given yet, at most three (`src/meta/food.ts`). The points of an endless game are in `records` under `climb:<game>`, so they needed no version.
 
 ## Alternatives considered
 

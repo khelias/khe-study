@@ -15,7 +15,6 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import alive  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
     brass,
@@ -33,10 +32,9 @@ from scenery import (  # noqa: E402
     sky,
     smooth,
     spruce,
-    squirrel,
     wood,
 )
-from kit import ball, box, clamp, cut, cyl, cycles, empty, fin, glow, lamp, lin, link, mat, sc, tube  # noqa: E402
+from kit import ball, box, clamp, cut, cyl, cycles, empty, fin, glow, lamp, lin, link, mat, sc, shoot, tube  # noqa: E402
 
 PIECE, OUT, SAMPLES, SCALE = sys.argv[sys.argv.index("--") + 1 :][:4]
 OUT = os.path.abspath(OUT)
@@ -266,8 +264,6 @@ PIECES = {
     "weight-5": weight("c8323f", 0.96),
     "weight-10": weight("73389a", 1.08),
     "weight-known": weight("1f5a45", 1.0),
-    "squirrel-happy": squirrel("happy"),
-    "squirrel-oops": squirrel("oops"),
 }
 
 
@@ -282,8 +278,6 @@ cam.lens = 36 * (TARGET - CAMERA).length * PER_UNIT / h
 cam.shift_y = (h - STAGE_H) / 2 / h  # the background's extra height is all sky
 
 (background if wide else PIECES[PIECE])()
-FRAMES = {"squirrel-happy": alive.POSES, "squirrel-oops": alive.POSES}.get(PIECE)
-pose = FRAMES and alive.living("squirrel", FRAMES)
 if PIECE not in ("background", "raft", "pier"):  # what surrounds a piece lights it from below, unseen
     below = box(mat("3f7f86", 0.6), (30, 30, 0.01), (0, 0, -0.02), None, bevel=0)
     below.visible_camera = False
@@ -314,4 +308,4 @@ if PIECE == "beam":
     }
     with open(os.path.join(os.path.dirname(OUT), "marks.json"), "w") as f:
         json.dump(marks, f)
-alive.shoot_all(OUT, FRAMES, pose)
+shoot(OUT)

@@ -31,7 +31,7 @@ async function missThree(page: Page): Promise<void> {
 }
 
 async function openShips(page: Page, seed = 4): Promise<void> {
-  await page.goto(`/study/games/battlelearn?seed=${seed}`);
+  await page.goto(`/games/battlelearn?seed=${seed}`);
   await expect(board(page)).toBeVisible({ timeout: 10_000 });
 }
 

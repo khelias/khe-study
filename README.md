@@ -6,9 +6,9 @@
 
 **Lallipall**: small learning games for the Estonian curriculum, reading,
 math, logic and memory, in Estonian and English, for children practising at
-home. Live at [games.khe.ee/study/](https://games.khe.ee/study/).
+home. Live at [lallipall.ee](https://lallipall.ee/).
 
-[![Lallipall at games.khe.ee/study: a child's camp by a river with Lallipall, a laughing ball, and animals round the fire, and under it the two next games by name and a third to pick](docs/screenshot.png)](https://games.khe.ee/study/)
+[![Lallipall at lallipall.ee: a child's camp by a river with Lallipall, a laughing ball, and animals round the fire, and under it the two next games by name and a third to pick](docs/screenshot.png)](https://lallipall.ee/)
 
 ## How it works
 
@@ -52,7 +52,7 @@ Needs Node.js (the version in `.nvmrc`) and npm.
 git clone https://github.com/khelias/khe-study.git
 cd khe-study
 npm install
-npm run dev       # http://localhost:5173/study/
+npm run dev       # http://localhost:5173/
 npm run test:run
 ```
 
@@ -79,7 +79,8 @@ no server component yet.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The small pictures are Microsoft's Fluent Emoji
-(MIT), the fonts Andika and Lilita One (OFL); their texts are in
-[public/licenses/](public/licenses/). Lallipall's voice and likeness are not
-under the MIT licence: the end of [LICENSE](LICENSE) says what is left out.
+All rights reserved since 27 December 2026: the source is here to be read, not
+to be copied or sold ([LICENSE](LICENSE)). Earlier versions stay under MIT, but
+for Lallipall's voice and the likeness of him and his friends. The small pictures are Microsoft's Fluent
+Emoji (MIT), the fonts Andika and Lilita One (OFL); their texts and the animal
+voices' licences are in [public/licenses/](public/licenses/).

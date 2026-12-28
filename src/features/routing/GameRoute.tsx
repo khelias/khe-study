@@ -1,15 +1,19 @@
 import React, { useEffect, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
 import { GameScreen } from '../gameplay/GameScreen';
 import { GameResultScreen } from '../gameplay/GameResultScreen';
+import { isDraft } from '../../utils/draft';
 import { slugToGameId, isValidGameSlug } from '../../utils/gameSlug';
 import { GAME_CONFIG, getMechanicIdForGame } from '../../games/data';
+import { hasEndless } from '../../games/registry';
 import { parsePathSlot } from '../../meta/path';
 import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useProfileText } from '../../hooks/useProfileText';
+import { leaveForOldProgress } from '../../move/detour';
+import { CLASS_PARAM, stageFromAddress } from '../../learner/classParam';
 
 /**
  * GameRoute component handles direct navigation to a specific game via URL.
@@ -18,8 +22,12 @@ import { useProfileText } from '../../hooks/useProfileText';
 export const GameRoute: React.FC = () => {
   const { gameSlug } = useParams<{ gameSlug: string }>();
   const navigate = useNavigate();
+  // 'default' is the page's own load; any other key is a press inside the app.
+  const { key } = useLocation();
   const [searchParams] = useSearchParams();
   const pathSlot = parsePathSlot(searchParams.get('path'));
+  const wantsEndless = searchParams.has('endless');
+  const klass = searchParams.get(CLASS_PARAM);
   const gameState = usePlaySessionStore((state) => state.gameState);
   const startGame = usePlaySessionStore((state) => state.startGame);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
@@ -56,10 +64,17 @@ export const GameRoute: React.FC = () => {
       return;
     }
 
+    // Not on the page's own load, or a search robot would be sent away too.
+    if (key !== 'default' && leaveForOldProgress()) return;
+
     // Start the game only once per route visit
-    const visit = `${gameSlug} ${pathSlot}`;
+    const endless = wantsEndless && hasEndless(gameId);
+    const visit = `${gameSlug} ${pathSlot} ${endless}`;
     if (startedRef.current !== visit && (gameState === 'menu' || gameState === 'round_over')) {
       startedRef.current = visit;
+      const { activeLearnerProfile, setSchoolStage } = useGameStore.getState();
+      const stage = stageFromAddress(klass, activeLearnerProfile);
+      if (stage !== undefined) setSchoolStage(stage);
       // Check "first time" before incrementing so GameScreen can auto-show description
       const { stats, movesShown } = useGameStore.getState().activeLearnerProfile.meta;
       const isFirstTime = (stats?.gamesByType?.[gameId] ?? 0) === 0;
@@ -68,10 +83,22 @@ export const GameRoute: React.FC = () => {
         autoShowGameDescription: isFirstTime && !shows,
         firstMove: shows && !movesShown.includes(getMechanicIdForGame(gameId)),
         pathSlot,
+        endless,
       });
-      if (!goesOn) recordGameStart(gameId);
+      // A draft does not count as play of the live game, by which the picker sorts.
+      if (!goesOn && !isDraft()) recordGameStart(gameId);
     }
-  }, [gameSlug, gameState, navigate, startGame, recordGameStart, pathSlot]);
+  }, [
+    gameSlug,
+    gameState,
+    navigate,
+    startGame,
+    recordGameStart,
+    pathSlot,
+    wantsEndless,
+    klass,
+    key,
+  ]);
 
   // Render appropriate screen based on game state
   if (gameState === 'playing') {

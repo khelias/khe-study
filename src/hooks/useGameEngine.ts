@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import { gameRegistry } from '../games/registry';
 import { createRng } from '../engine/rng';
-import { dealProblem } from '../stores/dealing';
+import { climbLevel } from '../engine/climb';
+import { dealEndless, dealProblem } from '../stores/dealing';
+import { usePlaySessionStore } from '../stores/playSessionStore';
 import type { Problem } from '../types/game';
 
 // Import registrations to ensure games are registered
@@ -25,6 +27,15 @@ export function useGameEngine() {
     [rng],
   );
 
+  /** The endless game's next task, as hard as the answers so far make it. */
+  const dealEndlessTask = useCallback(
+    (held: Problem | null, gameType: string): Problem | null => {
+      const { climb } = usePlaySessionStore.getState();
+      return climb && dealEndless(held, gameType, climbLevel(climb), rng);
+    },
+    [rng],
+  );
+
   const validateAnswer = useCallback((problem: Problem, userAnswer: unknown): boolean => {
     if (!problem) return false;
 
@@ -41,6 +52,7 @@ export function useGameEngine() {
 
   return {
     generateProblemForGame,
+    dealEndlessTask,
     validateAnswer,
     getRng,
   };

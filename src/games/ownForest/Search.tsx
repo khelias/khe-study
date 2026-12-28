@@ -10,7 +10,7 @@ import { Fitted } from './Fitted';
 import { useGoRng, useDealt } from './Help';
 import { layForest, onGround, THING_AT, type ForestLayout } from './layout';
 import { CALLS_AFTER, dealNight, HIDES, LOOKED, type Hidden } from './night';
-import { look, useLoaded } from './pictures';
+import { everyLook, look, useLoaded } from './pictures';
 import { Print } from './Print';
 import {
   EndCard,
@@ -53,11 +53,9 @@ export const Search: React.FC<NightProps> = (props) => {
   );
   const ready = useLoaded(
     () =>
-      sought.flatMap(({ who: { id } }) => [
-        look(id, season),
-        look(id, season, 'left'),
-        look(id, season, 'right'),
-      ]),
+      sought.flatMap(({ who: { id }, runs }) =>
+        runs === undefined ? look(id, season) : everyLook(id, season),
+      ),
     [season],
   );
   return (

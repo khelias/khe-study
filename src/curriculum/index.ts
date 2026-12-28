@@ -143,11 +143,3 @@ export {
   getPackItems,
   getPackItemsForLocale,
 } from './registry';
-export type {
-  Skill,
-  SkillId,
-  ContentPack,
-  ContentPackId,
-  AnyContentPack,
-  LocaleCode,
-} from './types';

@@ -5,6 +5,7 @@ import type { BallState, Golden } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
 import type { Songs } from '../engine/song';
 import type { Camps } from '../meta/camps';
+import type { Meal } from '../meta/food';
 import type { Guests } from '../meta/guests';
 import type { Records } from '../meta/records';
 import type { LearnerMeta } from '../meta/types';
@@ -92,6 +93,8 @@ export interface LearnerProfile {
   records: Records;
   /** Who has come to visit the full camps; not inside `camps`, as `golden` (store v21). */
   guests: Guests;
+  /** What lies in the camp for its animals; here for the same reason (store v22). */
+  food: Meal;
   createdAt: number;
   updatedAt: number;
 }

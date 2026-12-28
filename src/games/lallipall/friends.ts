@@ -133,6 +133,9 @@ export const PLAYABLE: readonly Track[] = [...SHOWN, ...FRIEND_TRACKS];
 
 /** Who flies on a track: the friend it brings, or whom the child has picked. */
 export const flyerOn = ({ brings }: Track, picked: Flyer): Flyer => brings ?? picked;
+/** Whether the child chooses whom to throw: some friend has come, and the track does not bring one. */
+export const hasChoice = ({ brings }: Track, flyers: readonly Flyer[]): boolean =>
+  !brings && flyers.length > 1;
 /** Whom to point at after a throw that took nothing down, where there is a clever choice. */
 export const hintOn = ({ best }: Track, who: Flyer, wasted: boolean): Flyer | null =>
   wasted && best && best !== who ? best : null;

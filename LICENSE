@@ -1,35 +1,33 @@
-MIT License
+Copyright (c) 2026 Kaido Henrik Elias. All rights reserved.
 
-Copyright (c) 2026 Kaido Henrik Elias
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This source is public so that it can be read. Beyond what the law and GitHub's
+Terms of Service allow, no part of it (code, pictures, sounds, texts or
+curriculum) may be copied, changed, published, distributed, sold or used in
+another app, game or service without written permission from the copyright
+holder.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+Work by others in this repository stays under its own licence: the pictures,
+fonts and recordings whose licences are in public/licenses/, the star data under
+src/games/starMapper/sky/data/LICENSE, and the npm packages in package-lock.json.
+
+Versions published before this text replaced the MIT licence (27 December 2026)
+stay under MIT, as their own LICENSE says. MIT never covered what is named below.
 
 ---
 
-The licence above does not cover the character Lallipall: the recordings in
+The MIT licence of the earlier versions does not cover the character Lallipall: the recordings in
 src/games/lallipall/voices/, and his likeness as drawn by
 src/games/lallipall/stage/scene/ball.ts, by art/him-model.ts and art/him.py, by
 art/logo.py and by lallipall() in art/objects.py, and shown in
 src/components/lallipall/, in src/components/pictures/objects/lallipall.webp, in
 the icons and share-lallipall-games.jpg in public/ and in docs/screenshot.png. Nor
-does it cover the likeness of his friends Nunnu, Ossu, Liisu, Krästu and Muki, as
-drawn by src/games/lallipall/stage/scene/friendModels.ts and
+does it cover the likeness of his friends Nunnupall, Ossupall, Liisupall,
+Krästupall and Mukipall, as drawn by
+src/games/lallipall/stage/scene/friendModels.ts and
 src/games/lallipall/stage/scene/friends.ts. All rights to them are reserved. They
 are here for this app only.
 

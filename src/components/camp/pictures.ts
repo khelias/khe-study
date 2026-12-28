@@ -1,8 +1,10 @@
 /** The four camps along the river and the map of it, drawn by `art/camp.py` and `art/map.py`. */
 import type { CampAnimal, CampPlace, CampThing } from '../../meta/camps';
 import type { Guest } from '../../meta/guests';
+import type { AnimalName } from '../animals/pictures';
 import { byName } from '../world/pictureSet';
 import drawn from './art/places.json';
+import { siteOf } from './sites';
 import river from './art/map.json';
 
 const URLS = byName(
@@ -22,43 +24,67 @@ const CARDS = byName(
   }),
 );
 
-/** A thing over its camp's scene, in the scene's units. */
-interface Layer {
+/** A picture over a scene, in the scene's units. */
+export interface Layer {
   url: string;
   box: { left: number; top: number; width: number; height: number };
-  /** How far down it stands: what stands lower is before the others. */
+}
+
+/** One that stands on the ground, and how far down it does: what stands lower is before the others. */
+export interface Part extends Layer {
   foot: number;
 }
 
-const BOXES: Record<string, number[]> = { ...drawn.things, ...river.things };
+function layer(
+  name: string,
+  [left = 0, top = 0, width = 0, height = 0]: number[] = [],
+  by = { x: 0, y: 0 },
+): Layer {
+  return { url: URLS[name] ?? '', box: { left: left + by.x, top: top + by.y, width, height } };
+}
 
-function layer(name: string): Layer {
-  const [left = 0, top = 0, width = 0, height = 0, foot = 0] = BOXES[name] ?? [];
-  return { url: URLS[name] ?? '', box: { left, top, width, height }, foot };
+/**
+ * A thing in its camp: its shadow lies on the ground under everyone, and each of its parts, as the two
+ * logs of the seats, stands by itself, so that somebody can stand between them.
+ */
+export function thingLayers(place: CampPlace, thing: CampThing): { shade: Layer; parts: Part[] } {
+  const name = `${place}-${thing}`;
+  const { shade, parts } = drawn.things[name as keyof typeof drawn.things];
+  const by = siteOf(place).moved[thing] ?? { x: 0, y: 0 };
+  return {
+    shade: layer(`${name}-shade`, shade, by),
+    parts: parts.map((box, i) => ({
+      ...layer(i === 0 ? name : `${name}-${i + 1}`, box, by),
+      foot: (box[4] ?? 0) + by.y,
+    })),
+  };
+}
+
+/** Every picture a thing has in its camp. */
+export function thingUrls(place: CampPlace, thing: CampThing): string[] {
+  const { shade, parts } = thingLayers(place, thing);
+  return [shade, ...parts].map(({ url }) => url);
 }
 
 export const sceneUrl = (name: CampPlace | 'map'): string => URLS[name] ?? '';
-export const thingLayer = (place: CampPlace, thing: CampThing): Layer => layer(`${place}-${thing}`);
 export const cardUrl = (place: CampPlace, thing: CampThing): string =>
   CARDS[`${place}-${thing}`] ?? '';
-export const mapLayer = (name: CampPlace | 'raft'): Layer => layer(`map-${name}`);
-
-/** Where the squirrel and the animals stand in every camp. */
-export const SPOTS = Object.fromEntries(
-  Object.entries(drawn.spots).map(([who, [x = 0, y = 0]]) => [who, { x, y }]),
-) as Record<CampAnimal | 'squirrel', { x: number; y: number }>;
+export const mapLayer = (name: CampPlace | 'raft'): Layer =>
+  layer(`map-${name}`, river.things[`map-${name}`]);
 
 /** Lallipall's place in every camp, before everything a child has put there. */
-export const HIS_PLACE = { x: 254, y: 626, size: 0.86 };
+export const HIS_PLACE = { x: 268, y: 628, size: 0.86 };
 
-/** Where a camp's guests stand, in the order they come, among all that a full camp holds. */
-export const GUEST_SPOTS: readonly { x: number; y: number }[] = [
-  { x: 345, y: 500 },
-  { x: 368, y: 622 },
-  { x: 108, y: 622 },
-  { x: 62, y: 560 },
-  { x: 212, y: 598 },
-];
+/** The picture of each who lives in a camp, and its size there. */
+export const LIVING: Record<CampAnimal, { name: AnimalName; size: number }> = {
+  bear: { name: 'bear', size: 1 },
+  hare: { name: 'rabbit', size: 0.8 },
+  hedgehog: { name: 'hedgehog', size: 0.85 },
+  owl: { name: 'owl', size: 0.82 },
+  fox: { name: 'fox', size: 0.92 },
+  frog: { name: 'frog', size: 0.75 },
+};
+
 export const GUEST_SIZES: Record<Guest, number> = {
   moose: 0.95,
   lynx: 0.85,

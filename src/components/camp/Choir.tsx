@@ -5,7 +5,7 @@ import { Animal } from '../animals/Animal';
 import { Hop } from '../animals/Hop';
 
 /** Where they stand, on both sides of Lallipall: the first ones for a small choir. In the scene's units. */
-const STANDS = [184, 322, 132, 370, 80, 30];
+const STANDS = [184, 334, 132, 370, 80, 30];
 export const CHOIR_FOOT = 632;
 const SIZE = 0.6;
 /** How high a hop is, and how much higher for each height of a note. */

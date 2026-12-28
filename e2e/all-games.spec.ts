@@ -73,9 +73,9 @@ test.describe('smart games — all game route QA', () => {
       const failures = attachRuntimeFailureCapture(page);
       const slug = gameIdToSlug(gameId);
 
-      await page.goto(`/study/games/${slug}`);
+      await page.goto(`/games/${slug}`);
 
-      await expect(page).toHaveURL(new RegExp(`/study/games/${slug}$`));
+      await expect(page).toHaveURL(new RegExp(`/games/${slug}$`));
       await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Mängu reeglid' })).toBeVisible();
       // A continuous session (the fact drill) ignores the level and offers no level control.

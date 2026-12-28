@@ -6,7 +6,9 @@ import type { PaintedBlock } from '../curriculum/packs/geometry/figures';
 import type { FLAT, HALVES, SOLID } from '../curriculum/packs/math/geometry_shapes';
 import type { Grid } from '../engine/blocks';
 import type { BridgeTask } from '../engine/bridge';
+import type { ChoirTask } from '../engine/forestChoir';
 import type { FillTrain, SongTask } from '../engine/songTrain';
+import type { FactOperator } from '../engine/factDrill';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
 import type { BallState } from '../engine/lallipall';
@@ -79,6 +81,8 @@ export interface GameConfig {
   mechanic?: string;
   /** The card (`MECHANICS`) a game of its own mechanic shares in the picker; levels and records stay apart. */
   card?: string;
+  /** The one kind of sum it asks and how far its numbers go, which its card in the pack picker shows. */
+  drills?: { sign: FactOperator; to: number };
   /** The game asks the child to read words or sentences, so the path leaves it out under 7. */
   needsReading?: boolean;
   /** It is played by working out sums, of which the path has at most one in three. */
@@ -194,6 +198,12 @@ export interface OwnForestProblem extends BaseProblem {
   seed: number;
 }
 
+// Öine metsakoor: a round of a night and its dawn
+export interface ForestChoirProblem extends BaseProblem {
+  type: 'forest_choir';
+  tasks: ChoirTask[];
+}
+
 // Lallipall: a round of three tracks, by their ids in src/games/lallipall/tracks.ts
 export interface LallipallProblem extends BaseProblem {
   type: 'lallipall';
@@ -204,7 +214,7 @@ export interface LallipallProblem extends BaseProblem {
 export interface PatternProblem extends BaseProblem {
   type: 'pattern';
   tasks: SongTask[];
-  /** For an older child, in place of the last trains to fill. */
+  /** For the draft (`?proov`), in place of the last trains to fill. */
   families?: FillTrain[];
 }
 
@@ -323,6 +333,8 @@ export interface MathSnakeProblem extends BaseProblem {
   level: number;
   seed: number;
   tasks: SnakeTask[];
+  /** Another task is dealt as each is done (`engine/climb.ts`). */
+  endless?: boolean;
 }
 
 // Time match problem
@@ -373,6 +385,8 @@ export interface FallingWord {
   emoji: string;
   /** The places whose letters stand there from the start, in a long word. */
   given: number[];
+  /** In the endless game every word has its own; else the problem's. */
+  level?: number;
 }
 export interface WordCascadeProblem extends BaseProblem {
   type: 'word_cascade';
@@ -382,6 +396,8 @@ export interface WordCascadeProblem extends BaseProblem {
   words: FallingWord[];
   /** The letters of the language, for the leaves that are not needed. */
   letters: string;
+  /** Another word is dealt as each is done (`engine/climb.ts`). */
+  endless?: boolean;
 }
 
 // Star Mapper (Tähistaevas) types
@@ -606,6 +622,7 @@ export type Problem =
   | PatternProblem
   | SentenceLogicProblem
   | OwnForestProblem
+  | ForestChoirProblem
   | LallipallProblem
   | MemoryMathProblem
   | PicturePairsProblem

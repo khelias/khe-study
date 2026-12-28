@@ -12,6 +12,9 @@ import {
 import { FRIENDS, type Friend } from '../../../engine/lallipall';
 import { DUELS, HIGH, TRACKS, type Beast, type Track } from '../tracks';
 import { FRIEND_TRACKS, trackOf } from '../friends';
+import { LADDER } from '../ladder';
+import { withFriends, type Placed } from '../powerTracks';
+import LADDER_SOLUTIONS from './ladderSolutions.json';
 import SOLUTIONS from './solutions.json';
 import { TICK } from '../stage/measures';
 import { stillScene } from './stillScene';
@@ -24,6 +27,16 @@ const solutions: Readonly<Record<string, readonly Throw[]>> = SOLUTIONS as Recor
 const ALL = [...TRACKS, ...FRIEND_TRACKS];
 const places = (sim: Sim) =>
   sim.crates.map(({ body: { position }, goneIn }) => [position.toArray(), goneIn]);
+
+const standsAlone = (_: string, track: Track) => {
+  const sim = createSim(track);
+  const all = sim.left();
+  for (const { body } of sim.crates) body.wakeUp();
+  // Backwards, where nobody stands.
+  sim.launch({ pull: 0, turn: Math.PI });
+  while (sim.phase !== 'wait') sim.tick();
+  expect(sim.left()).toBe(all);
+};
 
 describe('the tracks', () => {
   // The throws are found by scripts/lallipall-solutions.mjs, after a change of a track or of the physics.
@@ -40,16 +53,45 @@ describe('the tracks', () => {
 
   it.each([...ALL, ...Object.values(DUELS)].map((track) => [track.id, track] as const))(
     '%s stands by itself',
-    (_, track) => {
+    standsAlone,
+  );
+});
+
+describe('the draft ladder', () => {
+  const ways = LADDER_SOLUTIONS as Record<string, { put: Placed; throw: Throw }[]>;
+
+  // Found by scripts/lallipall-ladder.mjs, after a change of a track or of the physics.
+  it.each(LADDER.map((rung) => [rung.track.id, rung] as const))(
+    '%s can be cleared for three balls with the friends it offers',
+    (id, { track, choice }) => {
+      const throws = ways[id]!;
+      expect(throws.length).toBeLessThanOrEqual(track.gold);
       const sim = createSim(track);
-      const all = sim.left();
-      for (const { body } of sim.crates) body.wakeUp();
-      // Backwards, where nobody stands.
-      sim.launch({ pull: 0, turn: Math.PI });
-      while (sim.phase !== 'wait') sim.tick();
-      expect(sim.left()).toBe(all);
+      for (const { put, throw: made } of throws) {
+        const stand = put.filter((one) => one !== null);
+        expect(choice).toEqual(expect.arrayContaining(stand));
+        expect(new Set(stand).size).toBe(stand.length);
+        sim.restand(withFriends(track, put).beasts);
+        sim.replay([made]);
+      }
+      expect(sim.left()).toBe(0);
     },
   );
+
+  it.each(LADDER.map(({ track }) => [track.id, track] as const))(
+    '%s stands by itself',
+    standsAlone,
+  );
+});
+
+describe('a friend on a track of the draft', () => {
+  it('is there once, since the scene has one of each', () => {
+    for (const { track, choice } of LADDER) {
+      const there = track.beasts.flatMap(({ gives }) => gives ?? []);
+      const all = track.spots ? [...there, ...choice] : there;
+      expect(new Set(all).size).toBe(all.length);
+    }
+  });
 });
 
 describe('a stand too high for a throw, with a bouncer', () => {

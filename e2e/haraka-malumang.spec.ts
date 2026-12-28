@@ -10,7 +10,7 @@ import {
 } from './fixtures';
 
 async function openDuel(page: Page, slug: string): Promise<void> {
-  await page.goto(`/study/games/${slug}?seed=5`);
+  await page.goto(`/games/${slug}?seed=5`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });

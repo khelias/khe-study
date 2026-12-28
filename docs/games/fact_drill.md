@@ -28,6 +28,8 @@ There are no levels. The rivals are the ladder, by answers needed in 60 seconds.
 
 A win before the rival is 60% along skips one rival; a loss goes back one. A learner's first rival follows the school stage.
 
+Played without an end there is no rival: the squirrel leaps on, the sums get harder by its answers, and the third wrong stone ends it.
+
 ## Measured against
 
 - Times Tables Rock Stars: it wins on friends and on racing one's own times. Ours is understood at once and is gentler.
@@ -42,9 +44,11 @@ A win before the rival is 60% along skips one rival; a loss goes back one. A lea
 - Until 2026-12-24: a 60-second quiz counting answers and asking for nine in ten right. Dropped for the race.
 - 2026-12-24: a keypad, replaced the same day by three stones.
 - 2026-12-26: a won race's pace became a record.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: both runners slid between leaps. Now they run up and leap, with steps for the way they come.
+- 2026-12-27: played without an end (`?endless`, from the menu or a round's end), each task as hard as the answers so far make it. The operator tried the draft and had it put live. Worked, if a child starts a second one by itself.
+- 2026-12-27: a usual race asks first, among the rest, up to four sums that went wrong on an earlier day; for plus and minus nothing was kept before, and for times and division it was never found. Worked, if a sum missed yesterday is answered right today.
 
 ## Next
 
-1. Make missed sums come back in later races. For times and division the history is there but never matches: the race writes `3×4` and `12÷3`, the picker looks for `3x4`, and only sums the multiplication snake wrote are found. Addition and subtraction keep none at all: their skills are not in the closed set whose facts are stored, so they need the storing too. Why: within one race a missed sum returns, after that it is forgotten. Worked, if a sum the child got wrong yesterday shows up early today.
-2. Let the child's best pace run as a second, faint squirrel. Why: the record is only shown after a won race, and past the fox nothing else changes. Worked, if a child watches the faint one and says they beat it.
-3. Start every learner against the snail; an easy win already skips ahead. Why: a lost first race may be the last one, and the script's slow player met the duck first. Worked, if a first race is won and a second one started.
+1. Let the child's best pace run as a second, faint squirrel. Why: the record is only shown after a won race, and past the fox nothing else changes. Worked, if a child watches the faint one and says they beat it.
+2. Start every learner against the snail; an easy win already skips ahead. Why: a lost first race may be the last one, and the script's slow player met the duck first. Worked, if a first race is won and a second one started.

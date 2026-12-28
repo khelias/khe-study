@@ -165,6 +165,20 @@ describe('playSessionStore', () => {
       setLearner({ records: learner.records });
     });
 
+    it('is another round in the draft than in the game', () => {
+      session().startGame('word_builder');
+      session().setProblem(word('live'));
+      session().recordRoundAnswer(true);
+      session().returnToMenu();
+      window.history.replaceState(null, '', '/games/word-builder?proov');
+      expect(session().startGame('word_builder')).toBe(false);
+      expect(session().round?.progress).toBe(0);
+      session().returnToMenu();
+      window.history.replaceState(null, '', '/');
+      expect(session().startGame('word_builder')).toBe(true);
+      expect(session().round?.progress).toBe(1);
+    });
+
     it('lays a new task when the one on the stage was done', () => {
       session().startGame('word_builder');
       session().setProblem(word('first'));

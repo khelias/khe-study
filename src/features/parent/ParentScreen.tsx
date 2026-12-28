@@ -13,6 +13,8 @@ import { ParentModal } from '../modals/ParentModal';
 import { StatsModal } from '../modals/StatsModal';
 import { TutorialModal } from '../modals/TutorialModal';
 import { givenName, learnerName } from '../menu/gameTitle';
+import { PasteProgress } from './PasteProgress';
+import { MOVED, TOPIC_LIST } from '../../site';
 
 const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
   { locale: 'et', name: 'Eesti' },
@@ -165,6 +167,13 @@ export const ParentScreen: React.FC = () => {
             ))}
           </div>
           {opener(t.parent.howItWorks, 'tutorial')}
+          {MOVED && locale === 'et' && (
+            <a href={`/${TOPIC_LIST}/`} className={`${rowClass} font-bold`}>
+              <span className="min-w-0 flex-1">{t.parent.byTopic}</span>
+              <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
+            </a>
+          )}
+          {MOVED && <PasteProgress className={`${rowClass} font-bold`} />}
           <Switch
             label={formatText(t.menuSpecific.demoStars)}
             checked={demoStarsEnabled}

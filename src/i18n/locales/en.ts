@@ -136,11 +136,27 @@ export const en = {
   // Menu
   menu: {
     title: 'Lallipall',
+    siteTitle: 'Lallipall: learning games for children',
     stats: 'Statistics',
     settings: 'Settings',
     sound: 'Sound',
     stars: 'Stars',
-    favourites: 'Favourites',
+    games: 'Games',
+    yourGames: 'Your games',
+    moreGames: 'More games',
+  },
+
+  // Drafts a child may try beside the live game
+  drafts: {
+    title: 'Try something new',
+    lallipall: {
+      title: 'Lallipall and friends',
+      desc: 'Put a friend on the track and Lallipall gets their skill.',
+    },
+    pattern: {
+      title: 'Song train family',
+      desc: 'A family rides the train: the small one sings high, the big one low.',
+    },
   },
 
   // Game
@@ -306,12 +322,9 @@ export const en = {
     deleteProgress: 'Delete saved progress',
     newGame: 'New',
     language: 'Language',
-    editFavourites: 'Edit favourites',
-    editFavouritesTitle: 'Choose favourites',
-    save: 'Save',
-    choosePack: 'Choose pack',
-    packCount_one: '{count} pack',
-    packCount_other: '{count} packs',
+    showAllPacks: 'Show all',
+    numbersTo: 'to {count}',
+    packCount: '{count} packs',
     learnersHeading: 'Learner',
     addLearner: 'Add a new learner',
     addLearnerTitle: 'Add learner',
@@ -504,6 +517,11 @@ export const en = {
         'Tap the screen while Lallipall flies and he jumps once more in the air.',
         'The same pull always gives the same flight. If you missed by a little, change it only a little.',
         'Knock all the crates down with one throw or two and you get a golden crate. The Tracks button lets you try a cleared track again.',
+      ],
+      forest_choir: [
+        'Tap the ear to hear each one on its own.',
+        'An animal you tap by mistake calls too. Listen to how they differ!',
+        'First the animals of the night call. At dawn the birds wake up.',
       ],
       own_forest: [
         'Tap an animal with a bubble over its head. It tells you how you can help.',
@@ -774,6 +792,25 @@ export const en = {
     pick: 'What shall we put in the camp?',
     pickLast: 'The last thing for this camp!',
     invite: 'Whom shall we ask over?',
+    /** Over the edge of a camp wider than the screen. */
+    look: { right: 'Look further', left: 'Look back' },
+    /** What an animal of the camp is given to eat. */
+    food: {
+      asks: 'We brought food! Who eats what?',
+      eats: 'Yum, so good!',
+      never: "{who} doesn't eat {food}. Who does?",
+      later: "{who} doesn't want it now. Who does?",
+    },
+    /** Who lives there, besides the guests. */
+    animals: {
+      bear: 'Bear',
+      hare: 'Hare',
+      hedgehog: 'Hedgehog',
+      owl: 'Owl',
+      fox: 'Fox',
+      frog: 'Frog',
+      squirrel: 'Squirrel',
+    },
     guests: {
       moose: 'Moose',
       lynx: 'Lynx',
@@ -887,6 +924,10 @@ export const en = {
   parent: {
     focus: 'What the child practises',
     howItWorks: 'How the games work',
+    byTopic: 'Learning games by subject',
+    paste: 'Paste progress',
+    pasted: 'The progress is here now.',
+    pasteFailed: 'The copied text is not Lallipall progress.',
     entry: 'For parents',
     who: 'Who plays',
     practice: 'Practice',
@@ -1082,8 +1123,6 @@ export const en = {
     },
     // From grade 2 on, in place of the same levels above: the last song is repeated.
     'pattern:grade2': {
-      7: 'animals under leaves, whom you know by ear',
-      10: 'three different voices under the leaves',
       13: 'three alike in a row, and you repeat a song by ear',
     },
     memory_math: {
@@ -1118,6 +1157,15 @@ export const en = {
       7: 'two helpers on one track',
       8: 'the most crates of all',
       9: 'the tracks turned round, with wind everywhere',
+    },
+    forest_choir: {
+      2: 'two animals, one after the other',
+      3: 'two animals at once',
+      5: 'who calls first and who calls next',
+      7: 'someone falls silent',
+      9: 'three animals at once',
+      11: 'voices that sound alike',
+      13: 'four animals at once',
     },
     own_forest: {
       4: 'harder tasks, such as more tracks and fewer hints',
@@ -1203,6 +1251,20 @@ export const en = {
     },
   },
 
+  // The endless game (`src/engine/climb.ts`)
+  endless: {
+    name: 'Endless game',
+    how: 'You play until your lives run out. A harder task gives more points.',
+    best: 'Your best is {count}.',
+    usual: 'Usual game',
+    counted: 'One game for the camp done!',
+    over: 'Game over!',
+    broken: 'Your new best!',
+    got: 'Your points',
+    right: 'Right answers: {count}.',
+    points: 'Points',
+    pointsOf: 'Points: {count}. Best: {best}.',
+  },
   roundEnd: {
     reachedTitle: 'Round done!',
     lostTitle: 'Out of lives',
@@ -1280,7 +1342,7 @@ export const en = {
       gameDescription:
         'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. The note lets you make a song of your own and keep it. Later a magpie swaps one animal, and you find who is in the wrong car.',
       gameDescriptionGrade2:
-        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. Sometimes a family of one animal rides the train: the small one sings high and the big one low. Later a magpie swaps one animal, and you find who is in the wrong car. The last song you sing after the animals, and it gets longer each time. The note lets you make a song of your own and keep it, and the ear lets you repeat a song at once.',
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. Later a magpie swaps one animal, and you find who is in the wrong car. The last song you sing after the animals, and it gets longer each time. The note lets you make a song of your own and keep it, and the ear lets you repeat a song at once.',
       hintPlace: 'Show a right place',
       listen: 'Listen to the song!',
       repeats: 'Notice how it repeats.',
@@ -1323,19 +1385,19 @@ export const en = {
         choose: 'Choose whom to throw',
         whom: 'Whom do you throw?',
         names: {
-          krastu: 'Krästu',
-          nunnu: 'Nunnu',
-          ossu: 'Ossu',
+          krastu: 'Krästupall',
+          nunnu: 'Nunnupall',
+          ossu: 'Ossupall',
           lalli: 'Lallipall',
-          muki: 'Muki',
-          liisu: 'Liisu',
+          muki: 'Mukipall',
+          liisu: 'Liisupall',
         },
         does: {
-          krastu: 'Crates stick to Krästu.',
-          nunnu: "Nunnu's helmet breaks walls.",
-          ossu: 'Ossu turns into three meatballs.',
-          muki: 'Muki stops the time.',
-          liisu: 'Liisu floats under her hair.',
+          krastu: 'Crates stick to Krästupall.',
+          nunnu: "Nunnupall's helmet breaks walls.",
+          ossu: 'Ossupall turns into three meatballs.',
+          muki: 'Mukipall stops the time.',
+          liisu: 'Liisupall floats under her hair.',
         },
         touch: {
           krastu: 'Touch when crates are stuck to him!',
@@ -1344,7 +1406,7 @@ export const en = {
           muki: 'Touch!',
           liisu: 'Keep a finger down and steer her!',
         },
-        point: 'Show Muki where to fly!',
+        point: 'Show Mukipall where to fly!',
         field: 'Playing field. Space does the trick, the arrow keys steer.',
         came: '{name} has come to help you!',
       },
@@ -1438,6 +1500,31 @@ export const en = {
       noWebgl: 'This game does not work on this device. Pick another one!',
       notHere: 'The game did not start. Is there an internet connection?',
       tryAgain: 'Try again',
+    },
+    forest_choir: {
+      title: 'Night Choir',
+      desc: 'Tell by the voice who calls in the dark',
+      gameDescription:
+        'The forest is dark, but the animals call. Tap the ones you hear, and they come to the fire. By morning you have a forest choir of your own.',
+      hintWho: 'Show whom to tap',
+      who: 'Who is calling? Tap it!',
+      all: 'Tap everyone you hear!',
+      order: 'Who calls first? Tap them in order!',
+      sing: 'Listen to who sings.',
+      cloud: 'A big cloud goes by…',
+      silent: 'One fell silent. Who?',
+      left: 'Find {count} more',
+      someone: 'someone {does}',
+      found: 'The {who} {does}!',
+      wrong: 'This is how the {who} {does}. Listen again!',
+      later: 'The {who} calls later. Who is first?',
+      still: 'The {who} still sings.',
+      fell: 'The {who} fell silent!',
+      dawn: 'It is getting light, and the birds wake up.',
+      yours: 'This is your forest choir!',
+      touch: 'Tap an animal: it calls or falls silent.',
+      hear: 'Hear each one on its own',
+      done: 'Done',
     },
     own_forest: {
       title: 'My Forest',

@@ -3,15 +3,14 @@ import { useGameStore } from '../../stores/gameStore';
 import { en } from '../../i18n/locales/en';
 import { et } from '../../i18n/locales/et';
 import { getMechanicIdForGame, GAME_CONFIG } from '../data';
-import { PATH_CANDIDATES } from '../pathCandidates';
+import { PATH_CANDIDATES, suitsGame } from '../pathCandidates';
 import { pickPath } from '../../meta/path';
 import { startLevel } from '../startLevels';
 import { STAGE, stageOf } from '../../learner';
 import { createRng } from '../../engine/rng';
-import { withFamilies } from '../../engine/songTrain';
 import { gameRegistry } from '../registry';
 import '../registrations';
-import type { BattleLearnProblem, Problem } from '../../types/game';
+import type { BattleLearnProblem } from '../../types/game';
 
 const store = () => useGameStore.getState();
 const levels = (game: string) => store().getLevelProgress(game);
@@ -106,6 +105,15 @@ describe('where a child begins', () => {
     expect(picked({ focus: { kind: 'skill', skillId } })).toContain('addition_snake');
   });
 
+  it('brings sums within 20 from grade 1 on', () => {
+    const races = ['addition_fact_drill_within_20', 'subtraction_fact_drill_within_20'];
+    for (const race of races) {
+      expect(suitsGame(race, STAGE.kindergarten)).toBe(false);
+      expect(suitsGame(race, STAGE.reader)).toBe(false);
+      expect(suitsGame(race, STAGE.grade1)).toBe(true);
+    }
+  });
+
   it('has the same news in both languages, for games there are, in the order of levels', () => {
     // Their words are of the language, and so are their levels.
     const byLanguage = ['word_builder', 'syllable_builder'];
@@ -122,30 +130,20 @@ describe('where a child begins', () => {
 
   it('deals something else at every level that has news', () => {
     // What a leaf or a snake meets is not in the deal, nor what grows in the forest; their own tests
-    // hold those levels.
+    // hold those levels. Laulurong's families are in the deal, but only its draft shows them.
     const onTheWay: Record<string, readonly number[]> = {
       word_cascade: [3, 4, 7, 8, 9, 11, 13, 15, 17, 19],
       word_cascade_long: [3, 4, 7, 8, 9, 11, 15, 17, 19],
       math_snake: [5, 6, 7, 9, 11, 19],
       own_forest: [4, 7, 10, 13],
     };
-    // Laulurong's families are in every deal, but only the older ones meet them.
-    const met = (deal: Problem, version?: string) =>
-      deal.type === 'pattern'
-        ? {
-            ...deal,
-            families: null,
-            tasks:
-              version === 'grade2' ? withFamilies(deal.tasks, deal.families ?? []) : deal.tasks,
-          }
-        : deal;
     const dealt = (game: string, level: number, version?: string) => {
       const context =
         version === 'kindergarten' ? { stage: STAGE.kindergarten } : { variant: version };
       const { generator, contentPackId } = gameRegistry.get(game)!;
       return Array.from({ length: 12 }, (_, seed) => {
         const deal = generator(level, createRng(seed * 7919 + 13), { contentPackId, ...context });
-        return JSON.stringify({ ...met(deal, version), uid: 0, level: 0, pace: 0, seed: 0 });
+        return JSON.stringify({ ...deal, uid: 0, level: 0, pace: 0, seed: 0, families: 0 });
       }).join();
     };
     const same: string[] = [];

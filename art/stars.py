@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
+import joints  # noqa: E402
 from animals import owl  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
@@ -487,15 +488,14 @@ def night_haze():
 
 
 def night_owl():
-    owl()
-    pose = alive.living("owl", alive.POSES, True)
+    frames, pose, _ = joints.acting("owl", False, True, owl)
     flat_camera(200, 200, 230, 8, (0, 0, 0.17))
     catch_shadows()
     moonlight()
     lamp("POINT", None, (0.42, -0.2, 0.2), 5, (1, 0.55, 0.22), 0.05)
     cycles(int(SAMPLES), round(200 * SCALE), round(200 * SCALE))
     sc.view_settings.exposure = 0.55
-    return pose
+    return frames, pose
 
 
 def glass():
@@ -553,9 +553,9 @@ if __name__ == "__main__":
             sc.render.film_transparent = True
             shoot(png)
         elif name == "owl":
-            pose = night_owl()
+            frames, pose = night_owl()
             sc.render.film_transparent = True
-            alive.shoot_all(png, alive.POSES, pose)
+            alive.shoot_all(png, frames, pose)
         elif as_glass:
             GLASS = glass()
             figure(names[who])

@@ -2,6 +2,7 @@
  * The lit world's pictures (ADR 0008), drawn by `art/world.py` with one camera and one sun. Each piece
  * knows its place on a stage of 390 by 640 units, so together they are the scene again.
  */
+import { SQUIRREL_URLS } from '../animals/pictures';
 import { pictureSet } from './pictureSet';
 import places from './art/places.json';
 import background from './art/background.webp';
@@ -9,8 +10,6 @@ import beam from './art/beam.webp';
 import pan from './art/pan.webp';
 import pier from './art/pier.webp';
 import raft from './art/raft.webp';
-import squirrelHappy from './art/squirrel-happy.webp';
-import squirrelOops from './art/squirrel-oops.webp';
 import weight1 from './art/weight-1.webp';
 import weight2 from './art/weight-2.webp';
 import weight5 from './art/weight-5.webp';
@@ -24,8 +23,6 @@ const URLS: Record<PieceName, string> = {
   pan,
   pier,
   raft,
-  'squirrel-happy': squirrelHappy,
-  'squirrel-oops': squirrelOops,
   'weight-1': weight1,
   'weight-2': weight2,
   'weight-5': weight5,
@@ -39,7 +36,7 @@ const point = ([x = 0, y = 0]: number[]) => ({ x, y });
 
 /** Points the pieces stand on and move about, in stage units, measured when they were drawn. */
 export const MARKS = {
-  /** What a piece stands on when it is drawn: the foot of a weight or the squirrel. */
+  /** What a piece stands on when it is drawn: the foot of a weight. */
   foot: point(places.marks.foot),
   pivot: point(places.marks.pivot),
   /** From the pivot to where a pan hangs. */
@@ -58,12 +55,6 @@ export interface Box {
 
 export const pictureUrl = (name: PieceName): string => URLS[name];
 
-/** How many frames a piece's picture has side by side. */
-export const pieceFrames = (name: PieceName): number => {
-  const place: readonly number[] = places.pieces[name];
-  return place[4] ?? 1;
-};
-
 /** The box a piece's picture fills when its foot stands at `at`; the picture reaches a little below it. */
 export function pieceBox(name: PieceName, at = MARKS.foot, size = 1): Box {
   const [left = 0, top = 0, width = 0, height = 0] = places.pieces[name];
@@ -75,4 +66,4 @@ export function pieceBox(name: PieceName, at = MARKS.foot, size = 1): Box {
   };
 }
 
-export const WORLD = pictureSet([BACKGROUND.url, ...Object.values(URLS)]);
+export const WORLD = pictureSet([BACKGROUND.url, ...Object.values(URLS), ...SQUIRREL_URLS]);

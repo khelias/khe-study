@@ -4,6 +4,7 @@ import {
   goHome,
   learnerAtLevel,
   outOfReach,
+  promptFits,
   SCREENS,
   seedForPlay,
   test,
@@ -49,7 +50,7 @@ async function openGame(
     { ...seed, ...more, learners: [learner], activeLearnerProfile: learner },
     { once: true },
   );
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   if (!keys) return pick(page);
   await pressByKeys(page, page.getByRole('button', { name: /^Lenda, Lallipall/ }));
   await waits(page);
@@ -253,14 +254,14 @@ test('a friend comes at the end of a round, and then the hat that is due', async
   }
   await expect(round(page)).toHaveAttribute('data-track', 'friend-nunnu', SLOW);
   await waits(page);
-  await expect(says(page)).toContainText('Nunnu kiiver lõhub müüri.');
+  await expect(says(page)).toContainText('Nunnupalli kiiver lõhub müüri.');
   await throwByKeys(page, 1, 0);
   // His touch counts once, and as soon as he can.
   await expect(async () => {
     await page.keyboard.press('Space');
     await expect(says(page)).not.toContainText('tormab', { timeout: 100 });
   }).toPass(SLOW);
-  await expect(page.getByTestId('lalli-arrival')).toContainText('Nunnu tuli sulle appi!', SLOW);
+  await expect(page.getByTestId('lalli-arrival')).toContainText('Nunnupall tuli sulle appi!', SLOW);
   await page.getByRole('button', { name: 'Edasi' }).tap();
   // The hat the same track brings comes after.
   await expect(page.getByTestId('lalli-new-hat')).toContainText('Said ujumisprillid!');
@@ -272,7 +273,7 @@ test('Muki stops the time for a finger that shows the way, also after one that w
   page,
 }) => {
   await openGame(page, { ball: FRIENDLY });
-  await throwFriend(page, 'Muki', -40);
+  await throwFriend(page, 'Mukipall', -40);
   const one = await finger(page);
   await expect(async () => {
     await one.down();
@@ -297,7 +298,7 @@ test('Liisu is steered by a finger that stays, and falls when it is taken away',
   await openGame(page, { ball: FRIENDLY });
   for (const end of ['lift', 'cancel'] as const) {
     await waits(page);
-    await throwFriend(page, 'Liisu', -110);
+    await throwFriend(page, 'Liisupall', -110);
     await expect(says(page)).toContainText('Hoia sõrme ekraanil');
     const one = await finger(page);
     // Further away from the crates, so that none falls.
@@ -317,6 +318,11 @@ test('all who can be thrown are in reach on every screen', async ({ page }) => {
     6,
   );
   await checkEveryScreen(page, '[data-testid="lalli-round"] button', 'the round with the friends');
+  // On a phone that lies the longest line stands beside the faces, not on them.
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.getByRole('button', { name: 'Krästupall' }).tap();
+  await expect(says(page)).toContainText('Kastid jäävad Krästupalli külge kinni.');
+  await promptFits(page, 'the round on a phone that lies');
 });
 
 test('plays with little movement and no sound', async ({ page }) => {
@@ -331,6 +337,77 @@ test('says so where there is no 3D', async ({ page }) => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await seedForPlay(page);
-  await page.goto('/study/games/lallipall');
+  await page.goto('/games/lallipall');
   await expect(page.getByRole('alert')).toContainText('ei tööta');
+});
+
+test('the draft at ?proov: a friend is put on the stone, a track is cleared, and there is a way back', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.goto('/games/lallipall?proov');
+  const draft = page.getByTestId('lalli-draft');
+  await expect(draft).toHaveAttribute('data-phase', 'aim', SLOW);
+  // Keys are heard once the track is laid.
+  await expect(page.getByTestId('lalli-crates')).toHaveAttribute('data-left', '2', SLOW);
+  // Throws are not counted out: a miss is followed by another, a little harder or softer.
+  for (const harder of [1, -1, 2, -2, 3, 4]) {
+    await throwByKeys(page, harder, 0);
+    await expect(draft).toHaveAttribute('data-phase', 'fly', SLOW);
+    await expect(draft).toHaveAttribute('data-phase', /aim|done/, SLOW);
+    if ((await draft.getAttribute('data-phase')) === 'done') break;
+  }
+  await expect(page.getByTestId('lalli-draft-end')).toBeVisible();
+
+  for (let level = 1; level < 6; level++)
+    await page.getByRole('button', { name: 'Järgmine tase' }).click();
+  await expect(draft).toHaveAttribute('data-number', '16');
+  await expect(draft).toHaveAttribute('data-phase', 'aim', SLOW);
+  const ossu = draft.locator('[data-friend=ossu]');
+  await expect(ossu).not.toHaveClass(/lalli-placed/);
+  await ossu.click();
+  await expect(ossu).toHaveClass(/lalli-placed/);
+
+  await draft.getByRole('button', { name: 'Tagasi' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('the draft: a cleared level brings a crate, and the one in it plays on the next level', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.evaluate(() =>
+    localStorage.setItem('lallipall_draft', JSON.stringify({ at: 0, won: { 1: 3, 2: 1 } })),
+  );
+  await page.goto('/games/lallipall?proov');
+  const draft = page.getByTestId('lalli-draft');
+  await expect(page.getByTestId('lalli-crates')).toHaveAttribute('data-left', '2', SLOW);
+  for (const harder of [1, -1, 2, -2, 3, 4]) {
+    await throwByKeys(page, harder, 0);
+    await expect(draft).toHaveAttribute('data-phase', 'fly', SLOW);
+    await expect(draft).toHaveAttribute('data-phase', /aim|done/, SLOW);
+    if ((await draft.getAttribute('data-phase')) === 'done') break;
+  }
+  await draft.getByRole('button', { name: 'Ava kast' }).click(SLOW);
+  await expect(draft.getByRole('heading')).toHaveText('Kastis oli konn!');
+  await draft.getByRole('button', { name: 'Mängi konnaga' }).click();
+  await expect(draft).toHaveAttribute('data-number', '4');
+
+  // One that was earned but not opened waits for the child.
+  const own = await page.evaluate(() =>
+    Object.keys(localStorage).find((key) => key.startsWith('lallipall_draft:'))!,
+  );
+  await page.evaluate(
+    (key) => localStorage.setItem(key, JSON.stringify({ at: 1, won: { 0: 3, 1: 3, 2: 1 } })),
+    own,
+  );
+  await page.reload();
+  await draft.getByRole('button', { name: 'Ava kast' }).click(SLOW);
+  await draft.getByRole('button', { name: 'Mängi konnaga' }).click();
+
+  // Once opened it does not come again.
+  await page.reload();
+  await expect(draft).toHaveAttribute('data-number', '4', SLOW);
+  const kept = await page.evaluate((key) => localStorage.getItem(key), own);
+  expect(JSON.parse(kept!)).toMatchObject({ opened: [1] });
 });

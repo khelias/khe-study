@@ -28,10 +28,25 @@ export interface FieldListener {
 
 export interface Field extends Pick<
   Scene,
-  'resize' | 'wear' | 'jumper' | 'gild' | 'bounce' | 'leave' | 'locate' | 'portrait' | 'dispose'
+  | 'peek'
+  | 'resize'
+  | 'wear'
+  | 'jumper'
+  | 'gild'
+  | 'bounce'
+  | 'feast'
+  | 'expect'
+  | 'bring'
+  | 'open'
+  | 'leave'
+  | 'locate'
+  | 'portrait'
+  | 'dispose'
 > {
   /** Lays a track as the throws made on it have left it, for this one to be thrown; how many crates still stand. */
   lay: (track: Track, throws?: readonly Throw[], who?: Flyer) => number;
+  /** Other friends stand on the track; the crates stay as they are. */
+  restand: (track: Track) => void;
   /** Only one of them, before the camera. */
   clear: (place: Place, who?: Flyer) => void;
   setMood: (mood: Mood) => void;
@@ -75,6 +90,10 @@ const SLOW = { lasts: 0.55, pace: 0.35 };
 /** The same for a child who is to find the touch, and how long at most. */
 const HELP = { lasts: 1.6, pace: 0.22 };
 
+/** One on which a friend is met, so that the child is to find the touch. */
+const isHelped = ({ brings, beasts }: Track): boolean =>
+  brings !== undefined || beasts.some(({ gives }) => gives);
+
 export function createField(scene: Scene, listener: FieldListener, calm: boolean): Field {
   let sim: Sim | null = null;
   let see: Foresight | null = null;
@@ -96,6 +115,9 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
   /** On the track of a friend the time goes slowly while a touch would do something, until there was one. */
   let helps = false;
   let helped = 0;
+  /** Where he was in the last throw, to be seen as he is aimed anew. */
+  let trail: Point[] = [];
+  let eager = false;
   const steer = () => {
     sim?.steer(leans && Math.round(clamp(leans(), -1, 1) * 10) / 10);
   };
@@ -137,9 +159,16 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       owed -= TICK;
       scene.remember();
       sim.tick();
+      const flying = sim.phase === 'fly' && !sim.trick && !sim.waits;
+      if (sim.track.short && flying && sim.flown % 5 === 0 && sim.left() > 0) {
+        const { x, y, z } = sim.body.position;
+        trail.push({ x, y, z });
+      }
       for (const event of sim.events()) {
         scene.react(event);
         if (event.what === 'smash') see = null;
+        // Liisu and Krästu have no use for a touch too soon, and it is not for the next friend.
+        if (event.what === 'gains' && !sim.fresh) eager = false;
         if (event.what === 'gone') {
           see = null;
           if (event.left === 0 && !calm) slow = SLOW.lasts;
@@ -148,6 +177,7 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
         if (event.what !== 'still') continue;
         see = null;
         back = 0;
+        scene.trail(sim.left() > 0 ? trail : []);
         listener.onStill(sim.left());
       }
     }
@@ -164,10 +194,20 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       sim = createSim(track);
       sim.replay(throws);
       waits = sim.waits;
-      helps = track.brings !== undefined;
+      helps = isHelped(track);
+      trail = [];
+      scene.trail([]);
       scene.lay(sim, track.place);
       cast(next);
       return sim.left();
+    },
+    restand: (track) => {
+      if (!sim || flies() || back !== null) return;
+      sim.restand(track.beasts);
+      helps = isHelped(track);
+      see = null;
+      stale = true;
+      scene.restand();
     },
     clear: (place, next = 'lalli') => {
       rest();
@@ -192,11 +232,22 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       if (!sim || !aim || (flies() && waits !== 'pull')) return false;
       const pulled = aim;
       rest();
+      eager = false;
+      // From an animal it is still the same throw.
+      if (!flies()) {
+        trail = [];
+        scene.trail([]);
+      }
       sim.launch(pulled, who);
       return true;
     },
     tap: () => {
-      if (!sim?.tap()) return false;
+      if (!sim?.tap()) {
+        // Touched a moment too soon, on the friend's head or just off it: it counts once it can.
+        eager = !!sim && (sim.trick ? !!sim.track.beasts[sim.trick.index]!.gives : sim.fresh);
+        return false;
+      }
+      eager = false;
       helped = HELP.lasts;
       return true;
     },
@@ -234,6 +285,10 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       const pace = waits === 'point' ? 0 : slow > 0 ? SLOW.pace : slows ? HELP.pace : 1;
       slow -= dt;
       steer();
+      if (eager && sim?.canTouch && sim.fresh) {
+        eager = false;
+        sim.tap();
+      }
       if (back !== null) {
         back += dt / HOME;
         if (back >= 1) {

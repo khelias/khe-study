@@ -43,6 +43,7 @@ The finger drags a hand round the clock, five times a round, to the time of a th
 
 - Until 2026-12-23 a quiz: which of four labels does this clock show. Dropped, because nothing hung on the answer; reading became setting.
 - Named "Päev kellaga" until 2026-12-25.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the things of the day popped up and shook. Now they come as they would, walking, swimming or flying; the bear sleeps sitting.
 
 ## Next
 

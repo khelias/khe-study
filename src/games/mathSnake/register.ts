@@ -49,6 +49,12 @@ const snakeProblemHooks = {
   // All the tasks lie in one problem.
   nextProblem: () => null,
   itemsOf: ({ tasks }: MathSnakeProblem) => tasks.map(labelOf),
+  endless: (held: MathSnakeProblem | null, dealt: MathSnakeProblem) => {
+    const { tasks } = held ?? { tasks: [] };
+    // The kinds of tasks come round in the order of a usual round.
+    const next = dealt.tasks[tasks.length % dealt.tasks.length]!;
+    return { ...(held ?? dealt), endless: true, tasks: [...tasks, next] };
+  },
 } satisfies Partial<GameRegistryEntry<MathSnakeProblem>>;
 
 // Addition kuni 20

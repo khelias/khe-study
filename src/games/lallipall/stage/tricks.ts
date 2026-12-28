@@ -242,17 +242,29 @@ const SKILLS: Readonly<Record<Beast, Skill>> = {
     ends: ['burst'],
   },
 };
+/** A friend on the track: he bounces off that head, high and on the way he came. */
+const FRIEND: Skill = {
+  lasts: 0.45,
+  pose: ({ time, from, feet, once }) => {
+    const head = above(feet, 2.35);
+    if (time < 0.18) return still(mix(from, head, time / 0.18));
+    once('turn');
+    return still(above(head, -0.35 * Math.sin(Math.min(1, (time - 0.18) / 0.27) * Math.PI)));
+  },
+  leaves: ({ feet, way }) => ({ at: above(feet, 2.35), speed: heading(way, 9, 6.5) }),
+  ends: ['toss'],
+};
 /** What the sum of the ticks may be off by. */
 const DT_LEAST = 1e-6;
 
 export function beginTrick(
-  { beast, x, z }: Dweller,
+  { beast, x, z, gives }: Dweller,
   index: number,
   from: Point,
   came: number,
   { nearest, track: { wind } }: Around,
 ): Trick {
-  const { lasts, heads, waits, pose, leaves, ends } = SKILLS[beast];
+  const { lasts, heads, waits, pose, leaves, ends } = gives ? FRIEND : SKILLS[beast];
   const feet = { x, y: SHORE, z };
   const said = new Set<string>();
   let time = 0;

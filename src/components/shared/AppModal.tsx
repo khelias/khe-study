@@ -9,7 +9,6 @@ interface AppModalProps {
   children: React.ReactNode;
   labelledBy?: string;
   onClose?: () => void;
-  closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
   trapFocus?: boolean;
   size?: AppModalSize;
@@ -43,7 +42,6 @@ export const AppModal: React.FC<AppModalProps> = ({
   children,
   labelledBy,
   onClose,
-  closeOnBackdrop = true,
   closeOnEscape = true,
   trapFocus = true,
   size = 'md',
@@ -100,7 +98,7 @@ export const AppModal: React.FC<AppModalProps> = ({
       ].join(' ')}
       style={{ zIndex }}
       onClick={(event) => {
-        if (closeOnBackdrop && onClose && event.target === event.currentTarget) onClose();
+        if (onClose && event.target === event.currentTarget) onClose();
       }}
     >
       {trapFocus ? <FocusTrap active={true}>{panel}</FocusTrap> : panel}

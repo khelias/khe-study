@@ -45,6 +45,7 @@ The running stops changing at level 5: after that only the questions change.
 
 - Until 2026-12-23 the answer was picked by jump height at full speed. Dropped: the run now waits at the gate.
 - A run of jumps only, replaced the same day by the five stretches.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the run had six frames. It now has sixteen, and the squirrel breathes and looks round as it waits.
 
 ## Next
 

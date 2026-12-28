@@ -91,7 +91,7 @@ async function turnTo(page: Page, near = 0): Promise<number> {
 }
 
 const openGame = async (page: Page) => {
-  await page.goto('/study/games/star-mapper');
+  await page.goto('/games/star-mapper');
   await expect(sky(page)).toBeVisible({ timeout: 10_000 });
 };
 
@@ -100,7 +100,7 @@ const deal = (page: Page, ids: string[], kind: 'carry' | 'find') =>
   page
     .evaluate(
       async ([wanted, how]) => {
-        const path = '/study/src/curriculum/packs/astronomy/visibleFromEstonia.ts';
+        const path = '/src/curriculum/packs/astronomy/visibleFromEstonia.ts';
         const pack = (
           (await import(/* @vite-ignore */ path)) as {
             ASTRONOMY_VISIBLE_FROM_ESTONIA_PACK: { items: { id: string }[] };

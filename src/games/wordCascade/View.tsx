@@ -17,6 +17,7 @@ import {
   hidesLength,
   isBackwards,
   leafX,
+  levelOf,
   lettersIn,
   MOUTH,
   nextLetter,
@@ -95,7 +96,7 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
   spendStars,
   paused = false,
 }) => {
-  const { level, words } = problem;
+  const { words } = problem;
   const t = useTranslation();
   const { formatText } = useProfileText();
   const text = t.gameScreen.wordCascade;
@@ -109,7 +110,7 @@ export const WordCascadeView: React.FC<WordCascadeViewProps> = ({
   const layoutRef = useRef<FallLayout | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const paint = (world: Fall) => {
-    if (rootRef.current) paintFall(rootRef.current, world, level, still);
+    if (rootRef.current) paintFall(rootRef.current, world, levelOf(problem, world), still);
   };
   const { shown, meet, lead, worldRef, tellNext } = useFall(
     problem,
@@ -314,7 +315,7 @@ const Squirrel: React.FC<{ world: Fall }> = ({ world }) => {
           ? 'catcher-walk-right'
           : 'catcher-walk'
         : 'catcher';
-  return <Thing key={name} name={name} size={SQUIRREL} act={world.rest > 0 ? 'sing' : 'idle'} />;
+  return <Thing name={name} size={SQUIRREL} act={world.rest > 0 ? 'sing' : 'idle'} />;
 };
 
 /** The picture and a place for every letter of its name. */
@@ -328,14 +329,15 @@ const Word: React.FC<{
   large?: number;
 }> = ({ problem, world, emoji, seen, beside = false, large = 1 }) => {
   const names = useTranslation().gameScreen.wordCascade;
+  const level = levelOf(problem, world);
   const letters = lettersIn(problem, world);
   const all = Array.from(problem.words[world.word]!.word);
   const order = all.map((_, i) => i).filter((i) => letters[i] === null);
-  const next = isBackwards(problem.level, world.word) ? order[order.length - 1] : order[0];
+  const next = isBackwards(level, world.word) ? order[order.length - 1] : order[0];
   // Not told how many letters there are, the child sees the caught ones and one more place.
   const places = all
     .map((_, i) => i)
-    .filter((i) => !hidesLength(problem.level) || seen || letters[i] !== null || i === next);
+    .filter((i) => !hidesLength(level) || seen || letters[i] !== null || i === next);
   // A place is 1.35 times its letter wide; all of them, the picture and the gaps fit the row.
   const room = beside
     ? 'var(--fall-row)'
@@ -378,7 +380,8 @@ function sayingOf(
   note: Note | null,
   text: ReturnType<typeof useTranslation>['gameScreen']['wordCascade'],
 ): string {
-  const { level, words } = problem;
+  const { words } = problem;
+  const level = levelOf(problem, world);
   if (world.rest > 0) return text.done.replace('{word}', words[world.word]!.word);
   if (note?.what === 'wrong') return text.wrong.replace('{letter}', note.letter);
   if (note?.what === 'prick') return text.prick;

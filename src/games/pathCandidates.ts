@@ -5,7 +5,7 @@
 
 import { LEGACY_GAME_SKILL_IDS } from '../learner/legacyProgress';
 import type { SchoolStage } from '../learner/schoolStage';
-import { readableFor, type PathCandidate } from '../meta/path';
+import { readableFor, suitsStage, type PathCandidate } from '../meta/path';
 import { lacksWebgl } from '../utils/webgl';
 import { CATEGORIES, GAME_CONFIG, getMechanicIdForGame } from './data';
 import { OUTGROWN, SUITS_FROM } from './startLevels';
@@ -22,6 +22,10 @@ export const PATH_CANDIDATES: readonly PathCandidate[] = Object.entries(GAME_CON
     outgrownAt: OUTGROWN[gameId],
   }),
 );
+
+/** Whether a game asks what a child of a stage learns; every one does while the stage is not known. */
+export const suitsGame = (gameId: string, stage: SchoolStage | undefined): boolean =>
+  stage === undefined || PATH_CANDIDATES.some((c) => c.gameId === gameId && suitsStage(c, stage));
 
 /** Those this device can play. */
 export const pathCandidates = (): readonly PathCandidate[] =>

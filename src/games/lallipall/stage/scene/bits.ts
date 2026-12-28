@@ -15,6 +15,7 @@ import { GRAVITY, WATER, type Point } from '../measures';
 
 const MANY = 150;
 const RINGS = 8;
+const BRIGHT = ['#f6c343', '#e8564a', '#4f9a4a', '#3f8fd2', '#ffffff'];
 export const between = (from: number, to: number) => from + Math.random() * (to - from);
 
 export function makeBits(scene: Scene, calm: boolean) {
@@ -81,6 +82,11 @@ export function makeBits(scene: Scene, calm: boolean) {
         { x: between(-1, 1), y: between(1, 2.5), z: between(-1, 1) },
         '#ffffff',
       ),
+    /** Bright bits that sail down. */
+    confetti: (from: Point) => {
+      for (const speed of burst(70, 6, [3, 9]))
+        fly(from, speed, BRIGHT[Math.floor(Math.random() * BRIGHT.length)]!, 5);
+    },
     /** Air out of the hole a needle has made. */
     air: (from: Point) =>
       fly(from, { x: between(-1, 1), y: between(-1, 1), z: between(-1, 1) }, '#ffffff', 2),

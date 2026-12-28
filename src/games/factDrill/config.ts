@@ -21,6 +21,7 @@ export const MULTIPLICATION_FACT_DRILL_1_5_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '×', to: 5 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -32,6 +33,7 @@ export const MULTIPLICATION_FACT_DRILL_1_10_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '×', to: 10 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -43,6 +45,7 @@ export const ADDITION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '+', to: 20 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -54,6 +57,7 @@ export const ADDITION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '+', to: 100 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -65,6 +69,7 @@ export const SUBTRACTION_FACT_DRILL_WITHIN_20_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '−', to: 20 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -76,6 +81,7 @@ export const SUBTRACTION_FACT_DRILL_WITHIN_100_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '−', to: 100 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -87,6 +93,7 @@ export const DIVISION_FACT_DRILL_1_5_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '÷', to: 5 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };
@@ -98,6 +105,7 @@ export const DIVISION_FACT_DRILL_1_10_CONFIG: GameConfig = {
   difficulty: 'hard',
   category: 'math',
   mechanic: 'fact_drill',
+  drills: { sign: '÷', to: 10 },
   sessionMode: 'continuous',
   ...RACE_STAGE,
 };

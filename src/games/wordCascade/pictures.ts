@@ -7,7 +7,7 @@ import places from './art/places.json';
 export type FallPiece = keyof typeof places;
 
 const URLS = byName(
-  import.meta.glob<string>('./art/*.webp', {
+  import.meta.glob<string>('./art/*.{webp,avif}', {
     eager: true,
     query: '?url&no-inline',
     import: 'default',
@@ -24,7 +24,6 @@ export const FALL_PICTURES = pictureSet([
   CLEARING.url,
   oakUrl('leaves'),
   oakUrl('trunk'),
-  animalUrl('magpie-1'),
-  animalUrl('magpie-2'),
+  animalUrl('magpie'),
   animalUrl('leaf'),
 ]);

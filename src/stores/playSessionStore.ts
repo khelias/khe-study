@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type { Rival } from '../engine/race';
+import * as climbs from '../engine/climb';
+import type { Climb } from '../engine/climb';
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
 import { createRng } from '../engine/rng';
@@ -11,6 +13,7 @@ import type { SetBrings } from '../meta/guests';
 import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
+import { isDraft } from '../utils/draft';
 import { dealNextOn } from './dealing';
 import { useGameStore } from './gameStore';
 
@@ -35,6 +38,9 @@ export interface RoundResult {
   record: ShownRecord | null;
 }
 
+/** An endless round goes on until its lives are gone. */
+const ENDLESS: rounds.RoundSpec = { kind: 'tasks', size: Infinity };
+
 export interface RaceMet {
   rival: Rival;
   next: Rival;
@@ -58,6 +64,8 @@ const heldByRound = (state: PlaySessionStore) => ({
   round: state.round,
   roundAchievements: state.roundAchievements,
   best: state.best,
+  // Not `pathResult`: home has told of it, and may have dealt the next path.
+  climb: state.climb,
   kept: state.kept,
 });
 
@@ -68,12 +76,20 @@ interface LeftRound {
   held: ReturnType<typeof heldByRound>;
 }
 
-/** The game and its variant, whose round it is, at which level and in which language: another of these is another round. */
-const roundKeyOf = (gameType: string): string => {
+/** The game and its variant, whose round it is, at which level, in which language and whether of the draft: another of these is another round. */
+const roundKeyOf = (gameType: string, endless: boolean): string => {
   const { activeLearnerId, activeLearnerProfile, getLevelForGame } = useGameStore.getState();
   const { variant } =
     activeLearnerProfile.mechanicPreference?.[getMechanicIdForGame(gameType)] ?? {};
-  return [gameType, variant, activeLearnerId, getLevelForGame(gameType), getLocale()].join(':');
+  return [
+    gameType,
+    variant,
+    activeLearnerId,
+    getLevelForGame(gameType),
+    getLocale(),
+    endless,
+    isDraft(),
+  ].join(':');
 };
 
 export interface PlaySessionStore {
@@ -92,6 +108,10 @@ export interface PlaySessionStore {
   race: RaceMet | null;
   /** The record as the round began and what it has made since, in a game that has one. */
   best: RoundBest | null;
+  /** How high the endless game being played is by now; null in a usual round. */
+  climb: Climb | null;
+  /** The place on the path that an endless game has filled while it goes on. */
+  pathResult: RoundResult['path'];
 
   // New unified notification system
   notifications: Notification[];
@@ -128,8 +148,12 @@ export interface PlaySessionStore {
       autoShowGameDescription?: boolean;
       firstMove?: boolean;
       pathSlot?: number | null;
+      endless?: boolean;
     },
   ) => boolean;
+  /** An answer in an endless game: its points, and how hard the next task is. */
+  climbOn: (isRight: boolean) => void;
+  notePath: (pathResult: RoundResult['path']) => void;
   endFirstMove: () => void;
   setHintOpen: (open: boolean) => void;
   /** Takes a hint for its price, the first of a round for none; false when the stars do not reach. */
@@ -187,6 +211,8 @@ const initialState = {
   roundAchievements: [] as AchievementUnlock[],
   race: null as RaceMet | null,
   best: null as RoundBest | null,
+  climb: null as Climb | null,
+  pathResult: null as RoundResult['path'],
 
   // Notifications
   notifications: [] as Notification[],
@@ -206,9 +232,11 @@ const initialState = {
 };
 
 /** Everything a new round starts from; an unregistered game has no round. */
-const freshRound = (gameType: string) => {
-  const { round: spec, record } = gameRegistry.get(gameType) ?? {};
-  const learner = useGameStore.getState().activeLearnerProfile;
+const freshRound = (gameType: string, endless: boolean) => {
+  const entry = gameRegistry.get(gameType);
+  const spec = endless ? ENDLESS : entry?.round;
+  const record = endless ? 'climb' : entry?.record;
+  const { activeLearnerProfile: learner, getLevelForGame } = useGameStore.getState();
   return {
     gameState: 'playing' as GameState,
     problem: null, // A new problem gets generated
@@ -222,10 +250,12 @@ const freshRound = (gameType: string) => {
     roundAchievements: [] as AchievementUnlock[],
     race: null,
     best: record ? { before: bestOf(learner, record, gameType), made: null } : null,
+    climb: endless ? climbs.startClimb(getLevelForGame(gameType)) : null,
+    pathResult: null,
     misses: 0,
     taskDone: false,
     kept: {},
-    roundKey: roundKeyOf(gameType),
+    roundKey: roundKeyOf(gameType, endless),
   };
 };
 
@@ -275,10 +305,11 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
 
     // Actions
     startGame: (gameType, options) => {
-      const left = get().leftRounds[roundKeyOf(gameType)];
+      const endless = options?.endless ?? false;
+      const left = get().leftRounds[roundKeyOf(gameType, endless)];
       const now = Date.now();
       set({
-        ...freshRound(gameType),
+        ...freshRound(gameType, endless),
         gameType,
         autoShowGameDescription: options?.autoShowGameDescription ?? false,
         firstMove: options?.firstMove ?? false,
@@ -288,6 +319,16 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       });
       return left !== undefined;
     },
+
+    climbOn: (isRight) => {
+      const { climb, gameType } = get();
+      if (!climb || !gameType) return;
+      const next = climbs.climbOn(climb, isRight);
+      useGameStore.getState().keepRecord('climb', gameType, next.points);
+      set({ climb: next });
+    },
+
+    notePath: (pathResult) => set({ pathResult }),
 
     endFirstMove: () => {
       set({ firstMove: false });
@@ -317,7 +358,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       // Without a slot (a level change, the drill's restart) the round keeps its own.
       if (gameType)
         set({
-          ...freshRound(gameType),
+          ...freshRound(gameType, get().climb !== null),
           leftRounds: withLeft(get(), null),
           pathSlot: pathSlot === undefined ? get().pathSlot : pathSlot,
         });
@@ -383,7 +424,8 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     noteRecord: (value) => {
       const { gameType, best } = get();
       const kind = gameType ? gameRegistry.get(gameType)?.record : undefined;
-      if (!gameType || !kind || !best) return;
+      // An endless game would set records no usual round could break.
+      if (!gameType || !kind || !best || get().climb) return;
       useGameStore.getState().keepRecord(kind, gameType, value);
       set({ best: { ...best, made: Math.max(best.made ?? 0, value) } });
     },
@@ -418,6 +460,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         problem: null,
         notifications: [],
         round: null,
+        climb: null,
         roundResult: null,
       });
     },

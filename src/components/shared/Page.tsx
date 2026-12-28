@@ -8,8 +8,6 @@ interface PageProps {
   title: string;
   /** Where its arrow leads, when that is not home. */
   back?: { to: string; label: string };
-  /** Beside the title. */
-  action?: React.ReactNode;
   /** The links at the foot, for the pages a parent reads. */
   links?: boolean;
   wide?: boolean;
@@ -25,7 +23,6 @@ const places = new Map<string, number>();
 export const Page: React.FC<PageProps> = ({
   title,
   back,
-  action,
   links,
   wide = false,
   keepsPlace = false,
@@ -51,7 +48,6 @@ export const Page: React.FC<PageProps> = ({
         <header className="mb-6 flex items-center gap-3">
           <BackLink to={back?.to} label={back?.label ?? t.gameScreen.returnToMenu} />
           <h1 className="ui-title min-w-0 flex-1 truncate pb-1">{title}</h1>
-          {action}
         </header>
         {children}
         {links && <SiteLinks />}

@@ -23,6 +23,5 @@ export const RAILWAY = pictureSet([
   ...SINGERS.flatMap((who) => [animalUrl(who), animalUrl(`${who}-right`)]),
   animalUrl('heap'),
   animalUrl('leaf'),
-  animalUrl('magpie-1'),
-  animalUrl('magpie-2'),
+  animalUrl('magpie'),
 ]);

@@ -2,16 +2,21 @@
 
 import { picturePairsVariant } from '../../games/magpieMemory/variant';
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FocusTrap } from '../../components/AccessibilityHelpers';
 import { Thing } from '../../components/pictures/Thing';
 import { SignButton, Switch } from '../../components/shared';
 import { gameHasLevels, getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
+import { hasEndless } from '../../games/registry';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { stageOf } from '../../learner';
+import { bestOf } from '../../meta/records';
 import { useGameStore } from '../../stores/gameStore';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { fill } from '../../utils/fill';
+import { endlessUrl } from '../../utils/gameSlug';
 import { Z_INDEX } from '../../utils/zIndex';
 import { gameTitle } from '../menu/gameTitle';
 
@@ -47,6 +52,15 @@ export const GameMenu: React.FC<GameMenuProps> = ({
     (state) => state.activeLearnerProfile.mechanicPreference?.[mechanicId]?.variant,
   );
   const setMechanicVariant = useGameStore((state) => state.setMechanicVariant);
+  const endless = usePlaySessionStore((state) => state.climb !== null);
+  const best = useGameStore((state) => bestOf(state.activeLearnerProfile, 'climb', gameType));
+  const navigate = useNavigate();
+  /** The other way to play; the round on the stage waits, as one left for home does. */
+  const change = () => {
+    const { pathSlot, returnToMenu } = usePlaySessionStore.getState();
+    returnToMenu();
+    void navigate(endlessUrl(gameType, !endless, pathSlot), { replace: true });
+  };
   const withWords = picturePairsVariant(variant, stage) === 'emoji_word';
 
   useEffect(() => {
@@ -90,7 +104,25 @@ export const GameMenu: React.FC<GameMenuProps> = ({
             <Thing name="magnifier" size={44} />
             {formatText(t.gameScreen.gameDescriptionTitle)}
           </button>
-          {gameHasLevels(gameType) && (
+          {hasEndless(gameType) && (
+            <button
+              type="button"
+              data-testid="game-menu-endless"
+              onClick={change}
+              className={rowClass}
+            >
+              <Thing name={endless ? menuObject(gameType) : 'flame'} size={44} />
+              <span>
+                {formatText(endless ? t.endless.usual : t.endless.name)}
+                {!endless && (
+                  <span className="block text-[15px] font-normal leading-snug text-ink-2">
+                    {formatText(best > 0 ? fill(t.endless.best, { count: best }) : t.endless.how)}
+                  </span>
+                )}
+              </span>
+            </button>
+          )}
+          {gameHasLevels(gameType) && !endless && (
             <button
               type="button"
               onClick={onLevelClick}

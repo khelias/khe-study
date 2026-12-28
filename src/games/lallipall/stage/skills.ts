@@ -52,10 +52,17 @@ export function splitSpeeds(
   });
 }
 
-/** Straight and fast to where he is shown. */
-export const dart = (from: Point, to: Point, wind: number): Point => {
+/** How fast he goes where he is shown, and the least seconds it takes. */
+export interface Dart {
+  speed: number;
+  least: number;
+}
+export const DART: Dart = { speed: 19, least: 0.12 };
+/** With a friend's skill, in an arc: he comes down on what he was shown, not against its stand. */
+export const GAINED_DART: Dart = { speed: 11, least: 0.85 };
+export const dart = (from: Point, to: Point, wind: number, { speed, least }: Dart): Point => {
   const far = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-  return lob(from, to, Math.max(0.12, far / 19), wind);
+  return lob(from, to, Math.max(least, far / speed), wind);
 };
 
 /** The crates shaken off fly each at another of those that stand ahead, or else fan out before him. */

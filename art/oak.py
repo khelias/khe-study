@@ -14,7 +14,6 @@ import numpy as np
 from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import alive  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
     catch_shadows,
@@ -26,16 +25,14 @@ from scenery import (  # noqa: E402
     lerp,
     painted,
     pale,
-    put_under,
     rough,
     sheet,
     sky,
     smooth,
     spruce,
-    squirrel,
     wood,
 )
-from kit import ball, box, clamp, cyl, cycles, fin, glow, lin, link, mat, sc, tube  # noqa: E402
+from kit import ball, box, clamp, cyl, cycles, fin, glow, lin, link, mat, sc, shoot, tube  # noqa: E402
 
 OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 PER_UNIT, PITCH, P = 230, 15, math.pi
@@ -291,10 +288,6 @@ def log(kind, count):
     return draw
 
 
-def climber(pose):
-    return lambda: put_under(group(rot=(0, 0, -0.35), size=0.82), squirrel(pose))
-
-
 ALL = {
     "clearing": clearing,
     "leaves": leaves,
@@ -306,13 +299,6 @@ ALL = {
     **{f"block-{kind}": block(kind) for kind in WIDTH},
     **{f"log-letter-{n}": log("letter", n) for n in range(1, 8)},
     **{f"log-syllable-{n}": log("syllable", n) for n in (2, 3, 4)},
-    **{f"squirrel-{pose}": climber(pose) for pose in ("happy", "oops")},
-}
-# The squirrel blinks, looks round and cheers; it faces right to leap to the right.
-LIVING = {
-    "squirrel-happy": (alive.POSES, False),
-    "squirrel-oops": (alive.POSES, False),
-    "squirrel-happy-right": (alive.POSES, True),
 }
 # Width and height of the pictures larger than 300 by 300 units, and their share of the scale.
 SIZES = {
@@ -323,13 +309,11 @@ SIZES = {
     "log": (620, 300, 1),
 }
 
-for name in PIECES or {**ALL, **LIVING}:
+for name in PIECES or ALL:
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     R.seed(9)
-    ALL[name.removesuffix("-right")]()
-    frames, right = LIVING.get(name, (None, False))
-    pose = frames and alive.living("squirrel", frames, right)
+    ALL[name]()
     w, h, part = SIZES.get(name.split("-")[0], (300, 300, 1))
     if name != "clearing":
         flat_camera(w, h, PER_UNIT, PITCH)
@@ -342,6 +326,6 @@ for name in PIECES or {**ALL, **LIVING}:
     cycles(int(SAMPLES), round(w * scale), round(h * scale))
     sc.view_settings.exposure = 0.42
     sc.render.film_transparent = name != "clearing"
-    alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
+    shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
     clear_air()
     print("drawn", name, flush=True)

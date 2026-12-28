@@ -2,6 +2,7 @@ import { EMPTY_BALL, NO_GOLD } from '../engine/lallipall';
 import { EMPTY_FOREST } from '../engine/ownForest';
 import { NO_SONGS } from '../engine/song';
 import { createCamps } from '../meta/camps';
+import { NO_FOOD } from '../meta/food';
 import { NO_GUESTS } from '../meta/guests';
 import { createLearnerMeta } from '../meta/learnerMeta';
 import { NO_RECORDS } from '../meta/records';
@@ -59,6 +60,7 @@ export const LEGACY_GAME_SKILL_IDS: Record<string, readonly SkillId[]> = {
   sentence_logic: [LANGUAGE_SPATIAL_SENTENCES_SKILL.id],
   // Nature
   own_forest: [NATURE_FOREST_ANIMALS_SKILL.id],
+  forest_choir: [NATURE_FOREST_ANIMALS_SKILL.id],
   // For fun: of no skill, so it is never weak and no parent's focus brings it
   lallipall: [],
   // Math — snake family (one skill per binding)
@@ -256,6 +258,7 @@ export function createLearnerProfileFromLegacyProgress({
     songs: NO_SONGS,
     records: NO_RECORDS,
     guests: NO_GUESTS,
+    food: NO_FOOD,
     createdAt: now,
     updatedAt: now,
   };

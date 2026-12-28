@@ -22,7 +22,7 @@ async function openGame(page: Page, path: string): Promise<void> {
 test.describe('game feel', () => {
   test('a level rises after three rounds that reach their goal', async ({ page }) => {
     await seedForPlay(page, learnerWithRounds('letter_match', 2));
-    await openGame(page, '/study/games/letter-match?seed=4');
+    await openGame(page, '/games/letter-match?seed=4');
 
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
 
@@ -34,7 +34,7 @@ test.describe('game feel', () => {
 
   test('the game description sheet holds the shape dash run', async ({ page }) => {
     await seedForPlay(page);
-    await openGame(page, '/study/games/shape-dash?seed=2');
+    await openGame(page, '/games/shape-dash?seed=2');
     const canvas = page.locator('canvas');
     const frame = () => canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 
@@ -54,7 +54,7 @@ test.describe('game feel', () => {
 
   test('lives out end a round and the next round starts with all three', async ({ page }) => {
     await seedForPlay(page);
-    await openGame(page, '/study/games/letter-match?seed=4');
+    await openGame(page, '/games/letter-match?seed=4');
     const lives = page.getByTestId('round-lives');
     await expect(lives).toHaveAccessibleName('Elusid alles: 3');
 
@@ -89,7 +89,7 @@ test.describe('game feel', () => {
 
   test('a wrong answer is marked in place and opens no dialog', async ({ page }) => {
     await seedForPlay(page);
-    await openGame(page, '/study/games/letter-match?seed=4');
+    await openGame(page, '/games/letter-match?seed=4');
     const letter = (await page.getByTestId('letter-match-prompt').textContent())?.trim() ?? '';
     const options = page.locator('[data-testid^="standard-answer-"]');
     const right = options.filter({ hasText: new RegExp(`^${letter.toLowerCase()}$`) });
@@ -107,7 +107,7 @@ test.describe('game feel', () => {
 
   test("a round's new achievement waits for the end screen", async ({ page }) => {
     await seedForPlay(page, { unlockedAchievements: [] });
-    await openGame(page, '/study/games/letter-match?seed=4');
+    await openGame(page, '/games/letter-match?seed=4');
 
     const task = await taskKey(page);
     await answerLetterMatch(page, 1);
@@ -137,11 +137,11 @@ test('under reduced motion nothing beats, floats or waves by itself', async ({ p
         })
         .map(({ effect }) => String((effect as KeyframeEffect).target?.className)),
     );
-  await page.goto('/study/');
+  await page.goto('/');
   await expect(page.getByTestId('path-tray')).toBeVisible();
   await expect.poll(moving).toEqual([]);
   for (const slug of ['battlelearn', 'addition-snake', 'multiplication-fact-drill-1-5']) {
-    await page.goto(`/study/games/${slug}?seed=3`);
+    await page.goto(`/games/${slug}?seed=3`);
     await expect(page.getByTestId('first-move')).toBeVisible({ timeout: 10_000 });
     await expect.poll(moving, slug).toEqual([]);
   }

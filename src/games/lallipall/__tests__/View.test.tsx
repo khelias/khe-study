@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { bringerOf, EMPTY_BALL, FRIENDS, NO_GOLD, type BallState } from '../../../engine/lallipall';
+import { playCall, playCalls } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
@@ -97,6 +98,8 @@ describe('LallipallView', () => {
       activeLearnerProfile: { ...state.activeLearnerProfile, golden: NO_GOLD },
     }));
     onAnswer.mockReset();
+    vi.mocked(playCall).mockClear();
+    vi.mocked(playCalls).mockClear();
     // The round hears of a lost life and goes on.
     usePlaySessionStore.setState({
       round: createRound({ kind: 'tasks', size: 3 }),
@@ -118,6 +121,30 @@ describe('LallipallView', () => {
     await until(() => track() === 'ice-1');
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true, { item: 'bog-1' });
     expect(phase()).toBe('aim');
+  });
+
+  it('calls his name at the first throw of a track and once on a win, not at every throw', async () => {
+    await show();
+    await throwHim(AWAY);
+    expect(playCall).toHaveBeenCalledTimes(1);
+    await until(() => phase() === 'aim');
+    await throwHim(AWAY);
+    await until(() => phase() === 'aim');
+    expect(playCall).toHaveBeenCalledTimes(1);
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(playCall).toHaveBeenCalledTimes(2);
+    await until(() => track() === 'ice-1');
+    await throwHim(AWAY);
+    expect(playCall).toHaveBeenCalledTimes(3);
+    expect(playCalls).not.toHaveBeenCalled();
+  });
+
+  it('calls with all his voices at the end of the round', async () => {
+    await show({ ...PROBLEM, tracks: ['bog-1'] });
+    await throwHim(SURE);
+    await until(() => phase() === 'joy');
+    expect(playCalls).toHaveBeenCalledTimes(1);
   });
 
   it('costs a life when the throws are gone, once, and lays the same track again', async () => {
@@ -286,7 +313,7 @@ describe('LallipallView', () => {
     loseGraphics();
     await until(() => screen.queryByTestId('lalli-arrival') !== null);
     expect(ball().since).toBe(0);
-    expect(screen.getByText('Nunnu tuli sulle appi!')).toBeInTheDocument();
+    expect(screen.getByText('Nunnupall tuli sulle appi!')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Edasi' }));
     expect(screen.getByText('Said tutimütsi!')).toBeInTheDocument();
     expect(onAnswer).not.toHaveBeenCalled();
@@ -304,7 +331,7 @@ describe('LallipallView', () => {
     usePlaySessionStore.setState({ kept: {} });
     await show({ ...PROBLEM, tracks: ['friend-ossu', 'ice-1', 'beach-1'] });
     expect(whom()).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent('Ossust saab kolm lihapalli.');
+    expect(screen.getByRole('status')).toHaveTextContent('Ossupallist saab kolm lihapalli.');
   });
 
   it('throws who is picked, and points at the clever one after a throw for nothing', async () => {
@@ -312,21 +339,24 @@ describe('LallipallView', () => {
     await show({ ...PROBLEM, tracks: ['choose-1', 'ice-1', 'beach-1'] });
     expect(screen.getByRole('status')).toHaveTextContent('Vali ise, keda viskad');
     const hinted = () => whom()?.querySelector('.lalli-hinted')?.getAttribute('data-friend');
-    fireEvent.click(screen.getByRole('button', { name: 'Ossu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ossupall' }));
     expect(hinted()).toBeUndefined();
     await throwHim(AWAY);
     expect(screen.getByRole('status')).toHaveTextContent('Puuduta!');
     await until(() => phase() === 'aim');
     expect(hinted()).toBe('nunnu');
-    expect(screen.getByRole('button', { name: 'Ossu' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Nunnu' }));
+    expect(screen.getByRole('button', { name: 'Ossupall' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Nunnupall' }));
     expect(hinted()).toBeUndefined();
   });
 
   it('aims by the keys right after a pick by the keys', async () => {
     own({ ...EMPTY_BALL, cleared: [bringerOf('nunnu')] });
     await show();
-    const nunnu = screen.getByRole('button', { name: 'Nunnu' });
+    const nunnu = screen.getByRole('button', { name: 'Nunnupall' });
     nunnu.focus();
     fireEvent.click(nunnu);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
@@ -367,7 +397,7 @@ describe('LallipallView', () => {
     await until(() => solo().phase === 'golden');
     fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tagasi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Nunnu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nunnupall' }));
     await throwHim(SURE);
     await until(() => phase() === 'joy');
     expect(golden()).toEqual(['friend-ossu', 'bog-1']);
@@ -376,7 +406,7 @@ describe('LallipallView', () => {
   it('plays a throw of Liisu again as it was steered, also one that ended with the finger down', async () => {
     own({ ...EMPTY_BALL, cleared: [bringerOf('liisu')] });
     await show();
-    fireEvent.click(screen.getByRole('button', { name: 'Liisu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Liisupall' }));
     await throwHim(SURE);
     await wait(400);
     flight().setPointerCapture = vi.fn();
@@ -401,7 +431,7 @@ describe('LallipallView', () => {
   it('steers Liisu with a finger or the arrows, until it is gone', async () => {
     own({ ...EMPTY_BALL, cleared: [bringerOf('liisu')] });
     await show();
-    fireEvent.click(screen.getByRole('button', { name: 'Liisu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Liisupall' }));
     await throwHim(SURE);
     await wait(400);
     flight().setPointerCapture = vi.fn();
@@ -423,12 +453,12 @@ describe('LallipallView', () => {
   it.each(['finger', 'keys'])('sends Muki where the %s shows', async (by) => {
     own({ ...EMPTY_BALL, cleared: [bringerOf('muki')] });
     await show();
-    fireEvent.click(screen.getByRole('button', { name: 'Muki' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mukipall' }));
     await throwHim(AWAY);
     await wait(400);
     fireEvent.keyDown(document.body, { key: ' ' });
     await until(() => phase() === 'point');
-    expect(screen.getByRole('status')).toHaveTextContent('Näita, kuhu Muki lendab!');
+    expect(screen.getByRole('status')).toHaveTextContent('Näita, kuhu Mukipall lendab!');
     if (by === 'finger') {
       flight().setPointerCapture = vi.fn();
       // One that is taken away shows nothing.

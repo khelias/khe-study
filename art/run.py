@@ -6,6 +6,7 @@ import math
 import os
 import random
 import sys
+from dataclasses import replace
 
 import bmesh
 import bpy
@@ -13,11 +14,12 @@ import numpy as np
 from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import joints  # noqa: E402
+import scenery  # noqa: E402
 from scenery import (  # noqa: E402
     bark,
     black,
     catch_shadows,
-    clay,
     clear_air,
     cream,
     crown,
@@ -26,20 +28,17 @@ from scenery import (  # noqa: E402
     group,
     haze,
     lerp,
-    limb,
     painted,
     pale,
-    put_under,
     rippled,
     rope,
     sheet,
     sky,
     smooth,
     spruce,
-    squirrel,
     wood,
 )
-from kit import ball, box, clamp, cut, cyl, cycles, fin, glow, lin, link, mat, sc, shoot, tube  # noqa: E402
+from kit import ball, box, clamp, cut, cyl, cycles, fin, lin, link, mat, sc, shoot, tube  # noqa: E402
 
 OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
 PER_UNIT, P = 190, math.pi
@@ -699,58 +698,29 @@ def bee(flap):
 # --- the squirrel on the run
 
 
-def runner(front, knee, hind, high, pitch=0.0, arch=0.0, tail=0.0):
-    """a bounding squirrel facing right: where its front and hind paws and its knee are from the body's middle, how
-    high that is over the boards, and how the back bends"""
-
-    def draw():
-        fur, light = mat("cf6a2c", 0.75, bump=0.3, scale=120), mat("fbe6c6", 0.8)
-        o = group((0, 0, TOP + high), (0, -pitch, -0.16))
-        hip, chest = (-0.075 + 0.035 * arch, 0, -0.012 * arch), (0.065 - 0.02 * arch, 0, 0.022 - 0.006 * arch)
-        body = [
-            (hip, 0.062, (1.15, 0.92, 1)),
-            ((0, 0, 0.008 + 0.034 * arch), 0.054, (1.25, 0.9, 1)),
-            (chest, 0.05, (1.1, 0.95, 1)),
-            ((0.135, -0.004, 0.078), 0.066, (1.05, 1.02, 0.95)),
-            ((0.196, -0.004, 0.062), 0.032, (1.05, 0.95, 0.8)),
-        ]
-        for s in (-1, 1):
-            # the far pair runs a little ahead of the near one
-            ahead = 0.016 * s
-            y = s * 0.036
-            body += limb((chest[0] + 0.02, y, -0.012), (front[0] + ahead, y, front[1]), 0.019, 0.0145)
-            body += limb((hip[0], y, -0.012), (knee[0] + ahead, s * 0.046, knee[1]), 0.036, 0.021)
-            body += limb((knee[0] + ahead, s * 0.046, knee[1]), (hind[0] + ahead, s * 0.046, hind[1]), 0.02, 0.0145)
-            body += limb((0.118, s * 0.034, 0.125), (0.088, s * 0.046, 0.172), 0.02, 0.0075, 5)
-        clay(body, fur, o)
-        size = (0.03, 0.045, 0.057, 0.064, 0.066, 0.06, 0.047)
-        bush = []
-        for i in np.linspace(0, 6, 34):
-            z = 0.022 + 0.052 * math.sin(i * 0.62 + tail) + 0.012 * i - 0.052 * math.sin(tail)
-            bush.append(((hip[0] - 0.055 - 0.052 * i, 0, z), float(np.interp(i, range(7), size)), (1.05, 0.95, 1)))
-        clay(bush, fur, o)
-        x, _, z = bush[-1][0]
-        clay([((x - 0.02, 0, z + 0.004), 0.033, (1.2, 0.95, 1)), ((x - 0.05, 0, z + 0.016), 0.02, (1.3, 1, 1))], light, o)
-        clay([((0.02, -0.006, -0.024 + 0.03 * arch), 0.036, (1.8, 1, 0.6))], light, o)
-        clay([((0.207, -0.006, 0.052), 0.025, (1, 1.05, 0.72))], light, o)
-        for s in (-1, 1):
-            ball(black, 0.0142, (0.166, s * 0.0565 - 0.003, 0.094), o, (0.9, 0.62, 1.18))
-            ball(glow("ffffff", 2), 0.0045, (0.169, s * 0.0655 - 0.003, 0.1), o, n=12)
-            ball(mat("f2a07a", 0.8), 0.013, (0.158, s * 0.060 - 0.003, 0.062), o, (0.9, 0.45, 0.6))
-        ball(mat("4a2417", 0.3, coat=0.8), 0.0098, (0.231, -0.004, 0.072), o, (0.85, 1.15, 0.85))
-
-    return draw
+RUNS, WAITS, BOUNDS = joints.CYCLE, len(joints.REST_ACTS), replace(joints.BUILDS["squirrel"], stride=0.14)
+RUNNER = 1.02  # its size beside the oak's
+LIVING = {
+    **{f"run@{i}": ("run", i) for i in range(RUNS)},
+    **{f"wait@{i}": ("wait", i) for i in range(WAITS)},
+    "oops": ("oops", 0),
+    "hang": ("hang", 0),
+}
 
 
-RUN = [
-    runner((0.19, -0.055), (-0.15, -0.045), (-0.225, -0.062), 0.115, 0.04, 0, 0.0),
-    runner((0.15, -0.098), (-0.14, -0.05), (-0.20, -0.028), 0.108, -0.12, 0.2, 0.35),
-    runner((0.075, -0.098), (-0.09, -0.07), (-0.115, -0.05), 0.112, -0.10, 0.8, 0.6),
-    runner((0.05, -0.085), (-0.01, -0.062), (0.0, -0.106), 0.12, 0.02, 1, 0.4),
-    runner((0.12, -0.05), (-0.055, -0.065), (-0.075, -0.108), 0.112, 0.16, 0.6, 0.1),
-    runner((0.18, -0.02), (-0.13, -0.06), (-0.175, -0.095), 0.112, 0.18, 0.15, -0.2),
-]
-standing = lambda pose, turn: lambda: put_under(group((0, 0, TOP), (0, 0, turn), 1.02), squirrel(pose))
+def squirrel(what, i):
+    """on its joints: one frame of its bound to the right, or of its rest; stung; or by its hands, its legs in the air"""
+    body = joints.Body("squirrel", joints.squirrel("oops" if what == "oops" else "happy", RUNNER, 0), BOUNDS)
+    body.root.location = (0, 0, TOP)
+    if what == "run":
+        return body.pose(turn=P / 2 - 0.4, sit=0.0, p=i / RUNS)
+    if what == "hang":
+        body.pose(turn=0.5, hands="hang", raised=1.0, tall=1.0, dangle=1.0)
+        # The game hangs it from this height.
+        body.root.location.z += body.size * (scenery.PAWS["hang"][0][2] - body.paw.z)
+        return None
+    return body.pose(**{**joints.handed(joints.REST_ACTS, "oops" if what == "oops" else "happy")[i], "turn": 0.75})
+
 
 ALL = {
     "far": far_strip,
@@ -770,10 +740,7 @@ ALL = {
     **{f"plate-half-{name}": half(name) for name in HALVES},
     "boom": boom,
     "boom-post": boom_post,
-    **{f"run-{i + 1}": draw for i, draw in enumerate(RUN)},
-    "wait": standing("happy", 0.55),
-    "oops": standing("oops", 0.3),
-    "hang": standing("hang", 0.4),
+    **{name: lambda who=who: squirrel(*who) for name, who in LIVING.items()},
     "pool": pool_strip,
     "pool-left": shore_end(-1),
     "pool-right": shore_end(1),
@@ -845,4 +812,6 @@ for name in PIECES or ALL:
     sc.render.film_transparent = True
     shoot(os.path.join(os.path.abspath(OUT), f"{name}.png"))
     clear_air()
+    if "@" in name:  # for pack.py: what the frames do
+        joints.mark(OUT, name.partition("@")[0], BOUNDS if name.startswith("run") else None, RUNNER * PER_UNIT)
     print("drawn", name, flush=True)

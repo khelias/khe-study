@@ -18,6 +18,7 @@ import {
   helped,
   levelOf,
   movedOn,
+  canPlay,
   opened,
   winnable,
 } from '../needs';
@@ -181,6 +182,16 @@ describe('the forest', () => {
     expect(forest.needs).toHaveLength(3);
     expect(forest.step).toBe(2);
     expect(opened(forest, 1, true, createRng(2))).toBe(forest);
+  });
+
+  it('gives another help for one that an animal cannot ask for any more', () => {
+    const left = opened({ ...EMPTY_FOREST, step: 2 }, 5, false, createRng(1));
+    const [first, , third] = left.needs;
+    const needs = [first!, { id: 'snail', kind: 'voice' } as const, third!];
+    const next = opened({ ...left, needs }, 5, false, createRng(2)).needs;
+    expect(next).toHaveLength(3);
+    expect(next.slice(0, 2)).toEqual([first, third]);
+    expect(next.every(({ kind, id }) => canPlay(kind, id, 2))).toBe(true);
   });
 
   it('begins with an easy trail, and with another two kinds where there are so many', () => {

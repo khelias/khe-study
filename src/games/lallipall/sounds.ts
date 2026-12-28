@@ -28,15 +28,20 @@ export function callHim(active: boolean, who: Flyer = 'lalli', volume = 1): void
   if (VOICES.length > 0) playCall(VOICES[turn++ % VOICES.length]!, active, volume);
 }
 
-/** All of them together, only when every crate is down. */
+/** All of them together, only at the end of a whole round or a game for two. */
 export const callAll = (active: boolean, who: Flyer = 'lalli'): void => {
   if (who === 'lalli') playCalls(VOICES, active, 0.75);
 };
 
-/** He goes up, by his own will or an animal's. */
-export const hopAndCall = (active: boolean, who?: Flyer): void => {
-  playVaried('hop', active, { rate: 0.8 });
-  callHim(active, who);
+/** The crates are down: he is glad once. */
+export const callWin = (active: boolean, who?: Flyer): void => callHim(active, who, 0.75);
+
+const hop = (active: boolean): void => playVaried('hop', active, { rate: 0.8 });
+
+/** He is touched in the camp. */
+export const hopAndCall = (active: boolean): void => {
+  hop(active);
+  callHim(active);
 };
 
 const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean, who: Flyer) => void>> = {
@@ -50,7 +55,7 @@ const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean, who: Flyer) => void>
   prick: (on) => playVaried('whistle', on, { rate: 1.4 }),
   burst: (on) => playVaried('puff', on, { rate: 1.1 }),
   honk: (on) => playVaried('tilt', on, { rate: 0.8 }),
-  toss: hopAndCall,
+  toss: hop,
   belly: (on) => {
     playSinger('bear', on);
     playVaried('hop', on, { rate: 0.5 });
@@ -72,12 +77,10 @@ export function playEvent(event: SimEvent, on: boolean, who: Flyer): void {
   switch (event.what) {
     case 'bounce':
       playVaried('hop', on, { rate: Math.min(1.5, 0.9 + event.count * 0.08) });
-      callHim(on, who);
       break;
     case 'boing':
       playVaried('hop', on, { rate: 0.7 });
       playScaleNote(Math.min(9, event.count + 3), on);
-      callHim(on, who);
       break;
     case 'slam':
       playVaried('lay', on, { rate: 0.75 });
@@ -99,7 +102,6 @@ export function playEvent(event: SimEvent, on: boolean, who: Flyer): void {
       break;
     case 'jump':
       playVaried('hop', on, { rate: 1.4 });
-      callHim(on, who);
       break;
     case 'smash':
       playVaried('lay', on, { rate: 0.5, volume: 1 });

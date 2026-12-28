@@ -1,12 +1,13 @@
 import React from 'react';
-import type { Act } from '../../engine/alive';
+import type { Act, Strip } from '../../engine/alive';
 import { Alive } from './Alive';
 
 interface DrawnProps {
   url: string;
-  /** More than one for a living piece, whose frames lie side by side. */
-  frames?: number;
+  /** The frames of a living piece. */
+  strip?: Strip;
   act?: Act;
+  again?: number | undefined;
   className?: string;
   style?: React.CSSProperties;
   onError?: () => void;
@@ -16,18 +17,20 @@ interface DrawnProps {
 /** A drawn piece in its place, living or still. */
 export const Drawn: React.FC<DrawnProps> = ({
   url,
-  frames = 1,
+  strip,
   act,
+  again,
   className = '',
   style,
   onError,
   onAnimationEnd,
 }) =>
-  frames > 1 ? (
+  strip && strip.frames > 1 ? (
     <Alive
       url={url}
-      frames={frames}
+      strip={strip}
       act={act}
+      again={again}
       className={className}
       style={style}
       onAnimationEnd={onAnimationEnd}

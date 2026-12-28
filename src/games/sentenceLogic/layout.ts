@@ -2,6 +2,7 @@
 import { clearingFrom, type Point } from '../../components/oak/layout';
 import type { Room } from '../../components/world/WorldFrame';
 import { HEAP, heapAt, meadowOf, type Hiding, type Meadow } from '../../engine/hideAndSeek';
+import { smooth } from '../../utils/smooth';
 
 /** Units of the pictures in the meadow's. */
 export const SIZE = { heap: HEAP / 92, animal: 0.78, squirrel: 1 };
@@ -71,14 +72,19 @@ export const foxFacing = ({ right }: Pick<FoxStep, 'right'>, walks: boolean) =>
   `fox${walks ? '-walk' : ''}${right ? '-right' : ''}` as const;
 
 export const leaperFacing = (home: Point, to: Point) =>
-  to.x > home.x ? 'squirrel-happy-right' : 'squirrel-happy';
+  to.x > home.x ? 'squirrel-walk-right' : 'squirrel-walk';
 
-/** The squirrel's leap into a heap. */
-export const leapAt = ({ home, unit }: MeadowLayout, to: Point, share: number): Step => ({
-  x: home.x + (to.x - home.x) * share,
-  y: home.y + (to.y - home.y) * share - Math.sin(share * Math.PI) * 90 * unit,
-  scale: 1 - share * 0.4,
-});
+/** The last of the squirrel's way is a leap into the leaves. */
+const LEAPS = 0.65;
+export const leapAt = ({ home, unit }: MeadowLayout, to: Point, share: number): Step => {
+  const part = smooth(share);
+  const leap = Math.max(0, (share - LEAPS) / (1 - LEAPS));
+  return {
+    x: home.x + (to.x - home.x) * part,
+    y: home.y + (to.y - home.y) * part - Math.sin(leap * Math.PI) * 46 * unit,
+    scale: 1 - leap * 0.4,
+  };
+};
 
 /** Where the fox stands to look in a heap: on the side it came from. */
 function foxStands(layout: MeadowLayout, path: readonly Hiding[], i: number): FoxStep {
@@ -95,7 +101,7 @@ function foxStands(layout: MeadowLayout, path: readonly Hiding[], i: number): Fo
   return { x: to.x + (right ? -40 : 40) * unit, y: to.y + 8 * unit, scale: 1, right };
 }
 
-/** The fox on its way to the heap `i` of its path, in three hops. */
+/** The fox on its way to the heap `i` of its path. */
 export function foxAt(
   layout: MeadowLayout,
   path: readonly Hiding[],
@@ -104,10 +110,10 @@ export function foxAt(
 ): FoxStep {
   const from = foxStands(layout, path, i - 1);
   const to = foxStands(layout, path, i);
-  const hop = Math.abs(Math.sin(share * 3 * Math.PI)) * 14 * layout.unit;
+  const part = smooth(share);
   return {
     ...to,
-    x: from.x + (to.x - from.x) * share,
-    y: from.y + (to.y - from.y) * share - hop,
+    x: from.x + (to.x - from.x) * part,
+    y: from.y + (to.y - from.y) * part,
   };
 }

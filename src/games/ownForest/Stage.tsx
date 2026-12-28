@@ -8,6 +8,7 @@ import type { ForestAnimal, ForestThing, Season } from '../../engine/ownForest';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Fitted } from './Fitted';
+import { headFor, type Heading } from './heading';
 import { GainContext, ScreenContext } from './Help';
 import type { ForestLayout } from './layout';
 import { PartOf } from './Page';
@@ -88,7 +89,24 @@ export const Ground = React.memo<{
 ));
 Ground.displayName = 'Ground';
 
-/** One of the cast at a point; when the point changes it goes there, with its steps where it has them. */
+/** How far right of an animal its shadow reaches in its picture, in units (`animals` in `art/pack.py`). */
+const SHADOW = 58;
+
+const movedTo = (x: number, y: number) => `translate(${x}px, ${y}px)`;
+/**
+ * How far across one is drawn that was on its way to `goal` when it was given a new one. The new one is taken off while
+ * all is measured, or its transition would begin at once, as long as the last.
+ */
+function acrossNow(node: HTMLElement, goal: { x: number; y: number }): number {
+  const next = node.style.transform;
+  node.style.transform = movedTo(goal.x, goal.y);
+  const across =
+    node.getBoundingClientRect().left - (node.offsetParent?.getBoundingClientRect().left ?? 0);
+  node.style.transform = next;
+  return across;
+}
+
+/** One of the cast at a point; when the point changes it goes there. */
 export const Walker: React.FC<{
   id: ForestAnimal;
   /** What it is called in a test, for one that is not of the cast itself. */
@@ -101,7 +119,9 @@ export const Walker: React.FC<{
   /** Units a second. */
   pace?: number;
   act?: Act;
-  /** Its picture by the way it goes, for one that is not of the cast itself. */
+  /** It sits up in a tree, where its long shadow would lie on the air. */
+  aloft?: boolean | undefined;
+  /** Its picture by the way it goes, where it is another than `look` gives. */
   drawn?: (going: Going) => Drawing;
   className?: string;
   onThere?: () => void;
@@ -116,6 +136,7 @@ export const Walker: React.FC<{
   z,
   pace = 90,
   act = 'idle',
+  aloft = false,
   drawn,
   className = '',
   onThere,
@@ -123,10 +144,15 @@ export const Walker: React.FC<{
 }) => {
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const screen = useContext(ScreenContext);
+  const node = useRef<HTMLSpanElement>(null);
   const was = useRef({ x, y, screen });
   /** When it gets there; 0 while it stands. */
   const due = useRef(0);
-  const [going, setGoing] = useState<{ way: Going; ms: number }>({ way: null, ms: 0 });
+  const [going, setGoing] = useState<{ heading: Heading | null; ms: number }>({
+    heading: null,
+    ms: 0,
+  });
+  const way = going.heading?.way ?? null;
   const thereRef = useRef(onThere);
   useEffect(() => {
     thereRef.current = onThere;
@@ -138,32 +164,45 @@ export const Walker: React.FC<{
     const turned = screen !== from.screen;
     was.current = { x, y, screen };
     if (far >= 2 && (!turned || due.current)) {
-      const ms = calm || turned ? 0 : Math.max(350, (far / (pace * size)) * 1000);
+      const atOnce = calm || turned;
+      const start = due.current && !atOnce ? acrossNow(node.current!, from) : from.x;
+      const ms = atOnce ? 0 : Math.max(350, (far / (pace * size)) * 1000);
       due.current = performance.now() + ms;
-      setGoing({ way: turned ? null : x < from.x ? 'left' : 'right', ms });
+      setGoing(({ heading }) => ({
+        heading: atOnce ? null : headFor(heading, start, x),
+        ms,
+      }));
     } else if (!due.current) return;
     const timer = setTimeout(
       () => {
         due.current = 0;
-        setGoing({ way: null, ms: 0 });
+        setGoing({ heading: null, ms: 0 });
         thereRef.current?.();
       },
       Math.max(0, due.current - performance.now()) + 30,
     );
     return () => clearTimeout(timer);
   }, [x, y, calm, pace, size, screen]);
-  const drawing = drawn ? drawn(going.way) : look(id, season, going.way);
+  const drawing = drawn ? drawn(way) : look(id, season, way);
   return (
     <span
+      ref={node}
       className={`absolute left-0 top-0 ${className}`}
       data-who={tag}
       style={{
-        transform: `translate(${x}px, ${y}px)`,
-        transition: going.ms ? `transform ${going.ms}ms linear` : undefined,
+        transform: movedTo(x, y),
+        transition: going.ms ? `transform ${going.ms}ms var(--soft)` : undefined,
         zIndex: z,
       }}
     >
-      <FlatPiece {...drawing} x={0} y={0} size={size} act={act} />
+      <FlatPiece
+        {...drawing}
+        x={0}
+        y={0}
+        size={size}
+        act={act}
+        style={aloft && !way ? { clipPath: `inset(-4px ${SHADOW * size}px -4px -4px)` } : undefined}
+      />
       {children}
     </span>
   );

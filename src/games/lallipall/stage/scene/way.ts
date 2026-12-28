@@ -21,6 +21,30 @@ const MOST = 60;
 const APART = 0.62;
 const INK = '#1b2b26';
 
+/** The way of the last throw, faint, so that one sees by how much it was off. */
+const TRAIL = 120;
+export function makeTrail(scene: Scene) {
+  const look = new MeshBasicMaterial({
+    color: '#ffffff',
+    toneMapped: false,
+    transparent: true,
+    opacity: 0.6,
+    depthWrite: false,
+  });
+  const dots = new InstancedMesh(new SphereGeometry(0.085, 8, 6), look, TRAIL);
+  dots.frustumCulled = false;
+  dots.count = 0;
+  scene.add(dots);
+  const matrix = new Matrix4();
+  return (points: readonly { x: number; y: number; z: number }[]) => {
+    dots.count = Math.min(TRAIL, points.length);
+    points.slice(0, TRAIL).forEach(({ x, y, z }, i) => {
+      dots.setMatrixAt(i, matrix.makeTranslation(x, y, z));
+    });
+    dots.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function makeWay(scene: Scene) {
   const whole = new Group();
   const plain = (color: string) => new MeshBasicMaterial({ color, toneMapped: false });

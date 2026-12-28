@@ -437,4 +437,139 @@
     width: 58px;
     height: 58px;
   }
+
+  /* What is said stands beside the two columns, which end at 132 px; its box begins at 68 (WorldFrame). */
+  .lalli-choice :has(> .world-prompt) {
+    padding-left: 72px;
+  }
+
+  .lalli-said.lalli-choice > p {
+    padding-left: 128px;
+  }
+}
+
+/* The draft of friends who stand on the track. */
+.lalli-steps {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  justify-content: center;
+}
+
+.lalli-steps > button {
+  display: grid;
+  place-items: center;
+  flex: 0 1 46px;
+  min-width: 0;
+  height: 48px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 75%);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: auto;
+}
+
+.lalli-steps > button[aria-current='true'] {
+  border-color: var(--ink);
+}
+
+.lalli-steps > button:disabled {
+  opacity: 0.3;
+}
+
+.lalli-steps > .lalli-turns {
+  flex-basis: 38px;
+}
+
+.lalli-steps i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.lalli-steps i.lalli-has {
+  background: #eda57c;
+}
+
+.lalli-best {
+  fill: var(--sun);
+}
+
+.lalli-cheer {
+  animation: lalli-cheer 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes lalli-cheer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* The crate is touched anywhere on the field below the signs. */
+.lalli-gift {
+  position: absolute;
+  inset: 170px 0 0;
+}
+
+/* On a phone that lies what is said would hide the crate, so it stands beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lalli-draft-said:has(.lalli-cheer) {
+    right: auto;
+    left: calc(12px + env(safe-area-inset-left));
+    width: 36%;
+  }
+
+  .lalli-gift {
+    top: 68px;
+  }
+}
+
+.lalli-draft-said .lalli-side {
+  flex: none;
+  gap: 16px;
+}
+
+.lalli-peek {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: -6px -10px -6px 0;
+  pointer-events: auto;
+}
+
+.lalli-peek:disabled {
+  opacity: 0.4;
+}
+
+.lalli-drags {
+  touch-action: none !important;
+}
+
+.lalli-cast > .lalli-placed img {
+  opacity: 0.35;
+}
+
+.lalli-spot {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 5px dashed var(--ink);
+  border-radius: 999px;
+  background: rgb(246 195 67 / 45%);
+}
+
+.lalli-dragged {
+  position: absolute;
+  z-index: 40;
+  width: 92px;
+  height: 92px;
+  margin: -62px 0 0 -46px;
+  pointer-events: none;
 }

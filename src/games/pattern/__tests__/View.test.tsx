@@ -507,7 +507,11 @@ describe('from grade 2 on', () => {
     expect(hops({ level: 13, soundEnabled: false })).toBe(true);
   });
 
-  describe('with a family on the train', () => {
+  describe('with a family on the train, in the draft', () => {
+    const at = (address: string) => window.history.replaceState(null, '', address);
+    beforeEach(() => at('/games/pattern?proov'));
+    afterEach(() => at('/'));
+
     /** A big duck is `k` and a small one `p`. */
     const family: FillTrain = {
       kind: 'fill',
@@ -516,7 +520,7 @@ describe('from grade 2 on', () => {
       cast: { bear: { who: 'duck', height: 0 }, duck: { who: 'duck', height: 4 } },
     };
     const heights = () => vi.mocked(playNote).mock.calls.map(([{ who, height }]) => [who, height]);
-    const showFamilies = (families: FillTrain[], more = {}) => {
+    const showAgain = (families = [family, family], more = {}) => {
       render(
         <PatternView
           problem={{
@@ -532,6 +536,9 @@ describe('from grade 2 on', () => {
           {...more}
         />,
       );
+    };
+    const showFamilies = (families: FillTrain[], more = {}) => {
+      showAgain(families, more);
       // The first two trains are the same for everybody.
       for (let train = 0; train < 2; train++) {
         tap('karu', 'part', 'Sõida!');
@@ -604,28 +611,18 @@ describe('from grade 2 on', () => {
       vi.mocked(canSing).mockReturnValue(true);
     });
 
-    it('goes on after a train that was right, also at another school stage', () => {
+    it('goes on after a train that was right, also when the round was begun outside the draft', () => {
       usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 7 }) });
-      setLearner({ schoolStage: STAGE.grade1 });
+      setLearner({ schoolStage: STAGE.grade2 });
+      at('/games/pattern');
       showFamilies([family, family]);
       tap('karu', 'part', 'Sõida!');
       wait(LAP);
       expect(said()).toBe('Laul klapib!');
       expect(onAnswer).toHaveBeenCalledTimes(3);
       cleanup();
-      setLearner({ schoolStage: STAGE.grade2 });
-      render(
-        <PatternView
-          problem={{
-            type: 'pattern',
-            uid: 'families',
-            tasks: [fill, fill, fill, fill, swap],
-            families: [family, family],
-          }}
-          onAnswer={onAnswer}
-          soundEnabled
-        />,
-      );
+      at('/games/pattern?proov');
+      showAgain();
       wait(LISTENS);
       tap('suur part', 'väike part', 'Sõida!');
       wait(LAP + 1300);
@@ -633,8 +630,25 @@ describe('from grade 2 on', () => {
       expect(said()).toBe('Tee oma laul!');
     });
 
-    it('does not come to a younger child', () => {
+    it('keeps the song the child was making when the draft is left', () => {
+      usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 7 }) });
       setLearner({ schoolStage: STAGE.grade1 });
+      showFamilies([family, family]);
+      wait(LISTENS);
+      tap('Tee oma laul!', 'öökull');
+      expect(cars()[0]).toBe('1. vagun: öökull');
+      cleanup();
+      at('/games/pattern');
+      showAgain();
+      expect(said()).toBe('Tee oma laul!');
+      expect(cars()[0]).toBe('1. vagun: öökull');
+      tap('Edasi');
+      expect(cars()[0]).toBe('1. vagun: karu');
+    });
+
+    it('does not come without ?proov', () => {
+      setLearner({ schoolStage: STAGE.grade2 });
+      at('/games/pattern');
       showFamilies([family, family]);
       expect(cars()[0]).toBe('1. vagun: karu');
       wait(LISTENS);

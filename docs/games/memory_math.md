@@ -47,6 +47,7 @@ The magpie's memory also grows a little each level up to level 12.
 
 - Until 2026-12-24: a memory game of cards with nobody to play against. Dropped: there was nothing to win against and no reason to watch.
 - 2026-12-24: when both of a pair are sums, the found pair is kept as its answer.
+- 2026-12-27, the operator called the animals' movement simple and clumsy: the magpie glided stiffly. It now beats its wings on the way.
 
 ## Next
 

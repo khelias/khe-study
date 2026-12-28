@@ -19,11 +19,13 @@ export function useThrowing({ fieldRef, soundEnabled, change, onLaunched }: Thro
   const onLaunch = () => {
     setHeld(false);
     const field = fieldRef.current;
+    // Only the first throw of a track is called out: at every one, or at a bounce, his name wears thin.
+    const isFirst = field?.made().length === 0;
     if (!field?.launch()) return;
     onLaunched?.();
     change({ phase: 'fly', throws: field.made() });
     playSound('puff', soundEnabled);
-    callHim(soundEnabled, field.flyer());
+    if (isFirst) callHim(soundEnabled, field.flyer());
   };
   const onTap = () => {
     const field = fieldRef.current;

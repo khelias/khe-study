@@ -4,6 +4,7 @@
  */
 import React, { useState } from 'react';
 import type { Act } from '../../engine/alive';
+import { usePress } from '../../hooks/usePress';
 import { useGameStore } from '../../stores/gameStore';
 import { usePictures } from '../world/pictureSet';
 import { Figure } from './Figure';
@@ -51,6 +52,10 @@ export const Lallipall: React.FC<LallipallProps> = ({
     setMove('jumps');
     setTurn((before) => before + 1);
   };
+  const press = usePress(() => {
+    jump();
+    onTouch?.();
+  });
   if (cheers !== cheered) {
     setCheered(cheers);
     if (cheers !== null) jump();
@@ -80,17 +85,7 @@ export const Lallipall: React.FC<LallipallProps> = ({
       >
         <Figure hat={hat} act={act} />
       </span>
-      {onTouch && (
-        <button
-          type="button"
-          aria-label={label}
-          className="him-touch"
-          onClick={() => {
-            jump();
-            onTouch();
-          }}
-        />
-      )}
+      {onTouch && <button type="button" aria-label={label} className="him-touch" {...press} />}
     </span>
   );
 };
