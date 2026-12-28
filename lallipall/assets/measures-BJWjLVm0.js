@@ -1,0 +1,1 @@
+var e=1/90,t=-.62,n=.78,r=.92,i=.55,a=-.45999999999999996,o={hedgehog:{reach:1,mid:.8},frog:{reach:1.05,mid:.9},moose:{reach:1.25,mid:1.6},bear:{reach:1.45,mid:1.5},hare:{reach:1,mid:1.1},crane:{reach:1.1,mid:1.7}},s=(e,t)=>Math.atan2(Math.sin(t-e),Math.cos(t-e));export{a,s as c,o as i,i as n,e as o,n as r,t as s,r as t};

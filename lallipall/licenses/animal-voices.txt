@@ -72,9 +72,9 @@ moose
   https://www.gbif.org/occurrence/4908932979
 
 otter
-  Aaron Stoll
+  Patrascu Lucian-Marius
   CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
-  https://www.gbif.org/occurrence/6320200732
+  https://www.inaturalist.org/observations/188752225
 
 owl
   Alison JC Brown
