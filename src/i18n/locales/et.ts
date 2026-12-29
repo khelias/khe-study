@@ -410,7 +410,7 @@ export const et = {
     },
     wordCascade: {
       byFinger: 'Näita sõrmega, kuhu orav jookseb.',
-      byMouse: 'Klõpsa seal, kuhu orav jookseb.',
+      byMouse: 'Klõpsa sinna, kuhu orav jookseb.',
       look: 'Jäta sõna meelde.',
       catch: 'Püüa täht {letter}!',
       inOrder: 'Püüa sõna tähed järjekorras.',
@@ -437,7 +437,7 @@ export const et = {
       countBack: 'Loe {step} kaupa tagasi. Alusta arvust {first}.',
       right: 'Õige!',
       wrong: '{n} ei sobi.',
-      prick: 'Ai, siil torkis!',
+      prick: 'Ai, siil torkas!',
     },
     magpieMemory: {
       start: 'Leia paarid!',
@@ -520,7 +520,7 @@ export const et = {
         'Alguses hüüavad öised loomad. Koidikul ärkavad linnud.',
       ],
       own_forest: [
-        'Puuduta looma, kellel on pea kohal mull. Ta räägib, millega saad teda aidata.',
+        'Puuduta looma, kellel on pea kohal jutumull. Ta räägib, millega saad teda aidata.',
         'Metsaraamatus on igal loomal oma leht. Vaata, mis kellelgi veel puudu on!',
         'Puuduta metsas ka teisi loomi, siis saad teada, kes nad on.',
       ],
@@ -1125,7 +1125,7 @@ export const et = {
     'pattern:grade2': {
       7: 'loomad lehtede all, kelle tunned ära kuulmise järgi',
       10: 'lehtede all laulab kolm eri häält',
-      13: 'kolm ühesugust järjest, ja viimast laulu kordad ainult kuulmise järgi',
+      13: 'kolm ühesugust järjest; viimast laulu kordad ainult kuulmise järgi',
     },
     memory_math: {
       3: 'summad kümneni',
@@ -1133,7 +1133,7 @@ export const et = {
       5: 'kuusteist hunnikut ja summad kahekümneni',
       9: 'summad üle kümne ja täiskümned',
       12: 'kakskümmend hunnikut',
-      13: 'korrutamine, ja harakas tõstab hunnikuid ümber iga kord',
+      13: 'korrutamine; harakas tõstab hunnikuid ümber iga kord',
       17: 'kaks tehet, millel on sama vastus',
     },
     picture_pairs: {
@@ -1152,7 +1152,7 @@ export const et = {
     },
     lallipall: {
       2: 'konn, jänes ja kurg, igaühel oma oskus',
-      3: 'siil ja põder, ja esimest korda tuul',
+      3: 'siil, põder ja esimest korda tuul',
       4: 'seen ja päikesevari, mis viskavad kõrgele',
       5: 'kastid kahes kohas, üks neist kõrgel',
       6: 'karu, kelle kõht põrgatab tagasi',
@@ -1372,7 +1372,7 @@ export const et = {
       kept: 'Laul ootab sind laagris!',
       shelfFull: 'Rohkem laule ei mahu. Viska kleepsude lehel mõni ära!',
       place: '{n}. koht, {height}. kõrgus',
-      board: 'Laulu tahvel',
+      board: 'Laulutahvel',
       echo: 'Kuula ja laula järele!',
       yourTurn: 'Laula nüüd järele!',
       grows: 'Õige! Üks loom tuleb juurde.',
@@ -1405,7 +1405,7 @@ export const et = {
         },
         touch: {
           krastu: 'Puuduta, kui kastid on küljes!',
-          nunnu: 'Puuduta, ja ta tormab edasi!',
+          nunnu: 'Puuduta, siis tormab ta edasi!',
           ossu: 'Puuduta!',
           muki: 'Puuduta!',
           liisu: 'Hoia sõrme ekraanil ja juhi teda!',
@@ -1539,7 +1539,7 @@ export const et = {
       title: 'Oma mets',
       desc: 'Aita metsaloomi ja täida metsaraamat',
       gameDescription:
-        'Sinu metsas elab nelikümmend looma ja mõni neist vajab alati abi. Kes otsib oma last, kes on näljane, kelle jälgi tuleb mööda minna. Iga abi eest saad selle looma kohta raamatusse midagi uut. Kui kolm looma on aidatud, läheb metsas pimedaks või tuleb uus aastaaeg.',
+        'Sinu metsas elab nelikümmend looma ja mõni neist vajab alati abi. Kes otsib oma last, kes on näljane, kelle jälgi mööda tuleb minna. Iga abi eest saad selle looma kohta raamatusse midagi uut. Kui kolm looma on aidatud, läheb metsas pimedaks või tuleb uus aastaaeg.',
       needHelp: 'Metsaloomad vajavad sinu abi!',
       whatFor: 'Nii õpid neid tundma ja täidad oma metsaraamatu.',
       whom: 'Kellele läheme appi?',
@@ -1586,7 +1586,7 @@ export const et = {
           title: '{who} on peidus',
           text: 'Otsi taskulambiga üles kõik, kes end pimedas peidavad.',
         },
-        dam: { title: 'Kobras ehitab tammi', text: 'Aita tal vesi kinni pidada.' },
+        dam: { title: 'Kobras ehitab tammi', text: 'Aita tal vesi kinni hoida.' },
         acorns: {
           title: 'Pasknäär kogub tõrusid',
           text: 'Peida tõrud ja leia need talvel jälle üles.',

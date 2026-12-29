@@ -93,7 +93,7 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     maxLevel: 16,
     focus: 'later',
     learningOutcome: {
-      et: 'Aeg, mis tuleb nii mitme tunni ja minuti pärast',
+      et: 'Mis kell on mitme tunni ja minuti pärast',
       en: 'The time so many hours and minutes later',
     },
     from: 'later',
@@ -105,7 +105,7 @@ const ITEMS: readonly TimeReadingStageItem[] = [
     minLevel: 17,
     focus: 'earlier',
     learningOutcome: {
-      et: 'Aeg, mis oli nii mitu tundi ja minutit varem',
+      et: 'Mis kell oli mitu tundi ja minutit tagasi',
       en: 'The time so many hours and minutes earlier',
     },
     from: 'earlier',

@@ -115,7 +115,7 @@ ${body}
 function topicPage(site: Site, topic: Topic): string {
   const { gameId, slug, classes, more } = topic;
   const picture = `pages/${slug}.jpg`;
-  const playing = escaped(`Pilt mängust ${gameCopy(gameId).title}`);
+  const playing = escaped(`Pilt mängust „${gameCopy(gameId).title}“`);
   const others = more.map((id) => {
     const { title, desc } = gameCopy(id);
     return row(gameUrl(id), thing(site, id), title, desc);

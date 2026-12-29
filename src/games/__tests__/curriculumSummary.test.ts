@@ -29,8 +29,8 @@ describe('game curriculum summaries', () => {
       itemCount: LANGUAGE_VOCABULARY_ET_PACK.items.length,
       difficultyLabels: ['lihtne', 'keskmine', 'raske'],
     });
-    expect(etSummary?.label).toContain('3 fookust');
-    expect(etSummary?.detail).toBe('lihtne / keskmine / raske · 3 fookust');
+    expect(etSummary?.label).toContain('3 teemat');
+    expect(etSummary?.detail).toBe('lihtne / keskmine / raske · 3 teemat');
 
     expect(enSummary).toMatchObject({
       packId: 'language.vocabulary.en',

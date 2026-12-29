@@ -164,7 +164,7 @@ export const TOPICS: readonly Topic[] = [
     title: 'Tekstülesannete mäng lastele',
     description:
       'Tekstülesannete mäng 1. kuni 3. klassile: laps otsib udust laevu ja lahendab vahepeal lühikesi tekstülesandeid. Tasuta ja ilma reklaamideta.',
-    text: 'Laevad on järvel udu sees ja laps otsib neid käbidega. Kui käbid saavad otsa, tuleb ülesanne, ja õige vastuse eest saab käbisid juurde.',
+    text: 'Laevad on järvel udu sees ja laps otsib neid käbidega. Kui käbid saavad otsa, tuleb ülesanne ja õige vastuse eest saab käbisid juurde.',
     line: 'Lühikesed ülesanded laevamängus',
     gameId: 'battlelearn',
     classes: [

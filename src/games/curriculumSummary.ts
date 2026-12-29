@@ -109,7 +109,7 @@ function getFocusLabels(pack: AnyContentPack, locale: LocaleCode): string[] {
 
 function formatFocusCount(count: number, locale: LocaleCode): string {
   if (locale === 'et') {
-    return count === 1 ? '1 fookus' : `${count} fookust`;
+    return count === 1 ? '1 teema' : `${count} teemat`;
   }
 
   return count === 1 ? '1 focus area' : `${count} focus areas`;

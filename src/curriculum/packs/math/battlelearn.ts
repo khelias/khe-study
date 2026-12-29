@@ -201,7 +201,7 @@ export const MATH_BATTLELEARN_PACK: ContentPack<BattleLearnCurriculumItem> = {
   locale: 'et',
   version: '1.0.0',
   title: {
-    et: 'BattleLearni probleemülesannete astmestik',
+    et: 'Laevade uputamise ülesanded',
     en: 'BattleLearn problem progression',
   },
   items: ITEMS,
@@ -225,7 +225,7 @@ export const MATH_BATTLELEARN_MULTIPLICATION_1_5_PACK: ContentPack<BattleLearnCu
   locale: 'et',
   version: '1.0.0',
   title: {
-    et: 'Laevade uputamise korrutustabel 1-5',
+    et: 'Laevade uputamise korrutustabel 1–5',
     en: 'BattleLearn multiplication 1-5',
   },
   items: MULTIPLICATION_1_5_ITEMS,
