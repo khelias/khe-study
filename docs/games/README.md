@@ -8,7 +8,6 @@ The games in the order they are worth taking next. A game moves when its step is
 
 | Game                                   | Its next step                                                    | Seen with a child in its present form |
 | -------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| [Laulurong](pattern.md)                | a draft: one animal in sizes, small sings high                   | yes                                   |
 | [Silbimeister](syllable_builder.md)    | two syllables always lie reversed, so the order need not be read | no                                    |
 | [Võidujooks](fact_drill.md)            | the child's best pace runs along as a second, faint squirrel     | no                                    |
 | [Lenda, Lallipall!](lallipall.md)      | a won round always opens a new track                             | in part                               |
@@ -18,6 +17,7 @@ The games in the order they are worth taking next. A game moves when its step is
 | [Numbrimadu](math_snake.md)            | the snake does not hide the numbers                              | no                                    |
 | [Roborada](robo_path.md)               | the first bump costs nothing                                     | no                                    |
 | [Oma mets](own_forest.md)              | an older child's first helps are not the easiest                 | no                                    |
+| [Laulurong](pattern.md)                | the train that fits drives half as long                          | before its families                   |
 | [Kaalud](balance_scale.md)             | an animal comes aboard each time the scale is level              | no                                    |
 | [Haraka mälumäng](picture_pairs.md)    | two children against each other                                  | no                                    |
 | [Sild](unit_conversion.md)             | the herd's second trip goes by itself                            | no                                    |

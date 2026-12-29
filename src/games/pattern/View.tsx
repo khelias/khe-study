@@ -2,10 +2,10 @@
  * Laulurong in the lit world (ADR 0008): a train of singers goes round a clearing and their pattern
  * is its song, so a wrong one is heard as well as seen. The child fills the empty cars, makes a song
  * of its own, and finds whom the magpie swapped. From grade 2 on its own song is laid on a board of
- * high and low notes, and the last train sings one to repeat. A draft (`?proov`): the last two trains to
- * fill carry one animal in sizes.
+ * high and low notes, the last two trains to fill carry one animal in sizes, and the last train of all
+ * sings one to repeat.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Ear, Music, Volume2 } from 'lucide-react';
 import { Magpie } from '../../components/animals/Magpie';
 import { markAsked, markNudge, useFirstMove } from '../../components/markFirst';
@@ -25,7 +25,6 @@ import { isGrown } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { PatternProblem } from '../../types/game';
-import { isDraft } from '../../utils/draft';
 import { fill } from '../../utils/fill';
 import { GAME_CONFIG } from '../data';
 import type { GameViewProps } from '../registry';
@@ -79,10 +78,9 @@ export const PatternView: React.FC<PatternViewProps> = ({
   };
   const grown = useGameStore((state) => isGrown(state.activeLearnerProfile));
   const best = usePlaySessionStore((state) => state.best);
-  const [draft] = useState(isDraft);
   const tasks = useMemo(
-    () => (draft ? withFamilies(problem.tasks, problem.families ?? []) : problem.tasks),
-    [draft, problem],
+    () => (grown ? withFamilies(problem.tasks, problem.families ?? []) : problem.tasks),
+    [grown, problem],
   );
   const play = useSong(
     { uid: problem.uid, tasks },

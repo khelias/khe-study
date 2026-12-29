@@ -184,7 +184,7 @@ function dealFamily(
   return { ...train, cast, ...(hidden && { hidden }) };
 }
 
-/** The two trains that take the place of the last two to fill in the draft: seen first, then harder. */
+/** The two trains that take the place of the last two to fill for an older child: seen first, then harder. */
 export function dealFamilies(
   level: number,
   cycles: Cycles,
@@ -204,7 +204,7 @@ export function dealFamilies(
   ];
 }
 
-/** The draft's round: its families in place of the last trains to fill. */
+/** An older child's round: the families in place of the last trains to fill. */
 export const withFamilies = (
   tasks: readonly SongTask[],
   families: readonly FillTrain[],

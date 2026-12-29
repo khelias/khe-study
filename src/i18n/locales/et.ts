@@ -152,10 +152,6 @@ export const et = {
       title: 'Lallipall ja sõbrad',
       desc: 'Pane sõber rajale ja Lallipall saab tema oskuse.',
     },
-    pattern: {
-      title: 'Laulurongi pere',
-      desc: 'Rongis sõidab üks pere: väike laulab kõrgelt, suur madalalt.',
-    },
   },
 
   // Game
@@ -1127,6 +1123,8 @@ export const et = {
     },
     // From grade 2 on, in place of the same levels above: the last song is repeated.
     'pattern:grade2': {
+      7: 'loomad lehtede all, kelle tunned ära kuulmise järgi',
+      10: 'lehtede all laulab kolm eri häält',
       13: 'kolm ühesugust järjest, ja viimast laulu kordad ainult kuulmise järgi',
     },
     memory_math: {
@@ -1348,7 +1346,7 @@ export const et = {
       gameDescription:
         'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Noodiga nupust saad teha oma laulu ja selle alles jätta.',
       gameDescriptionGrade2:
-        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Viimast laulu laulad loomadele järele ja see läheb iga korraga pikemaks. Noodiga nupust saad teha oma laulu ja selle alles jätta, kõrvaga nupust saad kohe järele laulda.',
+        'Loomad laulavad rongis kordamööda ja laul hakkab ikka jälle otsast peale. Kuula laul ära, pane puuduvad loomad tühjadesse vagunitesse ja rong läheb sõitma. Vahel sõidab rongis ühe looma pere: väike laulab kõrgelt ja suur madalalt. Hiljem tõstab harakas ühe looma valesse vagunisse ja sina otsid ta üles. Viimast laulu laulad loomadele järele ja see läheb iga korraga pikemaks. Noodiga nupust saad teha oma laulu ja selle alles jätta, kõrvaga nupust saad kohe järele laulda.',
       hintPlace: 'Näita õiget kohta',
       listen: 'Kuula laulu!',
       repeats: 'Pane tähele, kuidas see kordub.',

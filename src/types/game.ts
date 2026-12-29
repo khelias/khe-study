@@ -214,7 +214,7 @@ export interface LallipallProblem extends BaseProblem {
 export interface PatternProblem extends BaseProblem {
   type: 'pattern';
   tasks: SongTask[];
-  /** For the draft (`?proov`), in place of the last trains to fill. */
+  /** For an older child, in place of the last trains to fill. */
   families?: FillTrain[];
 }
 

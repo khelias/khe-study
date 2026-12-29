@@ -4,7 +4,7 @@ import { canSing, playNote, playSinger, playSound } from '../../../engine/audio'
 import { createRound } from '../../../engine/round';
 import type { FillTrain, Singer, SongTask } from '../../../engine/songTrain';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
-import { STAGE } from '../../../learner';
+import { STAGE, type SchoolStage } from '../../../learner';
 import { useGameStore } from '../../../stores/gameStore';
 import { setLearner } from '../../../test/utils';
 import { takeHint } from '../../../test/takeHint';
@@ -507,10 +507,9 @@ describe('from grade 2 on', () => {
     expect(hops({ level: 13, soundEnabled: false })).toBe(true);
   });
 
-  describe('with a family on the train, in the draft', () => {
-    const at = (address: string) => window.history.replaceState(null, '', address);
-    beforeEach(() => at('/games/pattern?proov'));
-    afterEach(() => at('/'));
+  describe('with a family on the train', () => {
+    const inGrade = (stage: SchoolStage) => setLearner({ schoolStage: stage });
+    beforeEach(() => inGrade(STAGE.grade2));
 
     /** A big duck is `k` and a small one `p`. */
     const family: FillTrain = {
@@ -548,7 +547,6 @@ describe('from grade 2 on', () => {
     };
 
     it('sings one animal low and high, and takes the song that fits', () => {
-      setLearner({ schoolStage: STAGE.grade2 });
       showFamilies([family, family]);
       expect(said()).toBe('Kuula laulu! Väike laulab kõrgelt, suur madalalt.');
       expect(cars().slice(0, 2)).toEqual(['1. vagun: suur part', '2. vagun: väike part']);
@@ -564,7 +562,6 @@ describe('from grade 2 on', () => {
     });
 
     it('halts at one of the wrong size', () => {
-      setLearner({ schoolStage: STAGE.grade2 });
       showFamilies([family, family]);
       tap('väike part', 'suur part', 'Sõida!');
       wait(4000);
@@ -573,7 +570,6 @@ describe('from grade 2 on', () => {
     });
 
     it('hides those who came with the train, sings one whose leaves are tapped, and shows them in the end', () => {
-      setLearner({ schoolStage: STAGE.grade2 });
       showFamilies([{ ...family, hidden: true }, family]);
       expect(said()).toBe('Kes laulab lehtede all? Kuula!');
       expect(cars().slice(5)).toEqual([
@@ -597,7 +593,6 @@ describe('from grade 2 on', () => {
     });
 
     it('hides nobody without sound', () => {
-      setLearner({ schoolStage: STAGE.grade2 });
       showFamilies([{ ...family, hidden: true }, family], { soundEnabled: false });
       expect(said()).toBe('Kuula laulu! Väike laulab kõrgelt, suur madalalt.');
       expect(cars()[0]).toBe('1. vagun: suur part');
@@ -605,23 +600,21 @@ describe('from grade 2 on', () => {
 
     it('hides nobody whose voice did not come', () => {
       vi.mocked(canSing).mockReturnValue(false);
-      setLearner({ schoolStage: STAGE.grade2 });
       showFamilies([{ ...family, hidden: true }, family]);
       expect(cars()[0]).toBe('1. vagun: suur part');
       vi.mocked(canSing).mockReturnValue(true);
     });
 
-    it('goes on after a train that was right, also when the round was begun outside the draft', () => {
+    it('goes on after a train that was right, also when the round was begun by a younger child', () => {
       usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 7 }) });
-      setLearner({ schoolStage: STAGE.grade2 });
-      at('/games/pattern');
+      inGrade(STAGE.grade1);
       showFamilies([family, family]);
       tap('karu', 'part', 'Sõida!');
       wait(LAP);
       expect(said()).toBe('Laul klapib!');
       expect(onAnswer).toHaveBeenCalledTimes(3);
       cleanup();
-      at('/games/pattern?proov');
+      inGrade(STAGE.grade2);
       showAgain();
       wait(LISTENS);
       tap('suur part', 'väike part', 'Sõida!');
@@ -630,25 +623,23 @@ describe('from grade 2 on', () => {
       expect(said()).toBe('Tee oma laul!');
     });
 
-    it('keeps the song the child was making when the draft is left', () => {
+    it('keeps the song the child was making when the school stage changes', () => {
       usePlaySessionStore.setState({ round: createRound({ kind: 'tasks', size: 7 }) });
-      setLearner({ schoolStage: STAGE.grade1 });
+      inGrade(STAGE.grade1);
       showFamilies([family, family]);
       wait(LISTENS);
       tap('Tee oma laul!', 'öökull');
       expect(cars()[0]).toBe('1. vagun: öökull');
       cleanup();
-      at('/games/pattern');
+      inGrade(STAGE.grade2);
       showAgain();
-      expect(said()).toBe('Tee oma laul!');
-      expect(cars()[0]).toBe('1. vagun: öökull');
+      expect(document.querySelectorAll('[data-song-place][aria-pressed="true"]')).toHaveLength(1);
       tap('Edasi');
-      expect(cars()[0]).toBe('1. vagun: karu');
+      expect(cars()[0]).toBe('1. vagun: suur part');
     });
 
-    it('does not come without ?proov', () => {
-      setLearner({ schoolStage: STAGE.grade2 });
-      at('/games/pattern');
+    it('does not come before grade 2', () => {
+      inGrade(STAGE.grade1);
       showFamilies([family, family]);
       expect(cars()[0]).toBe('1. vagun: karu');
       wait(LISTENS);

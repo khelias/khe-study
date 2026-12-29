@@ -153,10 +153,6 @@ export const en = {
       title: 'Lallipall and friends',
       desc: 'Put a friend on the track and Lallipall gets their skill.',
     },
-    pattern: {
-      title: 'Song train family',
-      desc: 'A family rides the train: the small one sings high, the big one low.',
-    },
   },
 
   // Game
@@ -1123,6 +1119,8 @@ export const en = {
     },
     // From grade 2 on, in place of the same levels above: the last song is repeated.
     'pattern:grade2': {
+      7: 'animals under leaves, whom you know by ear',
+      10: 'three different voices under the leaves',
       13: 'three alike in a row, and you repeat a song by ear',
     },
     memory_math: {
@@ -1342,7 +1340,7 @@ export const en = {
       gameDescription:
         'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. The note lets you make a song of your own and keep it. Later a magpie swaps one animal, and you find who is in the wrong car.',
       gameDescriptionGrade2:
-        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. Later a magpie swaps one animal, and you find who is in the wrong car. The last song you sing after the animals, and it gets longer each time. The note lets you make a song of your own and keep it, and the ear lets you repeat a song at once.',
+        'The animals in the train sing one after another, and the song repeats. Listen to it, put the missing animals in the empty cars and start the train. Sometimes a family of one animal rides the train: the small one sings high and the big one low. Later a magpie swaps one animal, and you find who is in the wrong car. The last song you sing after the animals, and it gets longer each time. The note lets you make a song of your own and keep it, and the ear lets you repeat a song at once.',
       hintPlace: 'Show a right place',
       listen: 'Listen to the song!',
       repeats: 'Notice how it repeats.',

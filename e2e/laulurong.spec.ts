@@ -135,12 +135,12 @@ test('three sizes and every car can be reached on every screen', async ({ page }
   await checkEveryScreen(page, CONTROLS, 'the family');
 });
 
-test('the draft at ?proov: two trains carry a family, and the second one hides under leaves', async ({
+test('from grade 2 on two trains carry a family, and the second one hides under leaves', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await seedForPlay(page, inGrade2(7));
-  await openTrain(page, '&proov');
+  await openTrain(page);
   const says = page.getByTestId('world-stage').getByRole('status');
   const done = page.getByTestId('round-goal').locator('.bg-study');
   for (let train = 1; train <= 4; train++) {

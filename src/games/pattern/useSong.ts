@@ -171,7 +171,7 @@ const following = (song: Song, tasks: readonly SongTask[], grown: boolean): Song
 export const familyOf = ({ own, echo }: Song, task: SongTask): FillTrain | null =>
   !own && !echo && task.kind === 'fill' && task.cast ? task : null;
 
-/** Whether these are the seats of that train: the draft has other trains than the game. */
+/** Whether these are the seats of that train: from grade 2 on a round has other trains. */
 const areOf = (seats: Seats, task: SongTask): boolean =>
   task.kind === 'swap' || seatsOf(task).every((who, i) => !who || seats[i] === who);
 

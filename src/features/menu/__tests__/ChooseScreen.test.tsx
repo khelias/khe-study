@@ -66,13 +66,13 @@ describe('ChooseScreen', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(tileNames('Proovi uut')).toEqual(['Lallipall ja sõbrad', 'Laulurongi pere']);
-    fireEvent.click(screen.getByRole('button', { name: /^Laulurongi pere - / }));
-    expect(screen.getByText('/games/pattern?proov')).toBeInTheDocument();
+    expect(tileNames('Proovi uut')).toEqual(['Lallipall ja sõbrad']);
+    fireEvent.click(screen.getByRole('button', { name: /^Lallipall ja sõbrad - / }));
+    expect(screen.getByText('/games/lallipall?proov')).toBeInTheDocument();
     cleanup();
     setLocale('en');
     renderChoose();
-    expect(tileNames('Try something new')).toEqual(['Song train family']);
+    expect(screen.queryByRole('region', { name: 'Try something new' })).toBeNull();
   });
 
   it("shows a game by its thing and a mechanic's card by the mechanic's", () => {
