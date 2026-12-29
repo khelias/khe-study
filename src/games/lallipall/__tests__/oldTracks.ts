@@ -225,6 +225,7 @@ export const FRIEND_TRACKS: readonly FriendTrack[] = [
   },
   {
     ...whole('beach', CHOOSING[1]!, {
+      gold: 2,
       stands: [stand(11, -3.2, 1.12, 1.6, PAIR), stand(11, 3.2, 1.12, 1.6, PAIR)],
       walls: [wall(7.4, -3.2, 2.2, 3), wall(7.4, 3.2, 2.2, 3)],
     }),

@@ -416,7 +416,10 @@ test('with the hair of Liisu he is steered by a finger that stays, and falls wit
     await one.move(170, 0);
     await page.waitForTimeout(200);
     await one[end]();
-    await aims(page);
+    // On a slow machine the finger comes late, and he may have met all three by then.
+    await expect(track(page)).toHaveAttribute('data-phase', /aim|card/, SLOW);
+    if ((await track(page).getAttribute('data-phase')) === 'card')
+      await page.getByRole('button', { name: 'Uuesti' }).last().click();
   }
 });
 

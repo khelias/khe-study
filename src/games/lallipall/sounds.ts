@@ -68,6 +68,7 @@ const OF_TRICKS: Readonly<Record<TrickMoment, (on: boolean) => void>> = {
 /** Crates knock against each other more often than one can hear. */
 const APART_MS = 45;
 let knocked = 0;
+let shattered = 0;
 
 export function playEvent(event: SimEvent, on: boolean): void {
   switch (event.what) {
@@ -92,8 +93,17 @@ export function playEvent(event: SimEvent, on: boolean): void {
     case 'splash':
       playVaried('splash', on, { rate: 1.2 - event.size * 0.4, volume: 0.3 + event.size * 0.7 });
       break;
+    case 'broke': {
+      // Several break at once, and as many sounds would add up to a roar.
+      const now = performance.now();
+      if (now - shattered < APART_MS) return;
+      shattered = now;
+      playVaried('lay', on, { rate: 0.7, volume: 0.8 });
+      playVaried('nut', on, { rate: 0.8 });
+      break;
+    }
     case 'gone':
-      playVaried('splash', on, { rate: 1.3, volume: 0.6 });
+      if (!event.broke) playVaried('splash', on, { rate: 1.3, volume: 0.6 });
       playScaleNote(Math.max(0, 7 - event.left), on);
       break;
     case 'jump':

@@ -1,7 +1,9 @@
 /**
  * Plays every track of Lallipall's map (`src/games/lallipall/ladder.ts`) as a player who thinks and as one
- * who does not, prints how often each wins, and writes one win of the first for the unit test:
- * `node scripts/lallipall-ladder.mjs [TRACK|LEVEL...]` after a change of a track or of the physics.
+ * who does not, prints how often each wins, how many crates fall a throw and how many of them break, and
+ * writes one win of the first for the unit test:
+ * `node scripts/lallipall-ladder.mjs [--look] [TRACK|LEVEL...]` after a change of a track or of the physics;
+ * `--look` writes nothing. A track won by the weakest pull straight ahead is marked, since it asks nothing.
  * The whole ladder takes some five minutes; a few runs at once, each with its own levels, are quicker.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +14,9 @@ const FILE = new URL('../src/games/lallipall/__tests__/ladderSolutions.json', im
 const TIMES = 24;
 /** More throws than the track is made for, after which a player is counted as stuck. */
 const SPARE = 2;
-const only = process.argv.slice(2);
+const FEW = 3;
+const looks = process.argv.includes('--look');
+const only = process.argv.slice(2).filter((arg) => arg !== '--look');
 const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   appType: 'custom',
@@ -37,6 +41,7 @@ const standing = (sim) =>
 const steps = (from, to, by) =>
   Array.from({ length: Math.floor((to - from) / by + 1.001) }, (_, i) => from + i * by);
 const PULLS = steps(0.08, 1, 0.06);
+const WEAKEST = 0.05;
 
 /** From an animal: at a crate that lights up. */
 const pullsAgain = (sim) => {
@@ -145,17 +150,30 @@ const seenAt = (sim) => {
   return known.get(key);
 };
 
+const sum = (list, of) => list.reduce((all, one) => all + of(one), 0);
 const down = (sim) => sim.broken.filter(Boolean).length;
 /** The track from its beginning: who stood on the stones at each throw, and whether all came down. */
-const play = ({ track, choice, way }, thinks) => {
+const play = ({ track, choice, way }, thinks, weakest = false) => {
   const spots = track.spots ?? [];
   let placed = spots.map(() => null);
   let laid = withFriends(track, placed);
   const sim = createSim(laid);
   const puts = [];
   let todo = [...way];
+  const standOf = track.stands.flatMap(({ rows }, i) => Array(sum(rows, (row) => row)).fill(i));
+  const standOn = () => sim.crates.map(({ goneIn }, i) => (goneIn === null ? standOf[i] : null));
+  /** The stands each step has brought crates down from: with those empty he does not take it again. */
+  const from = new Map();
+  const again = () => {
+    const full = new Set(standOn());
+    const left = way.filter((step) => !from.has(step) || from.get(step).some((i) => full.has(i)));
+    return left.length > 0 ? left : [...way];
+  };
   while (sim.left() > 0 && puts.length < track.gold + SPARE) {
-    if (todo.length === 0) todo = [...way];
+    // With only a few left after all of the way, he throws straight at one if he can.
+    const few =
+      todo.length === 0 && sim.left() <= FEW && seenAt(sim).find(({ to }) => to[0] === 'd');
+    if (todo.length === 0) todo = few ? [{ at: few.to }] : again();
     const step = thinks ? todo.shift() : null;
     const mixed = [...choice].sort(() => random() - 0.5);
     placed = thinks ? (step.put ?? placed) : spots.map((_, i) => mixed[i] ?? null);
@@ -169,16 +187,30 @@ const play = ({ track, choice, way }, thinks) => {
       placed.slice(0, spot).filter(Boolean).length;
     const to = step && (step.at[0] === 's' ? `b${at(+step.at.slice(1))}` : step.at);
     const aims = to ? aimsFor(all, laid, to) : all.length > 0 ? all : [{ pull: 0.5, turn: 0 }];
-    const [left, walls] = [sim.left(), down(sim)];
-    flight(sim, nudged(pick(aims), ...(track.short ? [0.05, 0.025] : [0.012, 0.01])), thinks);
+    const [left, walls, stood] = [sim.left(), down(sim), standOn()];
+    const aim = nudged(pick(aims), ...(track.short ? [0.05, 0.025] : [0.012, 0.01]));
+    flight(sim, weakest ? { pull: WEAKEST, turn: 0 } : aim, thinks && !weakest);
+    const now = standOn();
+    const fell = stood.filter((i, crate) => i !== null && now[crate] === null);
+    if (step && fell.length > 0) from.set(step, [...(from.get(step) ?? []), ...fell]);
     // Nothing came of it: the same once more.
     if (step && sim.left() === left && down(sim) === walls) todo.unshift(step);
   }
-  return { done: sim.left() === 0, puts, throws: sim.made() };
+  const broke = sim.crates.filter(({ wear }) => wear === 'broken').length;
+  const stays = standOn().filter((i) => i !== null);
+  return {
+    done: sim.left() === 0,
+    stays,
+    puts,
+    throws: sim.made(),
+    broke,
+    crates: sim.crates.length,
+  };
 };
 
 const share = (plays, test) =>
   `${String(Math.round((plays.filter(test).length / plays.length) * 100)).padStart(3)}%`;
+
 const found = {};
 let failed = 0;
 for (const rung of LADDER) {
@@ -191,14 +223,29 @@ for (const rung of LADDER) {
   const win = thinking.find(best);
   if (win) found[id] = win.throws.map((one, i) => ({ put: win.puts[i], throw: one }));
   else failed++;
+  const weak = Array.from({ length: 6 }, () => play(rung, true, true)).some(best);
+  const fell = sum(thinking, ({ crates, stays }) => crates - stays.length);
+  const aThrow = (fell / sum(thinking, ({ throws }) => throws.length)).toFixed(1);
+  const broke = Math.round((sum(thinking, (one) => one.broke) / fell) * 100);
   const told = (list) => `${share(list, best)} (+${SPARE}: ${share(list, ({ done }) => done)})`;
-  console.log(id.padEnd(6), `${gold} throws, thinks ${told(thinking)}, not ${told(thoughtless)}`);
+  console.log(
+    id.padEnd(6),
+    `${gold} throws, thinks ${told(thinking)}, not ${told(thoughtless)},`,
+    `${String(thinking[0].crates).padStart(2)} crates, ${aThrow} a throw, ${broke}% broken${weak ? ', WEAKEST PULL WINS' : ''}`,
+  );
+  if (!looks) continue;
+  const stays = rung.track.stands.map((_, i) =>
+    sum(thinking, (one) => one.stays.filter((at) => at === i).length),
+  );
+  if (stays.some(Boolean)) console.log('       crates left on each stand, of all plays:', ...stays);
 }
-// Read only now, since another run may have written its tracks meanwhile.
-const solutions = { ...JSON.parse(readFileSync(FILE, 'utf8')), ...found };
-const inOrder = Object.fromEntries(
-  LADDER.flatMap(({ track: { id } }) => (solutions[id] ? [[id, solutions[id]]] : [])),
-);
-writeFileSync(FILE, `${JSON.stringify(inOrder)}\n`);
+if (!looks) {
+  // Read only now, since another run may have written its tracks meanwhile.
+  const solutions = { ...JSON.parse(readFileSync(FILE, 'utf8')), ...found };
+  const inOrder = Object.fromEntries(
+    LADDER.flatMap(({ track: { id } }) => (solutions[id] ? [[id, solutions[id]]] : [])),
+  );
+  writeFileSync(FILE, `${JSON.stringify(inOrder)}\n`);
+}
 await server.close();
 process.exitCode = failed > 0 ? 1 : 0;

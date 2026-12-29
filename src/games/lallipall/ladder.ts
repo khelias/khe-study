@@ -30,6 +30,13 @@ const pole = (x: number, z: number, top: number) => stand(x, z, 0.62, top, [1]);
 const heap = (x: number, z: number, top = 0) => stand(x, z, 1.12, top, PAIR);
 const stack = (x: number, z: number, top = 0) => stand(x, z, 0.85, top, TWO);
 const big = (x: number, z: number, top = 0) => stand(x, z, 1.4, top, PYRAMID);
+/** How wide the foot of a castle is, by the crates it carries: so narrow that what is knocked off is down. */
+const FEET = [0.72, 1, 1.25, 1.7];
+/** A part of a castle, its rows from the bottom up. */
+const keep = (x: number, z: number, top: number, ...rows: readonly number[]) =>
+  stand(x, z, FEET[rows[0]! - 1]!, top, rows);
+const tower = (x: number, z: number, high: number, top = 0) =>
+  keep(x, z, top, ...Array.from({ length: high }, () => 1));
 const at = (x: number, z: number): Spot => ({ x, z });
 
 const [N, O, L, K, M]: readonly Friend[] = ['nunnu', 'ossu', 'liisu', 'krastu', 'muki'] as const;
@@ -51,7 +58,10 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     ['ice', { stands: [stack(10.5, 1.9, -0.2)], way: [{ at: 'd0' }] }],
     [
       'beach',
-      { stands: [stack(9, -2.3, -0.2), stack(10.6, 2.2, -0.2)], way: [{ at: 'd0' }, { at: 'd1' }] },
+      {
+        stands: [tower(9, -1.5, 3, -0.2), tower(9, 1.5, 3, -0.2), tower(11.4, 0, 2, -0.1)],
+        way: [{ at: 'd0' }, { at: 'd1' }, { at: 'd2' }],
+      },
     ],
   ],
   // 2 the frog
@@ -67,9 +77,9 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: [stack(9, -2.8), heap(14, 2.4, HIGH)],
+        stands: [tower(9, -2.8, 3), keep(14, 2.4, HIGH, 3, 2, 1)],
         beasts: [beast('frog', 6.6, 1.2)],
-        way: [{ at: 'd0' }, { at: 'b0' }],
+        way: [{ at: 'd0' }, { at: 'b0' }, { at: 'b0' }],
       },
     ],
   ],
@@ -96,10 +106,10 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [heap(15.6, 0, 0.3)],
-        walls: [wall(9.4, 0, 3.6, 4.6), wall(12.2, 0, 3.6, 4.6)],
+        stands: [keep(15.6, 0, 0.3, 3, 3, 2, 1), tower(18, 0, 3, 0.3)],
+        walls: [wall(9.4, 0, 3.6, 3.9), wall(12.2, 0, 3.6, 3.6)],
         beasts: [friend(N, 5.6, 0)],
-        way: [{ at: 'b0' }],
+        way: [{ at: 'b0' }, { at: 'b0' }],
       },
     ],
   ],
@@ -124,20 +134,37 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: [stack(9.6, 0, 0.1), stack(12.2, 0, 0.1), stack(14.8, 0, 0.1)],
+        stands: [
+          tower(9.6, 0, 3, 0.1),
+          keep(12.2, 0, 0.1, 2, 2, 1),
+          tower(14.8, 0, 3, 0.1),
+          tower(9.6, -3, 3),
+        ],
         beasts: [beast('hare', 6.2, 0)],
-        way: [{ at: 'b0' }],
+        way: [{ at: 'b0' }, { at: 'd3' }],
       },
     ],
   ],
   // 5 Ossu
   [
     ['ice', { stands: three(15), beasts: [friend(O, 5.6, 0)], way: [{ at: 'b0' }] }],
-    ['bog', { stands: three(13.8, 2.8), beasts: [friend(O, 5.6, 0)], way: [{ at: 'b0' }] }],
+    [
+      'bog',
+      {
+        stands: [tower(15, -2.2, 3), tower(15.8, 0, 3), tower(15, 2.2, 3)],
+        beasts: [friend(O, 5.6, 0)],
+        way: [{ at: 'b0' }],
+      },
+    ],
     [
       'beach',
       {
-        stands: [...RIGHT, stack(9.6, -3)],
+        stands: [
+          tower(15.11, -0.63, 3),
+          keep(15.37, 2.03, 0, 2, 2, 1),
+          tower(14.43, 4.53, 3),
+          tower(9.6, -3, 3),
+        ],
         beasts: [friend(O, 5.65, 0.75)],
         way: [{ at: 'd3' }, { at: 'b0' }],
       },
@@ -162,8 +189,8 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: three(15),
-        walls: [wall(9.8, 0, 4.2, 5)],
+        stands: [tower(15, -2.6, 3), keep(15.6, 0, 0.3, 3, 3, 2, 1), tower(15, 2.6, 3)],
+        walls: [wall(9.8, 0, 4.2, 4)],
         spots: [at(5.6, 0)],
         choice: [N, O],
         way: [
@@ -196,7 +223,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: [heap(12.4, -2.9, 1), MIRROR.stand],
+        stands: [keep(12.4, -2.9, 1, 3, 2, 1), keep(13.28, 4.11, 0.3, 2, 2, 1)],
         walls: [wall(9.4, -3, 1.7, 2.4), MIRROR.wall],
         beasts: [beast('moose', 5.8, -1.5), friend(N, 5.45, 1.68)],
         way: [{ at: 'b0' }, { at: 'b1' }],
@@ -216,7 +243,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [pole(9.8, -2, 1.6), pole(12.4, -2.4, 1.5), pole(15, -1.2, 1.4)],
+        stands: [stack(9.8, -2, 1.6), stack(12.4, -2.4, 1.5), stack(15, -1.2, 1.4)],
         walls: [wall(11, 1.6, 2.2, 5)],
         beasts: [friend(L, 5.6, 0)],
         way: [{ at: 'b0' }],
@@ -225,10 +252,19 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: [pole(10, 0, 1.6), pole(12.6, 1.7, 1.5), pole(15.4, 1.9, 1.4), pole(18, 0, 1.3)],
+        stands: [
+          tower(10, 0, 3, 1.2),
+          tower(12.6, 1.7, 3, 1.1),
+          keep(15.4, 1.9, 1, 2, 2, 1),
+          tower(18, 0, 2, 0.9),
+          tower(13, -3, 3, 1.1),
+        ],
         spots: [at(5.6, 0)],
         choice: [N, O, L],
-        way: [{ put: [L], at: 's0' }],
+        way: [
+          { put: [L], at: 's0' },
+          { put: [L], at: 's0' },
+        ],
       },
     ],
   ],
@@ -245,15 +281,19 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [pole(9.6, -2.6, 0.3), pole(12.4, 0, 0.3), pole(9.6, 2.6, 0.3)],
-        beasts: [beast('hedgehog', 5.2, 0)],
+        stands: [stack(9.9, 0.3, 0.1), stack(11.9, 3.6, 0.1), stack(8.4, 5.3, 0.1)],
+        beasts: [beast('hedgehog', 5, 1.55)],
         way: [{ at: 'b0' }],
       },
     ],
     [
       'beach',
       {
-        stands: [pole(9.6, -3.9, 0.3), pole(10.6, 0.2, 0.3), heap(13.28, 4.6, 0.3)],
+        stands: [
+          tower(9.6, -3.9, 3, 0.1),
+          tower(10.6, 0.2, 3, 0.1),
+          keep(13.28, 4.6, 0.3, 3, 2, 1),
+        ],
         walls: [wall(9.17, 3.3, 1.7, 5)],
         beasts: [beast('hedgehog', 5.2, -1.4)],
         spots: [at(5.45, 1.95)],
@@ -293,8 +333,8 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [LEFT.stand, ...RIGHT],
-        walls: [LEFT.wall, wall(11, 1.6, 2, 5)],
+        stands: [keep(13.28, -4.11, 0.3, 2, 2, 1), keep(14.8, 1.9, 0.3, 4, 3, 2, 1)],
+        walls: [LEFT.wall, wall(11, 1.6, 2, 3.8)],
         spots: STONES,
         choice: [N, O, L],
         way: [
@@ -320,11 +360,11 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [stack(9, -2.8), heap(14, 2.4, HIGH)],
+        stands: [tower(9, -2.8, 3), keep(14, 2.4, HIGH, 3, 2, 1)],
         beasts: [beast('frog', 6.6, 1.2)],
         wind: 2.5,
         short: true,
-        way: [{ at: 'd0' }, { at: 'b0' }],
+        way: [{ at: 'd0' }, { at: 'b0' }, { at: 'b0' }],
       },
     ],
   ],
@@ -355,14 +395,17 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
       'ice',
       {
         stands: [
-          heap(9.4, 0, 2.1),
-          pole(16.4, -1.1, 0.6),
-          pole(17.6, 0, 0.6),
-          pole(16.4, 1.1, 0.6),
+          keep(9.4, 0, 2.1, 2, 2),
+          tower(15.6, -1.6, 3, 0.4),
+          tower(16.8, 0, 3, 0.4),
+          tower(15.6, 1.6, 3, 0.4),
         ],
         spots: [at(5.6, 0)],
         choice: [N, O, L, K],
-        way: [{ put: [K], at: 's0' }],
+        way: [
+          { put: [K], at: 's0' },
+          { put: [O], at: 's0' },
+        ],
       },
     ],
   ],
@@ -375,7 +418,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [stack(12, -2.8, 0.2), stack(12, 2.8, 0.2)],
+        stands: [keep(12, -2.8, 0.2, 2, 2, 1), keep(12, 2.8, 0.2, 2, 2, 1)],
         beasts: [beast('crane', 6.6, 0)],
         way: [{ at: 'b0' }, { at: 'b0' }],
       },
@@ -383,7 +426,11 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [pole(12.6, -3.4, 0.4), pole(9.85, 1.6, 1.6), pole(12.3, 3.2, 1.5)],
+        stands: [
+          keep(12.6, -3.4, 0.4, 2, 2, 1),
+          tower(9.85, 1.6, 3, 1.2),
+          tower(12.3, 3.2, 3, 1.1),
+        ],
         beasts: [beast('crane', 6.2, -3)],
         spots: [at(5.6, 0.9)],
         choice: [N, O, L, K],
@@ -414,12 +461,20 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [pole(16.2, 0, 1.6), pole(18.6, 1.3, 1.5), pole(21, 1.3, 1.4)],
+        stands: [
+          tower(16.2, 0, 3, 1.2),
+          tower(18.6, 1.3, 3, 1.1),
+          tower(21, 1.3, 3, 1),
+          tower(17.4, -3, 3, 1.1),
+        ],
         walls: [wall(8.2, 0, 3, 2.4)],
         beasts: [beast('moose', 4.9, 0)],
         spots: [at(11.9, 0)],
         choice: [N, O, L, K],
-        way: [{ put: [L], at: 'b0' }],
+        way: [
+          { put: [L], at: 'b0' },
+          { put: [L], at: 'b0' },
+        ],
       },
     ],
   ],
@@ -428,7 +483,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'beach',
       {
-        stands: [pole(12, 0, HIGH)],
+        stands: [tower(12, 0, 3, HIGH)],
         beasts: [friend(M, 5.6, 0)],
         way: [{ at: 'b0' }],
       },
@@ -436,7 +491,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [pole(13, -4, HIGH), pole(13, 3.4, HIGH)],
+        stands: [keep(13, -4, HIGH, 2, 2, 1), keep(13, 3.4, HIGH, 2, 2, 1)],
         beasts: [friend(M, 5.6, 0)],
         way: [{ at: 'b0' }, { at: 'b0' }],
       },
@@ -444,7 +499,7 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [pole(13, 4, HIGH), LEFT.stand],
+        stands: [keep(13, 4, HIGH, 2, 2, 1), keep(13.28, -4.11, 0.3, 3, 2, 1)],
         walls: [LEFT.wall],
         spots: [at(5.45, -1.68)],
         choice: FRIENDS,
@@ -483,11 +538,10 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'ice',
       {
-        stands: [...three(15), pole(12, 4.2, HIGH)],
+        stands: [keep(14.6, 0, 0, 4, 3, 2, 1), keep(12, 4.4, HIGH, 2, 1)],
         walls: [wall(9.8, 0, 3.4, 4.4)],
         spots: [at(5.6, 0)],
         choice: FRIENDS,
-        short: true,
         way: [
           { put: [N], at: 's0' },
           { put: [M], at: 's0' },
@@ -519,13 +573,13 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [stack(10.4, -2.4, 0.4), MIRROR.stand],
+        stands: [keep(10.4, -2.4, 0.4, 2, 2, 1), keep(13.28, 4.11, 0.3, 2, 2, 1)],
         walls: [wall(7.6, -1.9, 1.7, 1.7), MIRROR.wall],
         beasts: [beast('bear', 14.4, -3.4)],
         spots: [at(5.45, 1.68)],
         choice: FRIENDS,
         short: true,
-        way: [{ at: 'b0' }, { put: [N], at: 's0' }],
+        way: [{ at: 'b0' }, { put: [N], at: 's0' }, { put: [N], at: 's0' }],
       },
     ],
   ],
@@ -557,11 +611,15 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
     [
       'bog',
       {
-        stands: [...three(18, 2.6), stack(8.4, -3.6, -0.2)],
+        stands: [
+          tower(18, -2.6, 3),
+          keep(18.6, 0, 0, 3, 2, 1),
+          tower(18, 2.6, 3),
+          tower(8.4, -3.6, 3),
+        ],
         beasts: [beast('hare', 4.9, 0)],
         spots: [at(8.6, 0)],
         choice: FRIENDS,
-        short: true,
         way: [{ at: 'd3' }, { put: [O], at: 'b0' }],
       },
     ],
@@ -601,19 +659,19 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
       'bog',
       {
         stands: [
-          heap(9.4, 2.4, 2.3),
-          pole(16.2, 3.4, 0.6),
-          pole(16, 4.9, 0.6),
-          pole(9.8, -2.6, 1.6),
-          pole(12.4, -3.4, 1.5),
-          pole(15, -2.2, 1.4),
+          keep(9.4, 2.4, 2.3, 2, 1),
+          tower(16.2, 3.4, 3, 0.4),
+          tower(16, 4.7, 2, 0.4),
+          tower(9.8, -2.6, 3, 1.2),
+          tower(12.4, -3.4, 3, 1.1),
+          tower(15, -2.2, 3, 1),
         ],
         spots: [at(5.6, -1.2), at(5.5, 1.3)],
         choice: FRIENDS,
-        short: true,
         way: [
           { put: [L, K], at: 's0' },
           { put: [L, K], at: 's1' },
+          { put: [L, K], at: 's0' },
         ],
       },
     ],
@@ -643,7 +701,6 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
         beasts: [beast('moose', 4.9, 0)],
         spots: [at(11.9, 0), at(5.2, 2.3)],
         choice: FRIENDS,
-        short: true,
         way: [{ at: 'd1' }, { put: [N, L], at: 'b0' }, { put: [N, L], at: 's1' }],
       },
     ],
@@ -651,17 +708,16 @@ const LEVELS: readonly (readonly [Place, Laid])[][] = [
       'beach',
       {
         stands: [
-          heap(18.4, 0, 0.3),
-          pole(9.6, -4, 1.6),
-          pole(12.2, -5, 1.5),
-          pole(14.8, -4, 1.4),
-          pole(12.4, 4.4, HIGH),
+          keep(18.4, 0, 0.3, 3, 3, 2, 1),
+          tower(9.6, -4, 3, 1.2),
+          tower(12.2, -4.9, 3, 1.1),
+          tower(14.8, -4.6, 3, 1),
+          keep(12.4, 4.4, HIGH, 2, 1),
         ],
         walls: [wall(8.2, 0, 1.7, 2.4), wall(15, 0, 2.6, 4.6)],
         beasts: [beast('moose', 4.9, 0)],
         spots: [at(11.9, 0), at(5.1, -2.2), at(5.1, 2.2)],
         choice: FRIENDS,
-        short: true,
         way: [
           { put: [N, L, M], at: 'b0' },
           { put: [N, L, M], at: 's1' },

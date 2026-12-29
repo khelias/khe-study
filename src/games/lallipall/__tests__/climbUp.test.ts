@@ -65,7 +65,7 @@ describe('the locks', () => {
 
   it('let a child who is stuck go on, and come back to the track at the end', () => {
     // As many as it takes on a track, however often it was begun anew.
-    const enough = LADDER[1]!.track.gold + 6;
+    const enough = 7;
     const tried = (times: number) =>
       Array.from({ length: times }).reduce<Climb>((one) => withMiss(one, 1), {
         ...NEW,
@@ -83,6 +83,11 @@ describe('the locks', () => {
     const twice = { ...stuck, won: two, missed: { 1: enough, 9: 40 } };
     expect([1, 9].map((at) => afterOf(twice, at))).toEqual([9, 1]);
   });
+});
+
+it('a track that was gone past stays so, however many throws it is made for now', () => {
+  // One throw was the least a track was made for, and six over that opened the next one.
+  for (const at of everywhere) expect(isPast({ ...NEW, missed: { [at]: 1 + 6 } }, at)).toBe(true);
 });
 
 describe('a head start', () => {

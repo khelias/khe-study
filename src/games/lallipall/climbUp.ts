@@ -11,9 +11,10 @@ import { LADDER } from './ladder';
 
 export type Stars = 1 | 2 | 3;
 
-/** So many throws over what a track is made for still bring two stars, and so many open the next one. */
+/** So many throws over what a track is made for still bring two stars. */
 const TWO_STARS = 2;
-const GOES_PAST = 6;
+/** So many throws open the next track, whatever this one is made for, so one that was open stays so when a track gets longer. */
+const GOES_PAST = 7;
 
 export const levelOf = (at: number): number => LADDER[at]!.level;
 const tracksOf = (level: number): number[] =>
@@ -24,7 +25,7 @@ export const starsOf = (gold: number, throws: number): Stars =>
   throws <= gold ? 3 : throws <= gold + TWO_STARS ? 2 : 1;
 /** Not cleared, but the next track is open all the same: the child began further on, or has thrown so many times. */
 export const isPast = ({ won, missed, from }: Climb, at: number): boolean =>
-  !won[at] && (at < from || (missed[at] ?? 0) >= LADDER[at]!.track.gold + GOES_PAST);
+  !won[at] && (at < from || (missed[at] ?? 0) >= GOES_PAST);
 
 const indices = LADDER.map((_, i) => i);
 /** The first track the child has neither cleared nor gone past, else the first one gone past. */

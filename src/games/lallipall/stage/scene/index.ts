@@ -32,6 +32,7 @@ import { CALM, makeBall, OLIVE, towards, type Face } from './ball';
 import { makeFriend, makeMeatball } from './friends';
 import { GIFT, hatComer, makeFeast, type Comer } from './feast';
 import { makeSigns } from './signs';
+import { crateOf } from './crates';
 import { makeWreck } from './wreck';
 import { loadModels, makeBeast, type LiveBeast, type Models } from './beasts';
 import { makeBits } from './bits';
@@ -178,10 +179,19 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
   const box = crateGeometry();
   const wood = crateWood();
-  const lit = wood.clone();
-  lit.emissive.set('#ff9d00');
-  lit.emissiveIntensity = 0.5;
-  const shared = new Set<BufferGeometry | Material>([box, wood, lit, ...Object.values(models)]);
+  const shared = new Set<BufferGeometry | Material>([box, wood, ...Object.values(models)]);
+  /** The crates of each place that has been played on. */
+  const looks: Partial<Record<Place, ReturnType<typeof crateOf>>> = {};
+  const lookOf = (where: Place) => {
+    const known = looks[where];
+    if (known) return known;
+    const look = (looks[where] = crateOf(where));
+    for (const part of [look.box, ...Object.values(look.plain), ...Object.values(look.lit)])
+      shared.add(part);
+    // Not first in the picture in which one cracks.
+    gl.initTexture(look.plain.cracked.map!);
+    return look;
+  };
 
   const feast = makeFeast(stage, bits, box, wood, calm);
 
@@ -189,6 +199,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   stage.add(laid);
   let sim: Sim | null = null;
   let crates: Mesh[] = [];
+  let heap = new Group();
+  /** They make way for what a level has brought. */
   let beasts: LiveBeast[] = [];
   let bouncers: { thing: Group; since: number }[] = [];
   let walls: Group[] = [];
@@ -272,6 +284,10 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         if (one instanceof Mesh)
           for (const material of [(one as Mesh).material].flat()) material.needsUpdate = true;
       });
+      // The stuff of the crates is not all on the stage: cracked ones, and those of other places.
+      for (const { plain, lit } of Object.values(looks))
+        for (const material of [plain, lit].flatMap((worn) => Object.values(worn)))
+          material.needsUpdate = true;
     }
     fit();
   };
@@ -386,15 +402,21 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       return { thing, since: 9 };
     });
     stand();
+    heap = new Group();
+    laid.add(heap);
+    const { box: crateBox, plain } = lookOf(where);
     crates = next.crates.map(() => {
-      const crate = new Mesh(box, wood);
+      const crate = new Mesh(crateBox, plain.whole);
       crate.castShadow = crate.receiveShadow = true;
-      laid.add(crate);
+      heap.add(crate);
       return crate;
     });
     const middle = (axis: 'x' | 'z') =>
       track.stands.reduce((sum, stand) => sum + stand[axis], 0) / track.stands.length;
-    const highest = Math.max(...track.stands.map(({ top }) => top));
+    // The middle of the crates that stand highest.
+    const highest = Math.max(
+      ...track.stands.map(({ top, rows }) => top + (rows.length / 2 - 1) * CRATE),
+    );
     target = {
       x: Math.max(...track.stands.map(({ x }) => x)),
       y: Math.max(0.8, highest),
@@ -518,14 +540,17 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     if (!sim) return;
     const hit = way?.crate != null ? sim.crates[way.crate]?.body.position : undefined;
     const shown = sim.waits === 'point' && !way;
-    sim.crates.forEach(({ body: { position, quaternion }, goneIn, held }, i) => {
+    const look = lookOf(place);
+    sim.crates.forEach(({ body: { position, quaternion }, goneIn, held, wear }, i) => {
       const crate = crates[i]!;
       const was = before.crates[i]!;
       crate.position.set(position.x, position.y, position.z).lerp(was.at, 1 - between);
       crate.quaternion.set(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
       crate.quaternion.slerp(was.turn, 1 - between);
       const near = hit && goneIn === null && hit.distanceTo(position) < 1.2;
-      crate.material = near || (shown && goneIn === null) ? lit : wood;
+      crate.visible = wear !== 'broken';
+      if (wear === 'broken') return;
+      crate.material = look[near || (shown && goneIn === null) ? 'lit' : 'plain'][wear];
       // Smaller on him, or they hide who carries them.
       crate.scale.setScalar(held === 'stuck' ? 0.8 : 1);
     });
@@ -615,7 +640,11 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
           bits.skid(event.x, event.z);
           break;
         case 'gone':
-          bits.splash(event.x, event.z, 0.4, ice);
+          if (!event.broke) bits.splash(event.x, event.z, 0.4, ice);
+          break;
+        case 'broke':
+          wreck.shatter(event.at, event.speed, place);
+          if (!calm) eye.bump(0.18);
           break;
         case 'jump':
           squashing = -10;
@@ -729,7 +758,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       for (const { root } of beasts) root.visible = false;
       stones.visible = false;
       // A crate the child has come back for finds the track as it was before it was cleared.
-      for (const crate of crates) crate.visible = false;
+      heap.visible = false;
       if (isBeast(who, models))
         return feast.bring(place, makeBeast({ beast: who, x: GIFT.x, z: GIFT.z }, models, calm));
       if (!isFriend(who)) return feast.bring(place, hatComer(makeHat(who), calm));

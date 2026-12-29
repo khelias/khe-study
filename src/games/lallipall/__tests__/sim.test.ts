@@ -75,6 +75,9 @@ describe('the ladder', () => {
         sim.replay([made]);
       }
       expect(sim.left()).toBe(0);
+      // Also one that Krästu had flung is let go as it breaks.
+      const broken = sim.crates.filter(({ wear }) => wear === 'broken');
+      expect(broken.filter(({ held, goneIn }) => held !== null || goneIn === null)).toEqual([]);
     },
   );
 
@@ -140,6 +143,85 @@ describe('a crate on the ice', () => {
   });
 });
 
+/** A track of the map, or of the game before it. */
+const laidAs = (id: string): Track =>
+  LADDER.find(({ track }) => track.id === id)?.track ?? trackOf(id);
+
+describe('a crate that is hit', () => {
+  const heardOn = (track: Track, aim: Aim) => {
+    const sim = createSim(track);
+    const all = sim.left();
+    sim.launch(aim);
+    const heard: SimEvent[] = [];
+    while (sim.phase !== 'wait') {
+      sim.tick();
+      heard.push(...sim.events());
+    }
+    return { sim, all, heard };
+  };
+  /** The hare kicks him through the towers in a row. */
+  const KICKED: Aim = { pull: 0.4, turn: 0 };
+
+  it('cracks from a plain throw, and stays', () => {
+    const { sim, heard } = heardOn(laidAs('l1-1'), { pull: 0.5, turn: 0 });
+    expect(heard.some(({ what }) => what === 'broke')).toBe(false);
+    expect(sim.crates.map(({ wear }) => wear)).toContain('cracked');
+  });
+
+  it.each(['l4-1', 'l4-3'])('breaks when an animal has sent him on, and is down once: %s', (id) => {
+    const { sim, all, heard } = heardOn(laidAs(id), KICKED);
+    const of = (kind: 'broke' | 'gone') =>
+      heard.flatMap((event) => (event.what === kind ? [event.crate] : []));
+    expect(of('broke').length).toBeGreaterThan(1);
+    for (const crates of [of('broke'), of('gone')])
+      expect(new Set(crates).size).toBe(crates.length);
+    expect(of('gone')).toEqual(expect.arrayContaining(of('broke')));
+    // What two play for is counted by these, one a crate.
+    expect(of('gone')).toHaveLength(all - sim.left());
+    const lefts = heard.flatMap((event) => (event.what === 'gone' ? [event.left] : []));
+    expect(lefts[lefts.length - 1]).toBe(sim.left());
+  });
+
+  it('lets him fly on through it', () => {
+    const { sim } = heardOn(laidAs('l4-3'), KICKED);
+    const { stands } = laidAs('l4-3');
+    // All that stood in the row, and not the tower at its side.
+    expect(sim.left()).toBe(stands[stands.length - 1]!.rows.length);
+  });
+
+  it('is hit too when it comes right after another that has left the world', () => {
+    // The world counts who touches whom by their places in its list, which move up then.
+    const { sim } = heardOn(laidAs('l3-1'), KICKED);
+    expect(sim.left()).toBe(0);
+  });
+
+  it('is no longer in the way of the next throw, nor of the dots', () => {
+    const { sim } = heardOn(laidAs('l4-3'), KICKED);
+    const straight = { pull: 0.8, turn: 0.12 };
+    const see = foresight(sim);
+    const first = see.thrown(straight, true);
+    expect(first.hit?.on).not.toBe('crate');
+    expect(see.thrown(straight, true)).toEqual(first);
+    expect(first.crate).toBeNull();
+  });
+
+  it('is not cracked by the dots', () => {
+    const sim = createSim(laidAs('l4-3'));
+    const see = foresight(sim);
+    const first = see.thrown(KICKED, true);
+    expect(see.thrown(KICKED, true)).toEqual(first);
+    expect(sim.crates.every(({ wear }) => wear === 'whole')).toBe(true);
+  });
+
+  it('is as worn when the throws are played again', () => {
+    const { sim } = heardOn(laidAs('l4-3'), KICKED);
+    const again = createSim(laidAs('l4-3'));
+    again.replay(sim.made());
+    expect(places(again)).toEqual(places(sim));
+    expect(again.crates.map(({ wear }) => wear)).toEqual(sim.crates.map(({ wear }) => wear));
+  });
+});
+
 /** A throw to each animal, and one from the frog's mouth. */
 const MEETS: [string, Aim][] = [
   ['bog-2', { pull: 0.4, turn: 0 }],
@@ -148,6 +230,7 @@ const MEETS: [string, Aim][] = [
   ['ice-2', { pull: 0.4, turn: 0 }],
   ['beach-2', { pull: 0.4, turn: 0 }],
   ['beach-6', { pull: 0.58, turn: 0 }],
+  ['l4-3', { pull: 0.4, turn: 0 }],
 ];
 const FROM_FROG: Aim = { pull: 0.8, turn: 0.18 };
 const tracksWith = (beast: Beast) =>
@@ -170,7 +253,7 @@ describe('a throw', () => {
       },
       false,
     );
-    field.lay(trackOf(id));
+    field.lay(laidAs(id));
     field.setAim(aim);
     field.launch();
     for (let frame = 0; !home; frame++) {
@@ -194,7 +277,7 @@ describe('a throw', () => {
   it.each(MEETS)('ends the same when it is played again from what is kept of it: %s', (id, aim) => {
     const taps: number[] = [];
     const pulls: Again[] = [];
-    const live = createSim(trackOf(id));
+    const live = createSim(laidAs(id));
     live.launch(aim);
     while (live.phase !== 'wait') {
       if (live.waits === 'pull') {
@@ -206,7 +289,7 @@ describe('a throw', () => {
       }
       live.tick();
     }
-    const again = createSim(trackOf(id));
+    const again = createSim(laidAs(id));
     again.replay([{ aim, taps, again: pulls }]);
     expect(taps.length + pulls.length).toBeGreaterThan(0);
     expect(places(again)).toEqual(places(live));

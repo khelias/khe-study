@@ -1,4 +1,4 @@
-/** The pieces of a wall that is broken through, until they are in the water or have melted on the ice. */
+/** The pieces of a wall that is broken through, and of broken crates, until they are in the water or have melted on the ice. */
 import {
   BoxGeometry,
   Color,
@@ -10,11 +10,14 @@ import {
   type Scene,
 } from 'three';
 import type { Place, Wall } from '../../tracks';
-import { GRAVITY, WATER, type Point } from '../measures';
+import { CRATE, GRAVITY, WATER, type Point } from '../measures';
 import { between } from './bits';
+import { PIECES } from './crates';
 import { WALL_SHADES } from './things';
 
-const MOST = 90;
+const MOST = 260;
+/** Pieces of one crate. */
+const OF_CRATE = 7;
 
 export function makeWreck(scene: Scene) {
   const heap = new InstancedMesh(
@@ -45,10 +48,25 @@ export function makeWreck(scene: Scene) {
   // So that there are colours before the first picture.
   for (let i = 0; i < MOST; i++) heap.setColorAt(i, color.set('#ffffff'));
 
+  /** The next piece, the oldest when all are out; where it is, how fast and how large the caller says. */
+  const launch = (shade: string, spin: number, left: number) => {
+    const piece = pieces[next]!;
+    piece.turn.identity();
+    piece.axis.set(between(-1, 1), between(-1, 1), between(-1, 1)).normalize();
+    piece.spin = spin;
+    piece.left = left;
+    heap.setColorAt(next, color.set(shade));
+    if (heap.instanceColor) heap.instanceColor.needsUpdate = true;
+    heap.visible = true;
+    next = (next + 1) % MOST;
+    return piece;
+  };
+
   return {
     clear: () => {
       for (const piece of pieces) piece.left = 0;
       heap.visible = false;
+      next = 0;
     },
     burst: (
       { x, z, half, top }: Wall,
@@ -59,7 +77,7 @@ export function makeWreck(scene: Scene) {
       const [across, up] = [Math.max(3, Math.round(half * 2)), 4];
       for (let i = 0; i < across; i++)
         for (let j = 0; j < up; j++) {
-          const piece = pieces[next]!;
+          const piece = launch(WALL_SHADES[place][(i + j) % 3]!, between(3, 10), 2.4);
           piece.at.set(
             x,
             WATER + (high * (j + 0.5)) / up,
@@ -74,22 +92,33 @@ export function makeWreck(scene: Scene) {
             Math.sin(way) * push + (piece.at.z - hit.z) * between(0.8, 2),
           );
           piece.size.set(0.7, (high / up) * 0.85, ((half * 2) / across) * 0.85);
-          piece.turn.identity();
-          piece.axis.set(between(-1, 1), between(-1, 1), between(-1, 1)).normalize();
-          piece.spin = between(3, 10);
-          piece.left = 2.4;
-          heap.setColorAt(next, color.set(WALL_SHADES[place][(i + j) % 3]!));
-          next = (next + 1) % MOST;
         }
-      if (heap.instanceColor) heap.instanceColor.needsUpdate = true;
-      heap.visible = true;
+    },
+    /** A crate flies to pieces the way it was hit. */
+    shatter: (at: Point, speed: Point, place: Place) => {
+      const { sizes, shades } = PIECES[place];
+      for (let i = 0; i < OF_CRATE; i++) {
+        const piece = launch(shades[i % shades.length]!, between(5, 14), between(1.4, 2.2));
+        const off = () => between(-0.4, 0.4) * CRATE;
+        const [x, y, z] = [off(), off(), off()];
+        piece.at.set(at.x + x, at.y + y, at.z + z);
+        piece.speed.set(
+          speed.x * between(0.3, 0.7) + x * 9,
+          Math.max(0, speed.y) * 0.5 + between(2, 5) + y * 5,
+          speed.z * between(0.3, 0.7) + z * 9,
+        );
+        piece.size.set(...sizes[i % sizes.length]!);
+      }
     },
     tick: (dt: number) => {
       if (!heap.visible) return;
       let some = false;
+      let last = 0;
       pieces.forEach((piece, i) => {
+        if (piece.left <= 0) return;
         piece.left -= dt;
-        if (piece.left > 0) some = true;
+        some = true;
+        last = i;
         piece.speed.y -= GRAVITY * dt;
         piece.at.addScaledVector(piece.speed, dt);
         if (piece.at.y < WATER + 0.1) {
@@ -102,8 +131,10 @@ export function makeWreck(scene: Scene) {
         scale.copy(piece.size).multiplyScalar(Math.max(0.0001, Math.min(1, piece.left * 1.6)));
         heap.setMatrixAt(i, matrix.compose(piece.at, piece.turn, scale));
       });
+      heap.count = last + 1;
       heap.instanceMatrix.needsUpdate = true;
       heap.visible = some;
+      if (!some) next = 0;
     },
   };
 }
