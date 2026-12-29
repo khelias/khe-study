@@ -8,6 +8,7 @@ import {
   goHome,
   learnerAtLevel,
   seedForPlay,
+  setOff,
   test,
   type Page,
 } from './fixtures';
@@ -17,16 +18,17 @@ const plate = (page: Page, correct: boolean) =>
   page.locator(`[data-testid^="shape-dash-plate-"][data-qa-correct="${correct}"]:enabled`).first();
 
 async function openRun(page: Page, seed = 2): Promise<void> {
-  await page.goto(`/study/games/shape-dash?seed=${seed}`);
+  await page.goto(`/games/shape-dash?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
+  await setOff(page);
 }
 
 /** Puts a finger on the run as a child who has the idea does; the gates are left to the test. */
 const playForMe = (page: Page) =>
   page.evaluate(async () => {
-    const load = <T>(path: string) => import(/* @vite-ignore */ `/study/src/${path}`) as Promise<T>;
+    const load = <T>(path: string) => import(/* @vite-ignore */ `/src/${path}`) as Promise<T>;
     const { usePlaySessionStore } = await load<{
       usePlaySessionStore: { getState: () => { problem: ShapeDashProblem } };
     }>('stores/playSessionStore.ts');
@@ -93,7 +95,7 @@ const CONTROLS = '[data-testid^="shape-dash-plate-"], [data-testid="hint-lamp"],
 test('a run left halfway goes on, and its nuts reach the nest once', async ({ page }) => {
   test.setTimeout(120_000);
   await seedForPlay(page);
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   const pick = () => page.getByRole('button', { name: /^Kujundite jooks/ }).click();
   const inNest = () =>
     page.evaluate((key) => {
@@ -104,10 +106,11 @@ test('a run left halfway goes on, and its nuts reach the nest once', async ({ pa
     }, APP_KEY);
   const leave = async () => {
     await goHome(page);
-    await expect(page).toHaveURL(/\/study\/choose/);
+    await expect(page).toHaveURL(/\/choose/);
   };
 
   await pick();
+  await setOff(page);
   await playForMe(page);
   // Left as the gate opens, the run is past it.
   await plate(page, true).click({ timeout: 60_000 });

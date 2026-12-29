@@ -4,7 +4,7 @@ import { ShapeDashView } from '../View';
 import { hintsOffered, takeHint } from '../../../test/takeHint';
 import { playMoment, playSound } from '../../../engine/audio';
 import { createRound } from '../../../engine/round';
-import { NUT_POINTS } from '../../../engine/shapeDash';
+import { NUT_POINTS, type RunState } from '../../../engine/shapeDash';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import { learnerMeta, setLearnerMeta } from '../../../test/utils';
@@ -70,8 +70,8 @@ const stumpAt = (x: number): ShapeDashStretch => ({
   things: [{ x, type: 'stump' }],
 });
 const glide: ShapeDashStretch = { kind: 'glide', from: 50, to: 1500, bees: [] };
-const holding = () =>
-  (document.querySelector('canvas') as unknown as { run: { holding: boolean } }).run.holding;
+const run = () => (document.querySelector('canvas') as unknown as { run: RunState }).run;
+const holding = () => run().holding;
 const inNest = () => useGameStore.getState().activeLearnerProfile.meta.nestNuts;
 const nutsAt = (count: number, x: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `${i}`, x, y: 20 }));
@@ -101,6 +101,20 @@ describe('ShapeDashView', () => {
     expect(area()).toBeTruthy();
     wait(4000);
     expect(plate('Ring')).toBeEnabled();
+  });
+
+  it('waits under the first hand until the child touches it, and jumps then', () => {
+    usePlaySessionStore.setState({ firstMove: true });
+    show(track({ stretches: [stumpAt(100)] }));
+    wait(10_000);
+    expect(run().x).toBe(0);
+    expect(said()).toBe('');
+    // As the hand does at the touch.
+    act(() => usePlaySessionStore.getState().endFirstMove());
+    fireEvent.pointerDown(area()!);
+    wait(100);
+    expect(run().x).toBeGreaterThan(0);
+    expect(run().lift).toBeGreaterThan(0);
   });
 
   it('says where the squirrel goes until its first gate is passed', () => {

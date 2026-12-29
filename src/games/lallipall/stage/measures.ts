@@ -7,6 +7,8 @@ export const GRAVITY = 15;
 export const WATER = -0.62;
 export const RADIUS = 0.78;
 export const CRATE = 0.92;
+/** Seconds the crate after a level is on its way down. */
+export const FALLS = 0.55;
 /** Where the animals stand. */
 export const SHORE = WATER + 0.16;
 
@@ -19,6 +21,10 @@ export const REACH = {
   hare: { reach: 1, mid: 1.1 },
   crane: { reach: 1.1, mid: 1.7 },
 } as const;
+
+/** The turn from one way to another, the shorter way round. */
+export const turnBetween = (from: number, to: number): number =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 export interface Point {
   x: number;

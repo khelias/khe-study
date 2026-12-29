@@ -1,6 +1,7 @@
 import { getPackItemsForLocale } from '../../curriculum';
 import { LANGUAGE_SYLLABIFICATION_SKILL } from '../../curriculum/skills/language';
 import { getSyllableWordsForLevel, type SyllableWord } from '../../curriculum/packs/language/types';
+import { shuffleApart } from '../../engine/laying';
 import { nothingMet, restedFirst } from '../../engine/rested';
 import { shuffle, uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
@@ -45,14 +46,19 @@ export function generateSyllableBuilder(
     throw new Error('No word found for syllable_builder game');
   }
   const written = (text: string) => (level <= CAPITALS_TO ? text : text.toLowerCase());
-  const loose = [...word.syllables, ...extraSyllables(word, words, extraAt(level), rng)];
+  const loose = shuffleApart(
+    [...word.syllables, ...extraSyllables(word, words, extraAt(level), rng)],
+    word.syllables.length,
+    (text) => text,
+    rng,
+  );
 
   return {
     type: 'syllable_builder',
     target: written(wordOf(word)),
     emoji: word.emoji,
     syllables: word.syllables.map(written),
-    shuffled: shuffle(loose, rng).map((text, i) => ({ text: written(text), id: `syl-${i}` })),
+    shuffled: loose.map((text, i) => ({ text: written(text), id: `syl-${i}` })),
     uid: uid(rng),
   };
 }

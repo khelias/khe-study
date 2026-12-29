@@ -7,7 +7,10 @@ import { takeHint } from '../../../test/takeHint';
 import type { UnitConversionProblem } from '../../../types/game';
 import { UnitConversionView } from '../View';
 
-vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
+vi.mock('../../../engine/audio', () => ({
+  playSound: vi.fn(),
+  playMoment: vi.fn(),
+}));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
   pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),
@@ -104,7 +107,7 @@ describe('UnitConversionView', () => {
     // Nothing more is laid on it while somebody crosses.
     tap('1 meeter');
     expect(onAnswer).toHaveBeenCalledTimes(1);
-    wait(2600);
+    wait(3100);
     expect(said()).toBe('Täida küna täpselt jooneni! Sildil on: 2 liitrit');
   });
 
@@ -161,7 +164,7 @@ describe('UnitConversionView', () => {
     expect(said()).toBe('Täpselt täis!');
     wait(1200);
     expect(said()).toBe('Täpselt täis!');
-    wait(1700);
+    wait(2100);
     expect(said()).toContain('Vii kõik loomad kahe käiguga üle silla!');
   });
 
@@ -171,13 +174,13 @@ describe('UnitConversionView', () => {
     expect(go()).toBeDisabled();
     tap('rebane, 3 kilogrammi', 'hiir, 20 grammi');
     fireEvent.click(go());
-    wait(2600);
+    wait(3100);
     expect(screen.queryByRole('button', { name: 'rebane, 3 kilogrammi' })).toBeNull();
     expect(said()).toBe('Nüüd kõik ülejäänud! Sildil on: 4 kilogrammi');
     expect(onAnswer).not.toHaveBeenCalled();
     tap('öökull, 2000 grammi');
     fireEvent.click(go());
-    wait(2600);
+    wait(3100);
     expect(onAnswer.mock.calls).toEqual([[true, { revealed: false, item: 'load 4 kg' }]]);
     expect(said()).toBe('Kõik said üle silla!');
   });
@@ -186,7 +189,7 @@ describe('UnitConversionView', () => {
     herd();
     tap('hiir, 20 grammi');
     fireEvent.click(screen.getByTestId('bridge-go'));
-    wait(2600);
+    wait(3100);
     // Now the rest cannot make it, so the whole herd starts again.
     tap('rebane, 3 kilogrammi', 'öökull, 2000 grammi');
     expect(said()).toBe('1\u00a0kg liiga raske!');
@@ -200,10 +203,10 @@ describe('UnitConversionView', () => {
     herd();
     tap('hiir, 20 grammi');
     fireEvent.click(screen.getByTestId('bridge-go'));
-    wait(2600);
+    wait(3100);
     tap('rebane, 3 kilogrammi');
     fireEvent.click(screen.getByTestId('bridge-go'));
-    wait(2600);
+    wait(3100);
     expect(said()).toBe('Keegi jäi maha. Alusta uuesti!');
     expect(onAnswer.mock.calls).toEqual([[false, { item: 'load 4 kg' }]]);
     wait(2400);

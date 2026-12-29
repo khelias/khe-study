@@ -38,5 +38,6 @@ import './shapeDash/register';
 import './mathSnake/register';
 import './factDrill/register';
 import './battlelearn/register';
+import './forestChoir/register';
 import './ownForest/register';
 import './lallipall/register';

@@ -19,7 +19,7 @@ import {
 
 /** The camps after the next set, whose thing is the last of those on offer. */
 const nextSet = (camps: Camps): Camps => {
-  const owed = afterSet(camps, ['pattern']).camps;
+  const owed = afterSet(camps, ['pattern']);
   return pickThing(owed, 'mia', campOffer(owed, 'mia').slice(-1)[0]!)!;
 };
 const after = (sets: number): Camps => {
@@ -31,8 +31,7 @@ const after = (sets: number): Camps => {
 describe('the camp', () => {
   it('offers nothing until a set is finished, then three things until one is picked', () => {
     expect(campOffer(createCamps(), 'mia')).toEqual([]);
-    const { camps, brings } = afterSet(createCamps(), ['pattern', 'robo_path']);
-    expect(brings).toBe('pick');
+    const camps = afterSet(createCamps(), ['pattern', 'robo_path']);
     const offer = campOffer(camps, 'mia');
     expect(new Set(offer).size).toBe(3);
     expect(campOffer(camps, 'mia')).toEqual(offer);
@@ -46,7 +45,7 @@ describe('the camp', () => {
   });
 
   it('refuses what is not on offer', () => {
-    const { camps } = afterSet(createCamps(), []);
+    const camps = afterSet(createCamps(), []);
     const offer = campOffer(camps, 'mia');
     const other = CAMPS.summer.small.find((thing) => !offer.includes(thing))!;
     expect(pickThing(camps, 'mia', other)).toBeNull();
@@ -76,7 +75,7 @@ describe('the camp', () => {
     const almost = after(7);
     expect(sailsTo(almost)).toBeNull();
     expect(sailOn(almost)).toBe(almost);
-    const full = afterSet(after(8), []).camps;
+    const full = afterSet(after(8), []);
     expect([placeOf(full), sailsTo(full)]).toEqual(['summer', 'autumn']);
     expect(campOffer(full, 'mia')).toEqual([]);
     const there = sailOn(full);
@@ -84,25 +83,22 @@ describe('the camp', () => {
     expect(campOffer(there, 'mia')).toHaveLength(3);
   });
 
-  it('brings stars instead of a pick when every camp is full', () => {
+  it('owes no pick when every camp is full', () => {
     const sets = CAMP_PLACES.length * 8;
     const last = afterSet(after(sets - 1), []);
-    expect(last.brings).toBe('pick');
+    expect(last.owed).toBe(1);
     // One more set before the last thing is picked has no thing left for it.
-    expect(afterSet(last.camps, []).brings).toBe('stars');
+    expect(afterSet(last, []).owed).toBe(1);
     const all = after(sets);
     expect(CAMP_PLACES.every((place) => isFull(all, place))).toBe(true);
     expect([placeOf(all), sailsTo(all), all.owed]).toEqual(['sea', null, 0]);
-    expect(afterSet(all, [])).toMatchObject({
-      brings: 'stars',
-      camps: { owed: 0, sets: sets + 1 },
-    });
+    expect(afterSet(all, [])).toMatchObject({ owed: 0, sets: sets + 1 });
     expect(campOffer({ ...all, owed: 1 }, 'mia')).toEqual([]);
   });
 
   it('remembers the order of the games, each once', () => {
-    const first = afterSet(createCamps(), ['a', 'b', 'c']).camps;
-    expect(afterSet(first, ['b', 'd', 'a']).camps.recent).toEqual(['c', 'b', 'd', 'a']);
+    const first = afterSet(createCamps(), ['a', 'b', 'c']);
+    expect(afterSet(first, ['b', 'd', 'a']).recent).toEqual(['c', 'b', 'd', 'a']);
   });
 });
 

@@ -16,7 +16,6 @@ import {
   type Spot,
 } from '../../engine/snakeMeadow';
 import { useLiveRound } from '../../hooks/useLiveRound';
-import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { MathSnakeProblem } from '../../types/game';
 import type { GameViewProps } from '../registry';
@@ -55,14 +54,6 @@ export function useCrawl(
 ) {
   const { tasks } = problem;
 
-  const keepLength = ({ longest }: Meadow) => {
-    useGameStore
-      .getState()
-      .updateStats((stats) =>
-        longest > (stats.maxSnakeLength || 0) ? { ...stats, maxSnakeLength: longest } : stats,
-      );
-  };
-
   const tell = (world: Meadow, happening: Happening) => {
     const task = tasks[world.task]!;
     const about = {
@@ -76,7 +67,7 @@ export function useCrawl(
         show({ note: null, burst: { id: world.ids++, ...happening.at } });
         if (happening.what === 'bite') return;
         playMoment('right', soundEnabled, AFTER_BITE_S);
-        keepLength(world);
+        usePlaySessionStore.getState().noteRecord(world.longest);
         return onAnswer(true, { ...about, revealed: world.missed });
       }
       case 'burst':

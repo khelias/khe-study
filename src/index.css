@@ -78,6 +78,8 @@
  */
 @layer base {
   :root {
+    /* How whoever goes somewhere sets off and stops. */
+    --soft: cubic-bezier(0.4, 0, 0.5, 1);
     --paper: #cfe3ea;
     --surface: #ffffff;
     --sunken: #edf4f1;
@@ -567,6 +569,26 @@
     background: var(--scrim);
   }
 
+  /* The board for a song of the child's own lies over the train. */
+  .song-veil {
+    background: color-mix(in srgb, var(--surface) 50%, transparent);
+    backdrop-filter: blur(7px); /* design-lint-allow blur: the train under the song board */
+  }
+
+  .song-lit {
+    background: color-mix(in srgb, var(--sun) 40%, var(--surface));
+  }
+
+  .song-singer {
+    border-radius: 16px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+    background: var(--surface);
+  }
+
+  .song-singer-picked {
+    outline: 4px solid var(--sun);
+    outline-offset: -4px;
+  }
+
   /* A game's menu lies over the game itself, blurred. */
   .ui-veil {
     background: rgb(27 43 38 / 0.72);
@@ -699,6 +721,44 @@ body .khe-analytics-consent a {
   outline: 3px solid var(--heart);
 }
 
+/* A scene wider than the screen is moved by the finger (`pan.ts`). */
+.scene-pans {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate3d(calc(var(--pan, 0) * -1px), 0, 0);
+}
+
+/* Lallipall, the food and the choir go along with the child. */
+.scene-follows {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate3d(calc(var(--pan, 0) * 1px), 0, 0);
+}
+
+.scene-arrow {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--surface);
+  touch-action: manipulation;
+  transition: transform 100ms ease-out;
+}
+
+.scene-arrow:active {
+  transform: scale(0.92);
+}
+
+/* The scene moves with the panel that grows or shrinks over it (`Scene.tsx`). */
+.scene-glides {
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /* A picked thing drops into its place in the camp, and then who comes with it is there. */
 .camp-drops {
   animation: camp-drops 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both;
@@ -715,6 +775,81 @@ body .khe-analytics-consent a {
   }
 }
 
+/* The one that was given its food comes to the front with it, and goes back. */
+.camp-visits {
+  transition: translate 1s ease-in-out;
+}
+
+.camp-eaten {
+  animation: camp-eaten 1.45s steps(1, end) both;
+}
+
+@keyframes camp-eaten {
+  0% {
+    transform: scale(1);
+  }
+
+  34% {
+    transform: scale(0.72);
+  }
+
+  67% {
+    transform: scale(0.42);
+  }
+
+  100% {
+    transform: scale(0);
+  }
+}
+
+.camp-says-no {
+  animation: snake-shakes 0.45s ease-in-out 2;
+}
+
+/* By another name it starts anew for one that says no twice. */
+.camp-says-no-again {
+  animation-name: camp-says-no-again;
+}
+
+@keyframes camp-says-no-again {
+  25% {
+    transform: translateX(-6px);
+  }
+
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+.camp-food-back {
+  transition: translate 0.35s var(--soft);
+}
+
+.camp-food {
+  transition: transform 0.15s ease-out;
+}
+
+.camp-food-up {
+  transform: translateY(-8px) scale(1.2);
+}
+
+.camp-food-shade {
+  position: absolute;
+  height: 13px;
+  border-radius: 50%;
+  /* prettier-ignore */
+  background: radial-gradient(closest-side, rgb(20 50 30 / 42%), transparent); /* design-lint-allow gradient: a shadow on the drawn ground */
+}
+
+/* Its shadow darkens on the ground as the thing comes down. */
+.camp-shade-comes {
+  animation: fade-in 0.45s ease-in both;
+}
+
+.camp-hops.rider-sings {
+  transform: none;
+}
+
 .camp-moves-in {
   animation: camp-moves-in 0.5s 0.75s cubic-bezier(0.3, 1.5, 0.6, 1) both;
 }
@@ -723,6 +858,21 @@ body .khe-analytics-consent a {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.4);
+  }
+}
+
+.camp-walks-in {
+  animation: camp-walks-in 1.5s 0.6s var(--soft) both;
+}
+
+@keyframes camp-walks-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+
+  20% {
+    opacity: 1;
   }
 }
 
@@ -1082,6 +1232,27 @@ html {
   }
 }
 
+/* It leaps up three times with its hands in the air: as long as a cheer in `alive.ts`, with its feet off the ground in
+   the frames that stretch its legs. */
+.world-cheers {
+  animation: world-cheers 0.6s 3;
+}
+
+@keyframes world-cheers {
+  0%,
+  15% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  45% {
+    transform: translateY(-20px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  75% {
+    transform: none;
+  }
+}
+
 /* A living piece breathes, on its feet, while the box round it moves. */
 .alive {
   transform-origin: inherit;
@@ -1114,25 +1285,7 @@ html {
   }
 }
 
-/* The race with the magpie: two pictures are its wings, and each nut flies to who got it. */
-.wing-up {
-  animation: wing 0.3s steps(1) infinite;
-}
-
-.wing-down {
-  opacity: 0;
-  animation: wing 0.3s steps(1) -0.15s infinite;
-}
-
-@keyframes wing {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
+/* The race with the magpie: each nut flies to who got it. */
 .nut-carried {
   animation: nut-carried 0.48s ease-in both;
 }
@@ -1264,26 +1417,6 @@ html {
   filter: blur(3px); /* design-lint-allow blur: a thing's shade on the grass */
 }
 
-.duel-turn {
-  animation: duel-turn 1.1s ease-in-out infinite;
-}
-
-@keyframes duel-turn {
-  50% {
-    transform: scale(1.04, 1.09);
-  }
-}
-
-.duel-cheers {
-  animation: duel-cheers 0.55s ease-in-out 4;
-}
-
-@keyframes duel-cheers {
-  40% {
-    transform: translateY(-26px) scale(0.97, 1.05);
-  }
-}
-
 /* Laulurong: the singers look the way their car goes and hop on their note, and the magpie passes. */
 [data-right='true'] .rider-left,
 [data-right='false'] .rider-right {
@@ -1304,7 +1437,20 @@ html {
   animation: rider-sings 0.4s ease-out;
 }
 
+.rider-sings[data-again] {
+  animation-name: rider-sings-again;
+}
+
 @keyframes rider-sings {
+  35% {
+    transform: translateY(var(--up)) scale(1.12);
+  }
+  85% {
+    transform: scale(1.12, 0.94);
+  }
+}
+
+@keyframes rider-sings-again {
   35% {
     transform: translateY(var(--up)) scale(1.12);
   }
@@ -1440,17 +1586,14 @@ html {
   stroke: none;
 }
 
-.day-crow {
-  animation: day-crow 1.5s ease-in-out both;
+.day-lands {
+  animation: day-lands 0.45s ease-out both;
 }
 
-@keyframes day-crow {
-  25%,
-  75% {
-    transform: rotate(-14deg) scale(1.18);
-  }
-  50% {
-    transform: none;
+@keyframes day-lands {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
   }
 }
 
@@ -1470,58 +1613,37 @@ html {
   }
 }
 
-.day-swim {
-  animation: day-swim 1.8s ease-in-out both;
-}
-
-@keyframes day-swim {
-  from {
-    transform: translateX(150%);
-  }
-  35% {
-    transform: translateX(80%) rotate(3deg);
-  }
-  70% {
-    transform: translateX(20%) rotate(-3deg);
-  }
+.day-swim,
+.day-walk {
+  animation: day-comes 1.8s var(--soft) both;
 }
 
 .day-drive {
-  animation: day-drive 1.3s ease-out both;
+  animation: day-comes 1.3s ease-out both;
 }
 
-@keyframes day-drive {
+@keyframes day-comes {
   from {
-    transform: translateX(180%);
+    transform: translateX(150%);
   }
 }
 
-.day-lies {
-  animation: day-lies 0.6s ease-in-out both;
-}
-
-@keyframes day-lies {
-  to {
-    transform: rotate(18deg);
-  }
-}
-
+/* Across and up and down on their own, so that it turns nowhere and stops nowhere on its way. */
 .day-fly {
-  animation: day-fly 1.8s ease-in-out both;
+  animation:
+    day-fly 1.8s var(--soft) both,
+    day-flutters 0.6s ease-in-out 3 alternate;
 }
 
 @keyframes day-fly {
   from {
-    transform: translate(-160%, 30%);
+    transform: translateX(-160%);
   }
-  30% {
-    transform: translate(-60%, -40%);
-  }
-  60% {
-    transform: translate(40%, 20%);
-  }
-  80% {
-    transform: translate(110%, -30%);
+}
+
+@keyframes day-flutters {
+  50% {
+    translate: 0 -30%;
   }
 }
 

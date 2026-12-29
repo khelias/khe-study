@@ -6,6 +6,7 @@ import { MATH_ADDITION_WITHIN_20_SKILL } from '../../curriculum/skills/math';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import { createLearnerProfileFromLegacyProgress } from '../../learner';
 import { learnerMeta, setLearnerMeta } from '../../test/utils';
+import { draftKeyOf } from '../../utils/draft';
 
 describe('gameStore', () => {
   beforeEach(() => {
@@ -300,6 +301,18 @@ describe('gameStore', () => {
       const state = useGameStore.getState();
       expect(state.learners).toHaveLength(1);
       expect(state.activeLearnerId).toBe(state.learners[0]!.id);
+    });
+
+    it('removeLearner takes what the drafts kept of the learner too, and of nobody else', () => {
+      const first = useGameStore.getState().activeLearnerId;
+      const id = useGameStore.getState().addLearner({ displayName: 'Sibling' });
+      localStorage.setItem(draftKeyOf(first), '{}');
+      localStorage.setItem(draftKeyOf(id), '{}');
+      useGameStore.getState().removeLearner(id);
+      expect(localStorage.getItem(draftKeyOf(id))).toBeNull();
+      expect(localStorage.getItem(draftKeyOf(first))).toBe('{}');
+      useGameStore.getState().resetGame();
+      expect(localStorage.getItem(draftKeyOf(first))).toBeNull();
     });
 
     it('removeLearner refuses to delete the last learner', () => {

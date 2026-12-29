@@ -13,7 +13,7 @@ import {
   type Object3D,
 } from 'three';
 import { createRng } from '../../../../engine/rng';
-import { RADIUS as R } from '../measures';
+import { RADIUS as R, type Point } from '../measures';
 import { clay, joined, painted, put } from './clay';
 
 /** How he looks: mouth `open`, eyes `wide`, `brow` up or, below 0, down; `x` and `y` are where he looks. */
@@ -24,10 +24,15 @@ export interface Face {
   x: number;
   y: number;
 }
+/** How one at this place is turned to have his face, tilted up a little, towards the eye. */
+export const towards = (from: Point, eye: Point) => ({
+  tilt: -0.62 * Math.atan2(eye.y - from.y, Math.hypot(eye.x - from.x, eye.z - from.z)),
+  round: Math.atan2(eye.x - from.x, eye.z - from.z),
+});
 export const CALM: Face = { open: 0, wide: 1, brow: 0, x: 0, y: 0 };
 
 /** A point on the ball: `lon` 0 is the middle of the face, `lat` 0 the equator. */
-const on = (lon: number, lat: number, r = R): Vector3 =>
+export const on = (lon: number, lat: number, r = R): Vector3 =>
   new Vector3(
     Math.sin(lon) * Math.cos(lat),
     Math.sin(lat),

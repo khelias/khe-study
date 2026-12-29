@@ -5,6 +5,7 @@ import type { Stats } from '../types/stats';
 import type { LearnerMeta } from '../meta/types';
 import { useGameStore } from '../stores/gameStore';
 import type { Camps } from '../meta/camps';
+import type { LearnerProfile } from '../learner';
 import { commitActiveLearner, withLearnerMeta } from '../stores/gameStoreHelpers';
 
 // Custom render function that includes common providers if needed
@@ -64,4 +65,10 @@ export const setCamps = (patch: Partial<Camps>): void => {
   const learner = state.activeLearnerProfile;
   const camps = { ...learner.camps, ...patch };
   useGameStore.setState(commitActiveLearner(state, { ...learner, camps }));
+};
+
+/** Sets what the active learner holds beside its meta: its songs, records, guests and the like. */
+export const setLearner = (patch: Partial<LearnerProfile>): void => {
+  const state = useGameStore.getState();
+  useGameStore.setState(commitActiveLearner(state, { ...state.activeLearnerProfile, ...patch }));
 };

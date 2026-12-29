@@ -4,6 +4,7 @@ import { isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
 import type { NutPair } from '../../engine/magpieRace';
 import { clamp } from '../../utils/clamp';
+import { smooth } from '../../utils/smooth';
 
 /** The prompt's strip under the bar, and the strip of the button at the foot. */
 const PROMPT = 58;
@@ -87,16 +88,17 @@ export function pileNuts(count: number): Point[] {
   return nuts;
 }
 
-/** The way of the magpie from its place: shares of the flight, of the way across and of the way down. */
-const WAY = [
-  { at: 0, across: 0, down: 0, sway: 0, rise: 0 },
-  { at: 0.2, across: 0, down: 0, sway: -24, rise: -10 },
-  { at: 0.42, across: 0, down: 0, sway: 22, rise: 4 },
-  { at: 0.62, across: 0, down: 0.06, sway: -14, rise: 0 },
-  // Only now does it show which heap it is after.
-  { at: 0.78, across: 0.3, down: 0.25, sway: 0, rise: 0 },
-  { at: 1, across: 1, down: 1, sway: 0, rise: 0 },
+/** How the magpie sways over its place at shares of its flight, before it shows which heap it is after. */
+const SWAYS = [
+  { at: 0, sway: 0, rise: 0 },
+  { at: 0.2, sway: -24, rise: -10 },
+  { at: 0.42, sway: 22, rise: 4 },
+  { at: 0.62, sway: -14, rise: 0 },
+  { at: 0.78, sway: 0, rise: 0 },
+  { at: 1, sway: 0, rise: 0 },
 ];
+/** Only from here on does it go to a heap. */
+const GOES = 0.62;
 
 /**
  * Where the magpie is at a share of its flight to `goal`: a heap, or `null` for between the two. It
@@ -112,18 +114,18 @@ export function magpieAt(
   const p = clamp(part, 0, 1);
   const next = Math.max(
     1,
-    WAY.findIndex(({ at }) => at >= p),
+    SWAYS.findIndex(({ at }) => at >= p),
   );
-  const [from, to] = [WAY[next - 1]!, WAY[next]!];
-  const share = (p - from.at) / (to.at - from.at);
-  const on = (key: 'across' | 'down' | 'sway' | 'rise') =>
-    from[key] + (to[key] - from[key]) * share;
+  const [from, to] = [SWAYS[next - 1]!, SWAYS[next]!];
+  const share = smooth((p - from.at) / (to.at - from.at));
+  const on = (key: 'sway' | 'rise') => from[key] + (to[key] - from[key]) * share;
+  const goes = smooth((p - GOES) / (1 - GOES));
   const swings = still ? 0 : unit;
   const end = goal ? stumps[goal] : { x: home.x, y: stumps.left.y };
   return {
-    x: home.x + (end.x - home.x) * on('across') + on('sway') * swings,
-    y: home.y + (end.y - 96 * unit - home.y) * on('down') + on('rise') * swings,
-    turned: goal === 'left' && on('across') > 0,
+    x: home.x + (end.x - home.x) * goes + on('sway') * swings,
+    y: home.y + (end.y - 96 * unit - home.y) * goes + on('rise') * swings,
+    turned: goal === 'left' && goes > 0,
   };
 }
 

@@ -26,10 +26,10 @@ export function placeShips(gridSize: number, shipLengths: number[], rng: RngFunc
       const isHorizontal = rng() < 0.5;
 
       // Random starting position
-      const maxRow = isHorizontal ? gridSize : gridSize - length;
-      const maxCol = isHorizontal ? gridSize - length : gridSize;
-      const row = Math.floor(rng() * maxRow);
-      const col = Math.floor(rng() * maxCol);
+      const rows = isHorizontal ? gridSize : gridSize - length + 1;
+      const cols = isHorizontal ? gridSize - length + 1 : gridSize;
+      const row = Math.floor(rng() * rows);
+      const col = Math.floor(rng() * cols);
 
       // Generate positions for this ship
       const positions: Array<[number, number]> = [];

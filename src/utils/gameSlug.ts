@@ -19,6 +19,15 @@ export function pathRoundUrl(gameId: string, slot: number): string {
   return `/games/${gameIdToSlug(gameId)}?path=${slot}`;
 }
 
+/** The address of a game played without an end, or of its usual rounds. */
+export function endlessUrl(gameId: string, endless = true, pathSlot: number | null = null): string {
+  const asks = [endless && 'endless', pathSlot !== null && `path=${pathSlot}`].filter(Boolean);
+  return `/games/${gameIdToSlug(gameId)}${asks.length > 0 ? `?${asks.join('&')}` : ''}`;
+}
+
+/** The page of every game, to pick one for a place of the path. */
+export const chooseUrl = (slot: number): string => `/choose?path=${slot}`;
+
 /** Legacy _adv slugs map to the single game ID (profile selects difficulty). */
 const SLUG_TO_GAME_ID: Record<string, string> = {
   'pattern-train-adv': 'pattern',

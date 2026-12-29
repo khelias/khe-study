@@ -7,6 +7,7 @@ import { createRound, type RoundState } from '../../../engine/round';
 import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore, type RoundResult } from '../../../stores/playSessionStore';
 import { GameResultScreen } from '../GameResultScreen';
+import { MOST_BEADS } from '../../../engine/snakeMeadow';
 import { rivalAt } from '../../../engine/race';
 import '../../../games/registrations';
 import { setLearnerMeta } from '../../../test/utils';
@@ -29,6 +30,7 @@ const result = (overrides: Partial<RoundResult> = {}): RoundResult => ({
   roundsReached: 1,
   achievements: [],
   path: null,
+  record: null,
   ...overrides,
 });
 
@@ -92,6 +94,39 @@ describe('GameResultScreen', () => {
       expect(screen.queryByTestId('level-way')).toBeNull();
       unmount();
     }
+  });
+
+  it('says a broken record and what it was, and else what it is', () => {
+    const lines = [
+      ['addition_snake', 'snake', 23, 19, 'Sinu pikim madu!Enne oli 19 lüli.23'],
+      ['addition_snake', 'snake', 7, null, 'Sinu pikim madu!7'],
+      ['pattern', 'echo', 9, 4, 'Sinu pikim järele lauldud laul!Enne oli 4 looma.9'],
+    ] as const;
+    for (const [game, kind, value, before, text] of lines) {
+      endRoundOf(game, result({ record: { kind, value, before, broken: true } }));
+      const { unmount } = renderResultScreen();
+      expect(screen.getByTestId('round-end-record').textContent).toBe(text);
+      unmount();
+    }
+    endRoundOf(
+      'addition_snake',
+      result({ record: { kind: 'snake', value: 19, before: 19, broken: false } }),
+    );
+    const { unmount } = renderResultScreen();
+    expect(screen.getByTestId('round-end-record')).toHaveTextContent('Sinu pikim madu: 19 lüli');
+    unmount();
+    endRoundOf('addition_snake', result());
+    renderResultScreen();
+    expect(screen.queryByTestId('round-end-record')).toBeNull();
+  });
+
+  it('says that a snake is as long as it gets', () => {
+    endRoundOf(
+      'addition_snake',
+      result({ record: { kind: 'snake', value: MOST_BEADS, before: MOST_BEADS, broken: false } }),
+    );
+    renderResultScreen();
+    expect(screen.getByTestId('round-end-record')).toHaveTextContent('Sinu madu on täispikk!');
   });
 
   it('has as many golden stars as lives left', () => {

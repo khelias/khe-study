@@ -11,6 +11,8 @@ import { useProfileText } from '../hooks/useProfileText';
 import { isTimedRound, ROUND_LIVES, roundHasLives, type RoundState } from '../engine/round';
 import { gameTitle } from '../features/menu/gameTitle';
 import type { GameHeaderObjective } from '../types/game';
+import { usePlaySessionStore } from '../stores/playSessionStore';
+import { fill } from '../utils/fill';
 import { Thing } from './pictures/Thing';
 
 interface GameHeaderProps {
@@ -36,12 +38,25 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   const { formatText } = useProfileText();
   const roomForStars = useMediaQuery('(min-width: 480px)');
 
+  const climb = usePlaySessionStore((state) => state.climb);
+  const toBeat = usePlaySessionStore((state) => state.best?.before ?? 0);
+  const points = climb && {
+    label: formatText(t.endless.points),
+    value: String(climb.points),
+    // The strip fills up to the child's own best.
+    percent: toBeat > 0 ? (climb.points / toBeat) * 100 : null,
+    ariaLabel:
+      toBeat > 0
+        ? formatText(fill(t.endless.pointsOf, { count: climb.points, best: toBeat }))
+        : undefined,
+  };
   const counted =
-    round && round.spec.size > 1 && !isTimedRound(round.spec)
+    !climb && round && round.spec.size > 1 && !isTimedRound(round.spec)
       ? { done: round.progress, size: round.spec.size }
       : null;
   const dots = !sessionObjective && counted && counted.size <= MOST_DOTS ? counted : null;
   const goal =
+    points ??
     sessionObjective ??
     (counted && {
       label: formatText(t.gameScreen.roundLabel),
@@ -102,15 +117,17 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 >
                   {goal.value}
                 </span>
-                <span
-                  aria-hidden
-                  className="h-2.5 w-16 min-w-6 shrink overflow-hidden rounded-full bg-rule sm:w-36"
-                >
+                {goal.percent !== null && (
                   <span
-                    className="block h-full rounded-full bg-study transition-[width] duration-500 ease-out"
-                    style={{ width: `${Math.max(0, Math.min(100, goal.percent))}%` }}
-                  />
-                </span>
+                    aria-hidden
+                    className="h-2.5 w-16 min-w-6 shrink overflow-hidden rounded-full bg-rule sm:w-36"
+                  >
+                    <span
+                      className={`block h-full rounded-full transition-[width] duration-500 ease-out ${climb && goal.percent > 100 ? 'bg-sun' : 'bg-study'}`}
+                      style={{ width: `${Math.max(0, Math.min(100, goal.percent))}%` }}
+                    />
+                  </span>
+                )}
               </>
             )}
           </div>

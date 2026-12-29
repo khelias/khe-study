@@ -34,6 +34,7 @@ export const BATTLELEARN_MULTIPLICATION_CONFIG: GameConfig = {
   difficulty: 'medium',
   category: 'math',
   mechanic: 'battlelearn',
+  drills: { sign: '×', to: 10 },
   ...LAKE_STAGE,
   paidHints: [
     {
@@ -53,6 +54,7 @@ export const BATTLELEARN_MULTIPLICATION_1_5_CONFIG: GameConfig = {
   difficulty: 'easy',
   category: 'math',
   mechanic: 'battlelearn',
+  drills: { sign: '×', to: 5 },
   ...LAKE_STAGE,
   paidHints: [
     {

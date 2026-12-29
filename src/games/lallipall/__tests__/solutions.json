@@ -1,101 +1,409 @@
 {
-  "bog-1": [{ "aim": { "pull": 0.28, "turn": -0.12 }, "jumps": [95] }],
-  "bog-2": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] }],
-  "bog-3": [
-    { "aim": { "pull": 0.28, "turn": -0.28 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": 0.2 }, "jumps": [60] }
+  "bog-1": [{ "aim": { "pull": 0.28, "turn": -0.12 }, "taps": [95] }],
+  "bog-2": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.28 },
+      "taps": [],
+      "again": [{ "at": 156, "aim": { "pull": 0.7, "turn": 0 } }]
+    }
   ],
-  "bog-4": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "jumps": [60] }],
+  "bog-3": [{ "aim": { "pull": 0.2, "turn": -0.12 }, "taps": [] }],
+  "bog-4": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [60] }],
   "bog-5": [
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [] },
-    { "aim": { "pull": 0.28, "turn": -0.28 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [60] },
+    {
+      "aim": { "pull": 0.2, "turn": -0.04 },
+      "taps": [],
+      "again": [{ "at": 151, "aim": { "pull": 0.7, "turn": 0.1 } }]
+    }
   ],
-  "bog-6": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] }],
-  "bog-7": [
-    { "aim": { "pull": 0.2, "turn": 0.04 }, "jumps": [95] },
-    { "aim": { "pull": 0.28, "turn": -0.04 }, "jumps": [60] }
+  "bog-6": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [] }],
+  "bog-7": [{ "aim": { "pull": 0.2, "turn": -0.12 }, "taps": [] }],
+  "bog-8": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.44 },
+      "taps": [],
+      "again": [{ "at": 149, "aim": { "pull": 0.55, "turn": 0.4 } }]
+    },
+    {
+      "aim": { "pull": 0.2, "turn": -0.36 },
+      "taps": [],
+      "again": [{ "at": 146, "aim": { "pull": 0.7, "turn": -0.4 } }]
+    }
   ],
-  "bog-8": [{ "aim": { "pull": 0.36, "turn": -0.04 }, "jumps": [60] }],
-  "bog-1-later": [{ "aim": { "pull": 0.28, "turn": -0.2 }, "jumps": [] }],
-  "bog-2-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "jumps": [60] }],
-  "bog-3-later": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [95] },
-    { "aim": { "pull": 0.2, "turn": -0.12 }, "jumps": [60] },
-    { "aim": { "pull": 0.28, "turn": 0.12 }, "jumps": [95] }
+  "bog-1-later": [{ "aim": { "pull": 0.28, "turn": -0.2 }, "taps": [] }],
+  "bog-2-later": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.44 },
+      "taps": [],
+      "again": [{ "at": 163, "aim": { "pull": 0.7, "turn": -0.4 } }]
+    }
   ],
-  "bog-4-later": [{ "aim": { "pull": 0.28, "turn": -0.28 }, "jumps": [] }],
+  "bog-3-later": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [] }],
+  "bog-4-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [60] }],
   "bog-5-later": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": -0.12 }, "jumps": [60] }
+    {
+      "aim": { "pull": 0.2, "turn": -0.44 },
+      "taps": [],
+      "again": [{ "at": 149, "aim": { "pull": 0.7, "turn": -0.4 } }]
+    },
+    { "aim": { "pull": 0.28, "turn": 0.12 }, "taps": [] }
   ],
-  "bog-6-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [95] }],
-  "bog-7-later": [
-    { "aim": { "pull": 0.36, "turn": -0.28 }, "jumps": [95] },
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] }
+  "bog-6-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] }],
+  "bog-7-later": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [] }],
+  "bog-8-later": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.04 },
+      "taps": [],
+      "again": [{ "at": 151, "aim": { "pull": 0.55, "turn": -0.7 } }]
+    },
+    {
+      "aim": { "pull": 0.2, "turn": -0.04 },
+      "taps": [],
+      "again": [{ "at": 151, "aim": { "pull": 0.7, "turn": 0 } }]
+    }
   ],
-  "bog-8-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] }],
-  "ice-1": [{ "aim": { "pull": 0.52, "turn": -0.04 }, "jumps": [] }],
-  "ice-2": [
-    { "aim": { "pull": 0.2, "turn": 0.2 }, "jumps": [95] },
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [60] }
-  ],
-  "ice-3": [{ "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [] }],
-  "ice-4": [{ "aim": { "pull": 0.2, "turn": -0.04 }, "jumps": [95] }],
-  "ice-5": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "jumps": [60] }],
+  "ice-1": [{ "aim": { "pull": 0.52, "turn": -0.04 }, "taps": [] }],
+  "ice-2": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [] }],
+  "ice-3": [{ "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] }],
+  "ice-4": [{ "aim": { "pull": 0.2, "turn": -0.04 }, "taps": [95] }],
+  "ice-5": [{ "aim": { "pull": 0.28, "turn": -0.12 }, "taps": [95] }],
   "ice-6": [
-    { "aim": { "pull": 0.2, "turn": -0.28 }, "jumps": [95] },
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [] },
+    { "aim": { "pull": 0.36, "turn": 0.28 }, "taps": [95] }
   ],
   "ice-7": [
-    { "aim": { "pull": 0.2, "turn": 0.28 }, "jumps": [] },
-    { "aim": { "pull": 0.28, "turn": 0.04 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": 0.12 }, "taps": [] },
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [] }
   ],
-  "ice-8": [{ "aim": { "pull": 0.28, "turn": 0.04 }, "jumps": [95] }],
-  "ice-1-later": [{ "aim": { "pull": 0.28, "turn": -0.2 }, "jumps": [95] }],
-  "ice-2-later": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] },
-    { "aim": { "pull": 0.2, "turn": -0.12 }, "jumps": [60] }
+  "ice-8": [
+    { "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [] },
+    { "aim": { "pull": 0.2, "turn": 0.12 }, "taps": [] }
   ],
-  "ice-3-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] }],
-  "ice-4-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "jumps": [95] }],
-  "ice-5-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "jumps": [60] }],
+  "ice-1-later": [{ "aim": { "pull": 0.28, "turn": -0.2 }, "taps": [95] }],
+  "ice-2-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] }],
+  "ice-3-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] }],
+  "ice-4-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [95] }],
+  "ice-5-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [60] }],
   "ice-6-later": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": -0.36 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] },
+    { "aim": { "pull": 0.36, "turn": -0.36 }, "taps": [95] }
   ],
-  "ice-7-later": [{ "aim": { "pull": 0.28, "turn": -0.36 }, "jumps": [60] }],
-  "ice-8-later": [{ "aim": { "pull": 0.28, "turn": -0.36 }, "jumps": [60] }],
-  "beach-1": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] }],
-  "beach-2": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] }],
+  "ice-7-later": [
+    { "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] },
+    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] }
+  ],
+  "ice-8-later": [
+    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] },
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [] }
+  ],
+  "beach-1": [{ "aim": { "pull": 0.28, "turn": -0.04 }, "taps": [] }],
+  "beach-2": [{ "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [355] }],
   "beach-3": [
-    { "aim": { "pull": 0.2, "turn": 0.28 }, "jumps": [60] },
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] },
-    { "aim": { "pull": 0.6, "turn": 0.28 }, "jumps": [95] }
+    { "aim": { "pull": 0.2, "turn": 0.28 }, "taps": [60] },
+    { "aim": { "pull": 0.44, "turn": 0.12 }, "taps": [95] }
   ],
-  "beach-4": [{ "aim": { "pull": 0.2, "turn": 0.04 }, "jumps": [95] }],
+  "beach-4": [{ "aim": { "pull": 0.2, "turn": -0.28 }, "taps": [60] }],
   "beach-5": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": -0.28 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [155] },
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [346] }
   ],
-  "beach-6": [{ "aim": { "pull": 0.36, "turn": 0.12 }, "jumps": [] }],
+  "beach-6": [{ "aim": { "pull": 0.2, "turn": 0.04 }, "taps": [60] }],
   "beach-7": [
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [60] },
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [60] },
+    { "aim": { "pull": 0.2, "turn": 0.12 }, "taps": [60] }
   ],
-  "beach-8": [{ "aim": { "pull": 0.36, "turn": -0.36 }, "jumps": [60] }],
-  "beach-1-later": [{ "aim": { "pull": 0.2, "turn": 0.44 }, "jumps": [60] }],
-  "beach-2-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] }],
+  "beach-8": [
+    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [158] },
+    { "aim": { "pull": 0.2, "turn": 0.28 }, "taps": [60] }
+  ],
+  "beach-1-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [60] }],
+  "beach-2-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [158] }],
   "beach-3-later": [
-    { "aim": { "pull": 0.28, "turn": -0.2 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "jumps": [60] },
-    { "aim": { "pull": 0.44, "turn": -0.36 }, "jumps": [95] }
+    { "aim": { "pull": 0.28, "turn": -0.12 }, "taps": [] },
+    { "aim": { "pull": 0.44, "turn": -0.36 }, "taps": [95] }
   ],
-  "beach-4-later": [{ "aim": { "pull": 0.28, "turn": -0.36 }, "jumps": [] }],
+  "beach-4-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [60] }],
   "beach-5-later": [
-    { "aim": { "pull": 0.2, "turn": 0.36 }, "jumps": [] },
-    { "aim": { "pull": 0.2, "turn": 0.04 }, "jumps": [60] }
+    { "aim": { "pull": 0.2, "turn": 0.04 }, "taps": [150] },
+    { "aim": { "pull": 0.2, "turn": 0.12 }, "taps": [343] }
   ],
-  "beach-6-later": [{ "aim": { "pull": 0.52, "turn": -0.36 }, "jumps": [95] }],
-  "beach-7-later": [{ "aim": { "pull": 0.28, "turn": 0.04 }, "jumps": [60] }],
-  "beach-8-later": [{ "aim": { "pull": 0.36, "turn": 0.36 }, "jumps": [60] }]
+  "beach-6-later": [{ "aim": { "pull": 0.28, "turn": -0.44 }, "taps": [60] }],
+  "beach-7-later": [
+    { "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [60] },
+    { "aim": { "pull": 0.2, "turn": -0.04 }, "taps": [60] }
+  ],
+  "beach-8-later": [
+    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [60] },
+    { "aim": { "pull": 0.28, "turn": -0.36 }, "taps": [] }
+  ],
+  "friend-nunnu": [{ "aim": { "pull": 0.52, "turn": -0.04 }, "taps": [39], "who": "nunnu" }],
+  "friend-ossu": [{ "aim": { "pull": 0.2, "turn": -0.12 }, "taps": [15], "who": "ossu" }],
+  "friend-liisu": [
+    {
+      "aim": { "pull": 0.36, "turn": -0.12 },
+      "taps": [],
+      "who": "liisu",
+      "steers": [
+        { "at": 78, "side": 1 },
+        { "at": 84, "side": 0.71 },
+        { "at": 90, "side": 0 },
+        { "at": 108, "side": 0.23 },
+        { "at": 114, "side": 0.13 },
+        { "at": 120, "side": 0.09 },
+        { "at": 126, "side": 0 },
+        { "at": 138, "side": 0.06 },
+        { "at": 144, "side": 0 },
+        { "at": 156, "side": 0.03 },
+        { "at": 162, "side": 0 },
+        { "at": 174, "side": 0.01 },
+        { "at": 180, "side": 0 },
+        { "at": 210, "side": 0.01 },
+        { "at": 216, "side": 0 },
+        { "at": 288, "side": 0.01 },
+        { "at": 294, "side": 0 },
+        { "at": 312, "side": -0.02 },
+        { "at": 318, "side": 0 },
+        { "at": 330, "side": -0.03 },
+        { "at": 336, "side": 0 },
+        { "at": 348, "side": -0.05 },
+        { "at": 354, "side": 0 },
+        { "at": 390, "side": -0.01 },
+        { "at": 396, "side": 0 },
+        { "at": 414, "side": 0.01 },
+        { "at": 420, "side": 0 },
+        { "at": 444, "side": 0.01 },
+        { "at": 450, "side": 0 },
+        { "at": 480, "side": 0.1 },
+        { "at": 486, "side": 0.09 },
+        { "at": 492, "side": 0.08 },
+        { "at": 498, "side": 0 },
+        { "at": 504, "side": 0.07 },
+        { "at": 510, "side": 0 },
+        { "at": 522, "side": -0.01 },
+        { "at": 528, "side": -0.03 },
+        { "at": 534, "side": 0 },
+        { "at": 552, "side": 0.11 },
+        { "at": 564, "side": 1 },
+        { "at": 576, "side": 0.11 },
+        { "at": 582, "side": 0.13 },
+        { "at": 588, "side": 0.17 },
+        { "at": 594, "side": 1 },
+        { "at": 606, "side": 0.59 },
+        { "at": 612, "side": 0.75 },
+        { "at": 618, "side": 0.89 },
+        { "at": 624, "side": 0.96 },
+        { "at": 630, "side": 1 },
+        { "at": 666, "side": 0 },
+        { "at": 672, "side": -0.36 },
+        { "at": 678, "side": 0 },
+        { "at": 690, "side": -0.09 },
+        { "at": 696, "side": 0 },
+        { "at": 708, "side": -0.02 },
+        { "at": 714, "side": 0 },
+        { "at": 750, "side": -0.01 },
+        { "at": 756, "side": 0 },
+        { "at": 762, "side": -0.02 },
+        { "at": 774, "side": 0 },
+        { "at": 786, "side": -0.01 },
+        { "at": 792, "side": 0 },
+        { "at": 798, "side": 0.01 },
+        { "at": 804, "side": 0 },
+        { "at": 822, "side": -0.04 },
+        { "at": 828, "side": 0 },
+        { "at": 840, "side": -0.05 },
+        { "at": 846, "side": -0.01 },
+        { "at": 852, "side": 0 },
+        { "at": 864, "side": -0.02 },
+        { "at": 870, "side": 0.01 },
+        { "at": 876, "side": 0 },
+        { "at": 894, "side": 0.04 },
+        { "at": 900, "side": 0.03 },
+        { "at": 906, "side": 0.01 },
+        { "at": 912, "side": 0 },
+        { "at": 930, "side": 0.13 },
+        { "at": 936, "side": 0.12 },
+        { "at": 942, "side": 0 },
+        { "at": 948, "side": 0.1 },
+        { "at": 954, "side": 0.05 },
+        { "at": 960, "side": 0 },
+        { "at": 972, "side": -0.01 },
+        { "at": 978, "side": 0 },
+        { "at": 984, "side": 0.06 },
+        { "at": 990, "side": 1 },
+        { "at": 1002, "side": 0 },
+        { "at": 1008, "side": 1 },
+        { "at": 1032, "side": 0.4 },
+        { "at": 1038, "side": 1 },
+        { "at": 1056, "side": 0.8 },
+        { "at": 1062, "side": 1 },
+        { "at": 1092, "side": -0.98 },
+        { "at": 1098, "side": -0.54 },
+        { "at": 1104, "side": 0 },
+        { "at": 1110, "side": -0.2 },
+        { "at": 1116, "side": -0.1 },
+        { "at": 1122, "side": 0.02 },
+        { "at": 1128, "side": 0.21 },
+        { "at": 1134, "side": 0.46 },
+        { "at": 1140, "side": 0.56 },
+        { "at": 1146, "side": 0.61 },
+        { "at": 1152, "side": 0.6 },
+        { "at": 1158, "side": 0.64 },
+        { "at": 1164, "side": 0.69 },
+        { "at": 1170, "side": 0.9 },
+        { "at": 1176, "side": 1 },
+        { "at": 1188, "side": -0.89 },
+        { "at": 1194, "side": -0.65 },
+        { "at": 1200, "side": -0.43 },
+        { "at": 1206, "side": -0.35 },
+        { "at": 1212, "side": -0.33 },
+        { "at": 1218, "side": -0.34 },
+        { "at": 1224, "side": -0.39 },
+        { "at": 1230, "side": -0.43 },
+        { "at": 1236, "side": -0.71 },
+        { "at": 1242, "side": -1 },
+        { "at": 1248, "side": 0.62 },
+        { "at": 1254, "side": 0 },
+        { "at": 1260, "side": 0.77 },
+        { "at": 1266, "side": 0.66 },
+        { "at": 1272, "side": 0.64 },
+        { "at": 1278, "side": 0.72 },
+        { "at": 1284, "side": 0.84 },
+        { "at": 1290, "side": 0.98 },
+        { "at": 1296, "side": 1 },
+        { "at": 1308, "side": 0 }
+      ]
+    }
+  ],
+  "friend-krastu": [{ "aim": { "pull": 0.44, "turn": 0.12 }, "taps": [87], "who": "krastu" }],
+  "friend-muki": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.44 },
+      "taps": [27],
+      "who": "muki",
+      "points": [{ "at": 27, "to": { "x": 11.5, "y": 6.782, "z": 0 } }]
+    }
+  ],
+  "choose-1": [{ "aim": { "pull": 0.6, "turn": -0.04 }, "taps": [27], "who": "nunnu" }],
+  "choose-2": [{ "aim": { "pull": 0.76, "turn": -0.2 }, "taps": [99], "who": "nunnu" }],
+  "choose-3": [
+    {
+      "aim": { "pull": 0.2, "turn": -0.12 },
+      "taps": [87],
+      "who": "muki",
+      "points": [{ "at": 87, "to": { "x": 8, "y": 0.36, "z": -0.7249999999999999 } }]
+    }
+  ],
+  "choose-4": [{ "aim": { "pull": 0.2, "turn": -0.12 }, "taps": [15], "who": "ossu" }],
+  "choose-5": [
+    {
+      "aim": { "pull": 0.44, "turn": 0.12 },
+      "taps": [],
+      "who": "liisu",
+      "steers": [
+        { "at": 42, "side": 0.57 },
+        { "at": 48, "side": 0.46 },
+        { "at": 54, "side": 0.35 },
+        { "at": 60, "side": 0.18 },
+        { "at": 66, "side": 0.09 },
+        { "at": 72, "side": 0.05 },
+        { "at": 78, "side": 0.03 },
+        { "at": 84, "side": 0.01 },
+        { "at": 96, "side": 0.02 },
+        { "at": 102, "side": 0 },
+        { "at": 138, "side": -0.02 },
+        { "at": 156, "side": -0.08 },
+        { "at": 162, "side": -0.1 },
+        { "at": 168, "side": -0.22 },
+        { "at": 174, "side": -0.32 },
+        { "at": 180, "side": -0.46 },
+        { "at": 186, "side": -0.51 },
+        { "at": 192, "side": -0.62 },
+        { "at": 198, "side": -0.9 },
+        { "at": 204, "side": -1 },
+        { "at": 216, "side": -0.59 },
+        { "at": 222, "side": -0.31 },
+        { "at": 228, "side": -0.17 },
+        { "at": 234, "side": -0.1 },
+        { "at": 240, "side": -0.05 },
+        { "at": 246, "side": -0.06 },
+        { "at": 252, "side": -0.1 },
+        { "at": 258, "side": -0.29 },
+        { "at": 264, "side": -0.23 },
+        { "at": 270, "side": -0.25 },
+        { "at": 276, "side": -0.55 },
+        { "at": 282, "side": -0.84 },
+        { "at": 288, "side": -1 },
+        { "at": 300, "side": 0.71 },
+        { "at": 306, "side": 0.38 },
+        { "at": 312, "side": 0.2 },
+        { "at": 318, "side": 0.12 },
+        { "at": 324, "side": 0.05 },
+        { "at": 330, "side": 0.08 },
+        { "at": 336, "side": 0.21 },
+        { "at": 342, "side": 0.22 },
+        { "at": 348, "side": 0.08 },
+        { "at": 354, "side": -0.18 },
+        { "at": 360, "side": -0.44 },
+        { "at": 366, "side": -1 },
+        { "at": 372, "side": 0 }
+      ]
+    },
+    {
+      "aim": { "pull": 0.6, "turn": 0.28 },
+      "taps": [],
+      "who": "liisu",
+      "steers": [
+        { "at": 90, "side": 1 },
+        { "at": 120, "side": 0.87 },
+        { "at": 126, "side": 0.66 },
+        { "at": 132, "side": 0.51 },
+        { "at": 138, "side": -0.49 },
+        { "at": 144, "side": -0.46 },
+        { "at": 150, "side": -0.6 },
+        { "at": 156, "side": 0.83 },
+        { "at": 162, "side": 0.63 },
+        { "at": 168, "side": 0.48 },
+        { "at": 174, "side": 0.37 },
+        { "at": 180, "side": 0.29 },
+        { "at": 186, "side": 0.22 },
+        { "at": 192, "side": 0.18 },
+        { "at": 198, "side": 0.14 },
+        { "at": 204, "side": 0.09 },
+        { "at": 210, "side": 0.04 },
+        { "at": 216, "side": 0.02 },
+        { "at": 222, "side": 0.01 },
+        { "at": 234, "side": 0 },
+        { "at": 252, "side": 0.01 },
+        { "at": 264, "side": 0.23 },
+        { "at": 270, "side": 0.01 },
+        { "at": 276, "side": -0.04 },
+        { "at": 282, "side": -0.15 },
+        { "at": 288, "side": -0.14 },
+        { "at": 294, "side": -0.2 },
+        { "at": 306, "side": -0.23 },
+        { "at": 312, "side": -0.45 },
+        { "at": 318, "side": 0 }
+      ]
+    }
+  ],
+  "choose-6": [
+    {
+      "aim": { "pull": 0.6, "turn": 0.36 },
+      "taps": [87],
+      "who": "muki",
+      "points": [{ "at": 87, "to": { "x": 11, "y": 0.35814814814814816, "z": -4.875 } }]
+    },
+    {
+      "aim": { "pull": 0.2, "turn": -0.36 },
+      "taps": [27],
+      "who": "muki",
+      "points": [
+        {
+          "at": 27,
+          "to": { "x": 12.598411670397935, "y": 6.17978574741316, "z": 0.0012120392241001283 }
+        }
+      ]
+    }
+  ]
 }

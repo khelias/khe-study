@@ -41,7 +41,6 @@ export const SNAKE_PICTURES = pictureSet([
   ...Object.values(URLS),
   animalUrl('hedgehog-walk'),
   animalUrl('hedgehog-walk-right'),
-  animalUrl('magpie-1'),
-  animalUrl('magpie-2'),
+  animalUrl('magpie'),
   animalUrl('leaf'),
 ]);

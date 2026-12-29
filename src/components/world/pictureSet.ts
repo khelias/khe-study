@@ -91,6 +91,6 @@ export function pictureSet(urls: readonly string[]): PictureSet {
 /** `import.meta.glob` keys a picture by its path; a game asks for it by name. */
 export function byName(files: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(files).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url]),
+    Object.entries(files).map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]),
   );
 }

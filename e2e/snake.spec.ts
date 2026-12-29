@@ -1,5 +1,3 @@
-import type { Meadow } from '../src/engine/snakeMeadow';
-import type { MathSnakeProblem } from '../src/types/game';
 import {
   expect,
   goHome,
@@ -11,6 +9,7 @@ import {
   test,
   type Page,
 } from './fixtures';
+import { playForMe } from './leadSnake';
 
 const apple = (page: Page, correct: boolean) =>
   page.locator(`[data-testid="snake-apple"][data-qa-correct="${correct}"]`);
@@ -18,51 +17,12 @@ const lives = (page: Page, count: number) =>
   expect(page.getByTestId('round-lives')).toHaveAccessibleName(`Elusid alles: ${count}`);
 
 async function openSnake(page: Page, id = 'addition-snake', seed = 3): Promise<void> {
-  await page.goto(`/study/games/${id}?seed=${seed}`);
+  await page.goto(`/games/${id}?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });
   await expect(page.getByTestId('snake-berry').first()).toBeAttached();
 }
-
-/**
- * Leads the snake with a finger as a child who knows the answers does; in task `errs` to a wrong apple
- * first, and with `until` only to the first task's `big` apple or its `apples`.
- */
-const playForMe = (page: Page, { errs = -1, until = '' } = {}) =>
-  page.evaluate(
-    async ({ errs, until }) => {
-      const load = <T>(path: string) =>
-        import(/* @vite-ignore */ `/study/src/${path}`) as Promise<T>;
-      const { usePlaySessionStore, keptOf } = await load<
-        typeof import('../src/stores/playSessionStore')
-      >('stores/playSessionStore.ts');
-      const { leadSnake } =
-        await load<typeof import('../src/test/snakePlayer')>('test/snakePlayer.ts');
-      const look = () => {
-        requestAnimationFrame(look);
-        const { problem, round } = usePlaySessionStore.getState();
-        const meadow = document.querySelector('[data-testid="snake-meadow"]');
-        const head = document.querySelector('[data-testid="snake-head"]')?.getBoundingClientRect();
-        const world = problem && keptOf<Meadow>('round', problem.uid);
-        if (!meadow || !head || !world || round?.status !== 'playing') return;
-        if (until === 'big' ? world.big : until && world.apples.length > 0) return;
-        const wrong = world.task === errs && !world.missed;
-        const aim = leadSnake(world, problem as MathSnakeProblem, wrong);
-        if (!aim || !('way' in aim)) return;
-        const finger = {
-          bubbles: true,
-          pointerId: 1,
-          pointerType: 'touch',
-          clientX: head.x + Math.cos(aim.way) * 90,
-          clientY: head.y + Math.sin(aim.way) * 90,
-        };
-        meadow.dispatchEvent(new PointerEvent('pointerdown', finger));
-      };
-      look();
-    },
-    { errs, until },
-  );
 
 /** Eats berries and the big apple, and has the snake wait with the first task's apples out. */
 async function bringApples(page: Page): Promise<void> {
@@ -93,6 +53,7 @@ test('berries bring the big apple and it the task, a wrong apple costs a life, a
   await expect(page.getByTestId('round-end').getByRole('heading')).toHaveText('Tehtud!', {
     timeout: 180_000,
   });
+  await expect(page.getByTestId('round-end-record')).toContainText('Sinu pikim madu!');
 });
 
 test('it waits for the child, goes by the keys, and waits again after the menu', async ({
@@ -123,7 +84,7 @@ test('it waits for the child, goes by the keys, and waits again after the menu',
 test('a round left halfway goes on with the same snake', async ({ page }) => {
   test.setTimeout(120_000);
   await seedForPlay(page, {}, { once: true });
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await page.getByRole('button', { name: /^Numbrimadu - / }).click();
   await page
     .getByRole('button', { name: /Liitmismadu/ })
@@ -152,7 +113,7 @@ test('a round left with the berries eaten comes back with the big apple out', as
       .first()
       .click();
   };
-  await page.goto('/study/choose');
+  await page.goto('/choose');
   await openFromList();
   await expect(page.getByTestId('snake-berry').first()).toBeAttached({ timeout: 10_000 });
   await expect(page.getByTestId('snake-big')).toHaveCount(0);

@@ -184,3 +184,14 @@ export function buildFactForOperator(
       return makeFact(a * b, b, '÷', factorRange, rng, (x, y) => x / y, false);
   }
 }
+
+/** The fact of a pool's pair by its key (`factPairKey`), as `buildFactForOperator` lays it. */
+export function factByKey(
+  key: string,
+  { opSymbol, factorRange }: FactDrillProblem,
+  rng: RngFunction,
+): FactDrillProblem | null {
+  const [a, b] = key.split('x').map(Number);
+  if (!a || !b) return null;
+  return buildFactForOperator(opSymbol as FactOperator, [a, b], factorRange, rng);
+}

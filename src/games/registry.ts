@@ -19,7 +19,9 @@ import type {
 import type { ContentPackId, SkillId } from '../curriculum/types';
 import type { Rested } from '../engine/rested';
 import type { RoundSpec } from '../engine/round';
+import type { RecordKind } from '../meta/records';
 import type { Translations } from '../i18n';
+import type { SchoolStage } from '../learner/schoolStage';
 import type { AnswerOptions } from '../hooks/useAnswerHandler';
 
 /**
@@ -53,6 +55,7 @@ export interface NextProblemContext {
   rng: RngFunction;
   contentPackId?: ContentPackId;
   rested?: Rested;
+  stage?: SchoolStage;
 }
 
 /**
@@ -89,6 +92,18 @@ export interface GameRegistryEntry<P extends Problem = Problem> {
    * `playSessionStore`, read back with `keptOf`.
    */
   nextProblem?(problem: P, context: NextProblemContext): P | null;
+
+  /**
+   * The child's own best that a round's end shows (`src/meta/records.ts`). The view tells what a round
+   * made with `noteRecord` in `playSessionStore`. Default: none.
+   */
+  record?: RecordKind;
+
+  /**
+   * The endless game (`engine/climb.ts`): the problem with one more task, or with its first when `held`
+   * is null. `dealt` is a round of the level the next task should be at. Default: there is none.
+   */
+  endless?(held: P | null, dealt: P): P;
 
   /** Curriculum skills this binding practices, when its content lives in `src/curriculum/`. */
   skillIds?: SkillId[];
@@ -209,3 +224,6 @@ class GameRegistry {
  * Singleton game registry instance
  */
 export const gameRegistry = new GameRegistry();
+
+export const hasEndless = (gameType: string): boolean =>
+  gameRegistry.get(gameType)?.endless !== undefined;

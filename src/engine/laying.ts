@@ -2,6 +2,27 @@
  * Laying blocks on a log until they read as the answer: the rules Sõnameister, Silbimeister and
  * Tähedetektiiv share. Pure; `components/oak/useLaying.ts` keeps the time.
  */
+import type { RngFunction } from '../types/game';
+import { shuffle } from './rng';
+
+/**
+ * Shuffles blocks of which the first `count` make the answer, so that they do not lie spelled out
+ * from left to right.
+ */
+export function shuffleApart<T>(
+  blocks: readonly T[],
+  count: number,
+  textOf: (block: T) => string,
+  rng: RngFunction,
+): T[] {
+  const loose = shuffle([...blocks], rng);
+  const isSpelled = blocks.slice(0, count).every((block, i) => textOf(block) === textOf(loose[i]!));
+  if (isSpelled) loose.push(loose.shift()!);
+  return loose;
+}
+
+/** From the wrong answer that lost the round to its end screen: the right one lies on the log meanwhile. */
+export const OAK_LOST_MS = 3400;
 
 export interface Block {
   id: string;
@@ -113,6 +134,12 @@ export function revealNext(laying: Laying, gone: readonly string[] = []): Laying
   const cleared = takeOff(laying, laying.places[place] ?? '');
   const next = putOn(takeOff(cleared, block.id), block.id, place);
   return { ...next, fixed: [...next.fixed, block.id] };
+}
+
+/** The log as it should read, once the round is lost. */
+export function layRight(laying: Laying): Laying {
+  const next = revealNext(laying);
+  return next ? layRight(next) : laying;
 }
 
 /** Loose blocks the answer has no use for. */

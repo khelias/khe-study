@@ -27,7 +27,7 @@ for (const [width, height] of SCREENS) {
   }) => {
     await page.setViewportSize({ width, height });
     await seedStore(page);
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('path-tray')).toBeVisible();
     expect(await apart(page, '[data-testid="home-panel"]', '[data-home-bar]')).toBe(true);
     for (const slot of [0, 1, 2]) {
@@ -46,7 +46,7 @@ for (const [width, height] of SCREENS) {
 test('the shell fills the dynamic viewport and keeps overscroll inside', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedStore(page);
-  await page.goto('/study/');
+  await page.goto('/');
   const shell = page.locator('.app-bg').first();
   await expect(shell).toBeVisible();
   expect((await shell.boundingBox())?.height).toBe(844);
@@ -60,19 +60,19 @@ test('with no language chosen the app opens in Estonian; a link shows its langua
   context,
 }) => {
   const tab = await context.newPage();
-  await tab.goto('/study/');
+  await tab.goto('/');
   await expect(tab.locator('html')).toHaveAttribute('lang', 'et');
 
-  await tab.goto('/study/?lang=en');
+  await tab.goto('/?lang=en');
   await expect(tab.locator('html')).toHaveAttribute('lang', 'en');
-  await tab.goto('/study/');
+  await tab.goto('/');
   await expect(tab.locator('html')).toHaveAttribute('lang', 'et');
 
   const afterChoice = await context.newPage();
   await afterChoice.addInitScript(() => {
     window.localStorage.setItem('app_locale', 'en');
   });
-  await afterChoice.goto('/study/');
+  await afterChoice.goto('/');
   await expect(afterChoice.locator('html')).toHaveAttribute('lang', 'en');
 });
 
@@ -86,9 +86,9 @@ test('a linked language stays in the address through a navigation, so a reload k
       JSON.stringify({ state: { hasSeenTutorial: true }, version: 0 }),
     );
   }, APP_KEY);
-  await page.goto('/study/choose?lang=en');
+  await page.goto('/choose?lang=en');
   await page.getByRole('button', { name: /^Scales - / }).click();
-  await expect(page).toHaveURL(/\/study\/games\/balance-scale\?lang=en$/);
+  await expect(page).toHaveURL(/\/games\/balance-scale\?lang=en$/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await page.evaluate(() => window.localStorage.getItem('app_locale'))).toBeNull();
@@ -98,13 +98,13 @@ test('a child is asked once where they go to school, and the games begin there',
   page,
 }) => {
   await page.addInitScript(() => window.localStorage.setItem('app_locale', 'et'));
-  await page.goto('/study/');
+  await page.goto('/');
   const question = page.getByTestId('stage-question');
   await question.getByRole('button', { name: '2. klassis' }).click();
   await expect(question).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
   await expect(question).toHaveCount(0);
-  await page.goto('/study/games/balance-scale');
+  await page.goto('/games/balance-scale');
   await expectLevel(page, 9);
 });

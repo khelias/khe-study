@@ -1,4 +1,4 @@
-import { ALPHABET, LETTERS } from '../../curriculum/packs/language/alphabet';
+import { ALPHABET, FOREIGN, LETTERS } from '../../curriculum/packs/language/alphabet';
 import { stageAt } from '../../curriculum/levelLadder';
 import type { LocaleCode } from '../../curriculum/types';
 import { nothingMet, restedFirst, type Rested } from '../../engine/rested';
@@ -68,7 +68,9 @@ function dealPair(
   rng: RngFunction,
   rested: Rested,
 ): Omit<LetterMatchProblem, 'type' | 'uid'> {
-  const letters = LETTERS[language];
+  const letters = LETTERS[language].filter(
+    (letter) => level >= LOOK_ALIKE_FROM_LEVEL || !FOREIGN[language].includes(letter),
+  );
   const [capital = 'A'] = restedFirst(letters, (letter) => letter, rested, rng);
   const small = capital.toLowerCase();
   const others = shuffle(
@@ -131,7 +133,7 @@ export const stretchName = (parts: readonly string[], given: readonly number[]):
 
 /**
  * letter_match generator. Mechanic: letters laid on the log. Up to level 8 the small one of a
- * capital, from level 5 among letters that look like it; from level 9 what is missing in a stretch
+ * capital, from level 5 among letters that look like it and with those of foreign words; from level 9 what is missing in a stretch
  * of the alphabet.
  */
 export function generateLetterMatch(

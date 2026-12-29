@@ -2,8 +2,15 @@
  * The pictures of Oma mets: the clearing and its things by season (`art/forest.py`), the helps' own
  * (`art/deeds.py`, `art/foods.py`, `art/own.py`), and everyone as they look in a season.
  */
-import { animalBox, animalUrl, type AnimalName } from '../../components/animals/pictures';
-import { pieceBox as oakBox, pieceUrl as oakUrl } from '../../components/oak/pictures';
+import {
+  animalBox,
+  animalUrl,
+  facingOf,
+  flyingOf,
+  goingOf,
+  type AnimalName,
+  type Way,
+} from '../../components/animals/pictures';
 import type { PieceBox } from '../../components/world/FlatPiece';
 import { byName, usePictures } from '../../components/world/pictureSet';
 import {
@@ -45,7 +52,7 @@ export const signDrawing = (id: ForestAnimal): Drawing => own(`sign-${id}`);
 export const soilOf = (season: Season): string =>
   season === 'winter' ? 'forest-soil forest-soil-winter' : 'forest-soil';
 
-export type Going = 'left' | 'right' | null;
+export type Going = Way | null;
 const GOINGS: readonly Going[] = [null, 'left', 'right'];
 
 const PIECES = byName(
@@ -69,20 +76,29 @@ function dressed(id: ForestAnimal, season: Season): string {
   return id === 'moose' && winter ? 'moose-bare' : id;
 }
 
-function animal(name: string): Drawing | null {
-  if (name === 'squirrel') return { url: oakUrl('squirrel-happy'), box: oakBox('squirrel-happy') };
-  const url = animalUrl(name as AnimalName);
-  return url ? { url, box: animalBox(name as AnimalName) } : null;
-}
+const animal = (name: AnimalName | null): Drawing | null =>
+  name && { url: animalUrl(name), box: animalBox(name) };
 const NONE: Drawing = { url: '', box: [] };
-const stepsOf = (name: string, going: Going) =>
-  going && animal(`${name}-walk${going === 'right' ? '-right' : ''}`);
+/** Going that way, on the wing if it can and else on its feet; one that is drawn neither way stands. */
+const drawing = (name: string, going: Going): Drawing =>
+  animal(going && (flyingOf(name, going) ?? goingOf(name, going))) ??
+  animal(facingOf(name, 'left')) ??
+  NONE;
 
-/** One of them, standing or going; without steps of its own it only stands. */
-export function look(id: ForestAnimal, season: Season, going: Going = null): Drawing {
-  const name = dressed(id, season);
-  return stepsOf(name, going) ?? animal(name) ?? NONE;
-}
+/** One of them, standing or going. */
+export const look = (id: ForestAnimal, season: Season, going: Going = null): Drawing =>
+  drawing(dressed(id, season), going);
+
+/** All of `look` for one that goes, to have them before it does. */
+export const everyLook = (id: ForestAnimal, season: Season): Drawing[] =>
+  GOINGS.map((going) => look(id, season, going));
+
+/** Whether it is drawn on the wing. */
+export const flies = (id: ForestAnimal): boolean => flyingOf(id, 'left') !== null;
+
+/** One that sits where it came, looking the way it went. */
+export const facing = (id: ForestAnimal, season: Season, left: boolean): Drawing =>
+  animal(facingOf(dressed(id, season), left ? 'left' : 'right')) ?? look(id, season);
 
 /** A food as it lies there, or an animal that is caught as it runs by. */
 export const foodDrawing = (food: Food, season: Season, going: Going = null): Drawing =>
@@ -93,10 +109,10 @@ const YOUNG: Readonly<Partial<Record<ForestAnimal, string>>> = {
   rabbit: 'hare-brown',
 };
 const youngName = (id: ForestAnimal) => `young-${YOUNG[id] ?? id}`;
-export const drawnYoung = (id: ForestAnimal): boolean => animal(youngName(id)) !== null;
+export const drawnYoung = (id: ForestAnimal): boolean => facingOf(youngName(id), 'left') !== null;
 /** Its young one, standing or running. */
 export const lookYoung = (id: ForestAnimal, going: Going = null): Drawing =>
-  stepsOf(youngName(id), going) ?? animal(youngName(id)) ?? NONE;
+  drawing(youngName(id), going);
 
 /** Every picture the games and the book may show, in any season: a dam is always built in autumn. */
 export const allUrls = (ids: readonly ForestAnimal[]): string[] => [
@@ -105,11 +121,11 @@ export const allUrls = (ids: readonly ForestAnimal[]): string[] => [
       ...Object.values(URLS),
       ...Object.values(PIECES),
       ...ids.flatMap((id) =>
-        GOINGS.flatMap((going) => [
-          look(id, 'winter', going).url,
-          look(id, 'summer', going).url,
-          drawnYoung(id) ? lookYoung(id, going).url : '',
-        ]),
+        [
+          ...everyLook(id, 'winter'),
+          ...everyLook(id, 'summer'),
+          ...(drawnYoung(id) ? GOINGS.map((going) => lookYoung(id, going)) : []),
+        ].map(({ url }) => url),
       ),
     ].filter(Boolean),
   ),

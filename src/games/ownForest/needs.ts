@@ -185,8 +185,13 @@ export function opened(
   rng: RngFunction,
   reads = true,
 ): Forest {
-  if (isOpen(forest)) return forest;
   const step = forest.step ?? stepAt(month, dark);
+  if (isOpen(forest)) {
+    // A help that is no more, as when an animal lost its voice, gives way to another.
+    const stands = forest.needs.filter(({ kind, id, done }) => done || canPlay(kind, id, step));
+    if (stands.length === forest.needs.length) return forest;
+    return { ...forest, needs: deal(forest, step, rng, reads, stands) };
+  }
   if (forest.step !== undefined) return { ...forest, needs: deal(forest, step, rng, reads) };
   // The first of all is a trail of an animal that is easy to tell.
   const easy = EASY_TRAILS.find((id) => isAbout(id, step))!;

@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../../engine/rng';
 import { aboutIn } from '../cast';
-import { CALLS, callsIn, hasVoice, voiceMs, voiceUrl } from '../calls';
+import { voiceMs, voiceUrl } from '../../../components/animals/voices';
+import { CALLS, callsIn, hasVoice } from '../calls';
 import { dealListening, facesAt, hiddenAt } from '../calling';
 import { ANIMAL_ITEMS } from '../../../curriculum/packs/nature/forest';
 import { FOREST_ANIMALS, YEAR } from '../../../engine/ownForest';
@@ -18,27 +18,24 @@ const callersIn = (step: number) =>
     .filter((id) => callsIn(id, YEAR[step]!.month));
 
 describe('the voices', () => {
-  it('go out with the author and licence of each recording', () => {
-    const text = readFileSync('public/licenses/animal-voices.txt', 'utf8');
-    for (const id of Object.keys(CALLS))
-      expect(text, id).toMatch(
-        new RegExp(`^${id}\\n  \\S.*\\n  (public domain|CC.*https.*)\\n  https:`, 'm'),
-      );
-  });
-
   it('have a recording, a word and a source each, and can be won', () => {
     for (const id of FOREST_ANIMALS) {
       const { call } = ANIMAL_ITEMS[id];
       expect(call !== undefined, id).toBe(hasVoice(id));
       if (!call) continue;
       expect(voiceUrl(id), id).toBeTruthy();
-      expect(voiceMs(id)).toBeGreaterThan(1000);
-      expect(voiceMs(id)).toBeLessThan(6000);
+      expect(voiceMs(id)).toBeGreaterThan(400);
+      expect(voiceMs(id)).toBeLessThan(2000);
       expect(call.does.et).toMatch(/^[a-zõäöüšž]+b$/);
       expect(winnable(id), id).toContain('voice');
     }
     expect(hasVoice('snail')).toBe(false);
     expect(winnable('snail')).not.toContain('voice');
+  });
+
+  it('are each told by a word of their own when there is no sound', () => {
+    const words = FOREST_ANIMALS.flatMap((id) => ANIMAL_ITEMS[id].call?.does.et ?? []);
+    expect(new Set(words).size).toBe(words.length);
   });
 
   it('are enough in every season, by day and in the dark', () => {

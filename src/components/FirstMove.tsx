@@ -137,9 +137,23 @@ export const FirstMove: React.FC<{
       />
       {goes && (
         <svg className="absolute inset-0 h-full w-full">
-          {['first-move-edge', 'first-move-way'].map((name) => (
-            <line key={name} className={name} x1={x} y1={y} x2={x + dx} y2={y + dy} />
-          ))}
+          {/* The way does not go over what is to be read; a line has no box of its own to mask by. */}
+          <mask
+            id="first-move-clear"
+            maskUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+          >
+            <rect width="100%" height="100%" fill="white" />
+            <Asked boxes={asks} />
+          </mask>
+          <g mask="url(#first-move-clear)">
+            {['first-move-edge', 'first-move-way'].map((name) => (
+              <line key={name} className={name} x1={x} y1={y} x2={x + dx} y2={y + dy} />
+            ))}
+          </g>
         </svg>
       )}
       <MovingHand x={x} y={y} dx={dx} dy={dy} />
@@ -191,6 +205,10 @@ export const Nudge: React.FC = () => {
   );
 };
 
+/** What is asked, cut out of a mask. */
+const Asked: React.FC<{ boxes: Way['asks'] }> = ({ boxes }) =>
+  boxes.map((box, i) => <rect key={i} {...box} rx={12} fill="black" />);
+
 /** How far round an end stays bright. */
 const LIT = 62;
 /** Larger on a tablet, as what it points at is. */
@@ -206,9 +224,7 @@ const Spotlight: React.FC<{
     <defs>
       <mask id="first-move-lit">
         <rect width="100%" height="100%" fill="white" />
-        {asks.map((box, i) => (
-          <rect key={i} {...box} rx={12} fill="black" />
-        ))}
+        <Asked boxes={asks} />
         {ends.map((end, i) => (
           <circle key={i} cx={end.x} cy={end.y} r={LIT * size} fill="black" />
         ))}

@@ -11,16 +11,14 @@ import sys
 
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alive  # noqa: E402
-from scenery import bark, black, catch_shadows, clay, crown, flat_camera, group, limb, pale, sky, wood  # noqa: E402
+from scenery import bark, black, catch_shadows, clay, crown, feather, flat_camera, fur, group, limb, pale, sky, wood  # noqa: E402
 from kit import ball, box, cut, cyl, cycles, glow, link, mat, sc, tube  # noqa: E402
 
 PER_UNIT, PITCH, P = 230, 15, math.pi
 R = random.Random(4)
-fur = lambda c: mat(c, 0.75, bump=0.3, scale=120)  # noqa: E731
 smooth = lambda c, rough=0.45: mat(c, rough, coat=0.4)  # noqa: E731
 pink = mat("f2a07a", 0.8)
 
@@ -32,9 +30,20 @@ def eye(o, at, r=0.0135, out=(0, -1)):
     ball(glow("ffffff", 2), r * 0.32, glint, o, n=12)
 
 
+def lying_eye(o, at, r):
+    """a black eye on the round of the head, broad and thin and turned outwards with it, so that the far one does not
+    stand out of the head from the side"""
+    x, y, z = at
+    s = math.copysign(1, x)
+    at, turn = Vector((x + s * 0.0015, y + 0.0035, z)), Vector((s * 0.46, -1, 0.16)).to_track_quat("-Y", "Z")
+    r *= 1.04
+    ball(black, r, tuple(at), o, (0.98, 0.42, 1.2)).rotation_euler = turn.to_euler()
+    ball(glow("ffffff", 2), r * 0.3, tuple(at + turn @ Vector((-r * 0.3, -r * 0.36, r * 0.46))), o, (1, 0.5, 1), n=12)
+
+
 def face(o, z=0.214, half=0.034, y=-0.0785, r=0.0135, cheeks=True):
     for s in (-1, 1):
-        eye(o, (s * half, y, z), r)
+        lying_eye(o, (s * half, y, z), r)
         if cheeks:
             ball(pink, 0.013, (s * (half + 0.024), y + 0.0125, z - 0.026), o, (0.9, 0.45, 0.6))
 
@@ -116,7 +125,7 @@ def fox():
     for s in (-1, 1):
         ears += limb((s * 0.046, -0.002, 0.25), (s * 0.068, 0.002, 0.318), 0.032, 0.009, 7)
         ball(dark, 0.0125, (s * 0.0685, 0.002, 0.318), o, (0.9, 0.8, 1.4))
-        inner = ball(mat("f7d2b4", 0.8), 0.02, (s * 0.055, -0.0215, 0.272), o, (0.62, 0.35, 1.25))
+        inner = ball(mat("f7d2b4", 0.8), 0.02, (s * 0.0555, -0.0172, 0.274), o, (0.6, 0.24, 1.3))
         inner.rotation_euler = (0.1, s * 0.3, 0)
     body(o, coat, light, [*ears, *limb((0, -0.06, 0.196), (0, -0.112, 0.184), 0.032, 0.014)])
     clay([((s * 0.034, -0.063, 0.178), 0.026, (1.1, 0.8, 0.8)) for s in (-1, 1)] + limb((0, -0.075, 0.176), (0, -0.108, 0.176), 0.02, 0.011), light, o)
@@ -286,20 +295,16 @@ def bat():
     ball(mat("33263d", 0.4), 0.0075, (0, -0.0695, 0.0605), o, (1.2, 0.8, 0.8))
 
 
-def feather(o, root, tip, wide, face_to, m):
-    """a long flat leaf of a feather from `root` to `tip`"""
-    root, tip = Vector(root), Vector(tip)
-    along = tip - root
-    side = along.cross(Vector(face_to)).normalized()
-    out = side.cross(along).normalized()
-    one = ball(m, 1, tuple(root.lerp(tip, 0.5)), o, (1, 1, 1), n=28)
-    turn = Matrix((side, out, along.normalized())).transposed()
-    one.rotation_euler = turn.to_euler()
-    one.scale = (wide, 0.0075, along.length * 0.56)
+def magpie(rise):
+    """in flight, seen from its left side; it heads right. `rise` is how high its wings are, from 1 down to -0.75"""
 
+    def swung(side, out, high):
+        """a feather keeps its length as the wing comes down past the level"""
+        far, a = math.hypot(out, high), math.atan2(high, out) * rise
+        return side * far * math.cos(a), far * math.sin(a)
 
-def magpie(up):
-    """in flight, seen from its left side; it heads right"""
+    # The flat of a feather goes round with its wing.
+    flat = lambda side: (0, side * math.sin(1.2 * rise + 0.2), -math.cos(1.2 * rise + 0.2))  # noqa: E731
 
     def draw():
         o = group((0, 0, 0.15), (0, -0.12, 0.25), 1.12)
@@ -312,20 +317,19 @@ def magpie(up):
         cyl(mat("2c2c33", 0.4, coat=0.6), 0.0135, 0.052, (0.182, 0, 0.066), o, (0, P / 2 + 0.12, 0), r2=0.002, n=18)
         for s in (-1, 1):
             eye(o, (0.134, s * 0.0415, 0.086), 0.0122, out=(0, s))
-            rise = 1 if up else -0.75
             # The long ones behind first, then the short ones over them near the shoulder.
             for k in range(7):
                 spread = k / 6
                 root = (0.045 - 0.075 * spread, s * 0.04, 0.03)
-                reach = (-0.02 - 0.15 * spread, s * (0.075 - 0.02 * spread), rise * (0.2 - 0.11 * spread))
+                reach = (-0.02 - 0.15 * spread, *swung(s, 0.075 - 0.02 * spread, 0.2 - 0.11 * spread))
                 tip = tuple(a + b for a, b in zip(root, reach))
-                feather(o, root, tip, 0.03, (0, s, 0.2), white if k in (2, 3) else ink if k < 2 else blue)
+                feather(o, root, tip, 0.03, flat(s), white if k in (2, 3) else ink if k < 2 else blue)
             for k in range(5):
                 spread = k / 4
                 root = (0.052 - 0.07 * spread, s * 0.046, 0.032)
-                reach = (-0.012 - 0.085 * spread, s * (0.042 - 0.01 * spread), rise * (0.105 - 0.055 * spread))
+                reach = (-0.012 - 0.085 * spread, *swung(s, 0.042 - 0.01 * spread, 0.105 - 0.055 * spread))
                 tip = tuple(a + b for a, b in zip(root, reach))
-                feather(o, root, tip, 0.027, (0, s, 0.2), ink if k < 3 else blue)
+                feather(o, root, tip, 0.027, flat(s), ink if k < 3 else blue)
 
     return draw
 
@@ -338,7 +342,7 @@ def beaver():
     face(o, z=0.217, half=0.037, y=-0.081)
     ball(mat("241510", 0.3, coat=0.8), 0.0135, (0, -0.108, 0.197), o, (1.35, 0.8, 0.85))
     for s in (-1, 1):  # a beaver's teeth are orange
-        box(mat("e98a2e", 0.35, coat=0.6), (0.0125, 0.007, 0.024), (s * 0.0068, -0.105, 0.156), o, bevel=0.003)
+        box(mat("e98a2e", 0.35, coat=0.6), (0.0125, 0.007, 0.019), (s * 0.0068, -0.1, 0.1625), o, bevel=0.003)
     tail = ball(mat("3f2c24", 0.6, bump=0.9, scale=60), 1, (0.155, 0.045, 0.05), o, (0.092, 0.016, 0.047), n=30)
     tail.rotation_euler = (0.15, -0.5, 0.1)
 
@@ -376,7 +380,7 @@ def flying_squirrel():
         clay(limb((s * 0.066, -0.012, 0.14), (s * 0.077, -0.02, 0.035), 0.017, 0.021, 8), fur("8b9097"), o)
     clay([((0.07 + 0.008 * i, 0.088, 0.03 + 0.0145 * i), 0.034 - 0.0011 * abs(i - 7), (1.2, 0.42, 1)) for i in range(15)], coat, o)
     for s in (-1, 1):
-        eye(o, (s * 0.036, -0.0735, 0.212), 0.0215)
+        lying_eye(o, (s * 0.036, -0.0735, 0.212), 0.0215)
         ball(pink, 0.011, (s * 0.06, -0.062, 0.182), o, (0.9, 0.45, 0.6))
     ball(mat("d98a86", 0.4, coat=0.6), 0.0075, (0, -0.0935, 0.191), o, (1.2, 0.8, 0.8))
 
@@ -528,7 +532,7 @@ def badger():
     clay(ears, ink, o)
     for s in (-1, 1):  # the two dark stripes through its eyes
         clay(limb((s * 0.042, 0.012, 0.268), (s * 0.039, -0.062, 0.232), 0.019, 0.02, 6) + limb((s * 0.039, -0.066, 0.222), (s * 0.02, -0.095, 0.186), 0.018, 0.009, 5), ink, o)
-        eye(o, (s * 0.038, -0.0865, 0.219), 0.0125)
+        lying_eye(o, (s * 0.038, -0.0865, 0.219), 0.0125)
     ball(mat("1c1412", 0.3, coat=0.8), 0.0125, (0, -0.128, 0.184), o, (1.2, 0.9, 0.9))
 
 
@@ -540,7 +544,7 @@ def raccoon_dog():
     clay([((0, -0.062, 0.18), 0.03, (1.15, 1, 0.8)), *limb((0, -0.07, 0.186), (0, -0.108, 0.18), 0.02, 0.012), ((0, -0.05, 0.236), 0.024, (1.3, 0.7, 0.7))], light, o)
     for s in (-1, 1):  # its mask
         clay([((s * 0.036, -0.06, 0.208), 0.023, (1.25, 0.75, 0.95)), ((s * 0.056, -0.043, 0.188), 0.018, (1, 0.8, 1))], ink, o)
-        eye(o, (s * 0.034, -0.081, 0.212), 0.0115)
+        lying_eye(o, (s * 0.034, -0.081, 0.212), 0.0115)
     ball(mat("1c1412", 0.3, coat=0.8), 0.0105, (0, -0.121, 0.184), o, (1.2, 0.9, 0.9))
     clay([((0.06 + 0.02 * i, 0.05, 0.036 + 0.006 * i), r, (1, 0.95, 1)) for i, r in enumerate((0.028, 0.036, 0.038, 0.03))], coat, o)
 
@@ -947,38 +951,13 @@ def bare(draw, swap):
         globals().update(own)
 
 
-def on_skin(o, ways):
-    """where the rays to the body's middle, `a` round from the front and `z` high, meet its coat"""
-    coat = max((c for c in o.children if c.name.startswith("clay")), key=lambda c: c.dimensions.length)
-    bpy.context.view_layer.update()
-    tree = BVHTree.FromObject(coat, bpy.context.evaluated_depsgraph_get())
-    for a, z in ways:
-        way = Vector((math.sin(a), -math.cos(a), 0))
-        at, out, *_ = tree.ray_cast(way * 0.4 + Vector((0, 0, z)), -way)
-        if at:
-            yield at, out
-
-
-def dabs(o, m, ways, r, tall=1.0):
-    """flat spots on the coat, or bits of a stripe"""
-    for at, out in on_skin(o, ways):
-        one = ball(m, 1, tuple(at), o, (r, r * tall, r * 0.22), n=14)
-        one.rotation_euler = out.to_track_quat("Z", "Y").to_euler()
-
-
 def young(draw, swap=None, spots=False, stripes=False):
-    """a young one is its parent in its own colours; `alive.living` makes it small, with a big head"""
+    """a young one is its parent in its own colours; `joints.py` gives it a small body, a big head and its spots"""
 
     def made():
         bare(draw, swap or {})
-        o = next(e for e in sc.collection.objects if e.type == "EMPTY" and not e.parent)
-        if spots:
-            ways = [(s * a, z) for s in (-1, 1) for a, zs in ((0.95, (0.05, 0.085, 0.118)), (1.35, (0.068, 0.102)), (1.75, (0.05, 0.085, 0.118))) for z in zs]
-            dabs(o, mat("fbf3e2", 0.8), ways, 0.0085)
-        if stripes:
-            for a in (0.85, 1.25, 1.65):
-                dabs(o, mat("f0d9a8", 0.8), [(s * a, 0.035 + 0.006 * k) for s in (-1, 1) for k in range(18)], 0.0085, 1.1)
 
+    made.swap, made.spots, made.stripes = swap or {}, spots, stripes
     return made
 
 
@@ -1070,8 +1049,7 @@ ALL = {
     "ant": ant,
     "ladybird": ladybird,
     "butterfly": butterfly,
-    "magpie-1": magpie(True),
-    "magpie-2": magpie(False),
+    "magpie-1": magpie(1),
     "heap": heap,
     "leaf": loose_leaf,
     "sign": sign,
@@ -1081,50 +1059,71 @@ ALL = {
     "train": train,
     "smoke": smoke,
 }
-# Those that blink, look round and sing, and those that walk: `-walk` to the left, `-walk-right` to the right.
+# Those that blink, look round and call, and those that go: `-walk` or `-fly` to the left, with `-right` to the right.
 LIVELY = ("hedgehog", "rabbit", "frog", "mouse", "owl", "duck", "snail", "bear", "fox", "rooster")
 FOREST = (
     "beaver", "hare", "hare-brown", "moose", "moose-bare", "flying-squirrel", "lynx", "woodpecker",
     "wolf", "boar", "roe-deer", "marten", "tit", "bullfinch", "badger", "raccoon-dog",
     "otter", "stoat", "stoat-white", "mole", "red-deer", "capercaillie", "raven", "jay",
-    "cuckoo", "crossbill", "hawk",
+    "cuckoo", "crossbill", "hawk", "crane", "adder", "lizard", "ant", "ladybird", "butterfly",
 )
-WALKERS = ("beaver", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "marten")
+WALKERS = ("beaver", "otter", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "red-deer", "marten")
+FLYERS = ("owl", "woodpecker", "tit", "bullfinch", "raven", "jay", "cuckoo", "crossbill", "crane")
+# Of each strip: whose it is, whether it goes, and whether to the right (joints.py has what it does).
 LIVING = {
-    **{name: (name, alive.POSES, False) for name in LIVELY},
-    "bat": ("bat", alive.STEPS, False),
-    **{f"{name}-walk": (name, alive.STEPS, False) for name in ("hedgehog", "frog", "bear", "fox")},
-    **{f"{name}-right": (name, alive.POSES, True) for name in LIVELY},
-    **{f"{name}-walk-right": (name, alive.STEPS, True) for name in LIVELY if name != "bear"},
-    # Those of Oma mets walk both ways and look one.
-    **{name: (name, alive.POSES, False) for name in FOREST},
-    **{f"{name}-walk": (name, alive.STEPS, False) for name in ("mouse", *WALKERS)},
-    **{f"{name}-walk-right": (name, alive.STEPS, True) for name in ("bear", *WALKERS)},
+    **{name: (name, False, False) for name in (*LIVELY, *FOREST)},
+    **{f"{name}-right": (name, False, True) for name in LIVELY},
+    **{f"{name}-walk": (name, True, False) for name in ("hedgehog", "frog", "bear", "fox", "mouse", "duck", *WALKERS)},
+    **{f"{name}-walk-right": (name, True, True) for name in (*LIVELY, *WALKERS)},
+    **{f"{name}-fly{way}": (name, "fly", bool(way)) for name in FLYERS for way in ("", "-right")},
+    "squirrel": ("squirrel", False, False),
+    "squirrel-right": ("squirrel", False, True),
+    "squirrel-oops": ("squirrel", False, False),
+    "squirrel-walk": ("squirrel", True, False),
+    "squirrel-walk-right": ("squirrel", True, True),
+    "bat": ("bat", True, False),
+    "magpie": ("magpie", True, False),
     # The young look one way and run both.
-    **{f"young-{name}": (f"young-{name}", alive.POSES, False) for name in YOUNG},
-    **{f"young-{name}-walk": (f"young-{name}", alive.STEPS, False) for name in YOUNG},
-    **{f"young-{name}-walk-right": (f"young-{name}", alive.STEPS, True) for name in YOUNG},
+    **{f"young-{name}": (f"young-{name}", False, False) for name in YOUNG},
+    **{f"young-{name}-walk": (f"young-{name}", True, False) for name in YOUNG},
+    **{f"young-{name}-walk-right": (f"young-{name}", True, True) for name in YOUNG},
 }
 # Of the pictures larger than 240 by 240 units: width, height, share of the scale, and how high the camera looks.
 SIZES = {"tree": (520, 560, 0.75, 0.36), "house": (420, 420, 0.8, 0.24), "heap": (320, 240, 1, 0.1), "sign": (240, 240, 1, 0.3), "train": (300, 240, 1, 0.1)}
 # These fly or go by the river, where no ground lies right under them.
 AIRY = ("bat", "magpie", "leaf", "smoke")
 
+# A living one stands on its mark in a picture wide enough for its antlers and its shadow.
+ROOM = (340, 300, 0.19)
+YOUNG_ROOM = (230, 200, 0.12)
+
 if __name__ == "__main__":  # objects.py draws some of these too
+    import joints
+
     OUT, SAMPLES, SCALE, *PIECES = sys.argv[sys.argv.index("--") + 1 :]
     for name in PIECES or {**ALL, **LIVING}:
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
         R.seed(4)
-        who, frames, right = LIVING.get(name, (name, None, False))
-        ALL[who]()
-        pose = frames and alive.living(who, frames, right)
-        # A strip is drawn at 2.5 pixels a unit where a single picture has 3.
-        w, h, part, up = SIZES.get(name, (180, 180, 2.5 / 3, 0.075) if name.startswith("young-") else (240, 240, 2.5 / 3 if frames else 1, 0.1))
-        flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
-        stands = not name.startswith(AIRY)
-        if stands:
+        frames, pose, walks, mark = (), None, False, {}
+        if name in LIVING:
+            who, walks, right = LIVING[name]
+            young = YOUNG.get(who.removeprefix("young-")) if who.startswith("young-") else None
+            hands = ("oops" if "oops" in name else "happy") if who == "squirrel" else None
+            draw = joints.squirrel(hands) if hands else magpie if who == "magpie" else ALL[who]
+            frames, pose, ground = joints.acting(who.removeprefix("young-"), walks, right, draw, young, hands)
+            w, h, up = YOUNG_ROOM if young else ROOM
+            part = 1 if who == "squirrel" else 2 / 3  # a strip is drawn at 2 pixels a unit where a single picture has 3; the squirrel is small and shown large
+            mark = {"goes": round(ground * PER_UNIT, 1), "rises": 0 if walks == "fly" else len(frames) - joints.CYCLE} if walks else {"rests": True}
+        else:
+            ALL[name]()
+            w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
+        stands, flies = not name.startswith(AIRY), walks == "fly"
+        if stands and not flies:
             catch_shadows()
+        elif not stands:  # its point is the middle of the picture
+            up = 0.1
+        flat_camera(w, h, PER_UNIT, PITCH, (0, 0, up))
         sky()
         scale = float(SCALE) * part
         cycles(int(SAMPLES), round(w * scale), round(h * scale))
@@ -1133,5 +1132,5 @@ if __name__ == "__main__":  # objects.py draws some of these too
         alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
         # For pack.py: where in the picture the ground is, under its middle, in units.
         with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
-            json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None}, marks)
+            json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None, **({"airy": True} if flies else {}), **mark}, marks)
         print("drawn", name, flush=True)

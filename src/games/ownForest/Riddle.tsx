@@ -9,7 +9,7 @@ import { clamp } from '../../utils/clamp';
 import { callOut } from './calls';
 import { member } from './cast';
 import { Fitted } from './Fitted';
-import { useEnd, useLater, useSaid, useStuck } from './go';
+import { AFTER_CALL, useEnd, useLater, useSaid, useStuck } from './go';
 import { GainContext, useDealt, useGoesWrong } from './Help';
 import { onGround } from './layout';
 import { look, useLoaded } from './pictures';
@@ -83,7 +83,7 @@ const Who: React.FC<
   const all = last && found;
   const { stand, meant } = rounds[round]!;
   const stuck = useStuck(`${round} ${clues} ${tried.length}`, found, 14_000);
-  const over = useEnd(all, onHelped, soundEnabled, 3000);
+  const over = useEnd(all, onHelped, soundEnabled, 3000, AFTER_CALL);
   const gain = useContext(GainContext);
   const grown = grownOn(size);
   const text = useTranslation().games.own_forest.riddles;

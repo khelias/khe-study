@@ -15,7 +15,7 @@ import { clamp } from '../../utils/clamp';
 import { callOut } from './calls';
 import { member } from './cast';
 import { comes, dietOf, HANGS, paceAt, runs, type Food, type Out } from './foods';
-import { useEnd, useLater, useSaid, useStuck } from './go';
+import { AFTER_CALL, useEnd, useLater, useSaid, useStuck } from './go';
 import { GainContext, useGoRng, useGoesWrong } from './Help';
 import { onGround, THING_AT } from './layout';
 import { foodOf } from './pages';
@@ -103,7 +103,7 @@ const Table: React.FC<
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const full = eaten.length >= pace.portions;
   const stuck = useStuck(eaten.length, full);
-  const over = useEnd(full, onHelped, soundEnabled);
+  const over = useEnd(full, onHelped, soundEnabled, 2600, AFTER_CALL);
   const gain = useContext(GainContext);
   const says = foodOf(id, YEAR[step]!.month);
 
@@ -290,15 +290,14 @@ const Table: React.FC<
         className={`absolute ${away ? 'deed-no' : ''}`}
         style={{ left: guest.x, top: guest.y, zIndex: 3000 }}
       >
-        <span key={eaten.length} className={`block ${eaten.length > 0 ? 'deed-munch' : ''}`}>
-          <FlatPiece
-            {...look(id, season)}
-            x={0}
-            y={0}
-            size={guest.size}
-            act={full ? 'sing' : 'idle'}
-          />
-        </span>
+        <FlatPiece
+          key={eaten.length}
+          {...look(id, season)}
+          x={0}
+          y={0}
+          size={guest.size}
+          act={full ? 'sing' : eaten.length > 0 ? 'taste' : 'idle'}
+        />
       </span>
       {bites.map(({ key: one, food, from }) => (
         <span

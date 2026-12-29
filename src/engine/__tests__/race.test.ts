@@ -8,6 +8,7 @@ import {
   isLost,
   isWon,
   nextRung,
+  paceOf,
   RACE_S,
   RIVALS,
   STONES,
@@ -54,6 +55,17 @@ describe('a race', () => {
       expect(factName(race.fact)).not.toBe(before);
     }
     expect(isWon(race)).toBe(true);
+  });
+
+  it('gives an even pace the same leaps a minute against the snail and the fox', () => {
+    const every = 1.5;
+    const paces = [0, RIVALS.length + 2].map((rung) => {
+      const rng = createRng(3);
+      let race = answerFact(start(rung), 21, rng);
+      while (!isWon(race)) race = answerFact(runOn(race, every, rng), race.fact.answer, rng);
+      return paceOf(race);
+    });
+    expect(paces).toEqual([40, 40]);
   });
 
   it('knows who is ahead, also while nobody answers', () => {

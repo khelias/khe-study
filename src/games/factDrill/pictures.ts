@@ -1,7 +1,6 @@
 /** The race's finish (`art/race.py`) and its stones, with the meadow and the animals that race on it. */
-import { animalUrl, type AnimalName } from '../../components/animals/pictures';
+import { animalUrl, type AnimalName, SQUIRREL_URLS } from '../../components/animals/pictures';
 import { byName, pictureSet } from '../../components/world/pictureSet';
-import { pieceUrl as oakUrl } from '../../components/oak/pictures';
 import { RIVALS, type RivalAnimal } from '../../engine/race';
 import { MEADOW, TREES } from '../mathSnake/pictures';
 import { pieceBox, pieceUrl } from '../roboPath/pictures';
@@ -30,7 +29,11 @@ export const RACE_PICTURES = pictureSet([
   TREES.url,
   stoneOf(0).url,
   stoneOf(1).url,
-  oakUrl('squirrel-happy'),
-  oakUrl('squirrel-oops'),
+  ...SQUIRREL_URLS,
+  animalUrl('squirrel-right'),
+  animalUrl('squirrel-walk'),
+  animalUrl('squirrel-walk-right'),
   ...RIVALS.map(({ animal }) => animalUrl(walkOf(animal))),
 ]);
+/** How the rival stands at the finish; the race does not wait for it. */
+pictureSet(RIVALS.map(({ animal }) => animalUrl(`${animal}-right`)));

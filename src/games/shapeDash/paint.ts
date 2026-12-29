@@ -10,11 +10,10 @@ import { drawBits, type Bits } from './bits';
 import { PLATE, TREE, type Camera } from './layout';
 import { drawNest, type Nest } from './paintNest';
 import { drawBees, drawStretch, drawWalk, mod } from './paintStretches';
-import { drawPiece, type PieceName } from './pictures';
+import { BOUND, drawFrame, drawPiece, drawWaiting, FRAMES } from './pictures';
 
-/** The walk's units to one picture of the bound. */
-const STRIDE = 15;
-const FRAMES: readonly PieceName[] = ['run-1', 'run-2', 'run-3', 'run-4', 'run-5', 'run-6'];
+/** Of a leap: it stretches out, and reaches for the ground. */
+const [OUT, DOWN] = [5, 8];
 /** From a gate's middle: the bar reaches from here to the far post. */
 const BOOM_X = 34;
 const BOOM_Y = -28;
@@ -79,10 +78,12 @@ function drawSquirrel(ctx: CanvasRenderingContext2D, scene: Scene): void {
   // Stung: it is safe for a moment.
   if (state.safe > 0 && (still || Math.floor(state.safe * 12) % 2)) ctx.globalAlpha = 0.45;
 
+  const idle = still ? 'stand' : 'idle';
   if (mode === 'gate' || mode === 'stand') {
-    drawPiece(ctx, 'wait', 0, still ? 0 : -Math.abs(Math.sin(time * 2.4)) * 1.5);
+    drawWaiting(ctx, idle, 1, time * 1000);
   } else if (mode === 'home') {
-    drawPiece(ctx, 'wait', 0, still ? 0 : -6 * Math.abs(Math.sin(time * 7)));
+    const hop = still ? 0 : -6 * Math.abs(Math.sin(time * 7));
+    drawWaiting(ctx, still ? 'stand' : 'sing', 1, since * 1000, hop);
   } else if (mode === 'trip' || mode === 'splash') {
     ctx.rotate(-0.25 * Math.max(0, 1 - since / 0.25));
     drawPiece(ctx, 'oops');
@@ -97,16 +98,17 @@ function drawSquirrel(ctx: CanvasRenderingContext2D, scene: Scene): void {
   } else if (mode === 'slide') {
     ctx.rotate(-state.lean);
     drawPiece(ctx, 'sled', 8, -2);
-    drawPiece(ctx, state.holding ? 'oops' : 'wait', 0, 3);
+    if (state.holding) drawPiece(ctx, 'oops', 0, 3);
+    else drawWaiting(ctx, idle, 1, time * 1000, 3);
   } else if (mode === 'back') {
     if (state.back.x < state.start.x) ctx.scale(-1, 1);
-    drawPiece(ctx, FRAMES[Math.floor(since * 22) % 6]!);
+    drawFrame(ctx, 'run', Math.floor(since * 58) % FRAMES);
   } else if (mode === 'hop' || mode === 'fly' || lift > floorAt(problem, x) + 1) {
     ctx.rotate(mode === 'hop' ? 0 : clamp(-rise / 2600, -0.3, 0.3));
-    drawPiece(ctx, 'run-1');
+    drawFrame(ctx, 'run', rise > 0 ? OUT : DOWN);
   } else {
     ctx.rotate(-Math.atan((floorAt(problem, x + 3) - floorAt(problem, x - 3)) / 6));
-    drawPiece(ctx, FRAMES[mod(Math.floor(x / STRIDE), 6)]!);
+    drawFrame(ctx, 'run', mod(Math.floor((x / BOUND) * FRAMES), FRAMES));
   }
   ctx.restore();
 }

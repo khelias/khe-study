@@ -23,6 +23,11 @@ const wordCascadeHooks = {
   // All the words lie in one problem.
   nextProblem: () => null,
   itemsOf: ({ words }: WordCascadeProblem) => words.map(({ word }) => word),
+  endless: (held: WordCascadeProblem | null, dealt: WordCascadeProblem) => ({
+    ...(held ?? dealt),
+    endless: true,
+    words: [...(held?.words ?? []), { ...dealt.words[0]!, level: dealt.level }],
+  }),
 } satisfies Partial<GameRegistryEntry<WordCascadeProblem>>;
 
 gameRegistry.register({

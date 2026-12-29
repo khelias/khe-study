@@ -4,6 +4,7 @@ import type { LocaleCode } from '../../curriculum/types';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import type { VocabularyWord } from '../../curriculum/packs/language/types';
 import { LETTERS } from '../../curriculum/packs/language/alphabet';
+import { shuffleApart } from '../../engine/laying';
 import { nothingMet, restedFirst } from '../../engine/rested';
 import { uid } from '../../engine/rng';
 import { getLocale } from '../../i18n/index';
@@ -235,18 +236,19 @@ export function generateWordBuilder(
     letters = addDistractorLetters(letters, distractorCount, locale, rng);
   }
 
-  // Shuffle all letters
-  const shuffled = [...letters].sort(() => rng() - 0.5);
-
   // A long word starts with its first letter, until the child can do without it.
-  const preFilledPositions = displayWord.length >= 6 && level < ALL_ALONE_FROM ? [0] : undefined;
+  const given = displayWord.length >= 6 && level < ALL_ALONE_FROM ? 1 : 0;
+  const shuffled = [
+    ...letters.slice(0, given),
+    ...shuffleApart(letters.slice(given), displayWord.length - given, ({ char }) => char, rng),
+  ];
 
   return {
     type: 'word_builder',
     target: displayWord,
     emoji: wordObj.e,
     shuffled,
-    preFilledPositions,
+    preFilledPositions: given ? [0] : undefined,
     uid: uid(rng),
   };
 }

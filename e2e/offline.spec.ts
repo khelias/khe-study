@@ -24,7 +24,7 @@ const menuShown = (page: Page) =>
   expect(page.getByRole('heading', { name: 'Lallipall' })).toBeVisible();
 
 async function openControlled(page: Page): Promise<void> {
-  await page.goto('/study/');
+  await page.goto('/');
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await menuShown(page);
 }
@@ -58,9 +58,9 @@ test.beforeEach(async ({ page }) => {
 test('the manifest names the app on its own path, with every icon it lists served', async ({
   page,
 }) => {
-  await page.goto('/study/');
+  await page.goto('/');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
-  expect(href).toBe('/study/manifest.webmanifest');
+  expect(href).toBe('/manifest.webmanifest');
   const response = await page.request.get(href ?? '');
   expect(response.headers()['content-type']).toContain('application/manifest+json');
   const manifest = (await response.json()) as {
@@ -72,10 +72,9 @@ test('the manifest names the app on its own path, with every icon it lists serve
     icons: { src: string; sizes: string; purpose: string }[];
   };
   expect(manifest).toMatchObject({
-    id: '/study/',
     name: 'Lallipall',
-    scope: '/study/',
-    start_url: '/study/',
+    scope: './',
+    start_url: './',
     display: 'standalone',
   });
   expect(manifest.icons.map(({ sizes, purpose }) => `${sizes} ${purpose}`)).toEqual([
@@ -84,7 +83,7 @@ test('the manifest names the app on its own path, with every icon it lists serve
     '512x512 maskable',
   ]);
   for (const icon of manifest.icons) {
-    const image = await page.request.get(icon.src);
+    const image = await page.request.get(new URL(icon.src, response.url()).href);
     expect(image.headers()['content-type']).toBe('image/png');
   }
 });
@@ -105,15 +104,15 @@ test('offline, the app reloads, opens a game by its address and plays a round', 
       .poll(() => drawn.evaluate((el) => (el as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
   }
-  await page.goto('/study/games/word-builder?seed=4');
+  await page.goto('/games/word-builder?seed=4');
   await expect(page.getByTestId('word-builder-emoji').locator('[data-picture]')).toBeVisible();
 
   // The star game's sky is a chunk of its own, and its night a set of pictures.
-  await page.goto('/study/games/star-mapper?seed=4');
+  await page.goto('/games/star-mapper?seed=4');
   await expect(page.locator('.night-sky')).toHaveAttribute('data-webgl', 'ready');
   await expect(page.getByTestId('star-sky')).toHaveAttribute('data-phase', 'seek');
 
-  await page.goto('/study/games/letter-match?seed=4');
+  await page.goto('/games/letter-match?seed=4');
   await answerLetterMatch(page, LETTER_MATCH_ROUND);
   await expect(page.getByRole('heading', { name: 'Tehtud!' })).toBeVisible();
 });
@@ -127,7 +126,7 @@ test('a new build replaces the old one, offline too, and leaves another app’s 
   const [oldShell] = await shellCaches(page);
 
   deploy(BUILD_B);
-  await page.goto('/study/');
+  await page.goto('/');
   expect(await buildMark(page)).toBe('b');
   await expect
     .poll(() => shellCaches(page), { timeout: 45_000 })
@@ -184,7 +183,7 @@ test('a new page whose files cannot arrive opens the saved build', async ({ page
     html,
     readFileSync(html, 'utf8').replace(/assets\/index-[^"]+\.js/, 'assets/index-gone.js'),
   );
-  await page.goto('/study/');
+  await page.goto('/');
   expect(await buildMark(page)).toBe('a');
   await menuShown(page);
 });
@@ -194,9 +193,9 @@ test('leaving a game comes back to the app’s own path, which reloads offline',
   context,
 }) => {
   await openControlled(page);
-  await page.goto('/study/games/no-such-game');
+  await page.goto('/games/no-such-game');
   await menuShown(page);
-  expect(new URL(page.url()).pathname).toBe('/study/');
+  expect(new URL(page.url()).pathname).toBe('/');
 
   await context.setOffline(true);
   await page.reload();
@@ -206,7 +205,7 @@ test('leaving a game comes back to the app’s own path, which reloads offline',
 test('a consent script that never answers does not hold the app back', async ({ page }) => {
   await openControlled(page);
   await page.route('**/assets/analytics-consent.js', () => undefined);
-  await page.goto('/study/', { waitUntil: 'commit' });
+  await page.goto('/', { waitUntil: 'commit' });
   await menuShown(page);
 });
 

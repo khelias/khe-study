@@ -13,8 +13,11 @@ import { useGameAudio } from '../../hooks/useGameAudio';
 import { playMoment } from '../../engine/audio';
 import { roundLevelLine, ROUNDS_PER_LEVEL } from '../../engine/progression';
 import { isTimedRound, ROUND_LIVES } from '../../engine/round';
+import { MOST_BEADS } from '../../engine/snakeMeadow';
 import { getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
+import { hasEndless } from '../../games/registry';
+import { isGrown, STAGE, stageOf } from '../../learner';
 import { SignButton } from '../../components/shared';
 import { Animal } from '../../components/animals/Animal';
 import { Lallipall } from '../../components/lallipall/Lallipall';
@@ -25,7 +28,9 @@ import { useHeight } from '../../components/scenes/useHeight';
 import { AchievementSticker } from '../../components/stickers/Sticker';
 import { FULL_CAMPS_STARS } from '../../meta/camps';
 import { nextAfterRound } from '../../meta/path';
-import { pathRoundUrl } from '../../utils/gameSlug';
+import { bestOf, type ShownRecord } from '../../meta/records';
+import { fill } from '../../utils/fill';
+import { chooseUrl, endlessUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { setLine } from '../menu/gameTitle';
 import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
@@ -46,15 +51,19 @@ export const GameResultScreen: React.FC = () => {
   const result = usePlaySessionStore((state) => state.roundResult);
   const startNextRound = usePlaySessionStore((state) => state.startNextRound);
   const met = usePlaySessionStore((state) => state.race);
+  const endless = usePlaySessionStore((state) => state.climb !== null);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const recordGameStart = useGameStore((state) => state.recordGameStart);
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
+  const guests = useGameStore((state) => state.activeLearnerProfile.guests);
   const variant = useGameStore((state) =>
     gameType
       ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
       : undefined,
   );
+  const stage = useGameStore((state) => stageOf(state.activeLearnerProfile));
+  const grown = useGameStore((state) => isGrown(state.activeLearnerProfile));
   const pathSlot = usePlaySessionStore((state) => state.pathSlot);
   const { playClick } = useGameAudio(soundEnabled);
 
@@ -73,16 +82,20 @@ export const GameResultScreen: React.FC = () => {
 
   const reached = round.status === 'reached';
   const isTimed = isTimedRound(round.spec);
+  /** An endless game always ends well. */
+  const well = reached || endless;
   const race = isTimed ? met : null;
   const pathDone = !!result.path?.brings;
 
-  const title = pathDone
-    ? t.path.done
-    : reached
-      ? t.roundEnd.reachedTitle
-      : isTimed
-        ? t.game.raceOver
-        : t.roundEnd.lostTitle;
+  const title = endless
+    ? t.endless.over
+    : pathDone
+      ? t.path.done
+      : reached
+        ? t.roundEnd.reachedTitle
+        : isTimed
+          ? t.game.raceOver
+          : t.roundEnd.lostTitle;
   const line = roundLevelLine(result.level, result);
   const levelLine =
     line.kind === 'leveledUp'
@@ -97,13 +110,17 @@ export const GameResultScreen: React.FC = () => {
   const allNews: Record<string, Record<number, string> | undefined> = t.news;
   const newPlay =
     allNews[`${gameType}:${variant}`] ??
+    (stage === STAGE.kindergarten ? allNews[`${gameType}:kindergarten`] : undefined) ??
     allNews[gameType] ??
     allNews[getMechanicIdForGame(gameType)] ??
     {};
   const allNumbers: Record<string, Record<number, string> | undefined> = t.numberNews;
-  const news: Record<number, string | undefined> = { ...newPlay };
+  const news: Record<number, string | undefined> = {
+    ...newPlay,
+    ...(grown && allNews[`${gameType}:grade2`]),
+  };
   for (const [level, numbers] of Object.entries(allNumbers[gameType] ?? {}))
-    news[+level] = [newPlay[+level], numbers].filter(Boolean).join(', ');
+    news[+level] = [news[+level], numbers].filter(Boolean).join(', ');
   const brought = line.kind === 'leveledUp' ? news[line.level] : undefined;
   const ahead = Object.keys(news)
     .map(Number)
@@ -126,9 +143,11 @@ export const GameResultScreen: React.FC = () => {
       ? t.camp.toCamp
       : after.kind === 'slot'
         ? t.path.nextRound
-        : reached
-          ? t.roundEnd.nextRound
-          : t.roundEnd.again;
+        : after.kind === 'choose'
+          ? t.path.free
+          : reached
+            ? t.roundEnd.nextRound
+            : t.roundEnd.again;
 
   const playRound = (slot: number | null) => {
     recordGameStart(gameType);
@@ -142,13 +161,15 @@ export const GameResultScreen: React.FC = () => {
     } else if (after.kind === 'slot') {
       // GameRoute starts the round, the same game included.
       void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true });
+    } else if (after.kind === 'choose') {
+      void navigate(chooseUrl(after.slot), { replace: true });
     } else {
       playRound(after.pathSlot);
     }
   };
 
   // A round lost where the child's school stage or a quick climb took it: the way down is right here.
-  const easier = !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
+  const easier = !endless && !reached && !isTimed && result.level > 1 ? result.level - 1 : null;
   const handleEasier = (level: number) => {
     playClick();
     useGameStore.getState().setLevel(gameType, level);
@@ -158,6 +179,12 @@ export const GameResultScreen: React.FC = () => {
   const handleAgain = () => {
     playClick();
     playRound(null);
+  };
+
+  const handleEndless = () => {
+    playClick();
+    // Begun for the free place, it fills that one, unless this round has.
+    void navigate(endlessUrl(gameType, true, result.path ? null : pathSlot), { replace: true });
   };
 
   const handleMenu = () => {
@@ -171,12 +198,14 @@ export const GameResultScreen: React.FC = () => {
         {PLACES.arrival[0] && (
           <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />
         )}
-        <Lallipall {...HIS_ARRIVAL} arrives={reached} mood={reached ? 'glad' : 'sorry'} />
+        <Lallipall {...HIS_ARRIVAL} arrives={well} mood={well ? 'glad' : 'sorry'} />
       </Scene>
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">
           <h2 className="ui-title ui-title-cut">{formatText(title)}</h2>
-          <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
+          {!endless && (
+            <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
+          )}
           {result.starsEarned > 0 && (
             <span className="sr-only">
               {formatText(
@@ -210,15 +239,15 @@ export const GameResultScreen: React.FC = () => {
                 />
                 <p className="px-4 pb-1 text-lg font-bold leading-snug">
                   {formatText(
-                    result.path.brings === 'pick'
-                      ? t.path.pick
-                      : result.path.brings === 'stars'
-                        ? t.path.stars.replace('{count}', String(FULL_CAMPS_STARS))
-                        : setLine(t, path, camps),
+                    result.path.brings
+                      ? fill(t.path[result.path.brings], { count: FULL_CAMPS_STARS })
+                      : setLine(t, path, camps, guests),
                   )}
                 </p>
               </div>
             )}
+            {endless && <ClimbCard thing={menuObject(gameType)} />}
+            {result.record && <RecordCard record={result.record} thing={menuObject(gameType)} />}
             {reached && !isTimed && (
               <div data-testid="round-end-level" className="ui-card px-4 py-3">
                 {line.kind === 'toNext' ? (
@@ -265,10 +294,20 @@ export const GameResultScreen: React.FC = () => {
               {formatText(t.roundEnd.easier.replace('{level}', String(easier)))}
             </button>
           )}
+          {!endless && hasEndless(gameType) && (
+            <button
+              type="button"
+              data-testid="round-end-endless"
+              onClick={handleEndless}
+              className="ui-btn mt-2 shrink-0"
+            >
+              {formatText(t.endless.name)}
+            </button>
+          )}
           <div className="ui-sign-row shrink-0 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-5">
             <SignButton sign="home" label={formatText(t.gameMenu.home)} onClick={handleMenu} />
             <SignButton
-              sign={reached ? 'play' : 'again'}
+              sign={reached || after.kind !== 'again' ? 'play' : 'again'}
               main
               size={104}
               label={formatText(nextLabel)}
@@ -309,6 +348,71 @@ const RoundStars: React.FC<{ won: number }> = ({ won }) => (
     ))}
   </p>
 );
+
+/** The child's own best: as large as it is when this round broke it, else in a line. */
+const RecordCard: React.FC<{ record: ShownRecord; thing: string }> = ({ record, thing }) => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const { kind, value, before, broken } = record;
+  const text = t.roundEnd.record[kind];
+  const count = (line: string, of: number) => formatText(fill(line, { count: of }));
+  // A snake that cannot grow any longer leaves nothing to break.
+  const full = 'full' in text && value >= MOST_BEADS ? text.full : null;
+  const said = full ?? (broken ? text.broken : count(text.is, value));
+  return (
+    <div data-testid="round-end-record" data-broken={broken} className={cardClass}>
+      <Thing name={thing} size={broken ? 56 : 40} className="shrink-0" />
+      <p className={`min-w-0 flex-1 ${broken ? 'text-xl' : ''}`}>
+        {formatText(said)}
+        {broken && before !== null && (
+          <span className="block text-[17px] font-normal">{count(text.before, before)}</span>
+        )}
+      </p>
+      {broken && (
+        <p className="shrink-0 text-center">
+          <span className="font-display block text-[44px] font-normal leading-none">{value}</span>
+          {'unit' in text && (
+            <span className="block text-[15px] font-normal leading-tight">
+              {formatText(text.unit)}
+            </span>
+          )}
+        </p>
+      )}
+    </div>
+  );
+};
+
+/** What an endless game brought, beside the child's own best. */
+const ClimbCard: React.FC<{ thing: string }> = ({ thing }) => {
+  const t = useTranslation();
+  const { formatText } = useProfileText();
+  const climb = usePlaySessionStore((state) => state.climb);
+  const gameType = usePlaySessionStore((state) => state.gameType ?? '');
+  const before = usePlaySessionStore((state) => state.best?.before ?? 0);
+  // Another game may have made more while this one was left.
+  const best = useGameStore((state) => bestOf(state.activeLearnerProfile, 'climb', gameType));
+  if (!climb) return null;
+  const { points, right } = climb;
+  const broken = points > before && points >= best;
+  const lines = [
+    fill(t.endless.right, { count: right }),
+    ...(!broken && best > 0 ? [fill(t.endless.best, { count: best })] : []),
+  ];
+  return (
+    <div data-testid="round-end-climb" data-broken={broken} className={cardClass}>
+      <Thing name={thing} size={56} className="shrink-0" />
+      <p className="min-w-0 flex-1 text-xl">
+        {formatText(broken ? t.endless.broken : t.endless.got)}
+        {lines.map((line) => (
+          <span key={line} className="block text-[17px] font-normal">
+            {formatText(line)}
+          </span>
+        ))}
+      </p>
+      <p className="font-display shrink-0 text-[44px] font-normal leading-none">{points}</p>
+    </div>
+  );
+};
 
 /** Whom the child ran against, and who comes next. */
 const RaceCard: React.FC<{ race: RaceMet; won: boolean }> = ({ race: { rival, next }, won }) => {

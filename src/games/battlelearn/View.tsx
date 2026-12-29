@@ -3,6 +3,7 @@
  * gives three cones; the catapult sends one to the square the child taps, and only a miss uses it up.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { markFirst, useFirstMove } from '../../components/markFirst';
 import { AnswerBadge } from '../../components/shared/AnswerMark';
 import { PaidHintButtons } from '../../components/shared';
@@ -388,12 +389,11 @@ export const BattleLearnView: React.FC<BattleLearnViewProps> = ({
     return (
       <div className="absolute left-0 top-0 origin-top-left" style={scaled(pier)}>
         <Piece name={`pier-${pier.kind}`} x={0} y={0} />
-        <Piece
+        <Squirrel
           key={found}
-          name={closed.length > 0 && answering ? 'squirrel-oops' : 'squirrel-happy'}
+          wrong={closed.length > 0 && answering}
+          cheers={right || gameWon}
           {...spots.squirrel}
-          act={right || gameWon ? 'sing' : undefined}
-          className={right || gameWon ? 'world-hop' : ''}
         />
         <Piece name={flight ? 'catapult-fired' : 'catapult'} {...spots.catapult} />
         {!flight && cones > 0 && (

@@ -5,16 +5,24 @@ interface Started {
   url: string;
   at: number;
   rate: number;
+  from: number;
 }
 
 const started: Started[] = [];
 const stopped: string[] = [];
-/** Lets each sound come to its end. */
-const ended: (() => void)[] = [];
 let now = 0;
+/** What every sound holds, a hundred a second. */
+let samples = new Float32Array([1]);
+
+/** The last context made, whose clock a test lets go. */
+let context: FakeAudioContext;
 
 class FakeAudioContext {
   state = 'suspended';
+  constructor() {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    context = this;
+  }
   destination = {};
   resume = vi.fn(() => Promise.resolve());
   get currentTime() {
@@ -27,10 +35,13 @@ class FakeAudioContext {
       playbackRate: { value: 1 },
       connect: vi.fn(),
       stop: () => stopped.push(source.buffer?.url ?? ''),
-      onended: null as (() => void) | null,
-      start: (at: number) => {
-        started.push({ url: source.buffer?.url ?? '', at, rate: source.playbackRate.value });
-        ended.push(() => source.onended?.());
+      start: (at: number, from = 0) => {
+        started.push({
+          url: source.buffer?.url ?? '',
+          at,
+          rate: source.playbackRate.value,
+          from,
+        });
       },
     };
     return source;
@@ -40,7 +51,12 @@ class FakeAudioContext {
 /** Its fake response carries its url as its bytes, so a test sees which sound it was. */
 class FakeOfflineContext {
   decodeAudioData = (bytes: ArrayBuffer) =>
-    Promise.resolve({ url: new TextDecoder().decode(bytes) });
+    Promise.resolve({
+      url: new TextDecoder().decode(bytes),
+      duration: 1,
+      sampleRate: 100,
+      getChannelData: () => samples,
+    });
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -81,6 +97,23 @@ describe('the sounds', () => {
     return () => vi.unstubAllGlobals();
   });
 
+  it('says whose voice can be heard: none before it came, and none where the browser has no sound', async () => {
+    const audio = await loaded();
+    expect(audio.canSing('duck')).toBe(true);
+    vi.resetModules();
+    const early = await import('../audio');
+    expect(early.canSing('duck')).toBe(false);
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('no sound');
+        }
+      },
+    );
+    expect((await loaded()).canSing('duck')).toBe(false);
+  });
+
   it('has a file for every name', async () => {
     const audio = await loaded();
     const sounds = ['correct', 'wrong', 'click', 'win', 'connect', 'lay', 'take', 'tilt'] as const;
@@ -114,6 +147,14 @@ describe('the sounds', () => {
     audio.playSinger('bear', true, true);
     expect(names()).toEqual([...SINGERS, 'bear']);
     expect(started.map(({ rate }) => rate)).toEqual([1, 1, 1, 1, 1, 1, 0.9]);
+  });
+
+  it('leaves out the silence a sound begins with, or it comes late', async () => {
+    samples = new Float32Array([0, 0.001, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 1]);
+    const audio = await loaded();
+    samples = new Float32Array([1]);
+    audio.playSound('tap');
+    expect(started[0]?.from).toBeCloseTo(0.095);
   });
 
   it('starts a delayed moment later on the audio clock', async () => {
@@ -167,7 +208,7 @@ describe('the sounds', () => {
     audio.playCall('call.m4a');
     audio.playCall('call.m4a');
     expect(names()).toEqual(['call']);
-    ended.pop()?.();
+    now += 1.1;
     audio.playCall('call.m4a', false);
     expect(names()).toEqual(['call']);
     audio.playCall('call.m4a');
@@ -182,10 +223,10 @@ describe('the sounds', () => {
     await settle();
     audio.playCalls(both);
     expect(names()).toEqual(['a', 'b']);
-    ended.pop()?.();
+    now += 1.2;
     audio.playCall('a.m4a');
     expect(names()).toEqual(['a', 'b']);
-    ended.pop()?.();
+    now += 0.3;
     audio.playCall('a.m4a');
     expect(names()).toEqual(['a', 'b', 'a']);
   });
@@ -221,5 +262,30 @@ describe('the sounds', () => {
     await settle();
     audio.playMoment('right');
     expect(names()).toEqual(['right']);
+  });
+
+  it('sing as a choir only once the clock goes, and stop when told', async () => {
+    const { playChoir } = await loaded();
+    vi.useFakeTimers();
+    try {
+      const parts = ['wolf', 'owl'].map((who, i) => ({ url: `${who}.m4a`, at: i, pan: 0 }));
+      const stop = playChoir(parts, 3);
+      // Nobody has touched the page yet, and nothing waits to sound all at once.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(started).toEqual([]);
+      context.state = 'running';
+      await vi.advanceTimersByTimeAsync(400);
+      expect(names()).toEqual(['wolf', 'owl']);
+      expect(started[1]!.at - started[0]!.at).toBeCloseTo(1);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(names()).toEqual(['wolf', 'owl', 'wolf', 'owl']);
+      stop();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(started).toHaveLength(4);
+      expect(stopped).toHaveLength(4);
+      expect(playChoir(parts, 3, false)()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -24,10 +24,12 @@ const CALM_MS = 700;
 
 /** Where the raft lies at a camp. */
 const landing = (index: number): MapPoint => LEGS[index]?.[0] ?? LEGS[index - 1]!.slice(-1)[0]!;
+/** It is drawn as wide as the river, which bends. */
+const RAFT_SIZE = 0.78;
 /** How the raft, drawn at the first landing, stands at a point of the river. */
 const at = ({ x, y, size }: MapPoint): string => {
   const first = landing(0);
-  return `translate(${x - first.x}px, ${y - first.y}px) scale(${size})`;
+  return `translate(${x - first.x}px, ${y - first.y}px) scale(${size * RAFT_SIZE})`;
 };
 
 export const MapScreen: React.FC = () => {
@@ -101,7 +103,7 @@ export const MapScreen: React.FC = () => {
           }}
         >
           <img src={url} alt="" draggable={false} className="h-full w-full max-w-none" />
-          <Lallipall x={box.width * 0.5} y={box.height * 0.6} size={0.5} />
+          <Lallipall x={box.width * 0.52} y={box.height * 0.64} size={0.42} />
         </div>
       </Scene>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-between px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-center">

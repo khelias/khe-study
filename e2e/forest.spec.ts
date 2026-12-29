@@ -33,7 +33,7 @@ async function openForest(page: Page, forest: Partial<Forest>, locale = 'et'): P
       once: true,
     },
   );
-  await page.goto(`/study/games/own-forest?seed=3&lang=${locale}`);
+  await page.goto(`/games/own-forest?seed=3&lang=${locale}`);
   await isReady(page);
 }
 const isReady = (page: Page) =>
@@ -141,6 +141,24 @@ test('the forest, a card and the book can be used on every screen', async ({ pag
   await onEveryScreen(page, '[data-testid="deed-book-close"]', 'the book');
 });
 
+test('the first leak and the first tree teach the dam before it grows harder', async ({ page }) => {
+  await openForest(page, {
+    step: 6,
+    needs: [{ id: 'beaver', kind: 'dam' }, ...HUNGRY.slice(0, 2)],
+    helps: { tracks: 1 },
+  });
+  await goHelp(page, 'beaver');
+  await page.getByTestId('deed-leak').click();
+  const says = page.locator('.deed-prompt');
+  await expect(says).toHaveText('Näri puu läbi, siis saad palgi.');
+  await expect(page.locator('.deed-hand')).toBeVisible();
+  await expect(page.locator('.deed-room')).toHaveCount(2);
+  for (let bite = 0; bite < 3; bite += 1) await page.getByTestId('deed-tree').click();
+  await expect(page.locator('.deed-room')).toHaveCount(1);
+  await expect(says).toHaveText('Hoia vesi kinni!');
+  await expect(page.locator('.deed-hand')).toHaveCount(0);
+});
+
 /** One who can ask for each kind of help, and when. */
 const WHO: Readonly<Record<Kind, readonly [who: ForestAnimal, step: number]>> = {
   tracks: ['lynx', 0],
@@ -170,6 +188,12 @@ for (const kind of KINDS)
     const back = page.getByTestId('deed').getByRole('button', { name: 'Metsa' }).first();
     await expect(back).toBeVisible({ timeout: 15_000 });
     await onEveryScreen(page, '[data-testid="deed"] .deed-top > .ui-icon-btn', kind);
+    if (kind === 'dam')
+      await onEveryScreen(
+        page,
+        '[data-testid="deed-tree"], [data-testid="deed-log"], [data-testid="deed-mud"]',
+        'what stops the leaks',
+      );
     const out = await page.locator('[data-testid="deed"] .deed-prompt').evaluate((plate) => {
       const all = plate.getBoundingClientRect();
       return [...plate.querySelectorAll('p')].filter((line) => {

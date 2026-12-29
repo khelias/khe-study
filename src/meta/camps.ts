@@ -40,7 +40,7 @@ export const CAMP_ANIMALS = ['bear', 'hare', 'hedgehog', 'owl', 'fox', 'frog'] a
 export type CampAnimal = (typeof CAMP_ANIMALS)[number];
 
 /** How many things the child chooses between. */
-const CHOICES = 3;
+export const CHOICES = 3;
 /** What a finished set brings once every camp is full. */
 export const FULL_CAMPS_STARS = 5;
 
@@ -74,7 +74,7 @@ export const isFull = (camps: Camps, place: CampPlace): boolean =>
   camps.things[place].length >= thingsOf(place).length;
 
 /** The camp being built, or null when all are full. */
-const openPlace = (camps: Camps): CampPlace | null =>
+export const openPlace = (camps: Camps): CampPlace | null =>
   CAMP_PLACES.find((place) => !isFull(camps, place)) ?? null;
 
 /** Where the child is: the camp home shows. */
@@ -133,22 +133,13 @@ export const isBare = (camps: Camps): boolean =>
 /** Whether the next finished set still brings a thing to pick. */
 export const roomForPick = (camps: Camps): boolean => camps.owed < roomLeft(camps);
 
-/** The camps after a finished set of games: a pick is owed, or, when there is no room for it, stars. */
-export function afterSet(
-  camps: Camps,
-  games: readonly string[],
-): { camps: Camps; brings: 'pick' | 'stars' } {
-  const picks = roomForPick(camps);
-  return {
-    camps: {
-      ...camps,
-      sets: camps.sets + 1,
-      owed: camps.owed + (picks ? 1 : 0),
-      recent: [...camps.recent.filter((id) => !games.includes(id)), ...games],
-    },
-    brings: picks ? 'pick' : 'stars',
-  };
-}
+/** The camps after a finished set of games: a pick is owed while there is room for it. */
+export const afterSet = (camps: Camps, games: readonly string[]): Camps => ({
+  ...camps,
+  sets: camps.sets + 1,
+  owed: camps.owed + (roomForPick(camps) ? 1 : 0),
+  recent: [...camps.recent.filter((id) => !games.includes(id)), ...games],
+});
 
 /** Stickers of the time before the camps, as picks: one for three, and the first big thing is still earned. */
 export const campsFromStickers = (stickers: number): Camps => ({
@@ -156,7 +147,7 @@ export const campsFromStickers = (stickers: number): Camps => ({
   owed: Math.min(CAMPS.summer.small.length, Math.floor(stickers / 3)),
 });
 
-const whole = (value: unknown): number => Math.floor(nonNegative(value));
+export const whole = (value: unknown): number => Math.floor(nonNegative(value));
 
 /** Stored camps as whole ones: what is missing or malformed starts empty. */
 export function normalizeCamps(value: unknown): Camps {

@@ -15,7 +15,7 @@ const stage = (page: Page) => page.getByTestId('world-stage');
 const laid = (page: Page) => page.locator('[data-laid]');
 
 async function openKaalud(page: Page, seed = 5): Promise<void> {
-  await page.goto(`/study/games/balance-scale?seed=${seed}`);
+  await page.goto(`/games/balance-scale?seed=${seed}`);
   await expect(stage(page)).toHaveAttribute('data-ready', 'true', { timeout: 10_000 });
 }
 
@@ -103,7 +103,7 @@ test('no weight shows before the pictures are in, and one that fails still plays
     await route.abort();
   });
   await seedForPlay(page);
-  await page.goto('/study/games/balance-scale?seed=5', { waitUntil: 'domcontentloaded' });
+  await page.goto('/games/balance-scale?seed=5', { waitUntil: 'domcontentloaded' });
   await expect(stage(page)).toHaveAttribute('data-ready', 'false');
   await expect(page.locator('[data-weight]')).toHaveCount(0);
   fail();

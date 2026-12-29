@@ -12,13 +12,23 @@ export interface Free {
 }
 /** How far under the middle of the picture he may stand, and how far over it a crate, of its half. */
 const LOWEST = 0.72;
+/** The same with an animal, which stands under him and is to be seen too. */
+const LOWEST_HELD = 0.46;
 const HIGHEST = 0.36;
+const STUMP: Point = { x: 0, y: 0, z: 0 };
 const WHOLE: Free = { left: 0, top: 0, width: 1, height: 1 };
 
 export type Watch =
-  | { at: 'home'; pull: number }
+  /** Behind him, on his stump or with the animal that has him. */
+  | { at: 'home'; pull: number; from?: Point }
   /** `caught`: an animal has him, and is to be seen with him. `behind`: he lies low behind a wall. */
   | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean }
+  /** After her as she floats, with what lies ahead to both sides. */
+  | { at: 'glide'; ball: Point }
+  /** From high up, at what stands behind the walls. */
+  | { at: 'peek'; over: Point; wide: number; deep: number }
+  /** The three of them, or the crate that has come down before him. */
+  | { at: 'feast'; gift: Point | null }
   | { at: 'face' };
 
 export function makeEye() {
@@ -90,21 +100,41 @@ export function makeEye() {
   /**
    * Behind him, so far that he and the highest crate are both in sight, the crate below the signs.
    */
-  const home = (pull: number) => {
+  const home = (pull: number, { x: hx, y: hy, z: hz }: Point) => {
     const [back, up, ahead, down] = tall ? [-7.4, 6.3, 6.2, 0.1] : [-7.6, 4.7, 6.5, 1.1];
     const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const [below, above] = [Math.atan(LOWEST * half), Math.atan(HIGHEST * half)];
+    const [below, above] = [
+      Math.atan((hy > 0 ? LOWEST_HELD : LOWEST) * half),
+      Math.atan(HIGHEST * half),
+    ];
     let [x, y] = [back, up];
     let [his, theirs] = [0, 0];
-    for (let far = 1; far < 2.4; far += 0.05) {
+    // With an animal he stands higher, and what lies to both sides is to be seen.
+    for (let far = hy > 0 ? 1.22 : 1; far < (hy > 0 ? 3 : 2.4); far += 0.05) {
       [x, y] = [back * far, up * far];
-      his = Math.atan2(0.6 - y, -x);
-      theirs = Math.atan2(highest.y - y, highest.x - x);
+      his = Math.atan2(0.6 + hy - y, -x);
+      theirs = Math.atan2(highest.y - y, Math.max(3, highest.x - hx) - x);
       if (theirs - his <= below + above) break;
     }
     const pitch = clamp(Math.atan2(down - up, ahead - back), theirs - above, his + below);
-    toPlace.set(x - pull * 0.9, y, 0);
-    toLook.set(ahead, y + Math.tan(pitch) * (ahead - x), 0);
+    toPlace.set(hx + x - pull * 0.9, y, hz);
+    toLook.set(hx + ahead, y + Math.tan(pitch) * (ahead - x), hz * 0.6);
+  };
+
+  const glide = ({ x, y, z }: Point) => {
+    const [back, up] = tall ? [8.8, 5] : [7.4, 3.6];
+    toPlace.set(x - back, y * 0.5 + 1 + up, z * 0.8);
+    toLook.set(x + 5, y * 0.5 + 0.2, z * 0.7);
+  };
+
+  const feast = (gift: Point | null) => {
+    if (gift) {
+      toPlace.set(tall ? -6.4 : -7.4, tall ? 6.4 : 5.4, 0);
+      toLook.set(gift.x, tall ? 0.1 : -0.7, 0);
+    } else {
+      toPlace.set(tall ? -11.2 : -7.6, tall ? 7 : 4, 0);
+      toLook.set(2, tall ? 0.9 : 0.6, 0);
+    }
   };
 
   return {
@@ -125,15 +155,36 @@ export function makeEye() {
     bump: (much: number) => {
       shake = Math.max(shake, much);
     },
+    /** The next look is there at once. */
+    cut: () => {
+      cut = true;
+    },
     tick: (dt: number, watch: Watch) => {
       if (watch.at === 'face') face();
       else if (watch.at === 'flight') flight(watch);
-      else home(watch.pull);
-      const k = cut ? 1 : 1 - Math.exp(-dt * (watch.at === 'flight' ? 4.5 : 3));
+      else if (watch.at === 'feast') feast(watch.gift);
+      else if (watch.at === 'glide') glide(watch.ball);
+      else if (watch.at === 'peek') {
+        // Steep enough for the highest wall, and as far off as shows both sides.
+        const { x, y, z } = watch.over;
+        const { wide, deep } = watch;
+        const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
+        const far = Math.max(
+          tall ? 12.5 : 16,
+          (wide + 2.3) / (half * camera.aspect),
+          (deep + (tall ? 3.6 : 5.6)) / half,
+        );
+        toPlace.set(x - far * 0.42 + deep * 0.6, y + far * 0.9, z);
+        // The signs lie over the top of the picture.
+        toLook.set(x + (tall ? -0.6 : 1.2), y, z);
+      } else home(watch.pull, watch.from ?? STUMP);
+      const k = cut
+        ? 1
+        : 1 - Math.exp(-dt * (watch.at === 'flight' || watch.at === 'glide' ? 4.5 : 3));
       cut = false;
       place.lerp(toPlace, k);
       look.lerp(toLook, k);
-      if (watch.at === 'flight') keep(watch.ball);
+      if (watch.at === 'flight' || watch.at === 'glide') keep(watch.ball);
       camera.position.copy(place);
       if (shake > 0.004) {
         camera.position.y += (Math.random() - 0.5) * shake;

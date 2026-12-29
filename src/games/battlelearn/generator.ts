@@ -25,7 +25,7 @@ import { dealQuestion } from './questions';
 export function generateBattleLearn(
   level: number,
   rng: RngFunction = Math.random,
-  { contentPackId, rested = nothingMet() }: GeneratorContext = {},
+  { contentPackId, rested = nothingMet(), stage }: GeneratorContext = {},
 ): BattleLearnProblem {
   const curriculumItems = getPackItems<BattleLearnCurriculumItem>(
     contentPackId ?? MATH_BATTLELEARN_PACK.id,
@@ -77,7 +77,7 @@ export function generateBattleLearn(
 
   const ships = placeShips(gridSize, shipLengths, rng);
   const cellGrid = buildBattleLearnCellGrid(gridSize, ships, rng);
-  const question = dealQuestion(curriculumItems, level, rng, rested);
+  const question = dealQuestion(curriculumItems, level, rng, rested, stage);
   return {
     type: 'battlelearn',
     uid: uid(rng),

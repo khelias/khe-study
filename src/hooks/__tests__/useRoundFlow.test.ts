@@ -12,6 +12,7 @@ import { RAFT_DOCK_DELAY_MS, ROUND_END_DELAY_MS, useRoundFlow } from '../useRoun
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
 import { calculateStarReward } from '../../engine/progression';
+import { OAK_LOST_MS } from '../../engine/laying';
 import { GATE_POINTS } from '../../engine/shapeDash';
 import { createLearnerProfileFromLegacyProgress } from '../../learner';
 import type { Problem } from '../../types/game';
@@ -168,6 +169,20 @@ describe('rounds through the answer handler', () => {
       roundsReached: 0,
     });
     expect(learnerMeta().stars).toBe(0);
+  });
+
+  it('the oak: a lost round leaves time to see the right word', () => {
+    const { result } = startWith('word_builder');
+    for (let i = 0; i < 3; i++) act(() => result.current.answer.handleAnswer(false));
+    const isOver = () => usePlaySessionStore.getState().gameState === 'round_over';
+    act(() => {
+      vi.advanceTimersByTime(OAK_LOST_MS - 1);
+    });
+    expect(isOver()).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(isOver()).toBe(true);
   });
 
   it('Kujundite jooks: one run lasts the round, a wrong shape costs a life, the fifth gate ends it', () => {

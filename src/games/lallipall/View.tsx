@@ -1,23 +1,30 @@
 /**
  * Lallipall (ADR 0007, 0008): a grinning ball is pulled back and let go, bounces, and knocks crates down
  * in three places. The view holds the live 3D, and what is played on it takes turns: the round, a game
- * for two, and the hats.
+ * for two, a cleared track by itself, and the hats.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { flyersOf, FRIENDS, type Flyer } from '../../engine/lallipall';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { LallipallProblem } from '../../types/game';
 import { useGameStore } from '../../stores/gameStore';
+import { isDraft } from '../../utils/draft';
 import type { GameViewProps } from '../registry';
 import { Duel } from './Duel';
 import { Hats } from './Hats';
 import type { Act, OnField } from './act';
 import type { Match } from './play';
+import { Solo } from './Solo';
+import { TrackPage } from './TrackPage';
 import { Round } from './Round';
 import { fetchCalls } from './sounds';
 import { useField } from './useField';
+import { usePortraits } from './usePortraits';
 import './lallipall.css';
+
+const Powers = lazy(() => import('./Powers').then((one) => ({ default: one.Powers })));
 
 interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
   problem: LallipallProblem;
@@ -34,29 +41,51 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   paused = false,
 }) => {
   const text = useTranslation().games.lallipall;
-  const [at, setAt] = useState<'round' | 'two' | 'hats'>('round');
+  const [at, setAt] = useState<'round' | 'two' | 'hats' | 'tracks' | 'draft'>(() =>
+    isDraft() ? 'draft' : 'round',
+  );
+  /** The track played again from the page of them. */
+  const [solo, setSolo] = useState<string | null>(null);
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made, calm } = useField(actRef);
-  const hat = useGameStore((state) => state.activeLearnerProfile.ball.hat);
+  const ball = useGameStore((state) => state.activeLearnerProfile.ball);
+  const flyers = useMemo<readonly Flyer[]>(
+    () => (at === 'draft' ? ['lalli', ...FRIENDS] : flyersOf(ball)),
+    [at, ball],
+  );
+  const portraits = usePortraits({ fieldRef, made, flyers, hat: ball.hat }, at === 'hats');
 
   useEffect(fetchCalls, []);
-  useGameLoop(status === 'ready' && !paused, (dt) => {
+  // The page of tracks covers the field, which rests meanwhile.
+  const isCovered = at === 'tracks' && !solo;
+  useGameLoop(status === 'ready' && !paused && !isCovered, (dt) => {
     actRef.current?.onFrame?.(dt);
     fieldRef.current?.frame(dt);
   });
 
-  const common: OnField = { fieldRef, actRef, made, paused, calm, soundEnabled, hat };
+  const common: OnField = {
+    fieldRef,
+    actRef,
+    made,
+    paused,
+    calm,
+    soundEnabled,
+    hat: ball.hat,
+    flyers,
+    portraits,
+  };
   const matchRef = useRef<Match | null>(null);
   const leave = () => {
     matchRef.current = null;
     setAt('round');
   };
+  const isOver = at !== 'round' && (at !== 'draft' || status === 'ready');
   return (
-    // The hats and the game for two lie over the game's bar, since each has a way out of its own.
+    // All but the round lies over the game's bar, since each has a way out of its own.
     <div
       data-testid="lallipall"
       data-at={at}
-      className={`lalli absolute inset-0 isolate overflow-clip ${at === 'round' ? '' : 'z-30'}`}
+      className={`lalli absolute inset-0 isolate overflow-clip ${isOver ? 'z-30' : ''}`}
     >
       <div ref={holderRef} className="absolute inset-0" />
       {status === 'loading' && (
@@ -90,10 +119,27 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           spendStars={spendStars}
           onTwo={() => setAt('two')}
           onHats={() => setAt('hats')}
+          onTracks={() => setAt('tracks')}
         />
+      )}
+      {status === 'ready' && at === 'draft' && (
+        <Suspense fallback={null}>
+          <Powers {...common} />
+        </Suspense>
       )}
       {status === 'ready' && at === 'two' && (
         <Duel {...common} matchRef={matchRef} onQuit={leave} />
+      )}
+      {status === 'ready' && at === 'tracks' && solo && (
+        <Solo key={solo} {...common} id={solo} onPick={setSolo} />
+      )}
+      {status === 'ready' && at === 'tracks' && !solo && (
+        <TrackPage
+          soundEnabled={soundEnabled}
+          portraits={portraits}
+          onPick={setSolo}
+          onQuit={leave}
+        />
       )}
       {status === 'ready' && at === 'hats' && <Hats {...common} onQuit={leave} />}
     </div>

@@ -43,9 +43,9 @@ const cloneProblem = (p: BattleLearnProblem): BattleLearnProblem => ({
 /** The next question goes on the board as it is by then, with the shots fired since the answer. */
 const nextProblem = (
   board: BattleLearnProblem,
-  { level, rng, contentPackId, rested }: NextProblemContext,
+  { level, rng, ...context }: NextProblemContext,
 ): BattleLearnProblem | null =>
-  board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, contentPackId, rested);
+  board.gameWon ? null : generateBattleLearnQuestion(board, level, rng, context);
 
 const questionKey = ({ question }: BattleLearnProblem): string => questionName(question);
 const itemsOf = ({ question }: BattleLearnProblem): string[] => [questionName(question)];

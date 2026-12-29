@@ -18,7 +18,7 @@ async function appBgImage(page: Page): Promise<string> {
 }
 
 async function openShop(page: Page) {
-  await page.goto('/study/');
+  await page.goto('/');
   await page.getByRole('button', { name: /^Tähti \d+, ava pood$/ }).click();
   await expect(page.getByRole('heading', { name: 'Taustad' })).toBeVisible();
 }

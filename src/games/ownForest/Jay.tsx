@@ -9,7 +9,7 @@ import { fill } from '../../utils/fill';
 import { acornsAt, layWood, snowsAgainAt, TRIES, type Wood } from './acorns';
 import { useGoRng, useGoesWrong } from './Help';
 import { onGround, type Place } from './layout';
-import { look, piece, useLoaded } from './pictures';
+import { everyLook, piece, useLoaded } from './pictures';
 import { EndCard, Ground, Hand, Prompt, Stage, Walker, type DeedProps, type Size } from './Stage';
 import { layWide } from './things';
 
@@ -20,7 +20,7 @@ export const Jay: React.FC<DeedProps & { onGrown: (count: number) => void }> = (
   const [wood] = useState(() => layWood(rng));
   const ready = useLoaded(
     () => [
-      look('jay', 'autumn'),
+      ...everyLook('jay', 'autumn'),
       piece('acorn'),
       piece('dug-autumn'),
       piece('dug-winter'),

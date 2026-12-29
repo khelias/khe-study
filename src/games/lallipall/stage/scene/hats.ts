@@ -2,11 +2,12 @@
 import {
   CircleGeometry,
   CatmullRomCurve3,
-  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -41,6 +42,24 @@ const LOW = DOME * Math.cos(DOWN);
 export const HIDES_LOCKS: readonly Hat[] = ['bobble', 'sauna', 'propeller', 'tophat'];
 /** Those that leave the tuft on the crown of his head. */
 export const LEAVES_TUFT: readonly Hat[] = ['none', 'goggles'];
+
+/** One of the moose's own antlers (`moose` in `art/animals.py`), from where it leaves the stem: a broad blade, for a narrow one with long points is a hand. */
+const BLADE = [
+  [-0.015, -0.02],
+  [0.015, -0.028],
+  [0.057, -0.018],
+  [0.091, 0],
+  [0.073, 0.012],
+  [0.101, 0.036],
+  [0.078, 0.04],
+  [0.095, 0.07],
+  [0.067, 0.064],
+  [0.071, 0.096],
+  [0.043, 0.076],
+  [0.029, 0.098],
+  [0.015, 0.062],
+  [0.001, 0.03],
+] as const;
 
 const MAKE: Readonly<Record<Hat, () => Group>> = {
   none: () => new Group(),
@@ -162,35 +181,20 @@ const MAKE: Readonly<Record<Hat, () => Group>> = {
   },
   antlers: () => {
     const hat = onHead(-0.1);
-    const horn = clay('#d8bb8c');
+    const horn = clay('#a87848');
     put(hat, new TorusGeometry(R * 1.1, 0.04, 10, 50, Math.PI), clay('#7a5330'), 0, 0.12);
     for (const side of [-1, 1]) {
       const stem = new CatmullRomCurve3([
         new Vector3(side * 0.4, 0.78, 0),
-        new Vector3(side * 0.6, 0.92, 0),
-        new Vector3(side * 0.78, 1, 0.02),
+        new Vector3(side * 0.54, 0.88, 0),
+        new Vector3(side * 0.7, 0.96, 0.02),
       ]);
       put(hat, new TubeGeometry(stem, 14, 0.07, 8), horn);
-      const palm = put(hat, new SphereGeometry(0.3, 24, 16), horn, side * 0.94, 1.2, 0.02);
-      palm.scale.set(0.62, 1.25, 0.2);
-      palm.rotation.z = -side * 0.75;
-      // Points along the outer edge, the longest in the middle.
-      for (const [x, y, lean, long] of [
-        [0.86, 1.4, 0.05, 0.26],
-        [1.02, 1.42, -0.2, 0.34],
-        [1.14, 1.34, -0.55, 0.32],
-        [1.18, 1.2, -0.95, 0.26],
-      ] as const) {
-        const tip = put(
-          hat,
-          new ConeGeometry(0.062, long, 12),
-          horn,
-          side * (x + Math.sin(-lean) * long * 0.3),
-          y + Math.cos(lean) * long * 0.3,
-          0.03,
-        );
-        tip.rotation.z = side * lean;
-      }
+      const blade = new ExtrudeGeometry(
+        new Shape(BLADE.map(([x, y]) => new Vector2(side * x * 5.3, y * 5.3))),
+        { depth: 0.03, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4 },
+      );
+      put(hat, blade, horn, side * 0.68, 0.94);
     }
     return hat;
   },

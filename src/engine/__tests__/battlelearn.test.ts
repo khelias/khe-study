@@ -105,6 +105,18 @@ describe('placeShips', () => {
     }
   });
 
+  it('hides a ship in the last row and column as often as in the first, corners too', () => {
+    const rng = createRng(12345);
+    const size = 4;
+    const met = Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
+    for (let i = 0; i < 4000; i++)
+      for (const [r, c] of placeShips(size, [2], rng)[0]!.positions) met[r]![c]! += 1;
+    const sum = (cells: number[]) => cells.reduce((a, b) => a + b, 0);
+    const [first, last] = [sum(met[0]!), sum(met[size - 1]!)];
+    expect(last / first).toBeCloseTo(1, 0);
+    expect(met[size - 1]![size - 1]).toBeGreaterThan(met[0]![0]! * 0.8);
+  });
+
   it('should create ships with correct lengths', () => {
     const rng = createRng(12345);
     const gridSize = 8;

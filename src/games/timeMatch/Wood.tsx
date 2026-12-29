@@ -5,7 +5,7 @@ import { SCENE } from '../../components/scenes/fit';
 import { Picture } from '../../components/pictures/Picture';
 import type { DayEventId } from '../../engine/dayClock';
 import { placeIn, type DayLayout } from './layout';
-import { HAPPENINGS, HOME_URL, sizeOf, type Happening } from './pictures';
+import { HAPPENINGS, HOME_URL, type Happening } from './pictures';
 
 const STARS = Array.from({ length: 36 }, (_, i) => ({
   left: (i * 61.8) % 100,
@@ -77,15 +77,15 @@ export const Wood: React.FC<{
 
 /** A thing of the day comes to its place, and stays there while its time is told. */
 const Happens: React.FC<{ happening: Happening; layout: DayLayout }> = ({ happening, layout }) => {
-  const { name, at, move, then, walk, act } = happening;
+  const { name, at, size, move, walk, act } = happening;
   const [there, setThere] = useState(false);
   return (
     <Animal
       name={(!there && walk) || name}
       act={act}
       {...placeIn(layout, at)}
-      size={sizeOf(happening) * layout.scene.scale}
-      className={`day-${(there && then) || move}`}
+      size={size * layout.scene.scale}
+      className={`day-${move}`}
       onAnimationEnd={() => setThere(true)}
     />
   );

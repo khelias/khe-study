@@ -58,7 +58,8 @@ describe('gameStore persist migration', () => {
     expect(state.activeLearnerProfile.meta.stars).toBe(14);
     expect(state.activeLearnerProfile.meta.stats.collectedStars).toBe(14);
     expect('hearts' in state).toBe(false);
-    expect(state.favouriteGameIds).toEqual(['battlelearn', 'word_cascade']);
+    expect('favouriteGameIds' in state).toBe(false);
+    expect('featuredGameIds' in state).toBe(false);
     expect('playedContentByPack' in state).toBe(false);
     // Legacy `levels` (v4 nested + v5 flat) is folded into the learner's
     // skill mastery so v6 keeps the highest level reached, then dropped from
@@ -299,10 +300,120 @@ describe('gameStore persist migration', () => {
     const ballOf = (id: string) =>
       useGameStore.getState().learners.find((one) => one.id === id)?.ball;
     expect(ballOf('mia')).toEqual(EMPTY_BALL);
-    expect(ballOf('jaan')).toEqual(own);
+    expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
     useGameStore.getState().changeBall((ball) => withCleared(ball, 'bog-1'));
     expect(ballOf('mia')?.cleared).toEqual(['bog-1']);
-    expect(ballOf('jaan')).toEqual(own);
+    expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
+  });
+
+  it('gives a v19 learner no golden crates, and keeps each one once', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { golden: _, ...v19 } = createActiveLearnerProfile();
+    const learner = { ...v19, id: 'mia' };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [learner, { ...learner, id: 'jaan', golden: ['bog-2', 'bog-2', 7] }],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: learner,
+        },
+        version: 19,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const goldenOf = (id: string) =>
+      useGameStore.getState().learners.find((one) => one.id === id)?.golden;
+    expect(goldenOf('mia')).toEqual([]);
+    expect(goldenOf('jaan')).toEqual(['bog-2']);
+    useGameStore.getState().winGold('ice-1');
+    useGameStore.getState().winGold('ice-1');
+    expect(goldenOf('mia')).toEqual(['ice-1']);
+    expect(goldenOf('jaan')).toEqual(['bog-2']);
+  });
+
+  it('gives a v20 learner an empty shelf, no records and no guests, and keeps everything else', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const {
+      songs: _songs,
+      records: _records,
+      guests: _guests,
+      ...v20
+    } = createActiveLearnerProfile();
+    const mia = {
+      ...v20,
+      id: 'mia',
+      golden: ['bog-2'],
+      camps: { ...v20.camps, things: { ...v20.camps.things, summer: ['seats'] }, sets: 3, owed: 1 },
+      meta: { ...v20.meta, stars: 42, stats: { ...v20.meta.stats, maxSnakeLength: 19 } },
+    };
+    const broken = { songs: 'la', records: [1], guests: { here: ['dragon'], owed: -3 } };
+    const song = [{ who: 'owl', height: 3 }, ...Array(7).fill(null)];
+    const kept = { songs: [song], records: { echo: 6 }, guests: { here: ['moose'], owed: 1 } };
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: {
+          learners: [mia, { ...mia, id: 'jaan', ...broken }, { ...mia, id: 'ott', ...kept }],
+          activeLearnerId: 'mia',
+          activeLearnerProfile: mia,
+        },
+        version: 20,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const learner = (id: string) => useGameStore.getState().learners.find((one) => one.id === id);
+    const empty = { songs: [], records: {}, guests: { here: [], owed: 0 } };
+    expect(learner('mia')).toEqual({ ...mia, ...empty });
+    expect(learner('jaan')).toMatchObject(empty);
+    expect(learner('ott')).toMatchObject(kept);
+
+    useGameStore.getState().keepRecord('snake', 'addition_snake', 23);
+    useGameStore.getState().keepRecord('echo', 'pattern', 4);
+    useGameStore.getState().changeSongs((songs) => [...songs, song]);
+    expect(learner('mia')).toMatchObject({
+      songs: [song],
+      records: { echo: 4 },
+      meta: { stats: { maxSnakeLength: 23 } },
+    });
+    expect(learner('ott')).toMatchObject(kept);
+  });
+
+  it('gives a v21 learner no food for the camp, and keeps everything else', async () => {
+    const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+    const { food: _food, ...v21 } = createActiveLearnerProfile();
+    const mia = {
+      ...v21,
+      id: 'mia',
+      records: { echo: 6 },
+      guests: { here: ['moose'], owed: 1 },
+      camps: {
+        ...v21.camps,
+        things: { ...v21.camps.things, summer: ['seats'] },
+        sets: 3,
+        owed: 1,
+      },
+      meta: { ...v21.meta, stars: 42 },
+    };
+    const others = [
+      { ...mia, id: 'jaan', food: { berries: 1 } },
+      { ...mia, id: 'ott', food: ['berries', 'dragon', 'nut', 'berries'] },
+    ];
+    localStorage.setItem(
+      APP_KEY,
+      JSON.stringify({
+        state: { learners: [mia, ...others], activeLearnerId: 'mia', activeLearnerProfile: mia },
+        version: 21,
+      }),
+    );
+    const { useGameStore } = await import('../gameStore');
+    await useGameStore.persist.rehydrate();
+    const learner = (id: string) => useGameStore.getState().learners.find((one) => one.id === id);
+    expect(learner('mia')).toEqual({ ...mia, food: [] });
+    expect(learner('jaan')).toEqual({ ...mia, id: 'jaan', food: [] });
+    expect(learner('ott')).toEqual({ ...mia, id: 'ott', food: ['berries', 'nut'] });
   });
 
   it('gives a v14 learner an empty memory, and mends a broken one', async () => {
@@ -476,7 +587,7 @@ describe('gameStore persist migration', () => {
       expect(state.learners[0]?.meta).toEqual(state.activeLearnerProfile.meta);
       expect(state.soundEnabled).toBe(false);
       expect(state.hasSeenTutorial).toBe(true);
-      expect(state.favouriteGameIds).toEqual(['word_builder']);
+      expect('favouriteGameIds' in state).toBe(false);
       expect('playedContentByPack' in state).toBe(false);
       expect(state.demoStarsEnabled).toBe(false);
       const stored = JSON.parse(localStorage.getItem(APP_KEY) ?? '{}').state;

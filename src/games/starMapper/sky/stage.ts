@@ -18,7 +18,8 @@ import {
   type Vec3,
 } from './astro';
 import type { SkyFigure } from './figure';
-import type { Point } from './frame';
+import { figurePicture } from '../pictures';
+import { applySimilarity, fitSimilarity, toPoint, type Point } from './frame';
 
 const RAD = Math.PI / 180;
 
@@ -58,9 +59,42 @@ export function fovFor(radius: number, { width, height, top }: Stage): number {
   return upright ? clamp(fov, 48, 84) : clamp(fov, 40, 66);
 }
 
+/** How near the screen's side a figure's picture comes. */
+const SIDE = 6;
+/** Along the edge of a picture's box, in shares of it, with the corners cut, where no figure reaches. */
+const EDGE: readonly Point[] = [
+  [0, 0.15],
+  [0, 0.85],
+  [1, 0.15],
+  [1, 0.85],
+  [0.15, 0],
+  [0.85, 0],
+  [0.15, 1],
+  [0.85, 1],
+];
+
 /** The camera under which the figure stands on its own stars. */
-export const homeOf = ({ centre, radius }: SkyFigure, stage: Stage): Camera =>
+export const facing = ({ centre, radius }: SkyFigure, stage: Stage): Camera =>
   cameraFacing(centre, fovFor(radius, stage));
+
+/** The same, far enough back for the whole picture. */
+export function homeOf(figure: SkyFigure, stage: Stage): Camera {
+  const home = facing(figure, stage);
+  const place = figurePicture(figure.id, true)?.place;
+  if (!place) return home;
+  const stars = figure.stars.map(onStage(home, stage)).map(toPoint);
+  const onStars = fitSimilarity(figure.plane, stars);
+  const [left, top, width, height] = place;
+  const middle = stage.width / 2;
+  const reach = Math.max(
+    ...EDGE.map(([x, y]) => {
+      const [across] = applySimilarity(onStars, [left + x * width, top + y * height]);
+      return Math.abs(across - middle);
+    }),
+  );
+  const back = Math.max(1, reach / (middle - SIDE));
+  return { ...home, fov: (2 * Math.atan(Math.tan((home.fov * RAD) / 2) * back)) / RAD };
+}
 
 /** Where a direction is on the stage. */
 export function onStage(

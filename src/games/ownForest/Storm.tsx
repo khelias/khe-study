@@ -15,12 +15,12 @@ import { clamp } from '../../utils/clamp';
 import { callOut } from './calls';
 import { member } from './cast';
 import { Fitted } from './Fitted';
-import { onButton, useEnd, useHidden, useSaid, useStuck } from './go';
+import { AFTER_CALL, onButton, useEnd, useHidden, useSaid, useStuck } from './go';
 import { GainContext, useDealt, useGoesWrong, MissContext } from './Help';
 import { breaksAt, dealStorm, homesOf, OUTSIDE } from './homes';
 import { onGround, THING_AT } from './layout';
 import { homeOf } from './pages';
-import { look, thingDrawing, useLoaded } from './pictures';
+import { everyLook, look, thingDrawing, useLoaded } from './pictures';
 import {
   EndCard,
   Ground,
@@ -53,14 +53,7 @@ export const Storm: React.FC<DeedProps & { id: ForestAnimal; step: number; first
     (all) => all,
   );
   const ready = useLoaded(
-    () => [
-      thingDrawing('oldtree-hollow', season),
-      ...who.flatMap((one) => [
-        look(one, season),
-        look(one, season, 'left'),
-        look(one, season, 'right'),
-      ]),
-    ],
+    () => [thingDrawing('oldtree-hollow', season), ...who.flatMap((one) => everyLook(one, season))],
     [season],
   );
   return (
@@ -102,7 +95,7 @@ const Outside: React.FC<
   const left = who.filter((one) => !home[one]);
   const all = left.length === 0;
   const stuck = useStuck(`${left.length} ${held ?? ''} ${chosen ?? ''}`, all, 10_000);
-  const ended = useEnd(all, onHelped, soundEnabled, 2600);
+  const ended = useEnd(all, onHelped, soundEnabled, 2600, AFTER_CALL);
   const gain = useContext(GainContext);
 
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');

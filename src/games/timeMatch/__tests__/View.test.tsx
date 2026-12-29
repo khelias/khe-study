@@ -5,7 +5,10 @@ import { usePlaySessionStore } from '../../../stores/playSessionStore';
 import type { TimeMatchProblem } from '../../../types/game';
 import { TimeMatchView } from '../View';
 
-vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
+vi.mock('../../../engine/audio', () => ({
+  playSound: vi.fn(),
+  playMoment: vi.fn(),
+}));
 vi.mock('../../../components/world/pictureSet', async (original) => ({
   ...(await original<object>()),
   pictureSet: () => ({ fetch: () => [], image: () => undefined, useReady: () => true }),

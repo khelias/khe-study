@@ -527,7 +527,7 @@ function bite(world: Meadow, task: SnakeTask, apple: Apple, rng: RngFunction): H
 /** Moves everything on by `dt`; says what happened, in its order. */
 export function step(
   world: Meadow,
-  { tasks, level }: MathSnakeProblem,
+  { tasks, level, endless }: MathSnakeProblem,
   dt: number,
   aim: Aim,
   rng: RngFunction,
@@ -548,7 +548,7 @@ export function step(
         world.task++;
         deal(world, HUNGRY.next, rng);
         happened.push({ what: 'deal' });
-      } else world.over = true;
+      } else if (!endless) world.over = true;
     }
   }
 

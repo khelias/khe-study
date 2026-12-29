@@ -1,5 +1,6 @@
 /** The run's pictures, drawn by `art/run.py`: one unit is the run's own. */
 import { pieceBox as oakBox, pieceUrl as oakUrl } from '../../components/oak/pictures';
+import { cellOf, frameAt, stripOf, type Act } from '../../engine/alive';
 import { byName, pictureSet } from '../../components/world/pictureSet';
 import type { ShapeDashNamedShape } from '../../types/game';
 import places from './art/places.json';
@@ -7,7 +8,7 @@ import places from './art/places.json';
 export type PieceName = keyof typeof places;
 
 const URLS = byName(
-  import.meta.glob<string>('./art/*.webp', {
+  import.meta.glob<string>('./art/*.{webp,avif}', {
     eager: true,
     query: '?url&no-inline',
     import: 'default',
@@ -49,6 +50,33 @@ function draw(
  */
 export const drawPiece = (ctx: CanvasRenderingContext2D, name: PieceName, x = 0, y = 0): boolean =>
   draw(ctx, URLS[name] ?? '', places[name], x, y);
+
+/** How far a stride takes it over the boards, and in how many frames. */
+export const { frames: FRAMES, goes: BOUND = 1 } = stripOf(places.run);
+
+/** Draws one frame of a piece that has a grid of them. */
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  name: 'run' | 'wait',
+  frame: number,
+  y = 0,
+): void {
+  const picture = RUN.image(URLS[name] ?? '');
+  if (!picture) return;
+  const [left = 0, top = 0, width = 0, height = 0]: readonly number[] = places[name];
+  const { column, row, across, down } = cellOf(stripOf(places[name]), frame);
+  const [wide, high] = [picture.naturalWidth / across, picture.naturalHeight / down];
+  ctx.drawImage(picture, column * wide, row * high, wide, high, left, y + top, width, height);
+}
+
+/** Draws the squirrel, or a friend, as it waits: `ms` into what it does. */
+export const drawWaiting = (
+  ctx: CanvasRenderingContext2D,
+  act: Act,
+  seed: number,
+  ms: number,
+  y = 0,
+): void => drawFrame(ctx, 'wait', frameAt(stripOf(places.wait), act, seed, ms), y);
 
 /** Draws a piece of the squirrel's oak, where the run ends. */
 export const drawOak = (

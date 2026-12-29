@@ -199,7 +199,7 @@ export const outOfReach = (page: Page, controls: string, leastWidth = 0) =>
 /** Changes the task on screen, for one that no seed is known to give (dev server only). */
 export const changeProblem = (page: Page, change: Record<string, unknown>) =>
   page.evaluate(async (over) => {
-    const path = '/study/src/stores/playSessionStore.ts';
+    const path = '/src/stores/playSessionStore.ts';
     const { usePlaySessionStore } = (await import(/* @vite-ignore */ path)) as {
       usePlaySessionStore: {
         getState: () => { problem: object; setProblem: (problem: object) => void };
@@ -214,7 +214,7 @@ export const promptBox = (page: Page) =>
   page.getByTestId('world-prompt').evaluate((pill) => {
     const box = pill.getBoundingClientRect();
     const covered = Array.from(
-      document.querySelectorAll('[data-tip] button, [data-testid="hint-lamp"]'),
+      document.querySelectorAll('[data-tip] button, [data-testid="hint-lamp"], .lalli-cast button'),
     )
       .map((button) => button.getBoundingClientRect())
       .some(
@@ -265,4 +265,10 @@ export async function checkEveryScreen(page: Page, controls: string, what: strin
 export async function takeHint(page: Page, id: string): Promise<void> {
   await page.getByTestId('hint-lamp').click();
   await page.getByTestId(`hint-take-${id}`).click();
+}
+
+/** The first touch in Kujundite jooks, for which the run waits under the hand. */
+export async function setOff(page: Page): Promise<void> {
+  await expect(page.getByTestId('first-move')).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId('shape-dash-touch').click();
 }

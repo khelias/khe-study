@@ -1,5 +1,5 @@
 /**
- * The album, opened from home: the camps that are full, to be looked at; every achievement, faint until it is earned, where a tap says what
+ * The album, opened from home: the songs the child kept; the camps that are full, to be looked at; every achievement, faint until it is earned, where a tap says what
  * it takes; then the stickers that games gave before the camps, each saying where and when it came from.
  */
 
@@ -17,6 +17,7 @@ import { localDay, previousDay } from '../../meta/path';
 import { AppModal, AppModalHeader, Page } from '../../components/shared';
 import { AchievementSticker, Sticker } from '../../components/stickers/Sticker';
 import { breakable, gameTitle, stickerName } from '../menu/gameTitle';
+import { MySongs } from './MySongs';
 
 const TILTS = [-4, 3, -2, 4, -3, 2];
 const gridClass = 'grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-5';
@@ -56,6 +57,7 @@ export const AlbumScreen: React.FC = () => {
 
   return (
     <Page title={formatText(t.album.title)} back={{ to: '/', label: formatText(t.album.back) }}>
+      <MySongs />
       {full.length > 0 && (
         <section aria-labelledby="album-camps" className="mb-9">
           {heading(t.album.camps, `${full.length} / ${CAMP_PLACES.length}`, 'album-camps')}

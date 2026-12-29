@@ -12,7 +12,7 @@ const heap = (page: Page, correct: boolean) =>
   page.locator(`[data-testid^="race-"][data-qa-correct="${correct}"]:enabled`).first();
 
 async function openRace(page: Page, seed = 3): Promise<void> {
-  await page.goto(`/study/games/compare-sizes?seed=${seed}`);
+  await page.goto(`/games/compare-sizes?seed=${seed}`);
   await expect(page.getByTestId('world-stage')).toHaveAttribute('data-ready', 'true', {
     timeout: 10_000,
   });

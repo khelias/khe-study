@@ -1,6 +1,6 @@
 import { expect, SCREENS, seedForPlay, test, type Page } from './fixtures';
 
-const SPRINT = '/study/games/multiplication-fact-drill-1-5?seed=3';
+const SPRINT = '/games/multiplication-fact-drill-1-5?seed=3';
 const sum = (page: Page) => page.getByTestId('race-sum');
 const squirrel = (page: Page) => page.getByTestId('race-squirrel');
 

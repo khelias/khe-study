@@ -6,8 +6,16 @@ Workspace-wide rules (push, review, docs, estate ADRs) are in [khe-workspace
 Lallipall: small educational games for the Estonian curriculum (reading,
 math, logic, memory) with two axes of difficulty (per-mechanic
 level, per-skill mastery), rounds with three lives of their own, stars
-and levels, and several learners on one device. Live at games.khe.ee/study/. `ARCHITECTURE.md` has
+and levels, and several learners on one device. Live at lallipall.ee;
+games.khe.ee/study/ sends visitors there. `ARCHITECTURE.md` has
 the detail; `ROADMAP.md` the phases.
+
+## Before changing a game
+
+Read its page in [`docs/games/`](docs/games/README.md) first, and change the page in the same commit:
+the idea and what must not break, the levels, what was tried and what children did, the next steps.
+The workspace's skill `game-step` says how a game is taken one step further.
+No child's name, age or kinship goes into a page.
 
 ## Stack
 
@@ -24,8 +32,7 @@ The app leaves the KHE family's look and frame
 ([estate ADR-035](https://github.com/khelias/khe-architecture/blob/main/decisions/035-family-shell-and-design-check-with-its-exceptions.md)
 point 17): no KHE header, its own name, mark and type, light only
 ([ADR 0009](docs/decisions/0009-nupukas-one-lit-shell.md)). Links to khe.ee
-are in `src/components/SiteLinks.tsx`, at the foot of the picker and the
-parent's page.
+are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
 
 - The values are custom properties on `:root` in `src/index.css` (`--paper`,
   `--surface`, `--ink`, `--sun` and the rest), exposed through `@theme inline`
@@ -35,8 +42,12 @@ parent's page.
   state, never an accent; `--sun` is the one thing to press next.
 - Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`),
   `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
-  one, `/album`, `/parent`. A child's screens hold only what a child
+  one, `/album` (the kept songs first), `/parent`; any other address goes home. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
+- A parent's pages for a search engine (`/oppemangud/` and one a subject, ADR 0009 point 9) are
+  `src/pages/`, outside the app and Estonian only. A class's line there says what its start level asks, so a
+  change of a ladder or of `startLevels.ts` changes it in `topics.ts`; a new page also goes into
+  `public/sitemap.xml` and gets its picture by `npx playwright test -c art/pages.config.ts`.
 - The ball of the game for fun is the app's own character (ADR 0009 point 8, with where he is not):
   `src/components/lallipall/` shows him in the camp, on the raft, at a round's end and on the error page. What
   home's panel says is said by him, so its words are "we" and "our". The logo, the icons and the share picture
@@ -59,8 +70,8 @@ parent's page.
   palette and dash rules. `@khelias/ui` is here only for this check, pinned
   exactly.
 - The analytics consent banner is khe-sites', loaded unstamped from the
-  games.khe.ee root (`/assets/analytics-consent.js` in `index.html`, kept out of
-  the bundle by `vite-ignore`), proxied to games.khe.ee by the dev server and
+  root of lallipall.ee, which serves the same file (`/assets/analytics-consent.js` in `index.html`, kept out of
+  the bundle by `vite-ignore`), proxied from games.khe.ee by the dev server and
   stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import;
   `src/index.css` shows it on home only
   ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
@@ -74,13 +85,17 @@ harakas (`compare_sizes`), Peitus (`sentence_logic`), Keera kella
 snake bindings), Sõnakosk (`word_cascade`), Võidujooks (the eight
 `fact_drill` bindings), Roborada (`robo_path`), Klotsipildid (`shape_shift`, whose blocks are SVG), and Sõnameister, Silbimeister and
 Tähedetektiiv, which share one place, the squirrel's oak
-(`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
+(`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, Öine metsakoor (`forest_choir`), a dark clearing
+where the child finds by ear who calls, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Lenda, Lallipall! (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
 scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
 `node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
-moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a strip of frames
-(`art/alive.py`, `Alive`), with one for each way it goes. They
+moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
+joints (`art/joints.py`, `Alive`), with one for each way it goes, and `-fly` for a bird on the wing. An animal has two voices:
+its real one, a cleaned recording (`src/components/animals/voices/`, cut by `art/voices.py`), wherever it is an animal (a
+camp, Oma mets, Öine metsakoor), and a note of `art/sounds.py` in Laulurong, Haraka mälumäng and Lallipall. One without a clean recording
+only hops. No new sound goes live before it was measured beside those in use and the operator heard it. They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -94,8 +109,8 @@ in the locales need a source in
 What Oma mets says of an animal
 needs its source beside it in `src/curriculum/packs/nature/`, and its voice is a recording with its
 licence in `art/voices.py`; the forest and its book are
-`forest` beside `meta` in the learner's profile (store v18). Lallipall's recordings and likeness are not under
-the MIT licence (`LICENSE`).
+`forest` beside `meta` in the learner's profile (store v18). The repo is all rights reserved, no longer MIT (`LICENSE`): a new picture, sound or text by
+others needs a licence that allows a paid app, and its text in `public/licenses/`.
 A treasure's folk name
 needs its `folkSource` in `treasures.ts`. A change of the easy figures' stars needs `art/stars.json`
 and their pictures anew (`stage.test.ts` compares them).
@@ -151,12 +166,13 @@ src/
   i18n/         type-safe translations: useTranslation.tsx, locales/et.ts, en.ts
   stores/       gameStore (persistent), playSessionStore (per play)
   offline/      the service worker, its kill-switch, build plugin and registration
-  hooks/ utils/ types/ diagnostics/
+  hooks/ utils/ types/
 docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 the dark theme that ended, 0005 rounds and
                 progress per learner, 0006 the backend language,
                 0007 the immersive play area and WebGL, 0008 the lit world,
                 0009 the shell in it
+docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes the app's sounds, all by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-solutions.mjs
@@ -218,12 +234,14 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   either, nor in Sild a log or in Laulurong a singer taken back, and one gap in
   Sild costs one at most. Against the magpie a
   lost board costs a life, and two that are no pair cost none. The run's
-  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks and hat are the learner's `ball` (store v19). In Kaalud
-  only too heavy a load costs a life. Võidujooks has no
+  nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Öine metsakoor a wrong animal costs one, once a task.
+  In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
+  In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21), and the food for the camp is `food` (store v22). In Kaalud
+  only too heavy a load costs a life. A game with `endless` in its registry entry (Numbrimadu, Võidujooks, Sõnakosk) can be played without an end at `?endless`,
+  where the task's level follows the answers (`src/engine/climb.ts`) and the learner's own level never moves. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong
   stone costs a leap back. A board of ships won with the free cones alone moves
-  no level. The path's first game has no sums (`GameConfig.sums`) and one of the
+  no level. From the second set on the path's third place is `free`, the child's own pick, which only a round begun from `/choose?path=<slot>` fills. In Laulurong a slip in the song to repeat (grade 2 on) costs no life. The path's first game has no sums (`GameConfig.sums`) and one of the
   three has them at most, but for a focus. What the first-move hand has shown is
   `meta.movesShown` (store v16).
 
@@ -247,12 +265,20 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
    `src/games/__tests__/registryContract.test.ts` fails on a `case` label or a
    `===` / `!==` comparison naming a game id or problem type elsewhere, except in
    the files on its `COMPARISON_ALLOWLIST`.
-7. The app is served at `/study/`: `PRODUCT_ROOT` in `src/theme/productRoot.ts`
-   is the `base` in `vite.config.js` and the `basename` on `BrowserRouter` in
-   `src/main.tsx`, trailing slash included, because `/study` is outside the
-   worker's scope. `public/manifest.webmanifest` repeats the path. Routing
-   refactors keep them together. The dev server is at
-   `http://localhost:5173/study/`.
+7. The app is served at the root of lallipall.ee: `base` in `vite.config.js`,
+   `BrowserRouter` takes `import.meta.env.BASE_URL`, and the manifest's paths
+   are relative. `VITE_APP_ROOT=/study/` still builds it for the old address,
+   the way back; what differs is `MOVED` (`src/site.ts`) and
+   `src/move/htmlPlugin.ts`. The dev server is at `http://localhost:5173/`.
+
+## The move to lallipall.ee
+
+Progress is in `localStorage`, which belongs to the address, so it travels after
+the `#` of a redirect, which no server sees (`src/move/`). The page that sends
+it, `handover/index.html` (published as `study/` by
+`scripts/build-handover.ts`, with the kill-switch as `sw.js`), deletes nothing. A home-screen icon on an
+iPhone or iPad is carried by copy and paste (the parent view). `e2e/move.spec.ts`
+runs both addresses as two origins in Chromium and WebKit.
 
 ## Installed app
 
@@ -268,7 +294,8 @@ and fall back to the saved page, also when the files a new page names do not
 arrive within three seconds. A new worker takes over as soon as it has
 saved the whole build, without reloading a running game, so the next start
 opens the new build. `npm run test:e2e` builds production itself for
-`e2e/offline.spec.ts`, served by `e2e/server.ts` on port 4263.
+`e2e/offline.spec.ts` and `move.spec.ts`, served by `e2e/server.ts` on ports
+4263-4265.
 
 ### Kill-switch
 
@@ -284,7 +311,8 @@ normal build.
 ## Deployment
 
 Push to main runs lint, typecheck and unit tests on a GitHub-hosted runner,
-then builds and commits `dist/` to the branch `site`, as `study/`, through
+then builds the app and the old address's page and commits them to the branch
+`site`, as `lallipall/` and `study/`, through
 khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
 deploy. The homelab looks at that branch every two minutes and serves it
 ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).
@@ -295,7 +323,7 @@ point 5).
 E2E runs only in CI. No runtime server; backend and sync are ROADMAP
 Phase 2.
 
-What this repo publishes on `games.khe.ee/study/` is also copied hourly to
+What this repo publishes is also copied hourly to
 the Cloudflare edge fallback ([estate ADR-016](https://github.com/khelias/khe-architecture/blob/main/decisions/016-static-fallback-at-the-edge.md)), which serves it when the
 homelab is down, so it must be fit for a third-party host.
 

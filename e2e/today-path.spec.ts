@@ -11,16 +11,21 @@ import {
   type Page,
 } from './fixtures';
 import { APP_KEY, GAME_CONFIG } from '../src/games/data';
-import { CAMPS, createCamps } from '../src/meta/camps';
+import { CAMP_PLACES, CAMPS, createCamps } from '../src/meta/camps';
+import { NO_GUESTS } from '../src/meta/guests';
 import { localDay } from '../src/meta/path';
 
 function seedLearner(
   page: Page,
   meta: Record<string, unknown>,
-  { camps = createCamps(), play = false }: { camps?: unknown; play?: boolean } = {},
+  {
+    camps = createCamps(),
+    guests = NO_GUESTS,
+    play = false,
+  }: { camps?: unknown; guests?: unknown; play?: boolean } = {},
 ) {
   const base = learnerProfile('Mia', 'mia');
-  const learner = { ...base, meta: { ...base.meta, ...meta }, camps };
+  const learner = { ...base, meta: { ...base.meta, ...meta }, camps, guests };
   const state = { learners: [learner], activeLearnerId: 'mia', activeLearnerProfile: learner };
   return (play ? seedForPlay : seedStore)(page, state, { once: true });
 }
@@ -61,7 +66,7 @@ test.describe('phone', () => {
       },
       { play: true },
     );
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Lallipall' })).toBeVisible();
     await expect(page.getByTestId('path-slot-0')).toHaveAttribute('data-state', 'done');
     await expect(page.locator('[data-camp-thing]')).toHaveCount(0);
@@ -100,10 +105,10 @@ test.describe('phone', () => {
     page,
   }) => {
     await seedLearner(page, {}, { camps: FULL_SUMMER });
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('camp-full')).toContainText('Meie laager on valmis!');
     await pressMain(page, 'Sõida edasi');
-    await expect(page).toHaveURL(/\/study\/map$/);
+    await expect(page).toHaveURL(/\/map$/);
     await expect(page.getByTestId('map')).toHaveAttribute('data-sailing', 'false', {
       timeout: 10_000,
     });
@@ -119,6 +124,86 @@ test.describe('phone', () => {
     await expect(page.getByRole('heading', { name: 'Minu kleepsud' })).toBeVisible();
   });
 
+  /** The second game of a set is next, and the third is the child's own pick. */
+  const seedFree = (page: Page) =>
+    seedLearner(
+      page,
+      {
+        path: {
+          day: localDay(Date.now()),
+          slots: [
+            { gameId: 'balance_scale', done: true },
+            { gameId: 'letter_match', done: false },
+            { gameId: 'pattern', done: false, free: true },
+          ],
+        },
+      },
+      { camps: { ...createCamps(), sets: 1 }, play: true },
+    );
+
+  test("the free place is reached by a round's end button and filled by the game the child picks", async ({
+    page,
+  }) => {
+    test.slow();
+    await seedFree(page);
+    await page.goto('/');
+    await expect(page.getByTestId('path-slot-2')).toContainText('Vali ise!');
+    await playNext(page);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    const progress = page.getByTestId('round-end').getByTestId('path-progress');
+    await expect(progress.locator('[data-state="done"]')).toHaveCount(2, { timeout: 5_000 });
+
+    await pressMain(page, 'Vali ise!');
+    await expect(page).toHaveURL(/\/choose\?path=2/);
+    await expect(page.getByRole('heading', { name: 'Vali ise!' })).toBeVisible();
+    await page.getByRole('button', { name: /^Tähedetektiiv/ }).click();
+    await expect(page).toHaveURL(/letter-match\?path=2/);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await expect(progress).toContainText('Nüüd saad laagrisse uue asja valida!', {
+      timeout: 5_000,
+    });
+  });
+
+  test('playing the same game again leaves the free place open', async ({ page }) => {
+    test.slow();
+    await seedFree(page);
+    await page.goto('/');
+    await playNext(page);
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await page.getByRole('button', { name: 'Mängi uuesti' }).click({ timeout: 10_000 });
+    await answerLetterMatch(page, LETTER_MATCH_ROUND);
+    await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
+    await page.goto('/');
+    await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
+    await playNext(page);
+    await expect(page).toHaveURL(/\/choose\?path=2/);
+  });
+
+  test('a guest is asked over to the full camps and stands there after a reload', async ({
+    page,
+  }) => {
+    const things = Object.fromEntries(
+      CAMP_PLACES.map((place) => [place, [...CAMPS[place].small, CAMPS[place].big]]),
+    );
+    await seedLearner(
+      page,
+      {},
+      { camps: { ...createCamps(), things, at: 3 }, guests: { here: [], owed: 1 } },
+    );
+    await page.goto('/');
+    const sheet = page.getByTestId('camp-pick');
+    await expect(sheet).toContainText('Kelle kutsume külla?');
+    await sheet.getByRole('button').first().click();
+    await expect(sheet).toHaveCount(0, { timeout: 6_000 });
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
+
+    await page.getByRole('link', { name: 'Kleepsud' }).click();
+    await page.getByRole('link', { name: 'Merelaager' }).click();
+    await expect(page.locator('[data-camp-guest]')).toHaveCount(1);
+  });
+
   test('stickers of the time before the camps are picks now, and stay in the album', async ({
     page,
   }) => {
@@ -128,7 +213,7 @@ test.describe('phone', () => {
       earnedAt: index + 1,
     }));
     await seedLearner(page, { album }, { camps: null });
-    await page.goto('/study/');
+    await page.goto('/');
     const sheet = page.getByTestId('camp-pick');
     await expect(sheet).toBeVisible();
     // Another child gets to its own camp without picking for this one.
@@ -152,7 +237,7 @@ test.describe('desktop', () => {
 
   test("a parent's focus behind the PIN changes the path", async ({ page }) => {
     await seedLearner(page, {});
-    await page.goto('/study/');
+    await page.goto('/');
     await expect(page.getByTestId('path-slot-2').locator('[data-thing]')).toBeVisible();
     // Without a focus the day begins with no sums, and has them once at most.
     const own = (await storedPath(page)).map((id) => !!GAME_CONFIG[id]?.sums);

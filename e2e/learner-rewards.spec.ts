@@ -21,7 +21,7 @@ test('two learners keep their own stars and themes', async ({ page }) => {
     activeLearnerId: 'mari',
     activeLearnerProfile: mari,
   });
-  await page.goto('/study/');
+  await page.goto('/');
 
   await page.getByRole('button', { name: 'Tähti 100' }).click();
   await page.getByRole('button', { name: 'Osta taust Meri, hind 30 tähte' }).click();
@@ -44,14 +44,14 @@ test('two learners keep their own stars and themes', async ({ page }) => {
 
 test('the shop gives free stars only while the demo switch is on', async ({ page }) => {
   await seedStore(page, { stars: 3 }, { once: true });
-  await page.goto('/study/');
+  await page.goto('/');
 
   await page.getByRole('button', { name: 'Tähti 3' }).click();
   await expect(page.getByRole('heading', { name: 'Taustad' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Lisa 50 tähte/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await page.goto('/study/parent');
+  await page.goto('/parent');
   const demo = page.getByRole('switch', { name: 'Tasuta tähed poes' });
   await expect(demo).toHaveAttribute('aria-checked', 'false');
   await demo.click();
@@ -64,6 +64,6 @@ test('the shop gives free stars only while the demo switch is on', async ({ page
   await expect(page.getByRole('button', { name: 'Tähti 53' })).toBeVisible();
 
   // The switch belongs to the device: a reload keeps it.
-  await page.goto('/study/parent');
+  await page.goto('/parent');
   await expect(demo).toHaveAttribute('aria-checked', 'true');
 });

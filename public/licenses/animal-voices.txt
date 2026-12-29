@@ -1,10 +1,10 @@
-The voices of the forest animals in Oma mets are cut from these recordings. Each was shortened, its
-background was turned down and its loudness evened. The red deer's cut is under the licence of its recording.
+The voices of the animals are cut from these recordings. Each was shortened, its
+background taken out, its harsh top turned down, its speed and loudness changed. The red deer's cut is under the licence of its recording.
 
-bear
-  NPS & MSU Acoustic Atlas / Jennifer Jerrett
-  public domain
-  https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3
+beaver
+  Andrejus Gaidamavičius
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/6918647886
 
 boar
   Patrascu Lucian-Marius
@@ -61,10 +61,20 @@ lynx
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   https://www.gbif.org/occurrence/6185364128
 
+marten
+  Yves Bas
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/4535985021
+
 moose
   Linda Lötjönen
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   https://www.gbif.org/occurrence/4908932979
+
+otter
+  Patrascu Lucian-Marius
+  CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  https://www.inaturalist.org/observations/188752225
 
 owl
   Alison JC Brown
@@ -86,6 +96,11 @@ roe-deer
   CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
   https://www.gbif.org/occurrence/3860074660
 
+rooster
+  Wich'yanan Limparungpatthanakij
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/3759659643
+
 squirrel
   Slaven Kljucanin
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
@@ -97,9 +112,9 @@ tit
   https://commons.wikimedia.org/wiki/File:Parus_major.ogg
 
 wolf
-  Retron at English Wikipedia
-  public domain
-  https://commons.wikimedia.org/wiki/File:Rallying.ogg
+  p_stipticus
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  https://www.gbif.org/occurrence/6422910487
 
 woodpecker
   Alison JC Brown

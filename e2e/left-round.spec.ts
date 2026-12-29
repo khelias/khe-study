@@ -20,7 +20,7 @@ async function pick(page: Page, game: string): Promise<void> {
 /** Leaves the game for the page it was picked on, and picks it again. */
 async function leaveAndComeBack(page: Page, game: string): Promise<void> {
   await goHome(page);
-  await expect(page).toHaveURL(/\/study\/choose/);
+  await expect(page).toHaveURL(/\/choose/);
   await pick(page, game);
 }
 
@@ -28,7 +28,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 test.beforeEach(async ({ page }) => {
   await seedForPlay(page);
-  await page.goto('/study/choose');
+  await page.goto('/choose');
 });
 
 test('a round left halfway goes on, and the list is where it was', async ({ page }) => {
@@ -41,7 +41,7 @@ test('a round left halfway goes on, and the list is where it was', async ({ page
   await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
 
   await page.getByTestId('round-end').getByRole('button', { name: 'Välju mängust' }).click();
-  await expect(page).toHaveURL(/\/study\/choose/);
+  await expect(page).toHaveURL(/\/choose/);
   await pick(page, 'Tähedetektiiv');
   await expect(goal(page)).toContainText('0/8');
 });
@@ -52,19 +52,19 @@ test('the list keeps its place, and a game from home goes home', async ({ page }
   const top = (await last.boundingBox())!.y;
   await last.click();
   await goHome(page);
-  await expect(page).toHaveURL(/\/study\/choose/);
+  await expect(page).toHaveURL(/\/choose/);
   expect(Math.abs((await last.boundingBox())!.y - top)).toBeLessThan(2);
 
-  await page.goto('/study/');
+  await page.goto('/');
   await playNext(page);
   await expect(page).toHaveURL(/\/games\//);
   await goHome(page);
-  await expect(page).toHaveURL(/\/study\/(\?|$)/);
+  await expect(page).toHaveURL(/\/(\?|$)/);
 });
 
 test('a new game shows its first move in place of a sheet', async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto('/study/games/word-builder');
+  await page.goto('/games/word-builder');
   await expect(page.getByTestId('first-move')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // The hand goes on from letter to letter until the word is laid.

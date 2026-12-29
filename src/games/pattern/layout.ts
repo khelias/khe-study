@@ -3,9 +3,10 @@
  * In the screen's pixels; `size` is a unit of the art's in them.
  */
 import type { Point } from '../../components/oak/layout';
-import { isLow, promptExtra } from '../../components/world/fit';
+import { isLarge, isLow, promptExtra } from '../../components/world/fit';
 import type { Room } from '../../components/world/WorldFrame';
-import { CARS } from '../../engine/songTrain';
+import { HEIGHTS } from '../../engine/song';
+import { CARS, SINGERS } from '../../engine/songTrain';
 import { clamp } from '../../utils/clamp';
 
 /** The two clearings: the picture's size and its rails' half axes as seen. As LOOPS in `art/railway.py`. */
@@ -29,6 +30,13 @@ export const BUTTONS = 56;
 /** On a low screen the buttons take this much beside the singers, and the words this much over them. */
 export const BESIDE = 150;
 const WORDS = 40;
+/** What lies inside the rails at their far side begins this much under them, in units. */
+const INSIDE = 28;
+/** The tallest rider in units, and the line of right answers in a row with its gap. */
+const RIDER = 85;
+const LINE = 30;
+/** How large one of a family is beside its animal's usual size, by its height: the lower, the larger. */
+export const FAMILY_SIZES = [1.1, 0.98, 0.86, 0.73, 0.6] as const;
 
 interface Spread {
   left: number;
@@ -75,8 +83,7 @@ export const RAILS = {
 };
 
 /** Whether the words lie inside the rails. A window a little higher than wide can be low under the bar, but its ring is tall. */
-export const isLowRing = (safe: Room): boolean =>
-  isLow(safe) && safe.top + safe.height <= safe.width;
+const isLowRing = (safe: Room): boolean => isLow(safe) && safe.top + safe.height <= safe.width;
 
 export function layTrain(screen: { width: number; height: number }, safe: Room): TrainLayout {
   const { width: W, height: H } = screen;
@@ -123,7 +130,7 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
     low,
     words: {
       x: middle.x,
-      top: low ? middle.y - (b - 28) * size : safe.top + 8,
+      top: low ? middle.y - (b - INSIDE) * size : safe.top + 8,
       most: safe.width - 144,
     },
     buttons: low
@@ -131,6 +138,28 @@ export function layTrain(screen: { width: number; height: number }, safe: Room):
       : { x: middle.x, y: H - floor + BUTTONS / 2 + 14 },
   };
 }
+
+/**
+ * How far under the bar the line of right answers in a row may lie: over the train where the ring is
+ * tall, and inside the rails of a wide one, whose far side comes right up to the bar.
+ */
+export function streakFoot(
+  safe: Room,
+  screen: { width: number; height: number },
+  tallest = 1,
+): number {
+  const { loop, middle, size, low } = layTrain(screen, safe);
+  const far = middle.y - LOOPS[loop].b * size - safe.top;
+  if (loop === 'ring-tall')
+    return Math.min(90 + promptExtra(safe), far - RIDER * tallest * size - LINE);
+  const inside = far + INSIDE * size;
+  // On a low screen the words lie there already.
+  return low ? inside + WORDS : inside;
+}
+
+/** The same over a family, whose big one is taller. */
+export const familyFoot = (safe: Room, screen: { width: number; height: number }): number =>
+  streakFoot(safe, screen, FAMILY_SIZES[0]);
 
 /** Where on the screen, and which way, something `along` the rails goes. */
 export function onRails(
@@ -198,6 +227,93 @@ export function laySingers({ inside, low, buttons, loop }: TrainLayout, count: n
     };
   });
 }
+
+/** The board for a song of the child's own, the singers and the signs, in the screen's pixels. */
+export interface BoardLayout {
+  words: { x: number; top: number; most: number };
+  board: { x: number; y: number; width: number; height: number };
+  /** Round the places, inside the board. */
+  pad: number;
+  column: number;
+  row: number;
+  singers: Cell[];
+  signs: Point;
+  /** How wide the signs' room is, where they stand beside the board. */
+  beside: number | null;
+}
+
+/** The signs' row, and what is left between the parts. */
+const SIGNS = 84;
+const GAP = 14;
+const PAD = 8;
+/** On a low screen the singers and the signs stand in a column this wide. */
+const COLUMN = 212;
+
+export function layBoard(safe: Room): BoardLayout {
+  const low = isLow(safe);
+  const large = isLarge(safe);
+  const words = safe.top + 8;
+  const top = words + (low ? 38 : 48 + promptExtra(safe)) + GAP / 2;
+  const foot = safe.top + safe.height - 8;
+  if (low) {
+    const row = Math.min((foot - top - 2 * PAD) / HEIGHTS, 84);
+    const column = Math.min((safe.width - COLUMN - 3 * GAP - 2 * PAD) / CARS, row * 1.5);
+    const width = column * CARS + 2 * PAD;
+    const left = safe.left + (safe.width - width - GAP - COLUMN) / 2;
+    const d = 62;
+    const middle = left + width + GAP + COLUMN / 2;
+    const rows = 2;
+    return {
+      words: { x: left + width / 2, top: words, most: width },
+      board: { x: left, y: top, width, height: row * HEIGHTS + 2 * PAD },
+      pad: PAD,
+      column,
+      row,
+      singers: SINGERS.map((_, i) => ({
+        x: middle + ((i % 3) - 1) * d,
+        y: safe.top + 8 + (Math.floor(i / 3) + 0.5) * d,
+        d,
+      })),
+      signs: { x: middle, y: (safe.top + 8 + rows * d + foot) / 2 },
+      beside: COLUMN,
+    };
+  }
+  const wide = safe.width - 2 * PAD;
+  const d = Math.min((wide - 8) / SINGERS.length, large ? 100 : 62);
+  const column = Math.min((wide - 2 * PAD) / CARS, large ? 92 : 60);
+  const room = foot - top - d - SIGNS - 2 * GAP - 2 * PAD;
+  const row = Math.min(room / HEIGHTS, column * 1.35, large ? 84 : 62);
+  // What is left over goes between the parts.
+  const gap = GAP + Math.min((room - row * HEIGHTS) / 3, large ? 30 : 26);
+  const width = column * CARS + 2 * PAD;
+  const height = row * HEIGHTS + 2 * PAD;
+  const middle = safe.left + safe.width / 2;
+  const from = top + (gap - GAP);
+  return {
+    words: { x: middle, top: words, most: safe.width - 16 },
+    board: { x: middle - width / 2, y: from, width, height },
+    pad: PAD,
+    column,
+    row,
+    singers: SINGERS.map((_, i) => ({
+      x: middle + (i - (SINGERS.length - 1) / 2) * d,
+      y: from + height + gap + d / 2,
+      d,
+    })),
+    signs: { x: middle, y: from + height + 2 * gap + d + SIGNS / 2 },
+    beside: null,
+  };
+}
+
+/** The place and the height nearest to a point of the board. */
+export const cellAt = (
+  { column, row, pad }: Pick<BoardLayout, 'column' | 'row' | 'pad'>,
+  x: number,
+  y: number,
+): { place: number; height: number } => ({
+  place: clamp(Math.floor((x - pad) / column), 0, CARS - 1),
+  height: HEIGHTS - 1 - clamp(Math.floor((y - pad) / row), 0, HEIGHTS - 1),
+});
 
 /** The car of a waiting train that is near a point, or null. */
 export function carAt(layout: TrainLayout, x: number, y: number): number | null {

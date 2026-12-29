@@ -3,8 +3,9 @@
  * before a magpie flies off with it, and at the end both hoards are counted.
  */
 import React, { useEffect, useRef } from 'react';
-import { markFirst, useFirstMove } from '../../components/markFirst';
+import { markAsked, markFirst, useFirstMove } from '../../components/markFirst';
 import { Animal } from '../../components/animals/Animal';
+import { Squirrel } from '../../components/animals/Squirrel';
 import { Leaves } from '../../components/animals/Leaves';
 import { Magpie } from '../../components/animals/Magpie';
 import { OnClearing } from '../../components/oak/Clearing';
@@ -258,7 +259,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
           const { unit, stumps, squirrel, hoards } = layout;
           const counting = phase === 'counting';
           const over = hoards.floor - hoards.nut * 9.4;
-          const wrong = shared && race.grab !== answer;
+          const wrong = shared !== null && race.grab !== answer;
           return (
             <OnClearing layout={layout} layoutRef={layoutRef}>
               {!counting &&
@@ -271,14 +272,12 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     size={SIZE.stump * unit}
                   />
                 ))}
-              <Piece
-                key={wrong ? 'oops' : 'happy'}
-                name={wrong ? 'squirrel-oops' : 'squirrel-happy'}
+              <Squirrel
+                wrong={wrong}
+                cheers={shared !== null && !wrong}
                 x={counting ? hoards.left : squirrel.x}
                 y={counting ? over : squirrel.y}
                 size={SIZE.squirrel * unit}
-                act={shared && !wrong ? 'sing' : undefined}
-                className={shared && !wrong ? 'world-hop' : ''}
               />
               {!counting &&
                 SIDES.map((side) => {
@@ -289,7 +288,6 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                       <button
                         type="button"
                         data-testid={`race-${side}`}
-                        {...markFirst(first && flying && answer === side)}
                         data-qa-correct={import.meta.env.DEV ? answer === side : undefined}
                         aria-label={heapName(side)}
                         disabled={!flying}
@@ -301,7 +299,13 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                           top: face.y - 128 * unit,
                           height: 186 * unit,
                         }}
-                      />
+                      >
+                        {/* Higher up where the heap says its number, so that the hand does not lie on it. */}
+                        <span
+                          {...markFirst(first && flying && answer === side)}
+                          className={`absolute left-1/2 ${label ? 'top-[36%]' : 'top-1/2'}`}
+                        />
+                      </button>
                       <span aria-hidden className="pointer-events-none">
                         {covered ? (
                           <Animal
@@ -321,6 +325,7 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                             <Leaves x={face.x} y={face.y - 20 * unit} size={unit} />
                             {label && !shared && (
                               <span
+                                {...markAsked}
                                 className="world-say absolute z-50 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-0.5 font-bold leading-tight text-ink"
                                 style={{
                                   left: face.x,
@@ -365,9 +370,9 @@ export const CompareSizesView: React.FC<CompareSizesViewProps> = ({
                     <React.Fragment key={side}>
                       <span className="relative block h-6 w-8">
                         {side === 'left' ? (
-                          <Piece name="squirrel-happy" act="stand" x={14} y={23} size={0.34} />
+                          <Animal name="squirrel" act="stand" x={14} y={23} size={0.34} />
                         ) : (
-                          <Animal name="magpie-1" x={19} y={20} size={0.22} />
+                          <Animal name="magpie" act="stand" x={19} y={20} size={0.22} />
                         )}
                       </span>
                       <span>

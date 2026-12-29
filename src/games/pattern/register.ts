@@ -18,6 +18,7 @@ import type { PatternProblem } from '../../types/game';
 gameRegistry.register<PatternProblem>({
   id: 'pattern',
   round: { kind: 'tasks', size: FILLS + SWAPS },
+  record: 'echo',
   // All the trains lie in one problem.
   nextProblem: () => null,
   component: PatternView,

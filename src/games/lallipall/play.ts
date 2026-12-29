@@ -1,12 +1,21 @@
 /** A round of Lallipall as it goes on: which track, the throws made on it, and what comes after each. */
-import type { Hat } from '../../engine/lallipall';
-import type { Throw } from './stage/sim';
+import type { Flyer, Hat } from '../../engine/lallipall';
+import type { Sim, Throw } from './stage/sim';
 
 /**
- * He waits to be thrown (`aim`), is in the air (`fly`) or on his way home (`back`); then there is `joy`
- * over a cleared track, a new `hat`, or the track is `lost`.
+ * A throw: he waits for it (`aim`), is in the air (`fly`), waits in a frog's mouth to be pulled back once
+ * more (`again`) or on a crane's bill for a tap (`swing`), has stopped the time and waits to be shown where
+ * to go (`point`), and is on his way home (`back`).
  */
-export type Phase = 'aim' | 'fly' | 'back' | 'joy' | 'hat' | 'lost';
+export type Flight = 'aim' | 'fly' | 'again' | 'swing' | 'point' | 'back';
+/** Then there is `joy` over a cleared track, a `friend` who has come, a new `hat`, or the track is `lost`. */
+export type Phase = Flight | 'joy' | 'friend' | 'hat' | 'lost';
+/** He can be pulled back. */
+export const isAimed = (phase: string): boolean => phase === 'aim' || phase === 'again';
+const WAITS = { pull: 'again', tap: 'swing', point: 'point' } as const;
+/** What he waits for in the air, as a phase. */
+export const waitingFor = (waits: Sim['waits']): 'again' | 'swing' | 'point' | 'fly' =>
+  waits ? WAITS[waits] : 'fly';
 
 export interface Play {
   phase: Phase;
@@ -20,11 +29,17 @@ export interface Play {
   past: boolean;
   /** The hat this track has brought. */
   hat: Hat | null;
+  /** The track has been counted as cleared: laid again it is not counted twice. */
+  counted: boolean;
+  /** Whom the child throws, where it may choose. */
+  who: Flyer;
+  /** The last throw took no crate down. */
+  wasted: boolean;
   /** How many times a track was laid, which lays the field anew. */
   laid: number;
 }
 
-export const freshPlay = (turn: number, laid = 0): Play => ({
+export const freshPlay = (turn: number, laid = 0, who: Flyer = 'lalli'): Play => ({
   phase: 'aim',
   turn,
   throws: [],
@@ -32,12 +47,11 @@ export const freshPlay = (turn: number, laid = 0): Play => ({
   told: false,
   past: false,
   hat: null,
+  counted: false,
+  who,
+  wasted: false,
   laid,
 });
-
-/** A jump at a tick of the flight belongs to the last throw. */
-export const withJump = (throws: readonly Throw[], tick: number): Throw[] =>
-  throws.map((one, i) => (i === throws.length - 1 ? { ...one, jumps: [...one.jumps, tick] } : one));
 
 /** What comes once the crates have come to rest and he is home. */
 export const afterThrow = (left: number, made: number, most: number): 'joy' | 'aim' | 'lost' =>
@@ -49,10 +63,10 @@ export const afterThrow = (left: number, made: number, most: number): 'joy' | 'a
  */
 export function goOn(kept: Play, tracks: number): Play {
   if (!kept.told) return { ...kept, laid: kept.laid + 1 };
-  const cleared = kept.phase === 'joy' || kept.phase === 'hat';
+  const cleared = ['joy', 'friend', 'hat'].includes(kept.phase);
   const turn = cleared ? Math.min(kept.turn + 1, tracks - 1) : kept.turn;
   // The same track again still has the way it was shown.
-  return { ...freshPlay(turn, kept.laid + 1), past: !cleared && kept.past };
+  return { ...freshPlay(turn, kept.laid + 1, kept.who), past: !cleared && kept.past };
 }
 
 /** Throws each of two players has. */
@@ -68,7 +82,7 @@ export const winnerOf = ([green, red]: readonly [number, number]): 0 | 1 | null 
 
 /** A game for two. */
 export interface Match {
-  phase: 'aim' | 'fly' | 'back' | 'end';
+  phase: Flight | 'end';
   /** The place, and who began: both change from game to game. */
   game: number;
   throws: readonly Throw[];

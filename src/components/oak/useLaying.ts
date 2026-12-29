@@ -5,6 +5,7 @@ import {
   isFull,
   isLaid,
   keepRight,
+  layRight,
   putOn,
   revealNext,
   startLaying,
@@ -32,8 +33,11 @@ export interface LayingTask {
 interface State {
   uid: string;
   laying: Laying;
-  /** Nothing answers a touch from a full log until the next task, or until the blocks are back. */
-  stage: 'open' | 'landing' | 'right' | 'wrong';
+  /**
+   * Nothing answers a touch from a full log until the next task, or until the blocks are back. A
+   * lost round ends with the right answer `shown`.
+   */
+  stage: 'open' | 'landing' | 'right' | 'wrong' | 'shown';
   /** Blocks tried in vain. */
   tried: readonly string[];
 }
@@ -92,10 +96,15 @@ export function useLaying(
     setHeld({ ...now, stage: 'wrong', tried });
     playMoment('wrong', soundEnabled);
     answer.current(false);
-    timer.current = setTimeout(
-      () => setHeld({ ...now, laying: keepRight(now.laying), stage: 'open', tried }),
-      WRONG_MS,
-    );
+    timer.current = setTimeout(() => {
+      const laying = keepRight(now.laying);
+      const isLost = usePlaySessionStore.getState().round?.status === 'lost';
+      setHeld(
+        isLost
+          ? { ...now, laying: layRight(laying), stage: 'shown', tried }
+          : { ...now, laying, stage: 'open', tried },
+      );
+    }, WRONG_MS);
   };
 
   const move = (laying: Laying, { hinted = false } = {}): void => {

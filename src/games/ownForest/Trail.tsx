@@ -16,7 +16,7 @@ import { member } from './cast';
 import { useGoRng } from './Help';
 import { onGround, type ForestLayout } from './layout';
 import { movesOf } from './pages';
-import { look, useLoaded } from './pictures';
+import { everyLook, useLoaded } from './pictures';
 import { Print } from './Print';
 import { GAITS } from './prints';
 import {
@@ -33,7 +33,7 @@ import {
 import { layWide, alongEdge } from './things';
 import { CLEARINGS, layTrails, stepsOn, type Clearing, type Side, type Step } from './trails';
 import { about, nameOf, trailOf } from './words';
-import { useSaid, useStuck } from './go';
+import { AFTER_CALL, useSaid, useStuck } from './go';
 
 /** Milliseconds without a step until the next one glows, and for which something is said. */
 const STUCK = 8000;
@@ -79,10 +79,7 @@ export const Trail: React.FC<DeedProps & { id: ForestAnimal; step: number; first
   const [clearings] = useState(() => layTrails(id, level, step, rng));
   const [k, setK] = useState(0);
   const [over, setOver] = useState(false);
-  const ready = useLoaded(
-    () => [look(id, season), look(id, season, 'left'), look(id, season, 'right')],
-    [season],
-  );
+  const ready = useLoaded(() => everyLook(id, season), [season]);
   return (
     <>
       <Stage className="touch-none">
@@ -223,7 +220,7 @@ const Follow: React.FC<
     if (last) {
       onHelped();
       callOut(id, soundEnabled);
-      playMoment('roundEnd', soundEnabled, 0.5);
+      playMoment('roundEnd', soundEnabled, AFTER_CALL);
     } else playMoment('right', soundEnabled);
     const timer = setTimeout(onThrough, last ? 3000 : 700);
     return () => clearTimeout(timer);
@@ -370,6 +367,12 @@ const Follow: React.FC<
   );
   const start = go[0]!;
   const { dark } = YEAR[step]!;
+  /** The clearing it came from lies there until the next one has slid over it. */
+  const [left, setLeft] = useState(false);
+  const before = useMemo(
+    () => (k > 0 && !left ? alongEdge(layout, EDGES[k - 1]!, 0) : null),
+    [layout, k, left],
+  );
   const lensAt = lens && {
     x: clamp(lens.x, 58, size.width - 58),
     y: lens.y > 190 ? lens.y - 96 : lens.y + 96,
@@ -385,7 +388,15 @@ const Follow: React.FC<
       onPointerUp={leave}
       onPointerCancel={leave}
     >
-      <div className={`absolute inset-0 ${k > 0 ? FROM[clearing.from] : ''}`}>
+      {before && (
+        <div aria-hidden className="absolute inset-0 isolate">
+          <Ground dark={dark} layout={layout} season={season} things={before} />
+        </div>
+      )}
+      <div
+        className={`absolute inset-0 ${k > 0 ? FROM[clearing.from] : ''}`}
+        onAnimationEnd={(event) => event.target === event.currentTarget && setLeft(true)}
+      >
         <Ground dark={dark} layout={layout} season={season} things={things} />
         {marks.map((mark, i) => {
           const own = mark.role === 'go';

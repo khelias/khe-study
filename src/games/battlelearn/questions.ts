@@ -7,8 +7,8 @@ import { getPackItems } from '../../curriculum';
 import {
   MATH_BATTLELEARN_PACK,
   findTables,
-  getBattleLearnQuestionStage,
   getShipStories,
+  questionKindsAt,
   type BattleLearnCurriculumItem,
   type BattleLearnQuestionKind,
 } from '../../curriculum/packs/math/battlelearn';
@@ -17,7 +17,13 @@ import { factsAt, pairsOf, sumBandAt, tablesAt, type Pair } from '../../engine/n
 import { leastMet, nothingMet, type Rested } from '../../engine/rested';
 import { getRandom, randomInt, shuffle } from '../../engine/rng';
 import { getLocale, getTranslations } from '../../i18n/index';
-import type { BattleLearnProblem, BattleLearnQuestion, RngFunction } from '../../types/game';
+import { STAGE, type SchoolStage } from '../../learner/schoolStage';
+import type {
+  BattleLearnProblem,
+  BattleLearnQuestion,
+  GeneratorContext,
+  RngFunction,
+} from '../../types/game';
 import { fill } from '../../utils/fill';
 
 type Items = readonly BattleLearnCurriculumItem[];
@@ -197,19 +203,24 @@ function ask(kind: BattleLearnQuestionKind, items: Items, level: number, rng: Rn
   }
 }
 
-const pickKind = (items: Items, level: number, rng: RngFunction): BattleLearnQuestionKind =>
-  getRandom(getBattleLearnQuestionStage(items, level).questionKinds, rng)!;
-
 /** What waits to be asked again, or else the least met question of a kind. */
-function deal(items: Items, level: number, rng: RngFunction, rested: Rested): Asked {
+function deal(
+  items: Items,
+  level: number,
+  rng: RngFunction,
+  rested: Rested,
+  stage?: SchoolStage,
+): Asked {
+  const kinds = questionKindsAt(items, level, stage !== STAGE.kindergarten);
+  const pickKind = () => getRandom(kinds, rng)!;
   const namesOf = (one: Asked) => [questionName(one)];
   if (rested.anyDue) {
-    const any = () => ask(pickKind(items, level, rng), items, level, rng);
+    const any = () => ask(pickKind(), items, level, rng);
     const again = leastMet(any, namesOf, rested);
     if (rested.isDue(questionName(again))) return again;
   }
   // "How many ships?" has few numbers, so by the memory alone it would soon stay away: the kind is dealt first.
-  const kind = pickKind(items, level, rng);
+  const kind = pickKind();
   return leastMet(() => ask(kind, items, level, rng), namesOf, rested);
 }
 
@@ -227,14 +238,18 @@ function answersTo({ answer, slips = [] }: Asked, rng: RngFunction): string[] {
   return shuffle([...all], rng).map(String);
 }
 
-/** A question of the pack at a level, with its answers in the order they stand on the pier. */
+/**
+ * A question of the pack at a level, with its answers in the order they stand on the pier. A child of
+ * the kindergarten who does not read gets no word problem.
+ */
 export function dealQuestion(
   items: Items,
   level: number,
   rng: RngFunction,
   rested: Rested,
+  stage?: SchoolStage,
 ): BattleLearnQuestion {
-  const asked = deal(items, level, rng, rested);
+  const asked = deal(items, level, rng, rested, stage);
   const options = answersTo(asked, rng);
   const { prompt, shipsToCount, story } = asked;
   return {
@@ -262,11 +277,10 @@ export function generateBattleLearnQuestion(
   currentProblem: BattleLearnProblem,
   level: number,
   rng: RngFunction = Math.random,
-  contentPackId: string = MATH_BATTLELEARN_PACK.id,
-  rested: Rested = nothingMet(),
+  { contentPackId, rested = nothingMet(), stage }: GeneratorContext = {},
 ): BattleLearnProblem {
-  const items = getPackItems<BattleLearnCurriculumItem>(contentPackId);
+  const items = getPackItems<BattleLearnCurriculumItem>(contentPackId ?? MATH_BATTLELEARN_PACK.id);
   rested.note(questionName(currentProblem.question));
   // The uid stays, so the view keeps its board.
-  return { ...currentProblem, question: dealQuestion(items, level, rng, rested) };
+  return { ...currentProblem, question: dealQuestion(items, level, rng, rested, stage) };
 }

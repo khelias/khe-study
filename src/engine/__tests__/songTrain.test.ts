@@ -5,17 +5,23 @@ import {
 } from '../../curriculum/packs/math/pattern_sequences';
 import {
   CARS,
+  dealFamilies,
   dealSongs,
   FILLS,
+  HIDES_FROM,
   seatsOf,
   SINGERS,
   SWAPS,
+  THREE_HIDE_FROM,
   tunesFor,
+  withFamilies,
   withSinger,
   wrongCars,
   type FillTrain,
   type SwapTrain,
 } from '../songTrain';
+import { createRng } from '../rng';
+import { pitchOf } from '../song';
 import { dealt } from './dealt';
 
 const { items } = MATH_PATTERN_SEQUENCES_PACK;
@@ -81,5 +87,96 @@ describe('the song train', () => {
     expect(tunesFor(seats('kf------'), [ab, aab], ['bear', 'frog'])).toHaveLength(1);
     expect(tunesFor(seats('k-------'), [ab, aab], ['bear', 'frog'])).toHaveLength(2);
     expect(tunesFor(seats('kkk-----'), [ab, aab], ['bear', 'frog'])).toEqual([]);
+  });
+});
+
+const knownAt = (level: number) =>
+  items.filter(({ minLevel }) => minLevel <= level).map(({ cycle }) => cycle);
+
+describe('the families of an older child', () => {
+  const families = dealt((level, rng) => dealFamilies(level, { known: knownAt(level), all }, rng));
+
+  it('ask no pattern that a later level brings', () => {
+    families((trains, level) =>
+      trains.forEach(({ right }) => {
+        const parts = [...new Set(right)];
+        const asked = right.map((who) => parts.indexOf(who)).join('');
+        const met = knownAt(Math.max(level, 3)).map((cycle) =>
+          right.map((_, i) => cycle[i % cycle.length]).join(''),
+        );
+        expect(met).toContain(asked);
+      }),
+    );
+  });
+
+  it('are one animal each, another in each train, in as many sizes as it has parts', () => {
+    families((trains) => {
+      const whose = trains.map(({ right, cast }) => {
+        const parts = [...new Set(right)];
+        expect(Object.keys(cast!).sort()).toEqual([...parts].sort());
+        const notes = parts.map((part) => cast![part]!);
+        expect(new Set(notes.map(({ height }) => height)).size).toBe(parts.length);
+        const [who, ...others] = new Set(notes.map((note) => note.who));
+        expect(others).toEqual([]);
+        return who;
+      });
+      expect(whose[0]).not.toBe(whose[1]);
+    });
+  });
+
+  it('can be filled one way only, whichever pattern the child has in mind', () => {
+    families((trains) =>
+      trains.forEach((train) => {
+        const tunes = tunesFor(seatsOf(train), all, [...new Set(train.right)]);
+        expect(tunes.join()).toBe(train.right.join());
+      }),
+    );
+  });
+
+  it('are told apart by ear: at least a third lies between two of them', () => {
+    families((trains) =>
+      trains.forEach(({ cast }) => {
+        const pitches = Object.values(cast!)
+          .map((note) => pitchOf(note))
+          .sort((a, b) => a - b);
+        pitches.slice(1).forEach((pitch, i) => {
+          expect(pitch - pitches[i]!).toBeGreaterThanOrEqual(3);
+        });
+      }),
+    );
+  });
+
+  it('are seen before one hides: two sizes, then three, and under leaves two before three', () => {
+    families(([one, other], level) => {
+      const sizes = [one, other].map(({ right }) => new Set(right).size);
+      expect(one.hidden).toBeUndefined();
+      if (level < HIDES_FROM) {
+        expect(sizes).toEqual([2, 3]);
+        expect(other.hidden).toBeUndefined();
+      } else {
+        expect(sizes).toEqual([3, level < THREE_HIDE_FROM ? 2 : 3]);
+        expect(other.hidden).toBe(true);
+      }
+    });
+  });
+
+  it('come with everyone of them on the train, so that each is met before one is asked for', () => {
+    families((trains) =>
+      trains.forEach((train) => {
+        const met = seatsOf(train).filter(Boolean);
+        expect(new Set(met).size).toBe(new Set(train.right).size);
+      }),
+    );
+  });
+
+  it('take the place of the last trains to fill, and of no other', () => {
+    const tasks = dealSongs(5, cyclesFor(items, 5), all, createRng(1));
+    const trains = dealFamilies(5, { known: knownAt(5), all }, createRng(1));
+    expect(withFamilies(tasks, trains)).toEqual([
+      ...tasks.slice(0, 2),
+      ...trains,
+      ...tasks.slice(FILLS),
+    ]);
+    expect(withFamilies(tasks, [])).toEqual(tasks);
   });
 });

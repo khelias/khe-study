@@ -5,6 +5,8 @@ import { useProfileText } from '../../hooks/useProfileText';
 import { AppModal, SignButton } from '../../components/shared';
 import { Thing } from '../../components/pictures/Thing';
 import { menuObject } from '../../games/menuObject';
+import { isGrown } from '../../learner';
+import { useGameStore } from '../../stores/gameStore';
 import { gameTitle } from '../menu/gameTitle';
 
 interface GameDescriptionModalProps {
@@ -20,8 +22,10 @@ export const GameDescriptionModal: React.FC<GameDescriptionModalProps> = ({
   const t = useTranslation();
   const { formatText } = useProfileText();
 
-  const gameDesc = (t.games[gameType as keyof typeof t.games] as { gameDescription?: string })
-    ?.gameDescription;
+  const inGrade2 = useGameStore((state) => isGrown(state.activeLearnerProfile));
+  const game = t.games[gameType as keyof typeof t.games] as
+    { gameDescription?: string; gameDescriptionGrade2?: string } | undefined;
+  const gameDesc = (inGrade2 && game?.gameDescriptionGrade2) || game?.gameDescription;
   const tipsList = getGameTips(t, gameType);
 
   return (

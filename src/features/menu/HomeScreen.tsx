@@ -4,30 +4,59 @@
  */
 import React, { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Music } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useLater } from '../../hooks/useTimed';
+import { useSongPlayer } from '../../hooks/useSongPlayer';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
+import { callOut, hushCall, useHush, useVoices } from '../../components/animals/voices';
 import { playMoment } from '../../engine/audio';
-import { hopAndCall } from '../../games/lallipall/sounds';
-import { campOffer, isBare, placeOf, sailsTo, type CampThing } from '../../meta/camps';
+import { singersOf } from '../../engine/song';
+import {
+  CAMP_ANIMALS,
+  campOffer,
+  CAMPS,
+  isBare,
+  sailsTo,
+  type CampAnimal,
+  type CampPlace,
+  type CampThing,
+} from '../../meta/camps';
+import { campNow, guestOffer, guestsIn, type Guest } from '../../meta/guests';
 import { nextSlot } from '../../meta/path';
+import { Animal } from '../../components/animals/Animal';
+import { animalBox, animalUrl, waysOf } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
-import { HIS_PLACE } from '../../components/camp/pictures';
+import { cardUrl, HIS_PLACE, LIVING, thingLayers, thingUrls } from '../../components/camp/pictures';
+import { usePictures } from '../../components/world/pictureSet';
 import logoUrl from '../../components/lallipall/logo.svg';
 import { Scene } from '../../components/scenes/Scene';
 import { useHeight } from '../../components/scenes/useHeight';
 import { Thing } from '../../components/pictures/Thing';
-import { pathRoundUrl } from '../../utils/gameSlug';
+import { chooseUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { ShopModal } from '../modals/ShopModal';
 import { focusTopic } from './focusTopic';
 import { learnerName, setLine } from './gameTitle';
-import { CampFull, NextGames, Pick, StageQuestion } from './HomePanel';
+import { CampFull, NextGames, Pick, StageQuestion, type Offered } from './HomePanel';
 import { LearnerDialog } from './LearnerDialog';
+import { touchCamp } from './touchCamp';
+import { useFeeding } from '../../components/camp/useFeeding';
+import { foodDrawing } from '../../games/ownForest/pictures';
+import { dinersIn, lyingFor, type Diner } from '../../meta/food';
+import { fill } from '../../utils/fill';
+import { siteOf, STANDS, wideOf } from '../../components/camp/sites';
 
 /** A picked thing and who comes with it have the screen for themselves this long. */
-const ARRIVES_MS = 2000;
+const ARRIVES_MS = 2300;
+
+/** So long the picked thing is looked at before who comes with it. */
+const LOOKS_MS = 950;
+
+/** The singers come before the first note. */
+const CHOIR_COMES_MS = 700;
 
 /** Between the panel and the camp, and under a panel that floats. */
 const PANEL_GAP = 16;
@@ -37,8 +66,11 @@ const PHONE = '(max-width: 639px)';
 
 /** What was just picked, among what, and by whom. */
 interface Fresh {
-  picked: CampThing;
-  offer: readonly CampThing[];
+  picked: CampThing | Guest;
+  title: string;
+  offer: readonly Offered<CampThing | Guest>[];
+  /** The camp it came to, which stays on the screen meanwhile. */
+  place: CampPlace;
   /** The picks owed when it was asked. */
   owed: number;
   by: string;
@@ -48,16 +80,24 @@ interface Fresh {
 let askedOf: ReadonlySet<string> = new Set();
 const rememberAsked = (learnerId: string) => (askedOf = new Set([...askedOf, learnerId]));
 
+/** An animal's voice goes by the name of its picture. */
+const voiceOf = (who: Diner): string => (who in LIVING ? LIVING[who as CampAnimal].name : who);
+
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const t = useTranslation();
   const { formatText } = useProfileText();
   const { path, focus, stars } = useGameStore((state) => state.activeLearnerProfile.meta);
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
+  const guests = useGameStore((state) => state.activeLearnerProfile.guests);
+  const song = useGameStore(({ activeLearnerProfile: { songs } }) => songs[songs.length - 1]);
   const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const learnerId = useGameStore((state) => state.activeLearnerId);
   const ensurePath = useGameStore((state) => state.ensurePath);
   const pickCampThing = useGameStore((state) => state.pickCampThing);
+  const askGuest = useGameStore((state) => state.askGuest);
+  const stored = useGameStore((state) => state.activeLearnerProfile.food);
+  const eatFood = useGameStore((state) => state.eatFood);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const { playClick } = useGameAudio(soundEnabled);
   const [open, setOpen] = useState<'shop' | 'learner' | null>(null);
@@ -71,6 +111,10 @@ export const HomeScreen: React.FC = () => {
 
   const fresh = arriving?.by === learnerId ? arriving : null;
 
+  // First to the picked thing, and then to who comes with it.
+  const [look, setLook] = useState<number | null>(null);
+  const later = useLater();
+
   useEffect(() => {
     if (arriving === null) return;
     const settled = setTimeout(() => setFresh(null), ARRIVES_MS);
@@ -80,15 +124,82 @@ export const HomeScreen: React.FC = () => {
   const [panel, panelHeight] = useHeight();
   const sheet = useMediaQuery(PHONE);
 
-  const place = placeOf(camps);
-  const offer = campOffer(camps, learnerId);
-  // While the thing drops into the camp the question stays, so the panel keeps its height.
-  const asked = fresh ?? { offer, owed: camps.owed };
+  const { playing, play: sing, stop } = useSongPlayer(soundEnabled);
+  // Another child has another song.
+  const singing = playing?.song === song ? playing : null;
+  usePictures(song ? singersOf(song).map(animalUrl) : []);
+
+  const place = fresh?.place ?? campNow(camps, guests);
+  /** Who comes with the next thing. */
+  const newcomer = CAMP_ANIMALS[camps.things[place].length];
+  const comes = newcomer && LIVING[newcomer].name;
+  const things = campOffer(camps, learnerId).map((thing): Offered<CampThing | Guest> => ({
+    id: thing,
+    take: () => pickCampThing(thing),
+    name: t.camp.things[thing],
+    urls: [...thingUrls(place, thing), ...(comes ? waysOf(comes) : [])],
+    picture: (
+      <img
+        src={cardUrl(place, thing)}
+        alt=""
+        draggable={false}
+        className="max-h-24 squat:max-h-16"
+      />
+    ),
+  }));
+  const offer =
+    things.length > 0
+      ? things
+      : guestOffer(camps, guests, learnerId).map((guest): Offered<CampThing | Guest> => ({
+          id: guest,
+          take: () => askGuest(guest),
+          name: t.camp.guests[guest],
+          urls: waysOf(guest),
+          picture: <GuestPicture name={guest} />,
+        }));
+  const callerOf = (id: CampThing | Guest) => (things.length > 0 ? comes : id) ?? '';
+  useVoices(offer.map(({ id }) => callerOf(id)));
+  useHush(soundEnabled);
+  const title =
+    things.length === 0
+      ? t.camp.invite
+      : things.some(({ id }) => id === CAMPS[place].big)
+        ? t.camp.pickLast
+        : t.camp.pick;
+  const owed = camps.owed + guests.owed;
+  // While what was picked comes to the camp the question stays, so the panel keeps its height.
+  const asked = fresh ?? { title, offer, owed };
   const sailTo = sailsTo(camps);
   const asksStage = stageless && !stageAsked.has(learnerId);
+
+  const diners = dinersIn(camps, guests, place);
+  const food = lyingFor(stored, diners);
+  const feeding = useFeeding(learnerId, food, soundEnabled, eatFood, (who) =>
+    touchCamp(voiceOf(who), soundEnabled),
+  );
+  usePictures(food.map((one) => foodDrawing(one, 'summer').url));
+  const { said, visit } = feeding;
+  // What waits for an answer goes first, and nobody eats while the choir sings.
+  const feeds = !asksStage && asked.offer.length === 0 && !sailTo && !singing;
+  const nameOf = (who: Diner) =>
+    who in t.camp.guests ? t.camp.guests[who as Guest] : t.camp.animals[who as 'squirrel'];
+  const foodLine = !feeds
+    ? null
+    : said
+      ? fill(t.camp.food[said.answer], {
+          who: nameOf(said.who),
+          food: t.games.own_forest.foods[said.food],
+        })
+      : food.length > 0
+        ? t.camp.food.asks
+        : null;
   const play = (slot: number, gameId: string) => {
     playClick();
     void navigate(pathRoundUrl(gameId, slot));
+  };
+  const choose = (slot: number) => {
+    playClick();
+    void navigate(chooseUrl(slot));
   };
   const sail = () => {
     playClick();
@@ -98,15 +209,25 @@ export const HomeScreen: React.FC = () => {
     playClick();
     setOpen(what);
   };
-  const pick = (thing: CampThing) => {
-    if (!pickCampThing(thing)) return;
+  const pick = ({ id, take }: Offered<CampThing | Guest>) => {
+    if (!take()) return;
     playMoment('star', soundEnabled, 0.25);
-    setFresh({ picked: thing, offer, owed: camps.owed, by: learnerId });
+    if (!singing) callOut(callerOf(id), soundEnabled);
+    setFresh({ picked: id, title, offer, owed, place, by: learnerId });
+    const { spots } = siteOf(place);
+    if (things.length === 0) {
+      setLook(STANDS[guestsIn(guests, place).length]?.x ?? null);
+      return;
+    }
+    const [part] = thingLayers(place, id as CampThing).parts;
+    setLook(part ? part.box.left + part.box.width / 2 : null);
+    if (newcomer) later(() => setLook(spots[newcomer].x), LOOKS_MS);
   };
 
   const pill =
     'flex h-12 min-w-0 items-center gap-1.5 rounded-full bg-surface px-4 text-lg max-[479px]:px-3 max-[359px]:px-2 max-[359px]:text-sm font-bold tabular-nums';
-  const below = panelHeight + (sheet ? 0 : PANEL_GAP);
+  // Nothing until the panel is measured, so that the camp does not glide to its first place.
+  const below = sheet || panelHeight === 0 ? panelHeight : panelHeight + PANEL_GAP;
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (
@@ -115,6 +236,8 @@ export const HomeScreen: React.FC = () => {
         name={place}
         below={below}
         sheet={sheet}
+        wide={wideOf(camps, guests, place)}
+        look={look}
         over={(at) => {
           // What the panel says is said by him.
           const { left, top } = at(HIS_PLACE.x, HIS_PLACE.y - 40);
@@ -122,7 +245,11 @@ export const HomeScreen: React.FC = () => {
             <span
               className="home-says"
               style={
-                { '--x': `${left}px`, '--y': `${top}px`, '--below': `${below}px` } as CSSProperties
+                {
+                  '--x': `${left}px`,
+                  '--y': `${top}px`,
+                  '--below': `${below}px`,
+                } as CSSProperties
               }
             />
           );
@@ -131,8 +258,11 @@ export const HomeScreen: React.FC = () => {
         <Camp
           camps={camps}
           place={place}
+          guests={guests}
           fresh={fresh?.picked ?? null}
-          onTouchHim={() => hopAndCall(soundEnabled)}
+          singing={singing}
+          onTouch={(who) => touchCamp(who, soundEnabled)}
+          feeding={feeds || visit ? feeding : null}
         />
       </Scene>
 
@@ -166,6 +296,23 @@ export const HomeScreen: React.FC = () => {
             {formatText(t.path.focusLine.replace('{topic}', focusTopic(t, focus)))}
           </p>
         )}
+        {/* Up here it covers nobody in the camp, also when all its guests have come. */}
+        {song && (
+          <button
+            type="button"
+            data-testid="my-song"
+            aria-label={formatText(singing ? t.songs.stop : t.songs.mine)}
+            onClick={() => {
+              hushCall();
+              if (singing) stop();
+              else sing(song, CHOIR_COMES_MS);
+            }}
+            className="ui-btn mt-2 min-h-12 whitespace-nowrap px-4 text-[17px] max-[359px]:min-h-11 max-[359px]:px-3 max-[359px]:text-[15px]"
+          >
+            <Music size={24} strokeWidth={2.5} aria-hidden />
+            {formatText(t.songs.mine)}
+          </button>
+        )}
       </div>
 
       <div ref={panel} data-testid="home-panel" className="home-panel">
@@ -178,7 +325,7 @@ export const HomeScreen: React.FC = () => {
           // A new question each time, so the focus comes to it again.
           <Pick
             key={asked.owed}
-            place={place}
+            title={asked.title}
             offer={asked.offer}
             picked={fresh?.picked}
             onPick={pick}
@@ -190,9 +337,11 @@ export const HomeScreen: React.FC = () => {
             <NextGames
               path={path}
               next={nextSlot(path)}
-              line={formatText(setLine(t, path, camps))}
-              welcome={isBare(camps) ? formatText(t.path.brings.camp) : null}
+              line={formatText(foodLine ?? setLine(t, path, camps, guests))}
+              welcome={isBare(camps) && !foodLine ? formatText(t.path.brings.camp) : null}
+              feeds={foodLine !== null}
               onPlay={play}
+              onChoose={choose}
               onGo={playClick}
             />
           )
@@ -202,5 +351,16 @@ export const HomeScreen: React.FC = () => {
       {open === 'shop' && <ShopModal onClose={() => setOpen(null)} />}
       {open === 'learner' && <LearnerDialog onClose={() => setOpen(null)} />}
     </div>
+  );
+};
+
+/** A guest on its card, as large as the things on theirs. */
+const GuestPicture: React.FC<{ name: Guest }> = ({ name }) => {
+  const [, up = -1] = animalBox(name);
+  const size = Math.min(0.95, 90 / -up);
+  return (
+    <span className="relative block h-24 w-20 squat:h-16 squat:[zoom:0.67]">
+      <Animal name={name} x={36} y={92} size={size} />
+    </span>
   );
 };
