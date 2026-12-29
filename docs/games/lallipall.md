@@ -12,13 +12,14 @@ The finger pulls him back, aims by the dots and lets go; a tap in the air makes 
 
 - The same pull gives the same flight on any device, so a child who just missed can change a little and hit.
 - Crates break: a plain throw cracks one, and once a helper has sent him on he flies through them. Each place has its own, wood, ice and sand.
+- A yellow crate with a question mark opens at any knock and lets out five little balls, a frog or a spring, which bring down more. The next throw waits for them.
 - Each animal and friend does one thing a child can name, and none aims for the child. A crate that lights up is hit.
 - What surrounds the throw is what children know from other games: a map with locks, three stars, again and on. What is our own is the throw, the helpers and him.
 - Stars, crates, friends and hats stay. Nobody is stuck: after enough throws the next track opens. Recordings and likenesses were never under the earlier MIT licence.
 
 ## Ladder
 
-Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a cleared level brings a crate with the next one's helper, or a hat. Three stars for as few throws as the track is made for. The third track of every level is a castle, of 8 crates on level 1 and 21 on level 20, that two or three throws bring down. Nothing costs a life. Grade 1 begins with level 2 open, grades 2 and 3 with level 3.
+Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a cleared level brings a crate with the next one's helper, or a hat. Three stars for as few throws as the track is made for. The third track of every level is a castle, of 8 crates on level 1 and 21 on level 20, that two or three throws bring down; on level 2 and from level 5 on one of its crates, on levels 19 and 20 two, hold a surprise. Nothing costs a life. Grade 1 begins with level 2 open, grades 2 and 3 with level 3.
 
 | Level | New                                                     | Kind         |
 | ----- | ------------------------------------------------------- | ------------ |
@@ -55,7 +56,11 @@ Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a clea
 - 2026-12-29, the operator: it runs well, but the fun of the beginning is gone by level 8 or 10. Counted by script: a throw brought down 4.3 crates on level 5, 2.3 on level 9 and 1.3 on level 15, and 32 of the 60 tracks took one throw.
 - 2026-12-29, the operator: the crates should be cooler, and break. Chosen from pictures: moss and berries on the wood, a fish in the ice, a gate and a shell in the sand.
 - 2026-12-29, script: with castles and crates that break a throw brings down 4.7 on level 9 and 4.4 as the mean of levels 7 to 15, where it was 2.5; level 11, the wind, stays at 1.9. The late castles and 20-2 show the whole way again, since with half of it hidden they were won too seldom.
-- Not seen yet: a child on the map, whether the crates make one come back, and whether an old tablet keeps up.
+- 2026-12-29, the operator: chose the yellow crate with a question mark from three looks of the surprise crate.
+- 2026-12-29, script: a surprise is opened in at least 96% of the thinking plays of a castle. Little balls sent all over the track left near crates cracked and standing, so they now go for those within five metres. In the first tower of 14-3 they did all the work, so a frog is there. A thinking player gets three stars on 12-3, 13-3, 15-3, 16-3 and 19-3 more than nine times in ten, which is too sure for such late castles.
+- 2026-12-29, the operator: asked whether the hare and Nunnu are the same. Nearly: both send him straight on, at 19 and 21 metres a second, and since crates break both go through them; only Nunnu breaks walls and waits for a touch.
+- 2026-12-29, script: each of the 11 helpers on the same nine tasks, and all pairs of them in each place with each surprise, 3,071 throws. Nothing hangs, stops in the air or differs when played again. The hare can do nothing Nunnu cannot, and Krästu is best at none of the tasks; a castle of one stand is cleared with anyone. On most tracks with a stone one choice wins, but on 13-3, 14-3 and 19-3 nearly any does.
+- Not seen yet: a child on the map, whether the crates make one come back, whether one aims at a surprise on purpose, and whether an old tablet keeps up.
 
 ## Tried
 
@@ -69,6 +74,6 @@ Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a clea
 
 ## Next
 
-1. Surprise crates: some hold little balls, a frog or a spring, and let them out when hit. Why: the operator chose them with the castles, so that a throw can bring more than was aimed for. Worked, if a child aims at one on purpose.
-2. Watch a child on the map. Why: nobody but the operator has played it. Worked, if a child changes the friend after a throw that did not help, and starts another track right after a win.
-3. Say what each friend does where the child chooses one, for who began further on and has not met them all. Why: a head start passes over the level that teaches one. Worked, if a child picks the right friend on the second try at the latest.
+1. Watch a child on the map. Why: nobody but the operator has played it. Worked, if a child changes the friend after a throw that did not help, aims at a crate with a question mark, and starts another track right after a win.
+2. Say what each friend does where the child chooses one, for who began further on and has not met them all. Why: a head start passes over the level that teaches one. Worked, if a child picks the right friend on the second try at the latest.
+3. Give the hare and Krästu each something only they can do, and lay 13-3, 14-3 and 19-3 so that the choice counts. Why: the hare's kick is Nunnu's charge without the wall, and Krästu is never the one to pick. Worked, if a child can say what each does, and if on every track with a stone at most half of the choices win.

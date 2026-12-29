@@ -15,11 +15,15 @@ export interface Spot {
   x: number;
   z: number;
 }
+/** What comes out of a crate with a question mark: little balls, a frog or a spring. */
+export type Surprise = 'balls' | 'frog' | 'spring';
 /** A stump, a floe or a rock with crates on it; `top` is how high it stands. */
 export interface Stand extends Spot {
   radius: number;
   top: number;
   rows: Rows;
+  /** Which of its crates, counted from the lowest row up, has a surprise in it. */
+  holds?: { crate: number; what: Surprise };
 }
 /** A toadstool, a snow tube or a sunshade that throws him up. */
 export interface Bouncer extends Spot {

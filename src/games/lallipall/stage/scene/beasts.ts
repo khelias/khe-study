@@ -80,13 +80,19 @@ const POKES: Partial<Record<TrickMoment, number>> = {
   juggle: 3.5,
 };
 
+export const furred = (models: Models, beast: Beast, size = SIZE[beast]): Mesh => {
+  const fur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+  const mesh = new Mesh(models[beast], fur);
+  mesh.scale.setScalar(size);
+  mesh.castShadow = true;
+  return mesh;
+};
+
 export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolean) {
   const root = new Group();
   const inner = new Group();
-  const fur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
-  const mesh = new Mesh(models[beast], fur);
-  mesh.scale.setScalar(SIZE[beast]);
-  mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = furred(models, beast);
+  mesh.receiveShadow = true;
   inner.add(mesh);
   root.add(inner);
   root.position.set(x, SHORE, z);

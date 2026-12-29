@@ -10,13 +10,23 @@ import {
   type Throw,
 } from '../stage/sim';
 import { FRIENDS, type Friend } from '../../../engine/lallipall';
-import { DUELS, HIGH, type Beast, type Track } from '../tracks';
+import {
+  beast,
+  DUELS,
+  HIGH,
+  stand,
+  whole,
+  type Beast,
+  type Place,
+  type Surprise,
+  type Track,
+} from '../tracks';
 import { FRIEND_TRACKS, trackOf, TRACKS } from './oldTracks';
 import { LADDER } from '../ladder';
 import { withFriends, type Placed } from '../powerTracks';
 import LADDER_SOLUTIONS from './ladderSolutions.json';
 import SOLUTIONS from './solutions.json';
-import { TICK } from '../stage/measures';
+import { CRATE, TICK } from '../stage/measures';
 import { stillScene } from './stillScene';
 
 // Whole throws are played here, and GitHub's machine takes ten times as long over them as a laptop.
@@ -147,6 +157,37 @@ describe('a crate on the ice', () => {
 const laidAs = (id: string): Track =>
   LADDER.find(({ track }) => track.id === id)?.track ?? trackOf(id);
 
+const FROM_FROG: Aim = { pull: 0.8, turn: 0.18 };
+/** Plays it by a clock of so many pictures a second; a crane lets him go by itself. */
+const playedOn = (track: Track, aim: Aim, fps: number) => {
+  const heard: SimEvent[] = [];
+  let home = false;
+  const field = createField(
+    stillScene(),
+    {
+      onEvent: (event) => heard.push(event),
+      onStill: () => undefined,
+      onWaits: () => undefined,
+      onHome: () => {
+        home = true;
+      },
+    },
+    false,
+  );
+  field.lay(track);
+  field.setAim(aim);
+  field.launch();
+  for (let frame = 0; !home; frame++) {
+    if (field.waits() === 'pull') {
+      field.setAim(FROM_FROG);
+      field.launch();
+    }
+    field.frame(1 / fps);
+    expect(frame).toBeLessThan(5000);
+  }
+  return { heard, crates: field.crates() };
+};
+
 describe('a crate that is hit', () => {
   const heardOn = (track: Track, aim: Aim) => {
     const sim = createSim(track);
@@ -222,6 +263,163 @@ describe('a crate that is hit', () => {
   });
 });
 
+const SURPRISES: readonly Surprise[] = ['balls', 'frog', 'spring'];
+describe('a crate with a question mark', () => {
+  /** Three towers in a row, with it in the middle of the first. */
+  const row = (what: Surprise | null, place: Place = 'beach'): Track => {
+    const first = stand(9, 0, 0.72, -0.1, [1, 1, 1]);
+    return whole(place, 'surprise', {
+      stands: [
+        what ? { ...first, holds: { crate: 1, what } } : first,
+        stand(11, 1.6, 0.72, -0.1, [1, 1]),
+        stand(11, -1.6, 0.72, -0.1, [1, 1]),
+      ],
+    });
+  };
+  const AT: Aim = { pull: 0.55, turn: 0 };
+  const flown = (sim: Sim, aim: Aim) => {
+    const heard: SimEvent[] = [];
+    let ticks = 0;
+    sim.launch(aim);
+    for (; sim.phase !== 'wait'; ticks++) {
+      sim.tick();
+      heard.push(...sim.events());
+      expect(ticks).toBeLessThan(5000);
+    }
+    return heard;
+  };
+  const opens = (heard: readonly SimEvent[]) => heard.filter(({ what }) => what === 'opens');
+
+  it.each(SURPRISES)('opens once, and all of it is gone before the next throw: %s', (what) => {
+    const sim = createSim(row(what));
+    const all = sim.left();
+    const heard = flown(sim, AT);
+    expect(opens(heard)).toEqual([expect.objectContaining({ holds: what })]);
+    expect(sim.crates.some(({ holds }) => holds)).toBe(false);
+    expect([sim.little, sim.frogs]).toEqual([[], []]);
+    const gone = heard.flatMap((event) => (event.what === 'gone' ? [event.crate] : []));
+    expect(new Set(gone).size).toBe(gone.length);
+    expect(gone).toHaveLength(all - sim.left());
+    expect(opens(flown(sim, AT))).toEqual([]);
+  });
+
+  it.each(SURPRISES)('brings down more than a plain one: %s', (what) => {
+    const [plain, full] = [createSim(row(null)), createSim(row(what))];
+    flown(plain, AT);
+    flown(full, AT);
+    expect(full.left()).toBeLessThan(plain.left());
+  });
+
+  it('opens when it only falls', () => {
+    const sim = createSim(row('spring'));
+    const { body } = sim.crates[1]!;
+    body.position.set(9, 1, 3);
+    body.wakeUp();
+    // Away from all of them.
+    expect(opens(flown(sim, { pull: 0.1, turn: -0.6 }))).toHaveLength(1);
+  });
+
+  it.each(['beach', 'ice'] as const)(
+    'opens where it is flung to, not on the burrs: %s',
+    (place) => {
+      const sim = createSim(row('spring', place));
+      sim.launch(AT, 'krastu');
+      const heard: SimEvent[] = [];
+      let carried = false;
+      while (sim.phase !== 'wait') {
+        if (sim.crates[1]!.held === 'stuck') {
+          carried = true;
+          expect(sim.crates[1]!.holds).toBe('spring');
+        }
+        sim.tick();
+        heard.push(...sim.events());
+      }
+      expect(carried).toBe(true);
+      expect(opens(heard)).toHaveLength(1);
+    },
+  );
+
+  it.each(SURPRISES)('leaves nothing in the air when it opens late: %s', (what) => {
+    const sim = createSim(row(what));
+    sim.launch({ pull: 0.1, turn: -0.6 });
+    while (sim.phase === 'fly') sim.tick();
+    // It comes down when the throw is all but over.
+    const { body } = sim.crates[1]!;
+    body.position.set(9, 34, 1.4);
+    body.wakeUp();
+    const heard: SimEvent[] = [];
+    let speeds: number[] = [];
+    while (sim.phase !== 'wait') {
+      speeds = sim.crates.map((crate) => crate.body.velocity.length());
+      sim.tick();
+      heard.push(...sim.events());
+    }
+    expect(opens(heard)).toHaveLength(1);
+    const standing = speeds.filter((_, i) => sim.crates[i]!.goneIn === null);
+    for (const speed of standing) expect(speed).toBeLessThan(0.3);
+  });
+
+  it('is gone through to its end while the frog waits for a pull', () => {
+    const sim = createSim({ ...row('balls'), beasts: [beast('frog', 6, -4)] });
+    sim.launch({ pull: 0.5, turn: 0 });
+    let opened = false;
+    for (let i = 0; i < 2000 && sim.waits !== 'pull'; i++) {
+      // Into its mouth just as the little balls are out.
+      if (opened) sim.body.position.set(6, 0.9, -4);
+      sim.tick();
+      opened ||= sim.little.length > 0;
+    }
+    expect(sim.waits).toBe('pull');
+    expect(sim.little.length).toBeGreaterThan(0);
+    for (let i = 0; i < 400; i++) sim.tick();
+    expect(sim.little).toHaveLength(0);
+  });
+
+  it('has a frog that lands on the crate it breaks', () => {
+    const sim = createSim(row('frog'));
+    sim.launch(AT);
+    let landings = 0;
+    while (sim.phase !== 'wait') {
+      const [frog] = sim.frogs;
+      sim.tick();
+      const heard = sim.events();
+      if (!heard.some(({ what }) => what === 'leaps')) continue;
+      for (const event of heard)
+        if (event.what === 'broke') {
+          landings++;
+          const { x, y, z } = event.at;
+          expect(Math.hypot(x - frog!.x, y - frog!.y, z - frog!.z)).toBeLessThan(CRATE);
+        }
+    }
+    expect(landings).toBeGreaterThan(0);
+  });
+
+  it.each(SURPRISES)('ends the same when the throws are played again: %s', (what) => {
+    const live = createSim(row(what));
+    flown(live, AT);
+    flown(live, { pull: 0.6, turn: 0.15 });
+    const again = createSim(row(what));
+    again.replay(live.made());
+    expect(places(again)).toEqual(places(live));
+  });
+
+  it.each(SURPRISES)('ends the same on a slow phone and on a fast one: %s', (what) => {
+    const slow = playedOn(row(what), AT, 30);
+    expect(opens(slow.heard)).toHaveLength(1);
+    expect(playedOn(row(what), AT, 60)).toEqual(slow);
+    expect(playedOn(row(what), AT, 120)).toEqual(slow);
+  });
+
+  it('is not opened by the dots', () => {
+    const [seen, unseen] = [createSim(row('balls')), createSim(row('balls'))];
+    const see = foresight(seen);
+    const first = see.thrown(AT, true);
+    expect(see.thrown(AT, true)).toEqual(first);
+    expect(seen.crates[1]!.holds).toBe('balls');
+    expect(flown(seen, AT)).toEqual(flown(unseen, AT));
+  });
+});
+
 /** A throw to each animal, and one from the frog's mouth. */
 const MEETS: [string, Aim][] = [
   ['bog-2', { pull: 0.4, turn: 0 }],
@@ -232,40 +430,11 @@ const MEETS: [string, Aim][] = [
   ['beach-6', { pull: 0.58, turn: 0 }],
   ['l4-3', { pull: 0.4, turn: 0 }],
 ];
-const FROM_FROG: Aim = { pull: 0.8, turn: 0.18 };
 const tracksWith = (beast: Beast) =>
   TRACKS.filter(({ beasts }) => beasts.some((one) => one.beast === beast));
 
 describe('a throw', () => {
-  /** Plays it by a clock of so many pictures a second; a crane lets him go by itself. */
-  const played = (id: string, aim: Aim, fps: number) => {
-    const heard: SimEvent[] = [];
-    let home = false;
-    const field = createField(
-      stillScene(),
-      {
-        onEvent: (event) => heard.push(event),
-        onStill: () => undefined,
-        onWaits: () => undefined,
-        onHome: () => {
-          home = true;
-        },
-      },
-      false,
-    );
-    field.lay(laidAs(id));
-    field.setAim(aim);
-    field.launch();
-    for (let frame = 0; !home; frame++) {
-      if (field.waits() === 'pull') {
-        field.setAim(FROM_FROG);
-        field.launch();
-      }
-      field.frame(1 / fps);
-      expect(frame).toBeLessThan(5000);
-    }
-    return { heard, crates: field.crates() };
-  };
+  const played = (id: string, aim: Aim, fps: number) => playedOn(laidAs(id), aim, fps);
 
   it.each(MEETS)('ends the same on a slow phone and on a fast one: %s', (id, aim) => {
     const slow = played(id, aim, 30);

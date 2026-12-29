@@ -1,7 +1,7 @@
 /**
  * Plays every track of Lallipall's map (`src/games/lallipall/ladder.ts`) as a player who thinks and as one
- * who does not, prints how often each wins, how many crates fall a throw and how many of them break, and
- * writes one win of the first for the unit test:
+ * who does not, prints how often each wins, how many crates fall a throw, how many of them break and how many
+ * of those with a surprise are opened, and writes one win of the first for the unit test:
  * `node scripts/lallipall-ladder.mjs [--look] [TRACK|LEVEL...]` after a change of a track or of the physics;
  * `--look` writes nothing. A track won by the weakest pull straight ahead is marked, since it asks nothing.
  * The whole ladder takes some five minutes; a few runs at once, each with its own levels, are quicker.
@@ -158,6 +158,7 @@ const play = ({ track, choice, way }, thinks, weakest = false) => {
   let placed = spots.map(() => null);
   let laid = withFriends(track, placed);
   const sim = createSim(laid);
+  const held = sim.crates.filter(({ holds }) => holds).length;
   const puts = [];
   let todo = [...way];
   const standOf = track.stands.flatMap(({ rows }, i) => Array(sum(rows, (row) => row)).fill(i));
@@ -205,6 +206,8 @@ const play = ({ track, choice, way }, thinks, weakest = false) => {
     throws: sim.made(),
     broke,
     crates: sim.crates.length,
+    held,
+    opened: held - sim.crates.filter(({ holds }) => holds).length,
   };
 };
 
@@ -227,11 +230,13 @@ for (const rung of LADDER) {
   const fell = sum(thinking, ({ crates, stays }) => crates - stays.length);
   const aThrow = (fell / sum(thinking, ({ throws }) => throws.length)).toFixed(1);
   const broke = Math.round((sum(thinking, (one) => one.broke) / fell) * 100);
+  const held = sum(thinking, (one) => one.held);
+  const opened = Math.round((sum(thinking, (one) => one.opened) / held) * 100);
   const told = (list) => `${share(list, best)} (+${SPARE}: ${share(list, ({ done }) => done)})`;
   console.log(
     id.padEnd(6),
     `${gold} throws, thinks ${told(thinking)}, not ${told(thoughtless)},`,
-    `${String(thinking[0].crates).padStart(2)} crates, ${aThrow} a throw, ${broke}% broken${weak ? ', WEAKEST PULL WINS' : ''}`,
+    `${String(thinking[0].crates).padStart(2)} crates, ${aThrow} a throw, ${broke}% broken${held ? `, ${opened}% opened` : ''}${weak ? ', WEAKEST PULL WINS' : ''}`,
   );
   if (!looks) continue;
   const stays = rung.track.stands.map((_, i) =>

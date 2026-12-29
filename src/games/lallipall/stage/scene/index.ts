@@ -33,6 +33,7 @@ import { makeFriend, makeMeatball } from './friends';
 import { GIFT, hatComer, makeFeast, type Comer } from './feast';
 import { makeSigns } from './signs';
 import { crateOf } from './crates';
+import { makeGuests } from './guests';
 import { makeWreck } from './wreck';
 import { loadModels, makeBeast, type LiveBeast, type Models } from './beasts';
 import { makeBits } from './bits';
@@ -155,6 +156,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     stage.add(...meat);
   };
   const wreck = makeWreck(stage);
+  const guests = makeGuests(stage, models);
   const ring = new Group();
   for (const [inner, outer, color] of [
     [1.36, 1.58, '#1b2b26'],
@@ -385,6 +387,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     bouncers = [];
     walls = [];
     wreck.clear();
+    guests.lay(sim);
     dots.show(null);
     lalli.lily.visible = false;
     if (!next) return;
@@ -541,7 +544,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     const hit = way?.crate != null ? sim.crates[way.crate]?.body.position : undefined;
     const shown = sim.waits === 'point' && !way;
     const look = lookOf(place);
-    sim.crates.forEach(({ body: { position, quaternion }, goneIn, held, wear }, i) => {
+    sim.crates.forEach(({ body: { position, quaternion }, goneIn, held, wear, holds }, i) => {
       const crate = crates[i]!;
       const was = before.crates[i]!;
       crate.position.set(position.x, position.y, position.z).lerp(was.at, 1 - between);
@@ -550,7 +553,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       const near = hit && goneIn === null && hit.distanceTo(position) < 1.2;
       crate.visible = wear !== 'broken';
       if (wear === 'broken') return;
-      crate.material = look[near || (shown && goneIn === null) ? 'lit' : 'plain'][wear];
+      crate.material =
+        look[near || (shown && goneIn === null) ? 'lit' : 'plain'][holds ? 'asking' : wear];
       // Smaller on him, or they hide who carries them.
       crate.scale.setScalar(held === 'stuck' ? 0.8 : 1);
     });
@@ -618,6 +622,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         kept.at.set(p.x, p.y, p.z);
         kept.turn.set(q.x, q.y, q.z, q.w);
       });
+      guests.remember(sim);
     },
     react: (event) => {
       const ice = place === 'ice';
@@ -645,6 +650,14 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         case 'broke':
           wreck.shatter(event.at, event.speed, place);
           if (!calm) eye.bump(0.18);
+          break;
+        case 'opens':
+          if (event.holds === 'spring') guests.springs(event.at);
+          for (let i = 0; i < 12; i++) bits.air(event.at);
+          if (!calm) eye.bump(0.2);
+          break;
+        case 'leaps':
+          if (!calm) eye.bump(0.15);
           break;
         case 'jump':
           squashing = -10;
@@ -699,6 +712,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       drawMeat(shot.at === 'fly', shot.between, dt);
       blades?.rotateY(dt * (shot.at === 'fly' ? 26 : 3));
       drawCrates(shot.between, shot.way);
+      guests.tick(dt, sim, shot.between);
       const trick = sim?.trick ?? null;
       beasts.forEach((beast, i) =>
         beast.tick(dt, lalli.root.position, trick?.index === i ? trick : null, shot.aim?.pull ?? 0),

@@ -106,6 +106,14 @@ export function playEvent(event: SimEvent, on: boolean): void {
       if (!event.broke) playVaried('splash', on, { rate: 1.3, volume: 0.6 });
       playScaleNote(Math.max(0, 7 - event.left), on);
       break;
+    case 'opens':
+      playVaried('puff', on, { rate: 1.3 });
+      if (event.holds === 'frog') playSinger('frog', on);
+      else playVaried('hop', on, { rate: event.holds === 'spring' ? 0.6 : 1.5 });
+      break;
+    case 'leaps':
+      playVaried('hop', on, { rate: 1 });
+      break;
     case 'jump':
       playVaried('hop', on, { rate: 1.4 });
       break;

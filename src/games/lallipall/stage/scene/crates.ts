@@ -139,6 +139,28 @@ const crack = (paint: Paint, color: string) => {
   }
 };
 
+/** A question mark, drawn and not written, since the letters may not be there yet. */
+const asks = (paint: Paint, color: string, wide: number) => {
+  paint.strokeStyle = color;
+  paint.lineWidth = wide;
+  paint.lineCap = paint.lineJoin = 'round';
+  paint.beginPath();
+  paint.arc(128, 100, 36, Math.PI * 1.05, Math.PI * 2.35);
+  paint.quadraticCurveTo(128, 136, 128, 158);
+  paint.stroke();
+  dot(paint, 128, 194, wide * 0.62, color);
+};
+const surprise = (paint: Paint) => {
+  paint.fillStyle = '#ffc62e';
+  paint.fillRect(0, 0, SIDE, SIDE);
+  paint.strokeStyle = '#f08a1d';
+  paint.lineWidth = 34;
+  paint.strokeRect(10, 10, SIDE - 20, SIDE - 20);
+  for (const x of [26, 230]) for (const y of [26, 230]) dot(paint, x, y, 8, '#fff3c9');
+  asks(paint, '#9c4d09', 38);
+  asks(paint, '#ffffff', 26);
+};
+
 const ROUGH: Readonly<Record<Place, number>> = { bog: 0.8, ice: 0.12, beach: 1 };
 const ROUND: Readonly<Record<Place, number>> = { bog: 0.035, ice: 0.09, beach: 0.13 };
 const lights = (stuff: MeshStandardMaterial): MeshStandardMaterial => {
@@ -160,11 +182,15 @@ export function crateOf(place: Place) {
       }),
     });
   const [whole, cracked] = [stuff(false), stuff(true)];
+  const asking = clay('#ffffff', {
+    roughness: 0.6,
+    map: painted(SIDE, SIDE, surprise),
+  });
   return {
     box: mergeVertices(new RoundedBoxGeometry(CRATE, CRATE, CRATE, 2, ROUND[place])),
-    plain: { whole, cracked } as Readonly<Record<Worn, MeshStandardMaterial>>,
-    lit: { whole: lights(whole), cracked: lights(cracked) } as Readonly<
-      Record<Worn, MeshStandardMaterial>
+    plain: { whole, cracked, asking } as Readonly<Record<Worn | 'asking', MeshStandardMaterial>>,
+    lit: { whole: lights(whole), cracked: lights(cracked), asking: lights(asking) } as Readonly<
+      Record<Worn | 'asking', MeshStandardMaterial>
     >,
   };
 }

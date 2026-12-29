@@ -24,7 +24,7 @@ import { HEADS, tube } from './friendModels';
  * All pieces under a thing as a few: a colour becomes the corners' own, so that only what shines, what is
  * seen from both sides and what has a picture on it is drawn by itself.
  */
-function light(thing: Group): Group {
+export function light(thing: Group): Group {
   thing.updateMatrixWorld(true);
   const home = thing.matrixWorld.clone().invert();
   const kinds = new Map<string, { pieces: BufferGeometry[]; material: Material; casts: boolean }>();

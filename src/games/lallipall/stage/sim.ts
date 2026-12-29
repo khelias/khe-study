@@ -18,7 +18,7 @@ import {
 } from 'cannon-es';
 import { createRng, seedOf } from '../../../engine/rng';
 import type { Flyer } from '../../../engine/lallipall';
-import type { Track } from '../tracks';
+import type { Surprise, Track } from '../tracks';
 import {
   BURRS,
   CHARGE,
@@ -93,6 +93,9 @@ export type SimEvent =
   | { what: 'gone'; crate: number; left: number; x: number; z: number; broke?: true }
   /** It flies to pieces; one that was down already does so too, and is not counted again. */
   | { what: 'broke'; crate: number; at: Point; speed: Point }
+  /** One with a question mark lets out what is in it. */
+  | { what: 'opens'; holds: Surprise; at: Point }
+  | { what: 'leaps' }
   | { what: 'jump' }
   | { what: 'smash'; wall: number; at: Point; way: number; speed: number }
   | { what: 'shake' }
@@ -117,7 +120,28 @@ export interface SimCrate {
   held: 'stuck' | 'flung' | null;
   /** A broken one is there no more: nothing meets it and it is not drawn. */
   wear: Wear;
+  /** What is still in it. */
+  holds: Surprise | null;
 }
+
+/** A frog on its way from one crate to the next. */
+interface Leaper {
+  from: Point;
+  to: Point;
+  crate: number | null;
+  leaps: number;
+  time: number;
+}
+/** Where it is, and which way it looks. */
+const leapAt = ({ from, to, time }: Leaper): Point & { way: number } => {
+  const k = Math.min(1, time / LEAPS.seconds);
+  return {
+    x: from.x + (to.x - from.x) * k,
+    y: from.y + (to.y - from.y) * k + Math.sin(k * Math.PI) * LEAPS.high,
+    z: from.z + (to.z - from.z) * k,
+    way: Math.atan2(to.z - from.z, to.x - from.x),
+  };
+};
 
 /** `fly`, then `settle` until the crates have come to rest, else he waits for a throw. */
 export type SimPhase = 'wait' | 'fly' | 'settle';
@@ -137,6 +161,9 @@ export interface Sim {
   readonly canTouch: boolean;
   /** The two smaller balls beside him once he has split. */
   readonly balls: readonly Body[];
+  /** What has come out of the crates with a question mark: little balls, and frogs that leap. */
+  readonly little: readonly Body[];
+  readonly frogs: readonly (Point & { way: number })[];
   /** Walls that lie broken. */
   readonly broken: readonly boolean[];
   /** She floats, and how she is steered, -1 to 1. */
@@ -198,6 +225,12 @@ const ENJOYED = 70;
 const JUMPS_AFTER = 27;
 /** The same with a skill from a friend on the track, when the child is told to touch at once. */
 const GAINED_AFTER = 8;
+/** Little balls: this many, so large, heavy and long there, each off to a crate that stands so near. */
+export const LITTLE = { count: 5, radius: 0.36, mass: 3, seconds: 3, near: 5 };
+/** How near a spring throws the crates apart, and how hard. */
+const SPRING = { near: 3.2, apart: 6, up: 7.5 };
+/** The frog leaps on so many crates that stand, one after the other. */
+const LEAPS = { count: 3, seconds: 0.42, high: 1.9 };
 const BALL = 1;
 const FIXED = 2;
 const WOOD = 4;
@@ -226,16 +259,18 @@ const speedOf = ({ pull, turn }: Aim, rise = RISE): Vec3 => {
 };
 
 /** Where the crates of a track stand before the first throw. */
-export const cratesOf = ({ stands }: Track): (Point & { low: number })[] =>
-  stands.flatMap(({ x, z, top, rows }) =>
-    rows.flatMap((count, row) =>
-      Array.from({ length: count }, (_, i) => ({
-        x,
-        y: top + CRATE / 2 + row * (CRATE + 0.002),
-        z: z + (i - (count - 1) / 2) * (CRATE + 0.03),
-        low: top + CRATE / 2 - 0.19,
-      })),
-    ),
+export const cratesOf = ({ stands }: Track): (Point & { low: number; holds: Surprise | null })[] =>
+  stands.flatMap(({ x, z, top, rows, holds }) =>
+    rows
+      .flatMap((count, row) =>
+        Array.from({ length: count }, (_, i) => ({
+          x,
+          y: top + CRATE / 2 + row * (CRATE + 0.002),
+          z: z + (i - (count - 1) / 2) * (CRATE + 0.03),
+          low: top + CRATE / 2 - 0.19,
+        })),
+      )
+      .map((one, i) => ({ ...one, holds: holds?.crate === i ? holds.what : null })),
   );
 
 interface Kind {
@@ -400,7 +435,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
 
   /** The hardest knock each crate has had in this step of the world. */
   const knocks = new Map<number, { force: number; by: Body; came: Vec3 }>();
-  const crates: SimCrate[] = cratesOf(track).map(({ x, y, z, low }, index) => {
+  const crates: SimCrate[] = cratesOf(track).map(({ x, y, z, low, holds }, index) => {
     const like = ghostOf?.crates[index];
     const one = new Body({
       mass: like ? 0 : 0.32,
@@ -436,6 +471,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       low,
       held: null,
       wear: like?.wear ?? 'whole',
+      holds: ghostOf ? null : holds,
     };
   });
   const wake = () =>
@@ -472,6 +508,10 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** He has the skill from a friend on the track, and nobody aims for him. */
   let gained = false;
   let small: { body: Body; stillFor: number; over: boolean }[] = [];
+  /** What has come out of the crates with a question mark, and the seconds the little balls stay. */
+  let little: Body[] = [];
+  let rolls = 0;
+  let frogs: Leaper[] = [];
   const offsets = new Map<SimCrate, Vec3>();
   const broken = track.walls.map((_, i) => ghostOf?.broken[i] ?? false);
   broken.forEach((is, i) => is && world.removeBody(walls[i]!));
@@ -610,6 +650,8 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     crate.goneIn = thrown;
     lastGone = flown;
     tell({ what: 'gone', crate: index, left: left(), x, z, ...(broke && { broke }) });
+    // Not one that he carries off: that one opens where it is flung to.
+    if (crate.holds && crate.held !== 'stuck') shatter(crate, index);
   };
   /** Crates he comes near to stay on his burrs, as many as there are of them. */
   const stick = () => {
@@ -664,18 +706,19 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** One that was flung off, or any of them, is not in the water yet. */
   const falls = (crate?: SimCrate): boolean =>
     crate ? !ice && crate.held === 'flung' : crates.some((one) => falls(one));
-  const sink = (crate: SimCrate) => {
+  const sink = (crate: SimCrate, index: number) => {
     crate.held = null;
     takeOut(crate.body);
+    if (crate.holds) shatter(crate, index);
   };
   /** One flung off that has come down: it floats, or lies where it is and slips off a stand it lies on. */
   const settleFlung = () => {
-    for (const crate of crates) {
+    for (const [index, crate] of crates.entries()) {
       const { body: one, held } = crate;
       if (held !== 'flung') continue;
       if (!ice && one.position.y < WATER + 0.1) {
-        sink(crate);
         tell({ what: 'splash', x: one.position.x, z: one.position.z, size: 0.4 });
+        sink(crate, index);
       } else if (one.velocity.length() < 0.4 && one.position.y > WATER + CRATE) {
         one.collisionFilterMask = FLOOR;
         one.wakeUp();
@@ -832,41 +875,123 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       lose(one, index);
     });
   };
+  /** It flies to pieces, throws those by it apart, and lets out what was in it. */
+  const shatter = (crate: SimCrate, index: number, knock?: { by: Body; came: Vec3 }) => {
+    const { position, velocity } = crate.body;
+    const at = { x: position.x, y: position.y, z: position.z };
+    const { holds } = crate;
+    crate.wear = 'broken';
+    crate.held = null;
+    crate.holds = null;
+    takeOut(crate.body);
+    wake();
+    // Those by it have to come to rest again.
+    settled = 0;
+    const his = knock?.by.collisionFilterGroup === BALL ? knock : null;
+    if (his) his.came.scale(BURST.through, his.by.velocity);
+    burst(at, BURST, his?.came);
+    tell({
+      what: 'broke',
+      crate: index,
+      at,
+      speed: { x: velocity.x, y: velocity.y, z: velocity.z },
+    });
+    if (crate.goneIn === null) lose(crate, index, true);
+    if (holds) open(holds, at);
+  };
+  /** Those that stand near fly away from there, and along with him who came through. */
+  const burst = (
+    at: Point,
+    { near, apart, up, along = 0 }: { near: number; apart: number; up: number; along?: number },
+    came: Point = { x: 0, y: 0, z: 0 },
+  ) => {
+    for (const { body: one, goneIn, wear } of crates) {
+      const { x, y, z } = one.position;
+      if (goneIn !== null || wear === 'broken') continue;
+      if (Math.hypot(x - at.x, y - at.y, z - at.z) > near) continue;
+      const flat = Math.max(0.3, Math.hypot(x - at.x, z - at.z));
+      one.velocity.x += ((x - at.x) / flat) * apart + came.x * along;
+      one.velocity.z += ((z - at.z) / flat) * apart + came.z * along;
+      one.velocity.y += up;
+    }
+  };
+  const open = (holds: Surprise, at: Point) => {
+    tell({ what: 'opens', holds, at });
+    if (holds === 'spring') burst(at, SPRING);
+    else if (holds === 'frog') frogs.push(leapOn(at, 0));
+    else {
+      const goals = standing().filter(({ x, z }) => Math.hypot(x - at.x, z - at.z) < LITTLE.near);
+      rolls = LITTLE.seconds;
+      for (let i = 0; i < LITTLE.count; i++) {
+        const turn = (i / LITTLE.count) * Math.PI * 2 + between(-0.3, 0.3);
+        const from = {
+          x: at.x + Math.cos(turn) * 0.4,
+          y: at.y + 0.2,
+          z: at.z + Math.sin(turn) * 0.4,
+        };
+        const goal = goals[Math.floor(rng() * goals.length)];
+        const one = rubberBall(LITTLE.radius, LITTLE.mass, rubber);
+        const { x, y, z } = goal
+          ? lob(from, goal, between(0.5, 0.75), track.wind)
+          : { x: Math.cos(turn) * 5, y: between(6, 8), z: Math.sin(turn) * 5 };
+        one.position.set(from.x, from.y, from.z);
+        one.velocity.set(x, y, z);
+        world.addBody(one);
+        little.push(one);
+      }
+    }
+  };
+  const topOf = ({ body: { position: at } }: SimCrate): Point => ({
+    x: at.x,
+    y: at.y + CRATE / 2,
+    z: at.z,
+  });
+  /** Its next leap: onto the nearest crate that stands, or away into the water. */
+  const leapOn = (from: Point, leaps: number): Leaper => {
+    const far = ({ x, y, z }: Point) => Math.hypot(x - from.x, y - from.y, z - from.z);
+    const goals = leaps < LEAPS.count ? crates.filter(({ goneIn }) => goneIn === null) : [];
+    const [next] = goals.sort((a, b) => far(a.body.position) - far(b.body.position));
+    if (!next) {
+      const to = { x: from.x + 2.2, y: WATER, z: from.z + (from.z < 0 ? -2.2 : 2.2) };
+      return { from, to, crate: null, leaps, time: 0 };
+    }
+    return { from, to: topOf(next), crate: crates.indexOf(next), leaps: leaps + 1, time: 0 };
+  };
+  const goOnWithSurprises = () => {
+    for (const one of little) meetSurface(one, track, LITTLE.radius);
+    if (little.length > 0 && (rolls -= TICK) <= 0) {
+      little.forEach(takeOut);
+      little = [];
+    }
+    frogs = frogs.flatMap((frog) => {
+      const time = frog.time + TICK;
+      const goal = frog.crate === null ? null : crates[frog.crate]!;
+      // It goes where the crate goes, for as long as that stands.
+      const to = goal?.goneIn === null ? topOf(goal) : frog.to;
+      if (time < LEAPS.seconds) return [{ ...frog, to, time }];
+      tell({ what: 'leaps' });
+      if (frog.crate === null || !goal) {
+        tell({ what: 'splash', x: to.x, z: to.z, size: 0.5 });
+        return [];
+      }
+      if (goal.goneIn === null) shatter(goal, frog.crate);
+      return [leapOn(to, frog.leaps)];
+    });
+  };
+  /** The next throw waits until all that came out is gone. */
+  const isBusy = () => little.length > 0 || frogs.length > 0;
   /** After the world has moved, since nothing may leave it before; in the order of the crates. */
   const wearDown = () => {
     if (knocks.size === 0) return;
-    crates.forEach((crate, index) => {
-      const knock = knocks.get(index);
-      if (!knock) return;
-      if (knock.force < (crate.wear === 'cracked' ? WEAR.cracked : WEAR.breaks)) {
-        crate.wear = 'cracked';
-        return;
-      }
-      const { position, velocity } = crate.body;
-      crate.wear = 'broken';
-      crate.held = null;
-      takeOut(crate.body);
-      wake();
-      const his = knock.by.collisionFilterGroup === BALL ? knock : null;
-      if (his) his.came.scale(BURST.through, his.by.velocity);
-      for (const { body: other, goneIn: gone, wear } of crates) {
-        const off = other.position.vsub(position);
-        if (gone !== null || wear === 'broken' || off.length() > BURST.near) continue;
-        const flat = Math.max(0.3, Math.hypot(off.x, off.z));
-        const { x, z } = his?.came ?? { x: 0, z: 0 };
-        other.velocity.x += (off.x / flat) * BURST.apart + x * BURST.along;
-        other.velocity.z += (off.z / flat) * BURST.apart + z * BURST.along;
-        other.velocity.y += BURST.up;
-      }
-      tell({
-        what: 'broke',
-        crate: index,
-        at: { x: position.x, y: position.y, z: position.z },
-        speed: { x: velocity.x, y: velocity.y, z: velocity.z },
-      });
-      if (crate.goneIn === null) lose(crate, index, true);
-    });
+    const hard = [...knocks].sort(([a], [b]) => a - b);
     knocks.clear();
+    for (const [index, knock] of hard) {
+      const crate = crates[index]!;
+      if (crate.wear === 'broken') continue;
+      if (crate.holds || knock.force >= (crate.wear === 'cracked' ? WEAR.cracked : WEAR.breaks))
+        shatter(crate, index, knock);
+      else crate.wear = 'cracked';
+    }
   };
   const float = () => {
     if (ice) return;
@@ -909,7 +1034,8 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** Nothing is left to hit: he need not bounce on for long. */
   const isCleared = () => left() === 0 && flown - lastGone > ENJOYED;
   /** In the frog's mouth time stands still, as soon as the crates do. */
-  const isHeld = () => frozen || (trick?.waits === 'pull' && left() > 0 && !restless());
+  const isHeld = () =>
+    frozen || (trick?.waits === 'pull' && left() > 0 && !restless() && !isBusy());
 
   const left = () => crates.filter(({ goneIn }) => goneIn === null).length;
 
@@ -940,6 +1066,12 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     },
     get balls() {
       return small.map(({ body: one }) => one);
+    },
+    get little() {
+      return little;
+    },
+    get frogs() {
+      return frogs.map(leapAt);
     },
     broken,
     get floating() {
@@ -1070,6 +1202,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       wearDown();
       carry();
       settleFlung();
+      goOnWithSurprises();
       if (throwsUp > 0) {
         const bouncer = track.bouncers[throwsUp - 1]!;
         throwUp(body, bouncer, turned(way, nearest({ ...bouncer, y: 0 }, way)), track.wind);
@@ -1095,11 +1228,16 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
         body.collisionFilterMask = 0;
         return;
       }
-      settled += TICK;
+      settled = isBusy() ? 0 : settled + TICK;
       if (settled < SETTLE.least || (settled < SETTLE.most && (restless() || falls()))) return;
       // One that still lies on others floats from here.
-      for (const crate of crates) if (falls(crate)) sink(crate);
+      crates.forEach((crate, index) => falls(crate) && sink(crate, index));
       loseCrates(isBeside);
+      // Krästu laid it down too softly to open it.
+      crates.forEach(
+        (crate, index) => crate.goneIn !== null && crate.holds && shatter(crate, index),
+      );
+      if (settled === 0) return;
       phase = 'wait';
       home();
       for (const { body: one, goneIn } of crates) if (goneIn === null || ice) one.sleep();
