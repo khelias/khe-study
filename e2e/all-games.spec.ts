@@ -67,6 +67,9 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+/** Its map lies over the game's bar and has a way out of its own. */
+const COVERS_BAR: ReadonlySet<string> = new Set(['lallipall']);
+
 test.describe('smart games — all game route QA', () => {
   for (const gameId of GAME_IDS) {
     test(`${gameId} renders without runtime errors`, async ({ page }) => {
@@ -76,13 +79,17 @@ test.describe('smart games — all game route QA', () => {
       await page.goto(`/games/${slug}`);
 
       await expect(page).toHaveURL(new RegExp(`/games/${slug}$`));
-      await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
-      await expect(page.getByRole('button', { name: 'Mängu reeglid' })).toBeVisible();
-      // A continuous session (the fact drill) ignores the level and offers no level control.
-      await expect(page.getByRole('button', { name: /^Muuda taset/ })).toHaveCount(
-        gameHasLevels(gameId) ? 1 : 0,
-      );
-      await page.keyboard.press('Escape');
+      if (COVERS_BAR.has(gameId)) {
+        await expect(page.getByRole('button', { name: 'Tagasi' })).toBeVisible({ timeout: 10_000 });
+      } else {
+        await page.getByRole('button', { name: 'Seaded' }).click({ timeout: 10_000 });
+        await expect(page.getByRole('button', { name: 'Mängu reeglid' })).toBeVisible();
+        // A continuous session (the fact drill) ignores the level and offers no level control.
+        await expect(page.getByRole('button', { name: /^Muuda taset/ })).toHaveCount(
+          gameHasLevels(gameId) ? 1 : 0,
+        );
+        await page.keyboard.press('Escape');
+      }
       await expect(page.getByText(/Tundmatu mängutüüp|Midagi läks viltu/i)).toHaveCount(0);
       await expect(page.locator('.animate-spin')).toHaveCount(0);
 

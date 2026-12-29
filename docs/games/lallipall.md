@@ -12,31 +12,31 @@ The finger pulls him back, aims by the dots and lets go; a tap in the air makes 
 
 - The same pull gives the same flight on any device, so a child who just missed can change a little and hit.
 - Each animal and friend does one thing a child can name, and none aims for the child. A crate that lights up is hit.
-- Cleared tracks, hats, friends and golden crates stay. Recordings and likenesses were never under the earlier MIT licence.
+- What surrounds the throw is what children know from other games: a map with locks, three stars, again and on. What is our own is the throw, the helpers and him.
+- Stars, crates, friends and hats stay. Nobody is stuck: after enough throws the next track opens. Recordings and likenesses were never under the earlier MIT licence.
 
 ## Ladder
 
-A round is three tracks, one per place. Friends and golden crates come by tracks cleared, not by level.
+Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a cleared level brings a crate with the next one's helper, or a hat. Three stars for as few throws as the track is made for. Nothing costs a life. Grade 1 begins with level 2 open, grades 2 and 3 with level 3.
 
-| Level | New                                                  | Kind         |
-| ----- | ---------------------------------------------------- | ------------ |
-| 1     | pull and let go, one pile of crates                  | teach        |
-| 2     | frog, hare and crane, each with a skill              | new thinking |
-| 3     | hedgehog, moose, first wind                          | new thinking |
-| 4     | toadstool and sunshade that throw him high           | new thinking |
-| 5     | crates in two places, one of them high               | harder       |
-| 6     | the bear whose belly sends him back                  | twist        |
-| 7     | two helpers on one track                             | new thinking |
-| 8     | the most crates                                      | harder       |
-| 9     | the tracks from the other side, with wind everywhere | twist        |
-| 10-16 | the other mirrored tracks                            | flat         |
-| 17-20 | tracks played longest ago                            | flat         |
-
-Five friends arrive one per six tracks cleared, then six tracks where the child picks whom to throw.
+| Level | New                                                       | Kind         |
+| ----- | --------------------------------------------------------- | ------------ |
+| 1     | pull and let go                                           | teach        |
+| 2-5   | the frog, Nunnu, the hare and Ossu, a skill each          | new thinking |
+| 6     | one stone: the child chooses who stands on it             | twist        |
+| 7-9   | the moose, Liisu and the hedgehog                         | new thinking |
+| 10    | two stones                                                | twist        |
+| 11    | the wind, and only the beginning of the way is seen       | harder       |
+| 12-13 | Krästu and the crane                                      | new thinking |
+| 14    | two helpers in one flight                                 | twist        |
+| 15    | Muki                                                      | new thinking |
+| 16    | one stone, five friends                                   | harder       |
+| 17    | the bear, whose belly sends him back                      | new thinking |
+| 18-20 | a friend to find for a flight of two, two stones, castles | harder       |
 
 ## Measured against
 
-- Angry Birds: more levels, stars per level, collapses that satisfy more. Ours has a funnier hero, and helpers with skills.
+- Angry Birds: more levels, collapses that satisfy more. Ours has a funnier hero, and helpers with skills.
 
 ## Seen
 
@@ -50,18 +50,19 @@ Five friends arrive one per six tracks cleared, then six tracks where the child 
 - 2026-12-27, script: level 10 is level 2 from the other side, and Ossu clears nearly every track alone, since his balls aim themselves.
 - 2026-12-28, the operator: the three flat faces that took the place of the golden crate are poor; a win should bring something grander, as the other games do, and the draft is not to be found from the menu.
 - 2026-12-29, the operator: not sure of the draft's way of playing: it makes up signs of its own where children know others from the games they play.
-- Not seen yet: whether friends and golden crates make a child come back, whether old tracks become too easy with friends, and whether an old tablet keeps up.
+- 2026-12-29, the operator: the map takes the game's place at once, without another round of trying it as a draft.
+- Not seen yet: a child on the map, whether the crates make one come back, and whether an old tablet keeps up.
 
 ## Tried
 
 - Until 2026-12-26 animals all threw him at a crate by themselves. Replaced by one learnable skill each.
 - Until 2026-12-27 he called his name at every throw and bounce. Now at a track's first throw and on a win, from recordings with less of the room in them; the operator chose both by ear from three.
+- Until 2026-12-29 a round of three dealt tracks with three to five throws each, lives, golden crates and a page of cleared tracks; friends were thrown in his place and came by tracks cleared. Replaced by the map: from level 10 on only the side changed, and Ossu cleared nearly every track alone. The old one is at khe-study `62e05642`.
 - Friends as a queue to throw one after another, and a game only of placing friends: not built. The first is too near Angry Birds, the second too far from throwing him.
 - In the draft, until 2026-12-29: buttons to the level before and after, a row of crates still to hit, the friends on cards at the top, and two more of him hopping at a win. Replaced by what every such game has: a map with locks, three stars, again and on.
 - Pre-drawn pictures instead of live 3D: rejected, since a falling crate is seen from every side.
 
 ## Next
 
-1. The draft at `/games/lallipall?proov`: friends stand on the track and he has the skill of the one he bounces off, then the child chooses who stands where; 20 levels of three tracks on a map, three stars a track by its throws, no lives, and the next track open to whoever is stuck. A level ends with a crate: the next level's helper, a hat where there is none, the crown at the very end. What surrounds the throw is what children know from other games; what is our own is the throw, the helpers and him. If children take to it, it takes the place of this ladder, and what they have won comes along. Why: the friends become the thinking and not a shortcut. Worked, if a child changes the friend after a throw that did not help.
-2. After a won round, deal in each place the next track not yet cleared, also when the level did not rise. Why: each level has exactly three tracks, so a win with one mistake repeats all three. Worked, if a child starts another round right after winning.
-3. Give levels 10 to 16 something of their own on a few tracks, such as two helpers in an order that matters. Why: from 10 on only the side changes. Worked, if a child stops to look before pulling.
+1. Watch a child on the map. Why: nobody but the operator has played it. Worked, if a child changes the friend after a throw that did not help, and starts another track right after a win.
+2. Say what each friend does where the child chooses one, for who began further on and has not met them all. Why: a head start passes over the level that teaches one. Worked, if a child picks the right friend on the second try at the latest.

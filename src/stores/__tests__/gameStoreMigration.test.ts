@@ -7,7 +7,7 @@ import {
   MATH_GEOMETRY_SHAPES_VERBAL_SKILL,
 } from '../../curriculum/skills/math';
 import { createLearnerMeta } from '../../meta/learnerMeta';
-import { EMPTY_BALL, withCleared } from '../../engine/lallipall';
+import { EMPTY_BALL, EMPTY_CLIMB, normalizeClimb } from '../../engine/lallipall';
 import { EMPTY_FOREST } from '../../engine/ownForest';
 
 describe('gameStore persist migration', () => {
@@ -301,9 +301,6 @@ describe('gameStore persist migration', () => {
       useGameStore.getState().learners.find((one) => one.id === id)?.ball;
     expect(ballOf('mia')).toEqual(EMPTY_BALL);
     expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
-    useGameStore.getState().changeBall((ball) => withCleared(ball, 'bog-1'));
-    expect(ballOf('mia')?.cleared).toEqual(['bog-1']);
-    expect(ballOf('jaan')).toEqual({ ...own, since: 0 });
   });
 
   it('gives a v19 learner no golden crates, and keeps each one once', async () => {
@@ -327,10 +324,71 @@ describe('gameStore persist migration', () => {
       useGameStore.getState().learners.find((one) => one.id === id)?.golden;
     expect(goldenOf('mia')).toEqual([]);
     expect(goldenOf('jaan')).toEqual(['bog-2']);
-    useGameStore.getState().winGold('ice-1');
-    useGameStore.getState().winGold('ice-1');
-    expect(goldenOf('mia')).toEqual(['ice-1']);
-    expect(goldenOf('jaan')).toEqual(['bog-2']);
+  });
+
+  describe('the map of Lallipall (v23)', () => {
+    const DRAFT = { at: 4, won: { 0: 3, 1: 2 }, missed: { 2: 5 }, opened: [1, 5] };
+    const friends = ['friend-nunnu', 'friend-ossu'];
+    const ball = {
+      cleared: [...friends, ...Array.from({ length: 10 }, (_, i) => `bog-${i}`)],
+      hat: 'goggles' as const,
+      since: 2,
+    };
+    /** The learners of a stored version, brought up to date; the first is the active one. */
+    const bring = async (version: number, ...own: object[]) => {
+      const { createActiveLearnerProfile } = await import('../gameStoreHelpers');
+      const { ladder: _, ...before } = createActiveLearnerProfile();
+      const learners = own.map((one, i) => ({ ...before, ...one, id: `l${i}` }));
+      localStorage.setItem(
+        APP_KEY,
+        JSON.stringify({
+          state: { learners, activeLearnerId: 'l0', activeLearnerProfile: learners[0] },
+          version,
+        }),
+      );
+      const { useGameStore } = await import('../gameStore');
+      await useGameStore.persist.rehydrate();
+      return useGameStore.getState().learners;
+    };
+
+    it('begins empty for who had nothing, and where the older game was left for who had', async () => {
+      const [none, some] = await bring(22, {}, { ball, golden: ['bog-1'] });
+      expect(none!.ladder).toEqual(EMPTY_CLIMB);
+      expect(some!.ladder).toMatchObject({ won: {}, from: 12, hat: 'goggles' });
+      // What the older game kept is there for it, should it come back.
+      expect([some!.ball, some!.golden]).toEqual([ball, ['bog-1']]);
+    });
+
+    it('takes in what the draft had won, each learner their own, and leaves it on the device', async () => {
+      localStorage.setItem('lallipall_draft:l1', JSON.stringify(DRAFT));
+      const [none, some, other] = await bring(22, {}, { ball }, {});
+      expect(some!.ladder).toMatchObject({ won: DRAFT.won, missed: DRAFT.missed, from: 12 });
+      expect(some!.ladder.opened).toEqual(expect.arrayContaining([1, 2, 5, 9]));
+      expect(some!.ladder.hat).toBe('goggles');
+      expect([none!.ladder, other!.ladder]).toEqual([EMPTY_CLIMB, EMPTY_CLIMB]);
+      expect(localStorage.getItem('lallipall_draft:l1')).not.toBeNull();
+    });
+
+    it('gives what the first draft kept for the whole device to the active learner, hat and all', async () => {
+      localStorage.setItem('lallipall_draft', JSON.stringify(DRAFT));
+      const [active, other] = await bring(22, {}, {});
+      expect(active!.ladder).toEqual(normalizeClimb({ ...DRAFT, hat: 'bobble' }));
+      expect(other!.ladder).toEqual(EMPTY_CLIMB);
+    });
+
+    it('joins its own map with what an older build has added since', async () => {
+      const ladder = { ...EMPTY_CLIMB, won: { 0: 3 }, opened: [5], hat: 'bobble' as const };
+      const [one] = await bring(22, { ladder, ball });
+      expect(one!.ladder).toMatchObject({ won: { 0: 3 }, from: 12, hat: 'bobble' });
+      expect(one!.ladder.opened).toContain(4);
+    });
+
+    it('stays as it is once it is there', async () => {
+      const ladder = { ...EMPTY_CLIMB, won: { 0: 3 } };
+      localStorage.setItem('lallipall_draft:l0', JSON.stringify(DRAFT));
+      const [one] = await bring(23, { ladder, ball });
+      expect(one!.ladder).toEqual(ladder);
+    });
   });
 
   it('gives a v20 learner an empty shelf, no records and no guests, and keeps everything else', async () => {

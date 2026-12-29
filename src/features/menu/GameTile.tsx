@@ -15,8 +15,6 @@ interface GameTileProps {
   own?: boolean;
   /** Marked as not played yet. */
   fresh?: boolean;
-  /** What a draft of the game is called and what is new in it. */
-  draft?: { title: string; desc: string };
   onClick: () => void;
 }
 
@@ -25,7 +23,6 @@ export const GameTile: React.FC<GameTileProps> = ({
   item,
   own = false,
   fresh = false,
-  draft,
   onClick,
 }) => {
   const t = useTranslation();
@@ -33,13 +30,12 @@ export const GameTile: React.FC<GameTileProps> = ({
   const getLevelForGame = useGameStore((state) => state.getLevelForGame);
   const { id, config, packs } = item;
   const shared = packs.length > 1;
-  const copy =
-    draft ??
-    (shared ? t.mechanics[id as keyof typeof t.mechanics] : t.games[id as keyof typeof t.games]);
+  const copy = shared
+    ? t.mechanics[id as keyof typeof t.mechanics]
+    : t.games[id as keyof typeof t.games];
   const title = formatText(copy?.title ?? config.title);
   const description = formatText(copy?.desc ?? config.desc);
-  const level =
-    !draft && gameHasLevels(id) ? `${formatText(t.level)} ${getLevelForGame(id)}` : null;
+  const level = gameHasLevels(id) ? `${formatText(t.level)} ${getLevelForGame(id)}` : null;
   const more = shared ? fill(t.menuSpecific.packCount, { count: packs.length }) : level;
   const isNew = fresh ? formatText(t.menuSpecific.newGame) : null;
   return (

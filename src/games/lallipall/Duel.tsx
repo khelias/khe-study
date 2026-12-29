@@ -1,4 +1,4 @@
-/** Two play on one device, in turns on one field: who takes more crates down. Free, and outside the round. */
+/** Two play on one device, in turns on one field: who takes more crates down. It counts for nothing on the map. */
 import React from 'react';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { playMoment } from '../../engine/audio';

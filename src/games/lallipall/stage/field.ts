@@ -32,7 +32,6 @@ export interface Field extends Pick<
   | 'resize'
   | 'wear'
   | 'jumper'
-  | 'gild'
   | 'bounce'
   | 'feast'
   | 'expect'
@@ -44,24 +43,21 @@ export interface Field extends Pick<
   | 'portrait'
   | 'dispose'
 > {
-  /** Lays a track as the throws made on it have left it, for this one to be thrown; how many crates still stand. */
+  /**
+   * Lays a track as the throws made on it have left it; how many crates still stand. `who` is whose skill
+   * he sets off with, which only the physics' tests choose.
+   */
   lay: (track: Track, throws?: readonly Throw[], who?: Flyer) => number;
   /** Other friends stand on the track; the crates stay as they are. */
   restand: (track: Track) => void;
   /** Only one of them, before the camera. */
-  clear: (place: Place, who?: Flyer) => void;
+  clear: (place: Place) => void;
   setMood: (mood: Mood) => void;
   setAim: (aim: Aim | null) => void;
-  /** Shows the way past the first bounce too. */
-  setPast: (past: boolean) => void;
   /** Lets him go as he is aimed; false when he cannot be thrown now. */
   launch: () => boolean;
   /** The child's tap, and whether it did something. */
   tap: () => boolean;
-  /** Who is thrown next, unless one is in the air. */
-  cast: (who: Flyer) => void;
-  /** Who is thrown. */
-  flyer: () => Flyer;
   /** While the time stands still: a point of the screen he is shown; `null` for none. */
   show: (at: { x: number; y: number } | null) => void;
   /** Time goes on, and he goes where he was shown, if he was. */
@@ -72,8 +68,6 @@ export interface Field extends Pick<
   lean: (side: number | null) => void;
   /** The throws by now, with all the child did in them. */
   made: () => readonly Throw[];
-  /** The last throw took no crate down. */
-  wasted: () => boolean;
   /** What an animal that has him waits for. */
   waits: () => Sim['waits'];
   /** Where he is pulled back from. */
@@ -92,15 +86,13 @@ const SLOW = { lasts: 0.55, pace: 0.35 };
 const HELP = { lasts: 1.6, pace: 0.22 };
 
 /** One on which a friend is met, so that the child is to find the touch. */
-const isHelped = ({ brings, beasts }: Track): boolean =>
-  brings !== undefined || beasts.some(({ gives }) => gives);
+const isHelped = ({ beasts }: Track): boolean => beasts.some(({ gives }) => gives);
 
 export function createField(scene: Scene, listener: FieldListener, calm: boolean): Field {
   let sim: Sim | null = null;
   let see: Foresight | null = null;
   let aim: Aim | null = null;
   let way: Way | null = null;
-  let past = false;
   let stale = false;
   let mood: Mood = 'waits';
   let face = false;
@@ -129,10 +121,6 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
     if (how) helped = HELP.lasts;
     steer();
   };
-  const cast = (next: Flyer) => {
-    who = next;
-    scene.cast(next);
-  };
 
   const rest = () => {
     aim = null;
@@ -149,7 +137,7 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
     see ??= sim && foresight(sim);
     if (waits === 'point') way = shown && see ? see.darts(shown) : null;
     else if (waits === 'tap') way = see?.sent() ?? null;
-    else way = aim && see ? see.thrown(aim, past, who) : null;
+    else way = aim && see ? see.thrown(aim, false, who) : null;
     // What the crane shows changes all the time.
     stale = waits === 'tap';
   };
@@ -189,7 +177,6 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
     lay: (track, throws = [], next = 'lalli') => {
       rest();
       face = false;
-      past = false;
       see = null;
       mood = 'waits';
       sim = createSim(track);
@@ -199,7 +186,7 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       trail = [];
       scene.trail([]);
       scene.lay(sim, track.place);
-      cast(next);
+      who = next;
       return sim.left();
     },
     restand: (track) => {
@@ -210,23 +197,18 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       stale = true;
       scene.restand();
     },
-    clear: (place, next = 'lalli') => {
+    clear: (place) => {
       rest();
       sim = null;
       see = null;
       face = true;
       scene.lay(null, place);
-      cast(next);
     },
     setMood: (next) => {
       mood = next;
     },
     setAim: (next) => {
       aim = waits === 'pull' || (!flies() && back === null) ? next : null;
-      stale = true;
-    },
-    setPast: (on) => {
-      past = on;
       stale = true;
     },
     launch: () => {
@@ -252,13 +234,6 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
       helped = HELP.lasts;
       return true;
     },
-    cast: (next) => {
-      if (flies() || back !== null) return;
-      cast(next);
-      see = null;
-      stale = true;
-    },
-    flyer: () => who,
     show: (at) => {
       shown = at && waits === 'point' ? scene.under(at.x, at.y) : null;
       stale = true;
@@ -272,8 +247,6 @@ export function createField(scene: Scene, listener: FieldListener, calm: boolean
     steer: (x) => hold(x === null ? null : towards(x)),
     lean: (side) => hold(side === null ? null : () => side),
     made: () => sim?.made() ?? [],
-    wasted: () =>
-      !!sim && sim.thrown > 0 && sim.crates.every(({ goneIn }) => goneIn !== sim!.thrown),
     waits: () => waits,
     he: () => (waits === 'pull' && sim?.trick ? sim.trick.leaving().at : { x: 0, y: 0.75, z: 0 }),
     crates: () =>

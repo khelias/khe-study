@@ -1,66 +1,70 @@
 /**
  * Lallipall (ADR 0007, 0008): a grinning ball is pulled back and let go, bounces, and knocks crates down
- * in three places. The view holds the live 3D, and what is played on it takes turns: the round, a game
- * for two, a cleared track by itself, and the hats.
+ * in three places. The child climbs sixty tracks on a map, for up to three stars each, and a cleared level
+ * brings a crate. The view holds the live 3D, which the map covers; two can play on it, and he tries on hats.
  */
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { flyersOf, FRIENDS, type Flyer } from '../../engine/lallipall';
+import { firstOf, withOpened } from '../../engine/lallipall';
+import { useLeaveGame } from '../../features/routing/useLeaveGame';
 import { useGameLoop } from '../../hooks/useGameLoop';
 import { useTranslation } from '../../i18n/useTranslation';
+import { stageOf } from '../../learner/schoolStage';
 import type { LallipallProblem } from '../../types/game';
 import { useGameStore } from '../../stores/gameStore';
-import { isDraft } from '../../utils/draft';
+import { usePlaySessionStore } from '../../stores/playSessionStore';
 import type { GameViewProps } from '../registry';
+import { startLevel } from '../startLevels';
+import type { Act, OnField } from './act';
+import { Back } from './Back';
+import { afterOf, levelOf, standsOn, withMiss, withStars } from './climbUp';
 import { Duel } from './Duel';
 import { Hats } from './Hats';
-import type { Act, OnField } from './act';
+import { LADDER } from './ladder';
+import { LadderMap, type Where } from './LadderMap';
+import { LadderTrack } from './LadderTrack';
 import type { Match } from './play';
-import { Solo } from './Solo';
-import { TrackPage } from './TrackPage';
-import { Round } from './Round';
 import { fetchCalls } from './sounds';
 import { useField } from './useField';
 import { usePortraits } from './usePortraits';
 import './lallipall.css';
 
-const Powers = lazy(() => import('./Powers').then((one) => ({ default: one.Powers })));
-
 interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
   problem: LallipallProblem;
-  stars?: number;
-  spendStars?: (count: number) => boolean;
 }
 
 export const LallipallView: React.FC<LallipallViewProps> = ({
   problem,
   onAnswer,
   soundEnabled,
-  stars = 0,
-  spendStars,
   paused = false,
 }) => {
   const text = useTranslation().games.lallipall;
-  const [at, setAt] = useState<'round' | 'two' | 'hats' | 'tracks' | 'draft'>(() =>
-    isDraft() ? 'draft' : 'round',
-  );
-  /** The track played again from the page of them. */
-  const [solo, setSolo] = useState<string | null>(null);
-  /** The map of the draft lies over the field. */
-  const [isOnMap, setOnMap] = useState(true);
+  const onQuit = useLeaveGame();
+  /** The map, a track of it by its number, or what the map leads to besides. */
+  const [at, setAt] = useState<'map' | Where>('map');
   const actRef = useRef<Act | null>(null);
-  const { holderRef, fieldRef, status, made, calm } = useField(actRef);
-  const ball = useGameStore((state) => state.activeLearnerProfile.ball);
-  const flyers = useMemo<readonly Flyer[]>(
-    () => (at === 'draft' ? ['lalli', ...FRIENDS] : flyersOf(ball)),
-    [at, ball],
+  const { holderRef, fieldRef, status, made } = useField(actRef);
+  const ladder = useGameStore((state) => state.activeLearnerProfile.ladder);
+  const changeLadder = useGameStore((state) => state.changeLadder);
+  const starts = useGameStore((state) =>
+    firstOf(startLevel(problem.type, stageOf(state.activeLearnerProfile))),
   );
-  const portraits = usePortraits({ fieldRef, made, flyers, hat: ball.hat }, at === 'hats');
+  /** An older child finds the first tracks open. */
+  const climb = useMemo(
+    () => (starts > ladder.from ? { ...ladder, from: starts } : ladder),
+    [ladder, starts],
+  );
+  // Only those the child can choose on the track, taken while the map still shows.
+  const ahead = at === 'map' ? standsOn(climb) : at;
+  const portraits = usePortraits(
+    { fieldRef, made },
+    typeof ahead === 'number' ? LADDER[ahead]!.choice : [],
+  );
+  const heldEnd = usePlaySessionStore((state) => state.heldEnd);
 
   useEffect(fetchCalls, []);
-  // The page of tracks and the draft's map cover the field, which rests meanwhile.
-  const isCovered = (at === 'tracks' && !solo) || (at === 'draft' && isOnMap);
-  useGameLoop(status === 'ready' && !paused && !isCovered, (dt) => {
+  useGameLoop(status === 'ready' && !paused && at !== 'map', (dt) => {
     actRef.current?.onFrame?.(dt);
     fieldRef.current?.frame(dt);
   });
@@ -70,31 +74,27 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     actRef,
     made,
     paused,
-    calm,
     soundEnabled,
-    hat: ball.hat,
-    flyers,
+    hat: ladder.hat,
     portraits,
   };
   const matchRef = useRef<Match | null>(null);
-  const leave = () => {
+  const toMap = () => {
     matchRef.current = null;
-    setAt('round');
+    setAt('map');
   };
   const hasField = status === 'ready' || status === 'loading';
-  const isOver = at !== 'round' && (at !== 'draft' || hasField);
   return (
-    // All but the round lies over the game's bar, since each has a way out of its own.
+    // It lies over the game's bar, since all of it has a way out of its own; without the field the bar is that.
     <div
       data-testid="lallipall"
-      data-at={at}
-      className={`lalli absolute inset-0 isolate overflow-clip ${isOver ? 'z-30' : ''}`}
+      className={`lalli absolute inset-0 isolate overflow-clip ${hasField ? 'z-30' : ''}`}
     >
       <div ref={holderRef} className="absolute inset-0" />
       {status === 'loading' && (
         <Loader2 className="absolute left-1/2 top-1/3 -ml-6 animate-spin text-ink" size={48} />
       )}
-      {(status === 'cannot' || status === 'missed') && (
+      {!hasField && (
         <div className="absolute inset-0 grid place-items-center p-6">
           <div role="alert" className="ui-card flex max-w-sm flex-col items-center gap-4 p-6">
             <p className="text-center text-xl font-bold">
@@ -113,38 +113,39 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           </div>
         </div>
       )}
-      {status === 'ready' && at === 'round' && (
-        <Round
-          {...common}
-          problem={problem}
-          onAnswer={onAnswer}
-          stars={stars}
-          spendStars={spendStars}
-          onTwo={() => setAt('two')}
-          onHats={() => setAt('hats')}
-          onTracks={() => setAt('tracks')}
-        />
+      {hasField && at === 'map' && (
+        <LadderMap climb={climb} soundEnabled={soundEnabled} onGo={setAt} onQuit={onQuit} />
       )}
-      {hasField && at === 'draft' && (
-        <Suspense fallback={null}>
-          <Powers {...common} isReady={status === 'ready'} isOnMap={isOnMap} onMap={setOnMap} />
-        </Suspense>
+      {/* Until the field is there, or there again, the way back is. */}
+      {status === 'loading' && at !== 'map' && (
+        <div className="lalli-top">
+          <Back onClick={toMap} />
+        </div>
+      )}
+      {status === 'ready' && typeof at === 'number' && (
+        <LadderTrack
+          key={at}
+          {...common}
+          at={at}
+          climb={climb}
+          hasEnd={heldEnd !== null}
+          onWon={(stars) => {
+            changeLadder((old) => withStars(old, at, stars));
+            onAnswer(true);
+          }}
+          onMissed={() => changeLadder((old) => withMiss(old, at))}
+          onOpen={() => changeLadder((old) => withOpened(old, levelOf(at)))}
+          onOn={(from) => {
+            if (from === 'card' && usePlaySessionStore.getState().showHeldEnd()) return;
+            setAt(afterOf(climb, at) ?? at);
+          }}
+          onMap={toMap}
+        />
       )}
       {status === 'ready' && at === 'two' && (
-        <Duel {...common} matchRef={matchRef} onQuit={leave} />
+        <Duel {...common} matchRef={matchRef} onQuit={toMap} />
       )}
-      {status === 'ready' && at === 'tracks' && solo && (
-        <Solo key={solo} {...common} id={solo} onPick={setSolo} />
-      )}
-      {status === 'ready' && at === 'tracks' && !solo && (
-        <TrackPage
-          soundEnabled={soundEnabled}
-          portraits={portraits}
-          onPick={setSolo}
-          onQuit={leave}
-        />
-      )}
-      {status === 'ready' && at === 'hats' && <Hats {...common} onQuit={leave} />}
+      {status === 'ready' && at === 'hats' && <Hats {...common} onQuit={toMap} />}
     </div>
   );
 };

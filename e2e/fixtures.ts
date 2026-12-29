@@ -214,7 +214,7 @@ export const promptBox = (page: Page) =>
   page.getByTestId('world-prompt').evaluate((pill) => {
     const box = pill.getBoundingClientRect();
     const covered = Array.from(
-      document.querySelectorAll('[data-tip] button, [data-testid="hint-lamp"], .lalli-cast button'),
+      document.querySelectorAll('[data-tip] button, [data-testid="hint-lamp"]'),
     )
       .map((button) => button.getBoundingClientRect())
       .some(

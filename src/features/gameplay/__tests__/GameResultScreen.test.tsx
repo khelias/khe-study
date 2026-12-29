@@ -72,6 +72,23 @@ describe('GameResultScreen', () => {
     expect(screen.getByTestId('level-way')).toHaveTextContent('2');
   });
 
+  it('tells of the path alone after a game with its own ladder', () => {
+    endRoundOf('lallipall', result({ path: { brings: null }, level: 3 }));
+    setLearnerMeta({
+      path: {
+        day: '2026-12-29',
+        slots: ['lallipall', 'pattern', 'robo_path'].map((gameId, i) => ({
+          gameId,
+          done: i === 0,
+        })),
+      },
+    });
+    renderResultScreen();
+    expect(screen.getByTestId('path-progress')).toBeInTheDocument();
+    for (const id of ['round-stars', 'round-end-level', 'round-end-easier'])
+      expect(screen.queryByTestId(id)).toBeNull();
+  });
+
   it('has Lallipall come and be glad at a reached round, and sit by quietly at a lost one', () => {
     const him = () => document.querySelector<HTMLElement>('[data-lallipall]')?.dataset.lallipall;
     endRoundOf('word_builder', result());

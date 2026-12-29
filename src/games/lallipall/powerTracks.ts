@@ -1,4 +1,4 @@
-/** A draft: tracks on which friends stand and pass on what they can do. */
+/** Tracks on which friends stand and pass on what they can do. */
 import type { Friend } from '../../engine/lallipall';
 import type { Dweller, Track } from './tracks';
 

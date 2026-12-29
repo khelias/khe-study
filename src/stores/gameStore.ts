@@ -15,7 +15,7 @@ import {
 import type { Rested } from '../engine/rested';
 import { applyAttemptToLearner, type LearnerProfile, type SchoolStage } from '../learner';
 import { newestSeen, noteAnswer, noteAsked, restedIn, type SeenItems } from '../learner/seen';
-import { withGold, type BallState } from '../engine/lallipall';
+import type { Climb } from '../engine/lallipall';
 import type { Forest } from '../engine/ownForest';
 import type { Songs } from '../engine/song';
 import { purchaseTheme, canApplyTheme } from '../meta/inventory';
@@ -27,7 +27,7 @@ import type { Food } from '../games/ownForest/foods';
 import { bestOf, withRecord, type KeptKind } from '../meta/records';
 import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
-import { forgetDrafts } from '../utils/draft';
+import { forgetDrafts, readDraft } from '../utils/draft';
 import { pathCandidates } from '../games/pathCandidates';
 import type { Stats } from '../types/stats';
 import {
@@ -125,9 +125,7 @@ export interface GameStore {
   /** The active learner's forest changes, from what is stored by now. */
   changeForest: (how: (forest: Forest) => Forest) => void;
   /** The same for what the learner has won in Lallipall. */
-  changeBall: (how: (ball: BallState) => BallState) => void;
-  /** The learner has a golden crate for a track of Lallipall. */
-  winGold: (track: string) => void;
+  changeLadder: (how: (climb: Climb) => Climb) => void;
   /** The same as `changeForest` for the songs the learner has kept. */
   changeSongs: (how: (songs: Songs) => Songs) => void;
   /** The active learner made `value` in a game with a record; kept when it is the best. */
@@ -179,7 +177,7 @@ const withCamps = (state: LearnerState, camps: Camps) =>
   commitActiveLearner(state, { ...state.activeLearnerProfile, camps });
 
 /** Changes what a game keeps with the active learner; nothing is written when it stays the same. */
-function withOwn<K extends 'forest' | 'ball' | 'golden' | 'songs' | 'records' | 'guests' | 'food'>(
+function withOwn<K extends 'forest' | 'ladder' | 'songs' | 'records' | 'guests' | 'food'>(
   state: LearnerState,
   key: K,
   how: (own: LearnerProfile[K]) => LearnerProfile[K],
@@ -441,11 +439,8 @@ export const useGameStore = create<GameStore>()(
       changeForest: (how) => {
         set((state) => withOwn(state, 'forest', how));
       },
-      changeBall: (how) => {
-        set((state) => withOwn(state, 'ball', how));
-      },
-      winGold: (track) => {
-        set((state) => withOwn(state, 'golden', (golden) => withGold(golden, track)));
+      changeLadder: (how) => {
+        set((state) => withOwn(state, 'ladder', how));
       },
       changeSongs: (how) => {
         set((state) => withOwn(state, 'songs', how));
@@ -693,7 +688,7 @@ export const useGameStore = create<GameStore>()(
       name: APP_KEY,
       version: GAME_STORE_VERSION,
       partialize: savedState,
-      migrate: migrateGameStoreState,
+      migrate: (state, version) => migrateGameStoreState(state, version, readDraft),
     },
   ),
 );

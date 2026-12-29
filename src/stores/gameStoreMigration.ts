@@ -7,7 +7,16 @@ import {
   type MechanicPreference,
 } from '../learner';
 import { createActiveLearnerProfile, readMechanicLevelProgress } from './gameStoreHelpers';
-import { normalizeBall, normalizeGolden } from '../engine/lallipall';
+import {
+  climbFromBall,
+  CRATES,
+  joinClimbs,
+  lastHat,
+  normalizeBall,
+  normalizeClimb,
+  normalizeGolden,
+  type Climb,
+} from '../engine/lallipall';
 import { normalizeForest } from '../engine/ownForest';
 import { normalizeSongs } from '../engine/song';
 import { normalizeSeen } from '../learner/seen';
@@ -18,7 +27,7 @@ import { isPathDone } from '../meta/path';
 import { normalizeRecords } from '../meta/records';
 import { mergeLearnerMeta, normalizeLearnerMeta } from '../meta/learnerMeta';
 
-export const GAME_STORE_VERSION = 22;
+export const GAME_STORE_VERSION = 23;
 
 function isLearnerProfile(value: unknown): value is LearnerProfile {
   if (!value || typeof value !== 'object') return false;
@@ -115,6 +124,22 @@ function withCamps(learner: LearnerProfile, version: number): LearnerProfile {
 }
 
 /**
+ * v22 -> v23: Lallipall's map begins where the older game was left, with what its draft had won. A store
+ * written back by an older build has its map already, and the older game may have gone on since.
+ */
+function ladderOf(learner: LearnerProfile, version: number, kept: unknown): Climb {
+  const own = learner.ladder && normalizeClimb(learner.ladder);
+  if (own && version >= 23) return own;
+  const older = climbFromBall(normalizeBall(learner.ball));
+  const draft = normalizeClimb(kept);
+  const joined = joinClimbs(older, draft);
+  if (own) return joinClimbs(own, joined);
+  return older.opened.some((level) => CRATES[level]?.hat)
+    ? joined
+    : { ...joined, hat: lastHat(draft) };
+}
+
+/**
  * Fold a flat `levels[gameType]` map (v5 mirror) into an existing learner so
  * the v6 store keeps the highest level the player ever reached.
  */
@@ -164,7 +189,12 @@ function flattenLegacyLevels(input: unknown): Record<string, number> | null {
   return merged;
 }
 
-export function migrateGameStoreState(persistedState: unknown, version = 0): unknown {
+/** `draftOf` reads what this device keeps beside its own store; a save from another device has none. */
+export function migrateGameStoreState(
+  persistedState: unknown,
+  version = 0,
+  draftOf: (learner: string, isActive: boolean) => unknown = () => null,
+): unknown {
   if (!persistedState || typeof persistedState !== 'object') {
     return persistedState;
   }
@@ -305,11 +335,13 @@ export function migrateGameStoreState(persistedState: unknown, version = 0): unk
   // v19 -> v20: and its golden crates.
   // v20 -> v21: and the kept songs, the records and the guests.
   // v21 -> v22: and the food in the camp.
+  // v22 -> v23: Lallipall's map begins where its older game was left.
   const upToDate = (learner: LearnerProfile) => ({
     ...withCamps(attachMeta(seedRoundProgress(learner)), version),
     forest: normalizeForest(learner.forest),
     ball: normalizeBall(learner.ball),
     golden: normalizeGolden(learner.golden),
+    ladder: ladderOf(learner, version, draftOf(learner.id, learner.id === activeLearner.id)),
     songs: normalizeSongs(learner.songs),
     records: normalizeRecords(learner.records),
     guests: normalizeGuests(learner.guests),

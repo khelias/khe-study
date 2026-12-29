@@ -1,5 +1,5 @@
 /**
- * Plays every track of Lallipall's draft ladder (`src/games/lallipall/ladder.ts`) as a player who thinks and as one
+ * Plays every track of Lallipall's map (`src/games/lallipall/ladder.ts`) as a player who thinks and as one
  * who does not, prints how often each wins, and writes one win of the first for the unit test:
  * `node scripts/lallipall-ladder.mjs [TRACK|LEVEL...]` after a change of a track or of the physics.
  * The whole ladder takes some five minutes; a few runs at once, each with its own levels, are quicker.

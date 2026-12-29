@@ -6,7 +6,6 @@ import { MATH_ADDITION_WITHIN_20_SKILL } from '../../curriculum/skills/math';
 import { LANGUAGE_VOCABULARY_SKILL } from '../../curriculum/skills/language';
 import { createLearnerProfileFromLegacyProgress } from '../../learner';
 import { learnerMeta, setLearnerMeta } from '../../test/utils';
-import { draftKeyOf } from '../../utils/draft';
 
 describe('gameStore', () => {
   beforeEach(() => {
@@ -303,7 +302,9 @@ describe('gameStore', () => {
       expect(state.activeLearnerId).toBe(state.learners[0]!.id);
     });
 
-    it('removeLearner takes what the drafts kept of the learner too, and of nobody else', () => {
+    const draftKeyOf = (learner: string) => `lallipall_draft:${learner}`;
+
+    it('removeLearner takes what the draft kept of the learner too, and of nobody else', () => {
       const first = useGameStore.getState().activeLearnerId;
       const id = useGameStore.getState().addLearner({ displayName: 'Sibling' });
       localStorage.setItem(draftKeyOf(first), '{}');

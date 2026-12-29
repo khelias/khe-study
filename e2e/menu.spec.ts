@@ -57,18 +57,3 @@ test('the two magpie games share one card', async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/games\/memory-math/);
 });
-
-test('a draft opens from its row, leaves back to it, and does not count as play of the game', async ({
-  page,
-}) => {
-  await seedStore(page);
-  await page.goto('/choose');
-  await page
-    .getByRole('region', { name: 'Proovi uut' })
-    .getByRole('button', { name: /^Lallipall ja sõbrad - / })
-    .click();
-  await expect(page).toHaveURL(/\/games\/lallipall\?proov$/);
-  await page.getByTestId('lalli-map').getByRole('button', { name: 'Tagasi' }).click();
-  await expect(page).toHaveURL(/\/choose$/);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Kõik mängud', 'Proovi uut']);
-});

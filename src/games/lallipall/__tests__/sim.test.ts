@@ -10,8 +10,8 @@ import {
   type Throw,
 } from '../stage/sim';
 import { FRIENDS, type Friend } from '../../../engine/lallipall';
-import { DUELS, HIGH, TRACKS, type Beast, type Track } from '../tracks';
-import { FRIEND_TRACKS, trackOf } from '../friends';
+import { DUELS, HIGH, type Beast, type Track } from '../tracks';
+import { FRIEND_TRACKS, trackOf, TRACKS } from './oldTracks';
 import { LADDER } from '../ladder';
 import { withFriends, type Placed } from '../powerTracks';
 import LADDER_SOLUTIONS from './ladderSolutions.json';
@@ -57,7 +57,7 @@ describe('the tracks', () => {
   );
 });
 
-describe('the draft ladder', () => {
+describe('the ladder', () => {
   const ways = LADDER_SOLUTIONS as Record<string, { put: Placed; throw: Throw }[]>;
 
   // Found by scripts/lallipall-ladder.mjs, after a change of a track or of the physics.
@@ -84,7 +84,7 @@ describe('the draft ladder', () => {
   );
 });
 
-describe('a friend on a track of the draft', () => {
+describe('a friend on a track of the ladder', () => {
   it('is there once, since the scene has one of each', () => {
     for (const { track, choice } of LADDER) {
       const there = track.beasts.flatMap(({ gives }) => gives ?? []);
@@ -482,7 +482,6 @@ describe('the friends', () => {
         false,
       );
       field.lay(trackOf('ice-1'), [], who);
-      expect(field.flyer()).toBe(who);
       field.setAim(aim);
       field.launch();
       // Half a tick, so that what the child does thirty times a second falls between two ticks at every pace.

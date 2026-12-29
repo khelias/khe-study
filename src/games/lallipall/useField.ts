@@ -64,5 +64,5 @@ export function useField(actRef: React.RefObject<Act | null>) {
     };
   }, [actRef, calm, lost]);
 
-  return { holderRef, fieldRef, status, made, calm };
+  return { holderRef, fieldRef, status, made };
 }

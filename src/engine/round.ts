@@ -21,6 +21,11 @@ export interface RoundSpec {
   countsOn?: 'answer' | 'win';
   /** Nothing in the game costs a life, so a round without a lost one does not raise the level at once. */
   safe?: boolean;
+  /**
+   * The next round begins on the same problem at once. Only one that filled a place on the path has an
+   * end screen, once the view asks for it (`showHeldEnd` in `playSessionStore`).
+   */
+  goesOn?: boolean;
 }
 
 export type RoundStatus = 'playing' | 'reached' | 'lost';

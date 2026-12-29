@@ -1,4 +1,4 @@
-/** A draft: what Lallipall has on while he has a friend's skill, and a friend who stands on the track. */
+/** What Lallipall has on while he has a friend's skill, and a friend who stands on the track. */
 import {
   BoxGeometry,
   IcosahedronGeometry,

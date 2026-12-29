@@ -1,4 +1,4 @@
-/** The friends as they are thrown: their heads made light to draw, Ossu's meatballs and Liisu's spread hair. */
+/** The friends: their heads made light to draw, Ossu's meatballs and Liisu's spread hair. */
 import {
   BufferAttribute,
   CylinderGeometry,
@@ -16,18 +16,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Friend } from '../../../../engine/lallipall';
 import { RADIUS as R } from '../measures';
 import { SPLIT } from '../skills';
-import { CALM, type Face, type makeBall } from './ball';
+import { CALM, type Face } from './ball';
 import { clay, put } from './clay';
 import { HEADS, tube } from './friendModels';
-
-/** What the scene asks of whoever is thrown. */
-export interface Thrown extends Pick<
-  ReturnType<typeof makeBall>,
-  'root' | 'turner' | 'face' | 'tick'
-> {
-  /** Opens her hair, 0 to 1. */
-  spread?: (much: number) => void;
-}
 
 /**
  * All pieces under a thing as a few: a colour becomes the corners' own, so that only what shines, what is
@@ -103,8 +94,8 @@ export function spreadHair(): Group {
   return hair;
 }
 
-/** One of the friends, for the scene to throw. */
-export function makeFriend(who: Friend): Thrown {
+/** One of the friends, to stand on a track and to have a picture taken of. */
+export function makeFriend(who: Friend) {
   const root = new Group();
   const turner = new Group();
   root.add(turner);
@@ -122,39 +113,21 @@ export function makeFriend(who: Friend): Thrown {
     holder.add(light(eye));
   }
   turner.add(light(head));
-  const hair = who === 'liisu' ? spreadHair() : null;
-  if (hair) {
-    hair.visible = false;
-    turner.add(hair);
-  }
   let want: Face = CALM;
   let wide = 1;
   let blink = 2;
-  let open = 0;
-  let wanted = 0;
-  let clock = 0;
   return {
     root,
     turner,
-    face: (face) => {
+    face: (face: Partial<Face>) => {
       want = { ...CALM, ...face };
     },
-    spread: (much) => {
-      wanted = much;
-    },
-    tick: (dt) => {
-      clock += dt;
+    tick: (dt: number) => {
       wide += (want.wide - wide) * (1 - Math.exp(-dt * 13));
       blink -= dt;
       const shut = blink < 0 ? Math.min(1, Math.max(0.07, Math.abs(blink + 0.075) / 0.075)) : 1;
       if (blink < -0.15) blink = 1.6 + Math.random() * 3;
       for (const eye of eyes) eye.scale.set(wide, wide * shut, wide);
-      if (!hair) return;
-      open += (wanted - open) * (1 - Math.exp(-dt * 12));
-      hair.visible = open > 0.03;
-      const flap = Math.sin(clock * 9) * 0.07;
-      hair.scale.set(open * (1 + flap), open * (1 - flap), open * (1 + flap));
-      hair.rotation.y = Math.sin(clock * 1.7) * 0.3;
     },
   };
 }

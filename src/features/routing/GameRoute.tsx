@@ -4,7 +4,6 @@ import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
 import { GameScreen } from '../gameplay/GameScreen';
 import { GameResultScreen } from '../gameplay/GameResultScreen';
-import { isDraft } from '../../utils/draft';
 import { slugToGameId, isValidGameSlug } from '../../utils/gameSlug';
 import { GAME_CONFIG, getMechanicIdForGame } from '../../games/data';
 import { hasEndless } from '../../games/registry';
@@ -85,8 +84,7 @@ export const GameRoute: React.FC = () => {
         pathSlot,
         endless,
       });
-      // A draft does not count as play of the live game, by which the picker sorts.
-      if (!goesOn && !isDraft()) recordGameStart(gameId);
+      if (!goesOn) recordGameStart(gameId);
     }
   }, [
     gameSlug,

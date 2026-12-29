@@ -40,7 +40,7 @@ export const Lallipall: React.FC<LallipallProps> = ({
   onTouch,
   label,
 }) => {
-  const hat = useGameStore((state) => state.activeLearnerProfile.ball.hat);
+  const hat = useGameStore((state) => state.activeLearnerProfile.ladder.hat);
   /** He sets off only once his picture is there. */
   const drawn = usePictures([himUrl(hat)]);
   const [move, setMove] = useState<Move>(arrives ? 'arrives' : 'waits');

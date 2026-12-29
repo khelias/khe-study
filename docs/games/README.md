@@ -10,7 +10,7 @@ The games in the order they are worth taking next. A game moves when its step is
 | -------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
 | [Silbimeister](syllable_builder.md)    | two syllables always lie reversed, so the order need not be read | no                                    |
 | [Võidujooks](fact_drill.md)            | the child's best pace runs along as a second, faint squirrel     | no                                    |
-| [Lenda, Lallipall!](lallipall.md)      | the draft with a map and three stars, played by a child          | in part                               |
+| [Lenda, Lallipall!](lallipall.md)      | a child on the new map with three stars                          | in part                               |
 | [Sõnameister](word_builder.md)         | two words that differ in one letter, so a guess does not win     | no                                    |
 | [Klotsipildid](shape_shift.md)         | finished figures stay                                            | no                                    |
 | [Peitus](sentence_logic.md)            | "behind" looks like behind                                       | no                                    |

@@ -88,8 +88,8 @@ Tähedetektiiv, which share one place, the squirrel's oak
 (`src/components/oak/`), Oma mets (`own_forest`), a forest of forty animals who ask for help and the book that fills with what they are, Öine metsakoor (`forest_choir`), a dark clearing
 where the child finds by ear who calls, and Tähistaevas (`star_mapper`), a night camp under a WebGL sky that
 the child turns. Lenda, Lallipall! (`lallipall`), a game only for fun, is live 3D: its tracks, physics and
-scene are in ARCHITECTURE.md "Lallipall", and after a change of a track or of the physics
-`node scripts/lallipall-solutions.mjs` finds the throws its test plays. The others are pictures drawn by `art/`,
+scene are in ARCHITECTURE.md "Lallipall", and after a change of a track
+`node scripts/lallipall-ladder.mjs`, and of the physics also `lallipall-solutions.mjs`, finds the throws its tests play. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
 joints (`art/joints.py`, `Alive`), with one for each way it goes, and `-fly` for a bird on the wing. An animal has two voices:
@@ -175,8 +175,8 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
 docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes the app's sounds, all by hand (art/README.md)
-scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-solutions.mjs
-                finds throws that clear Lallipall's tracks
+scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-ladder.mjs
+                and lallipall-solutions.mjs find throws that clear Lallipall's tracks
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
 
@@ -236,7 +236,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   lost board costs a life, and two that are no pair cost none. The run's
   nuts stay in the learner's nest (`meta.nestNuts`, store v13). In Öine metsakoor a wrong animal costs one, once a task.
   In Klotsipildid, Tähistaevas and Oma mets nothing costs a life.
-  In Lallipall a track not cleared within its throws costs one; its cleared tracks, with the friends they brought, and hat are the learner's `ball` (store v19), its golden crates `golden` (store v20); kept songs, records and guests are `songs`, `records` and `guests` (store v21), and the food for the camp is `food` (store v22). In Kaalud
+  In Lallipall nothing costs a life either, and it has no levels and no lamp: the child climbs its own map (`ladder`, store v23), three cleared tracks are a round, and only one that fills a place on the path has an end screen (`goesOn` in its `round`). `ball` and `golden` (stores v19, v20) are what the game before the map kept, for the way back; kept songs, records and guests are `songs`, `records` and `guests` (store v21), and the food for the camp is `food` (store v22). In Kaalud
   only too heavy a load costs a life. A game with `endless` in its registry entry (Numbrimadu, Võidujooks, Sõnakosk) can be played without an end at `?endless`,
   where the task's level follows the answers (`src/engine/climb.ts`) and the learner's own level never moves. Võidujooks has no
   levels: the learner climbs its rivals (`meta.races`, store v14), and a wrong

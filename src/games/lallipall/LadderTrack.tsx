@@ -1,27 +1,25 @@
-/** One track of the draft ladder, from its first throw to the card with its stars. */
+/** One track of the map, from its first throw to the card with its stars. */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye, RotateCcw } from 'lucide-react';
 import { MovingHand } from '../../components/FirstMove';
 import { markNudge } from '../../components/markFirst';
 import { playMoment, playSinger, playSound } from '../../engine/audio';
-import type { Flyer, Friend } from '../../engine/lallipall';
-import { usePhases } from '../../hooks/usePhases';
-import { useTranslation } from '../../i18n/useTranslation';
-import { useAct, type OnField } from './act';
-import { Back } from './Back';
 import {
-  afterOf,
-  crateOf,
-  isPast,
+  CRATES,
   lastOf,
-  leftIn,
-  starsOf,
   TRACKS_A_LEVEL,
   type Climb,
-  type Stars,
-} from './climbUp';
+  type Flyer,
+  type Friend,
+} from '../../engine/lallipall';
+import { usePhases } from '../../hooks/usePhases';
+import { useTranslation } from '../../i18n/useTranslation';
+import { fill } from '../../utils/fill';
+import { useAct, type OnField } from './act';
+import { Back } from './Back';
+import { afterOf, crateOf, isPast, leftIn, nextOf, starsOf, type Stars } from './climbUp';
 import { ThrowPad } from './FlightPad';
-import { BRINGS, COMES, LADDER, type Rung } from './ladder';
+import { LADDER, type Rung } from './ladder';
 import type { Flight } from './play';
 import { withFriends, type Placed } from './powerTracks';
 import { fullPull } from './pull';
@@ -57,13 +55,6 @@ const touchesOf = (throws: readonly Throw[]): number => {
   return (last?.taps.length ?? 0) + (last?.steers?.length ?? 0);
 };
 const NEAR = 64;
-const TOUCH: Partial<Record<Flyer, string>> = {
-  nunnu: 'Puuduta, ja ta tormab edasi!',
-  ossu: 'Puuduta, ja temast saab kolm!',
-  liisu: 'Hoia sõrme ekraanil ja juhi teda!',
-  krastu: 'Puuduta, kui kastid on küljes!',
-  muki: 'Puuduta, ja aeg jääb seisma!',
-};
 /** Seconds he hops before what comes next, and those who came out of a crate are looked at. */
 const HOPS = 1.5;
 const LOOKED_AT = 2;
@@ -76,18 +67,24 @@ const PULL_LASTS = 2.6;
 type At = { x: number; y: number };
 
 interface LadderTrackProps extends OnField {
+  at: number;
   climb: Climb;
   onWon: (stars: Stars) => void;
   /** A throw left crates standing. */
   onMissed: () => void;
   /** The crate of this level is opened. */
   onOpen: () => void;
-  onOn: () => void;
+  /** On to the next track; from the card what the day's round has brought may come first. */
+  onOn: (from: 'card' | 'track') => void;
+  /** There is something to go on to from the card though every track is cleared. */
+  hasEnd: boolean;
   onMap: () => void;
 }
 
 export const LadderTrack: React.FC<LadderTrackProps> = ({
+  at: number,
   climb,
+  hasEnd,
   onWon,
   onMissed,
   onOpen,
@@ -102,11 +99,10 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   portraits,
 }) => {
   const words = useTranslation().games.lallipall;
-  const number = climb.at;
   const { track, choice, level }: Rung = LADDER[number]!;
   const { gold } = track;
   const spots = track.spots ?? [];
-  const comes = COMES[level];
+  const comes = CRATES[level];
   const { now, nowRef, sinceRef, change } = usePhases<LadderPlay>(FRESH, () => undefined);
   const { phase, throws, who, brought } = now;
   const [placed, setPlaced] = useState<Placed>(() => spots.map(() => null));
@@ -128,8 +124,8 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   const { held, pad } = useThrowing({ fieldRef, soundEnabled, change });
 
   const crate = crateOf(climb, level);
-  /** Until a track of the ladder is cleared, a hand shows how he is pulled. */
-  const toShow = Object.keys(climb.won).length === 0 && number === 0;
+  /** Until a track of the map is cleared, a hand shows how he is pulled on the one the child begins with. */
+  const toShow = Object.keys(climb.won).length === 0 && number === nextOf(climb);
   const bring = () => {
     fieldRef.current?.bring(comes!.who ?? comes!.hat);
     playSound('take', soundEnabled);
@@ -293,17 +289,20 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   };
   const isFirst = number % TRACKS_A_LEVEL === 0;
   const says: Partial<Record<LadderPlay['phase'], string>> = {
-    aim: isFirst && throws.length === 0 && !held ? BRINGS[level - 1]! : '',
-    shut: 'Puuduta kasti!',
+    aim: isFirst && throws.length === 0 && !held ? (words.brings[level - 1] ?? '') : '',
+    shut: words.touchCrate,
     again: words.again_pull,
     swing: words.swing,
-    point: 'Näita, kuhu ta lendab!',
-    fly: who === 'lalli' || touchesOf(throws) > now.before ? '' : TOUCH[who],
+    point: words.point,
+    fly: who === 'lalli' || touchesOf(throws) > now.before ? '' : words.friends.touch[who],
   };
-  const after = afterOf(climb);
+  const after = afterOf(climb, number);
   const canGoPast = waits && isPast(climb, number) && after !== null;
-  // Whoever came out of the crate plays on the level's next track.
-  const onward = brought && comes?.go && after === lastOf(level) + 1 ? comes.go : words.goOn;
+  // Whoever came out of the crate plays on the level's next track, unless the day's end comes first.
+  const onward =
+    !hasEnd && brought && comes?.who && after === lastOf(level) + 1
+      ? words.crate[comes.who].go
+      : words.goOn;
   const pulls = waits && !isBare && !drag && seen;
   const down = fullPull(window.innerHeight) * SHOWN_PULL;
 
@@ -317,7 +316,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   return (
     <div
       ref={boxRef}
-      data-testid="lalli-draft"
+      data-testid="lalli-track"
       data-phase={phase}
       data-number={number + 1}
       className="absolute inset-0"
@@ -357,7 +356,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         <Back onClick={onMap} />
         {phase !== 'card' && !isUnplayed && (
           <p className="lalli-score" data-testid="lalli-score">
-            <span className="sr-only">Rada</span>
+            <span className="sr-only">{words.track}</span>
             <b>{number + 1}</b>
             <StarRow lit={lit} size={28} />
           </p>
@@ -377,14 +376,14 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
       </div>
       <div className="lalli-said">
         {(phase === 'falls' || phase === 'shut') && (
-          <h2 className="ui-title ui-title-cut lalli-cheer">Mis on kastis?</h2>
+          <h2 className="ui-title ui-title-cut lalli-cheer">{words.whatIsIn}</h2>
         )}
         <p role="status">{says[phase] && <span className="world-say">{says[phase]}</span>}</p>
         {track.walls.length > 0 && waits && (
           <button
             type="button"
             className="ui-icon-btn lalli-peek"
-            aria-label="Vaata üle müüri"
+            aria-label={words.peek}
             onClick={({ currentTarget }) => {
               currentTarget.blur();
               fieldRef.current?.peek(true);
@@ -394,8 +393,12 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
           </button>
         )}
         {canGoPast && (
-          <button type="button" className="ui-btn pointer-events-auto" onClick={onOn}>
-            Järgmine rada
+          <button
+            type="button"
+            className="ui-btn pointer-events-auto"
+            onClick={() => onOn('track')}
+          >
+            {words.nextTrack}
             <ArrowRight size={22} strokeWidth={3} aria-hidden />
           </button>
         )}
@@ -408,7 +411,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         />
       )}
       {chooses && (
-        <div role="group" aria-label="Sõbrad" className="lalli-tray">
+        <div role="group" aria-label={words.friends.title} className="lalli-tray">
           {choice.map((one) => (
             <button
               key={one}
@@ -456,7 +459,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
           <button
             key={i}
             type="button"
-            aria-label={`Rõngas ${i + 1}`}
+            aria-label={fill(words.ring, { count: i + 1 })}
             className="lalli-spot"
             style={{ left: mark.x, top: mark.y }}
             onClick={({ detail, clientX, clientY }) => {
@@ -476,15 +479,19 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         />
       )}
       {phase === 'shut' && (
-        <button type="button" className="lalli-gift" aria-label="Ava kast" onClick={open} />
+        <button type="button" className="lalli-gift" aria-label={words.openCrate} onClick={open} />
       )}
       {phase === 'card' && (
         <WinCard
-          title={brought ? comes!.was : `Rada ${number + 1} tehtud!`}
+          title={
+            brought
+              ? words.crate[comes!.who ?? comes!.hat].was
+              : fill(words.trackDone, { count: number + 1 })
+          }
           stars={isUnplayed ? null : lit}
           toCrate={crate === 'closed' ? leftIn(climb, level) : null}
-          on={after === null ? null : onward}
-          onOn={onOn}
+          on={after === null && !hasEnd ? null : onward}
+          onOn={() => onOn('card')}
           onAgain={again}
           onMap={onMap}
         />

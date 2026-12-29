@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { APP_KEY } from '../../games/data';
+import { EMPTY_CLIMB } from '../../engine/lallipall';
 import { createActiveLearnerProfile } from '../../stores/gameStoreHelpers';
 import { useGameStore, type SavedState } from '../../stores/gameStore';
 import { mergeSaves, takePasted } from '../merge';
@@ -37,6 +38,17 @@ describe('mergeSaves', () => {
     const once = mergeSaves(here, arriving);
     expect(names(once)).toEqual(['a:5', 'b:9', 'c:1']);
     expect(names(mergeSaves(once, arriving))).toEqual(names(once));
+  });
+
+  it('keeps the map of Lallipall from both, whichever has more rounds', () => {
+    const here = learner('a', 2);
+    here.ladder = { ...EMPTY_CLIMB, won: { 0: 3, 1: 1 }, opened: [1] };
+    const there = learner('a', 5);
+    there.ladder = { ...EMPTY_CLIMB, won: { 1: 2 }, from: 6 };
+    const once = mergeSaves(save([here]), save([there]));
+    const joined = { ...EMPTY_CLIMB, won: { 0: 3, 1: 2 }, opened: [1], from: 6 };
+    expect(once.learners[0]!.ladder).toEqual(joined);
+    expect(mergeSaves(once, save([there])).learners[0]!.ladder).toEqual(joined);
   });
 
   it('lets an untouched default learner give way, with its settings', () => {
@@ -81,6 +93,18 @@ describe('a pasted save', () => {
     expect(useGameStore.getState().learners.map((l) => l.id)).toEqual(['a']);
     expect(localStorage.getItem('app_locale')).toBe('en');
     expect(localStorage.getItem(APP_KEY)).not.toBeNull();
+  });
+
+  it('gives nobody of another device what the draft of the map kept on this one', () => {
+    localStorage.setItem('lallipall_draft', JSON.stringify({ won: { 0: 3 }, opened: [1] }));
+    const { ladder: _ladder, ...older } = learner('a', 3);
+    const store = JSON.stringify({
+      state: { ...save([learner('a', 3)]), learners: [older], activeLearnerProfile: older },
+      version: 22,
+    });
+    expect(takePasted(JSON.stringify({ s: store, l: 'et' }))).toBe(true);
+    const taken = useGameStore.getState().learners.find(({ id }) => id === 'a');
+    expect(taken?.ladder).toEqual(EMPTY_CLIMB);
   });
 
   it.each([

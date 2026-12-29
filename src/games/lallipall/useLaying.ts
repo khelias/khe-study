@@ -44,7 +44,7 @@ export const useHeard = (fieldRef: OnField['fieldRef'], soundEnabled: boolean, c
   ({
     onEvent: (event) => {
       const field = fieldRef.current;
-      playEvent(event, soundEnabled, field?.flyer() ?? 'lalli');
+      playEvent(event, soundEnabled);
       if (event.what === 'gone') change({ left: event.left });
       if (field && DONE.includes(event.what)) change({ throws: field.made() });
     },

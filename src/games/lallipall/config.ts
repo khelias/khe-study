@@ -9,9 +9,7 @@ export const LALLIPALL_CONFIG: GameConfig = {
   category: 'play',
   showsFirstMove: true,
   barOver: true,
-  tipSlot: 'top',
   needsWebgl: true,
-  // The view has shown the joy of the last track before it says that it is cleared.
-  arrivalMs: 250,
-  paidHints: [{ id: 'way', cost: 1, labelKey: 'games.lallipall.hintWay' }],
+  // The map takes the place of levels, and the view goes on by itself.
+  sessionMode: 'continuous',
 };

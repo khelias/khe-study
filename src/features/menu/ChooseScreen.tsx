@@ -8,11 +8,9 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { stageOf } from '../../learner/schoolStage';
 import { useGameStore } from '../../stores/gameStore';
 import { isOpenFree, parsePathSlot } from '../../meta/path';
-import { DRAFT_PARAM } from '../../utils/draft';
 import { gameIdToSlug, pathRoundUrl } from '../../utils/gameSlug';
 import { FROM_CHOOSE } from '../routing/useLeaveGame';
 import { PackPickerModal } from '../modals/PackPickerModal';
-import { Drafts } from './Drafts';
 import { GameTile } from './GameTile';
 import { menuFor, packsFor, type MenuItem } from './menuItems';
 
@@ -42,16 +40,6 @@ export const ChooseScreen: React.FC = () => {
     setOpened(item);
   };
 
-  // Whoever picks for a place of the path is not led to a draft, though a round of one counts there too.
-  const drafts = slot === null && (
-    <Drafts
-      onPlay={(gameId) => {
-        playClick();
-        void navigate(`/games/${gameIdToSlug(gameId)}?${DRAFT_PARAM}`, { state: FROM_CHOOSE });
-      }}
-    />
-  );
-
   const { own, rest, fresh } = menuFor(learner.meta.stats.gamesByType ?? {});
   const tiles = (items: readonly MenuItem[], areOwn: boolean) =>
     items.map((item) => (
@@ -70,7 +58,6 @@ export const ChooseScreen: React.FC = () => {
           <ul className="grid grid-cols-3 gap-2.5 sm:gap-3.5">{tiles(own, true)}</ul>
         </section>
       )}
-      {own.length > 0 && drafts}
       <section aria-labelledby="choose-more" className="mb-6">
         <h2 id="choose-more" className={own.length > 0 ? 'ui-heading mb-2.5' : 'sr-only'}>
           {formatText(own.length > 0 ? t.menu.moreGames : t.home.choose)}
@@ -79,7 +66,6 @@ export const ChooseScreen: React.FC = () => {
           {tiles(rest, false)}
         </ul>
       </section>
-      {own.length === 0 && drafts}
 
       {opened && (
         <PackPickerModal

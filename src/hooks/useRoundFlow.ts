@@ -14,6 +14,7 @@ import {
   roundMovesLevel,
   type RoundState,
 } from '../engine/round';
+import { gameHasLevels } from '../games/data';
 import { gameRegistry } from '../games/registry';
 import { FULL_CAMPS_STARS } from '../meta/camps';
 import { filledBy, type SlotResult } from '../meta/path';
@@ -74,9 +75,13 @@ export function useRoundFlow(): UseRoundFlowResult {
 
     // An endless game moves no level, and has brought all it does on the way (`countAsRound`).
     const endless = session.climb !== null;
-    const level = game.getLevelForGame(gameType);
+    const { goesOn = false } = round.spec;
+    // Without levels, what an older build left stored brings no more stars.
+    const level = goesOn ? 1 : game.getLevelForGame(gameType);
     const reached = round.status === 'reached';
-    const roundStars = reached ? calculateStarReward(gameType, level, isRoundPerfect(round)) : 0;
+    // The child's own way has no round better than another.
+    const isPerfect = !goesOn && isRoundPerfect(round);
+    const roundStars = reached ? calculateStarReward(gameType, level, isPerfect) : 0;
 
     // The round's answers unlocked some already; stars and the level may add more.
     const achievements: AchievementUnlock[] = [...session.roundAchievements];
@@ -95,7 +100,7 @@ export function useRoundFlow(): UseRoundFlowResult {
       addAchievements(game.earnStars(starsEarned, `round_${gameType}_${level}`).newAchievements);
     }
     const record =
-      !endless && roundMovesLevel(round)
+      !endless && gameHasLevels(gameType) && roundMovesLevel(round)
         ? game.recordRoundResult(gameType, level, reached, isRoundPastLevel(round))
         : null;
     if (reached) game.bringFood();
@@ -116,21 +121,29 @@ export function useRoundFlow(): UseRoundFlowResult {
     const learner = useGameStore.getState().activeLearnerProfile;
     const own =
       !endless && kind && best && shownRecord(kind, bestOf(learner, kind, gameType), best, reached);
+    const result = {
+      starsEarned,
+      level,
+      leveledUp: record?.leveledUp ?? false,
+      highestLevel: standing.highestLevel,
+      roundsReached: standing.roundsReached,
+      achievements,
+      path: pathResult && { brings: pathResult.brings },
+      record: own || null,
+    };
+    if (goesOn) {
+      // They wait for the next end screen, which may be some rounds away.
+      session.noteRoundAchievements(achievements.slice(session.roundAchievements.length));
+      session.renewRound(pathResult ? result : null);
+      game.recordGameStart(gameType);
+      return;
+    }
     const usual = reached && config?.crossing ? RAFT_DOCK_DELAY_MS : ROUND_END_DELAY_MS;
     const wait = (reached ? config?.arrivalMs : config?.lostMs) ?? usual;
     setTimeout(() => {
       // Left for the menu or another round meanwhile: that round has its own end.
       if (usePlaySessionStore.getState().round !== round) return;
-      usePlaySessionStore.getState().endRound({
-        starsEarned,
-        level,
-        leveledUp: record?.leveledUp ?? false,
-        highestLevel: standing.highestLevel,
-        roundsReached: standing.roundsReached,
-        achievements,
-        path: pathResult && { brings: pathResult.brings },
-        record: own || null,
-      });
+      usePlaySessionStore.getState().endRound(result);
     }, wait);
   }, []);
 

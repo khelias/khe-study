@@ -1,30 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Flyer, Hat } from '../../engine/lallipall';
+import { useEffect, useState } from 'react';
+import type { Friend } from '../../engine/lallipall';
 import type { OnField, Portraits } from './act';
 
 /**
- * Pictures of those who can be thrown, taken on the field one at a time, so that the game does not stand
- * still for them. Each is taken once, and Lallipall's again with another hat.
+ * Pictures of these friends, taken on the field one at a time, so that the game does not stand still for
+ * them, and each once.
  */
 export function usePortraits(
-  { fieldRef, made, flyers, hat }: Pick<OnField, 'fieldRef' | 'made' | 'flyers' | 'hat'>,
-  off: boolean,
+  { fieldRef, made }: Pick<OnField, 'fieldRef' | 'made'>,
+  whom: readonly Friend[],
 ): Portraits {
-  const [taken, setTaken] = useState<Readonly<Record<string, string>>>({});
-  const next = flyers.find((who) => !taken[pictureOf(who, hat)]);
-  // Alone he is not chosen, so nobody's picture is needed.
-  const isNeeded = !off && made > 0 && flyers.length > 1;
+  const [taken, setTaken] = useState<Portraits>({});
+  const next = whom.find((who) => !taken[who]);
   useEffect(() => {
-    if (!isNeeded || !next) return;
+    if (made === 0 || !next) return;
     const timer = setTimeout(() => {
-      const picture = fieldRef.current?.portrait(next, hat);
-      if (picture) setTaken((old) => ({ ...old, [pictureOf(next, hat)]: picture }));
+      const picture = fieldRef.current?.portrait(next);
+      if (picture) setTaken((old) => ({ ...old, [next]: picture }));
     }, 0);
     return () => clearTimeout(timer);
-  }, [fieldRef, made, isNeeded, next, hat]);
-  return useMemo(
-    () => Object.fromEntries(flyers.map((who) => [who, taken[pictureOf(who, hat)]])),
-    [flyers, taken, hat],
-  );
+  }, [fieldRef, made, next]);
+  return taken;
 }
-const pictureOf = (who: Flyer, hat: Hat): string => (who === 'lalli' ? `lalli ${hat}` : who);

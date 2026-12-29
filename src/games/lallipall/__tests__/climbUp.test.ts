@@ -1,27 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CRATES,
+  EMPTY_CLIMB,
+  lastOf,
+  LEVELS,
+  TRACKS_A_LEVEL,
+  withOpened,
+  type Climb,
+} from '../../../engine/lallipall';
+import { en } from '../../../i18n/locales/en';
+import { et } from '../../../i18n/locales/et';
+import {
   afterOf,
   crateOf,
   earnedOf,
-  hatOf,
   isOpen,
   isPast,
-  lastOf,
   leftIn,
   levelOf,
   nextOf,
-  normalizeClimb,
+  standsOn,
   starsIn,
   starsOf,
-  TRACKS_A_LEVEL,
-  withOpened,
   withMiss,
   withStars,
-  type Climb,
 } from '../climbUp';
-import { BRINGS, COMES, LADDER } from '../ladder';
+import { LADDER } from '../ladder';
 
-const NEW: Climb = { at: 0, won: {}, missed: {}, opened: [] };
+const NEW = EMPTY_CLIMB;
 const wonTo = (tracks: number) =>
   Object.fromEntries(Array.from({ length: tracks }, (_, i) => [i, 3]));
 const everywhere = LADDER.map((_, i) => i);
@@ -35,10 +41,18 @@ describe('the stars of a track', () => {
   });
 
   it('stay the best ones, and are added up', () => {
-    const once = withStars(NEW, 3);
-    expect(withStars(once, 1).won).toEqual({ 0: 3 });
-    expect(starsIn(withStars({ ...once, at: 1 }, 2))).toBe(5);
+    const once = withStars(NEW, 0, 3);
+    expect(withStars(once, 0, 1)).toBe(once);
+    expect(starsIn(withStars(once, 1, 2))).toBe(5);
   });
+});
+
+it('he stands on the next track, by a crate that waits, and on the last one when all are cleared', () => {
+  const opened = Object.keys(CRATES).map(Number);
+  expect(standsOn(NEW)).toBe(0);
+  expect(standsOn({ ...NEW, won: wonTo(3) })).toBe(2);
+  expect(standsOn({ ...NEW, won: wonTo(3), opened: [1] })).toBe(3);
+  expect(standsOn({ ...NEW, won: wonTo(60), opened })).toBe(59);
 });
 
 describe('the locks', () => {
@@ -53,33 +67,48 @@ describe('the locks', () => {
     // As many as it takes on a track, however often it was begun anew.
     const enough = LADDER[1]!.track.gold + 6;
     const tried = (times: number) =>
-      Array.from({ length: times }).reduce<Climb>(withMiss, { ...NEW, at: 1, won: wonTo(1) });
+      Array.from({ length: times }).reduce<Climb>((one) => withMiss(one, 1), {
+        ...NEW,
+        won: wonTo(1),
+      });
     expect([enough - 1, enough].map((times) => isPast(tried(times), 1))).toEqual([false, true]);
     const stuck = tried(enough);
     expect(openOn(stuck)).toEqual([0, 1, 2]);
-    expect(afterOf(stuck)).toBe(2);
-    expect(isPast(withStars(stuck, 1), 1)).toBe(false);
+    expect(afterOf(stuck, 1)).toBe(2);
+    expect(isPast(withStars(stuck, 1, 1), 1)).toBe(false);
     const { 1: _, ...others } = wonTo(60);
     expect(nextOf({ ...stuck, won: others })).toBe(1);
-    expect(afterOf({ ...stuck, won: others })).toBeNull();
+    expect(afterOf({ ...stuck, won: others }, 1)).toBeNull();
     const { 9: __, ...two } = others;
     const twice = { ...stuck, won: two, missed: { 1: enough, 9: 40 } };
-    expect([1, 9].map((at) => afterOf({ ...twice, at }))).toEqual([9, 1]);
+    expect([1, 9].map((at) => afterOf(twice, at))).toEqual([9, 1]);
+  });
+});
+
+describe('a head start', () => {
+  it('leaves the tracks before it open, and the child on the first one after', () => {
+    const climb = { ...NEW, from: 6 };
+    expect(openOn(climb)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(nextOf(climb)).toBe(6);
+    expect(afterOf(withStars(climb, 6, 3), 6)).toBe(7);
+    // One gone back to leads on again to where the child was.
+    expect(afterOf(withStars(climb, 2, 3), 2)).toBe(6);
   });
 });
 
 describe('the crates', () => {
   it('come at the end of each level but the nineteenth, with a friend, an animal or a hat', () => {
-    expect(BRINGS).toHaveLength(LADDER.length / TRACKS_A_LEVEL);
+    expect(LADDER).toHaveLength(LEVELS * TRACKS_A_LEVEL);
+    for (const { games } of [et, en]) expect(games.lallipall.brings).toHaveLength(LEVELS);
     for (const at of everywhere.filter((one) => one === lastOf(levelOf(one)))) {
-      const crate = COMES[levelOf(at)];
+      const crate = CRATES[levelOf(at)];
       if (levelOf(at) === 19) expect(crate).toBeUndefined();
       else expect([crate?.who, crate?.hat].filter(Boolean)).toHaveLength(1);
     }
   });
 
   it('bring whoever plays on the next level', () => {
-    for (const [level, { who }] of Object.entries(COMES).flatMap(([at, one]) =>
+    for (const [level, { who }] of Object.entries(CRATES).flatMap(([at, one]) =>
       one ? [[Number(at), one] as const] : [],
     )) {
       if (!who) continue;
@@ -93,43 +122,10 @@ describe('the crates', () => {
   it('are earned by all three tracks, in any order, and opened once', () => {
     const two = { ...NEW, won: { 0: 1, 2: 3 } };
     expect([leftIn(two, 1), crateOf(two, 1), earnedOf(two)]).toEqual([1, 'closed', null]);
-    const three = withStars({ ...two, at: 1 }, 1);
+    const three = withStars(two, 1, 1);
     expect([leftIn(three, 1), crateOf(three, 1), earnedOf(three)]).toEqual([0, 'earned', 1]);
     const opened = withOpened(three, 1);
     expect([crateOf(opened, 1), earnedOf(opened)]).toEqual(['open', null]);
-    expect(withOpened(opened, 1)).toBe(opened);
     expect(crateOf(NEW, 19)).toBeNull();
-  });
-
-  it('give him the hat of the furthest one that had a hat', () => {
-    expect(hatOf(NEW)).toBe('none');
-    expect(hatOf({ opened: [1, 4] })).toBe('none');
-    expect(hatOf({ opened: [9, 5, 11] })).toBe('goggles');
-    expect(hatOf({ opened: [20, 5] })).toBe('crown');
-  });
-});
-
-describe('what a device has kept', () => {
-  it('is a new climb when there is nothing, or nothing that can be read', () => {
-    for (const value of [null, undefined, 7, 'x', [], { won: null, missed: 3, opened: {} }])
-      expect(normalizeClimb(value)).toEqual(NEW);
-  });
-
-  it('keeps the stars from before there were locks, and leaves a track that is closed now', () => {
-    const old = { at: 30, won: { 0: 3, 1: 2, 7: 1, 12: 3 } };
-    const climb = normalizeClimb(old);
-    expect(climb).toEqual({ at: 2, won: old.won, missed: {}, opened: [] });
-    expect(openOn(climb)).toEqual([0, 1, 2, 7, 12]);
-    expect(normalizeClimb({ ...old, at: 7 }).at).toBe(7);
-  });
-
-  it('drops what no ladder has', () => {
-    const odd = {
-      at: -1,
-      won: { 0: 9, 1: '3', 99: 3, x: 1 },
-      missed: { 2: 4, 3: 1.5, 99: 2 },
-      opened: [1, 19, 40],
-    };
-    expect(normalizeClimb(odd)).toEqual({ at: 0, won: {}, missed: { 2: 4 }, opened: [1] });
   });
 });

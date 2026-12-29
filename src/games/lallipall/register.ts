@@ -11,12 +11,9 @@ import { LallipallView } from './View';
 
 gameRegistry.register<LallipallProblem>({
   id: 'lallipall',
-  round: { kind: 'tasks', size: 3 },
-  // The three tracks lie in one problem.
-  nextProblem: () => null,
+  round: { kind: 'tasks', size: 3, safe: true, goesOn: true },
   component: LallipallView,
   generator: generateLallipall,
   config: LALLIPALL_CONFIG,
   validator: validateLallipall,
-  itemsOf: ({ tracks }) => tracks,
 });

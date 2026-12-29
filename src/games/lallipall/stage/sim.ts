@@ -1109,7 +1109,7 @@ interface Contact {
 /** The way he will go: a point every few ticks, and what he meets first. */
 export interface Way {
   points: Point[];
-  /** How a helper sends him on: only the beginning, or all of it with the lamp. */
+  /** How a helper sends him on: only the beginning, or all of it when asked for. */
   on: Point[];
   hit: Hit | null;
   /** The crate he will hit, on his own or sent on by a helper. */
@@ -1118,13 +1118,13 @@ export interface Way {
 const LONGEST_WAY = 4.5;
 const POINT_EVERY = 4;
 /**
- * Seconds of the way on that are seen without the lamp, and of the way in the wind; and after how many
+ * Seconds of the way on that are seen unless all of it is asked for, and of the way in the wind; and after how many
  * ticks a way that swings is seen anew.
  */
 const SEEN = { on: 0.42, whirl: 1.4, wind: 0.62, every: 5 };
 
 export interface Foresight {
-  /** The way of a throw, from the stump or from the frog that has him; `past` all of it, for the lamp. */
+  /** The way of a throw, from the stump or from the frog that has him; `past` all of it. */
   thrown: (aim: Aim, past: boolean, who?: Flyer) => Way;
   /** The way the crane would send him now, to the first thing he meets. */
   sent: () => Way | null;

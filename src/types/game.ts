@@ -11,7 +11,6 @@ import type { FillTrain, SongTask } from '../engine/songTrain';
 import type { FactOperator } from '../engine/factDrill';
 import type { DayClock } from '../engine/dayClock';
 import type { HideAndSeek, MeadowAnimal } from '../engine/hideAndSeek';
-import type { BallState } from '../engine/lallipall';
 import type { HiddenBoard, MagpieSkill } from '../engine/magpieMemory';
 import type { NutPair } from '../engine/magpieRace';
 import type { Rested } from '../engine/rested';
@@ -204,10 +203,9 @@ export interface ForestChoirProblem extends BaseProblem {
   tasks: ChoirTask[];
 }
 
-// Lallipall: a round of three tracks, by their ids in src/games/lallipall/tracks.ts
+// Lallipall: the tracks are on the learner's own map, so there is nothing to deal
 export interface LallipallProblem extends BaseProblem {
   type: 'lallipall';
-  tracks: string[];
 }
 
 // Laulurong: a round of trains whose singers follow a pattern
@@ -659,8 +657,6 @@ export interface GeneratorContext {
    * `sentence_logic` and by `battlelearn`.
    */
   stage?: SchoolStage;
-  /** What the learner has won in Lallipall. Read by `lallipall` alone. */
-  ball?: BallState;
   /**
    * Per-skill state for closed-set generators. The `factsKnown`
    * map enables spaced-repetition selection (weakest fact 70% of the time,

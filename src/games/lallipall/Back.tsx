@@ -1,4 +1,4 @@
-/** The way out of what lies over the round. */
+/** The way out of a track, a game for two or the hats, and of the map. */
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';

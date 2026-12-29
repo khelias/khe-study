@@ -1,6 +1,6 @@
 /**
- * Finds throws that clear every track of Lallipall for a golden crate and writes them for the unit test,
- * which only plays them: `node scripts/lallipall-solutions.mjs [TRACK...]` after a change of a track or of the physics.
+ * Finds throws that clear the tracks the physics is tested on (`__tests__/oldTracks.ts`) and writes them for
+ * the unit test, which only plays them: `node scripts/lallipall-solutions.mjs [TRACK...]` after a change of a track or of the physics.
  * A place's name stands for its tracks; three places at once take about two minutes.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,8 +14,9 @@ const server = await createServer({
   logLevel: 'error',
 });
 const { createSim } = await server.ssrLoadModule('/src/games/lallipall/stage/sim.ts');
-const { TRACKS } = await server.ssrLoadModule('/src/games/lallipall/tracks.ts');
-const { FRIEND_TRACKS } = await server.ssrLoadModule('/src/games/lallipall/friends.ts');
+const { TRACKS, FRIEND_TRACKS } = await server.ssrLoadModule(
+  '/src/games/lallipall/__tests__/oldTracks.ts',
+);
 const ALL = [...TRACKS, ...FRIEND_TRACKS];
 
 const round = (value) => Math.round(value * 100) / 100;
@@ -117,14 +118,16 @@ const best = (track, before, many, every) => {
   return all.sort((a, b) => a.left - b.left).slice(0, many);
 };
 
-/** Throws that clear the track, as few as its golden crate asks if there are such. */
+/** More throws than this are not tried. */
+const MOST = 6;
+/** Throws that clear the track, as few as its three stars ask if there are such. */
 const solve = (track) => {
   let ways = best(track, [], 8, 1);
   const first = ways[0];
   for (let made = 1; ; made++) {
     const done = ways.filter(({ left }) => left === 0);
     if (done.length > 0) return { throws: done[0].throws, first };
-    if (made >= track.throws) return { throws: null, first, left: ways[0].left };
+    if (made >= MOST) return { throws: null, first, left: ways[0].left };
     const next = [];
     for (const { throws } of ways) {
       next.push(...best(track, throws, 3, 2));
@@ -147,7 +150,7 @@ for (const track of ALL) {
     track.id.padEnd(16),
     `${crates} crates`,
     throws
-      ? `cleared by ${throws.length} of ${track.throws}, ${throws.length > track.gold ? 'NOT GOLDEN' : 'golden'}`
+      ? `cleared by ${throws.length}, ${throws.length > track.gold ? 'NOT ' : ''}three stars`
       : `NOT CLEARED, ${left} left`,
     `best first throw leaves ${first.left}`,
     `${Math.round((Date.now() - begun) / 1000)} s`,

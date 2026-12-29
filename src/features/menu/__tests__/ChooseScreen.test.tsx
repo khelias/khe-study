@@ -1,5 +1,5 @@
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../../../i18n';
 import { STAGE } from '../../../learner/schoolStage';
@@ -7,10 +7,6 @@ import { useGameStore } from '../../../stores/gameStore';
 import { ChooseScreen } from '../ChooseScreen';
 import { MENU_ITEMS } from '../menuItems';
 
-const Address = () => {
-  const { pathname, search } = useLocation();
-  return <p>{pathname + search}</p>;
-};
 const renderChoose = () =>
   render(
     <MemoryRouter>
@@ -42,7 +38,7 @@ describe('ChooseScreen', () => {
 
   it('shows a new child every game on one list', () => {
     renderChoose();
-    expect(headings()).toEqual(['Kõik mängud', 'Proovi uut']);
+    expect(headings()).toEqual(['Kõik mängud']);
     expect(tileNames('Kõik mängud')).toHaveLength(MENU_ITEMS.length);
   });
 
@@ -50,29 +46,11 @@ describe('ChooseScreen', () => {
     playEach('balance_scale', 'lallipall', 'lallipall', 'own_forest', 'pattern', 'pattern');
     playEach('addition_snake', 'subtraction_snake', 'subtraction_snake');
     renderChoose();
-    expect(headings()).toEqual(['Sinu mängud', 'Proovi uut', 'Veel mänge']);
+    expect(headings()).toEqual(['Sinu mängud', 'Veel mänge']);
     expect(tileNames('Sinu mängud')).toEqual(['Numbrimadu', 'Laulurong', 'Lenda, Lallipall!']);
     const more = tileNames('Veel mänge');
     expect(more).toHaveLength(MENU_ITEMS.length - 3);
     expect(more).not.toContain('Numbrimadu');
-  });
-
-  it('has the drafts to try, and only those with words of the language', () => {
-    render(
-      <MemoryRouter initialEntries={['/choose']}>
-        <Routes>
-          <Route path="/choose" element={<ChooseScreen />} />
-          <Route path="/games/:slug" element={<Address />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(tileNames('Proovi uut')).toEqual(['Lallipall ja sõbrad']);
-    fireEvent.click(screen.getByRole('button', { name: /^Lallipall ja sõbrad - / }));
-    expect(screen.getByText('/games/lallipall?proov')).toBeInTheDocument();
-    cleanup();
-    setLocale('en');
-    renderChoose();
-    expect(screen.queryByRole('region', { name: 'Try something new' })).toBeNull();
   });
 
   it("shows a game by its thing and a mechanic's card by the mechanic's", () => {

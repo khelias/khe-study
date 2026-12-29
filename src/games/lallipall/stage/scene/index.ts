@@ -29,7 +29,7 @@ import type { Beast, Dweller, Place } from '../../tracks';
 import { CRATE, RADIUS, SHORE, type Point } from '../measures';
 import { cratesOf, type Aim, type Sim, type SimEvent, type Way } from '../sim';
 import { CALM, makeBall, OLIVE, towards, type Face } from './ball';
-import { makeFriend, makeMeatball, type Thrown } from './friends';
+import { makeFriend, makeMeatball } from './friends';
 import { GIFT, hatComer, makeFeast, type Comer } from './feast';
 import { makeSigns } from './signs';
 import { makeWreck } from './wreck';
@@ -80,8 +80,6 @@ export interface Scene {
   wear: (hat: Hat, his: boolean) => void;
   /** The jumper's colour; olive when nobody plays against anybody. */
   jumper: (color: string | null) => void;
-  /** The crates turn to gold. */
-  gild: () => void;
   bounce: () => void;
   /** He is glad with two more of him; `best` when it took no throw too many. */
   feast: (best: boolean) => void;
@@ -93,16 +91,14 @@ export interface Scene {
   leave: (part: Free | null) => void;
   /** How much of the picture's foot lies under something, in shares of its height. */
   cover: (share: number) => void;
-  /** Who is thrown from now on. */
-  cast: (who: Flyer) => void;
   /** Others stand on the track. */
   restand: () => void;
   /** Looks over the walls for a moment; unasked not for one who wants little motion. */
   peek: (asked?: boolean) => void;
   /** The way of the last throw. */
   trail: (points: readonly Point[]) => void;
-  /** A picture of one of them, for choosing; Lallipall's with this hat. */
-  portrait: (who: Flyer, hat: Hat) => string;
+  /** A picture of a friend, for choosing. */
+  portrait: (who: Friend) => string;
   /** What is under a point of the screen: a crate near it, or a place as far off as the crates. */
   under: (x: number, y: number) => Point;
   /** Where a point of the field is on the screen, in its pixels. */
@@ -142,17 +138,14 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const dots = makeWay(stage);
   const trail = makeTrail(stage);
   const lalli = makeBall();
-  const balls = new Map<Friend, Thrown>();
-  const ballFor = (who: Flyer): Thrown => {
-    if (who === 'lalli') return lalli;
-    const one = balls.get(who) ?? makeFriend(who);
-    balls.set(who, one);
+  const friends = new Map<Friend, ReturnType<typeof makeFriend>>();
+  const friendOf = (who: Friend) => {
+    const one = friends.get(who) ?? makeFriend(who);
+    friends.set(who, one);
     return one;
   };
-  let ball: Thrown = lalli;
-  let cast: Flyer = 'lalli';
-  stage.add(ball.root);
-  /** Ossu's three, made when he is first thrown. */
+  stage.add(lalli.root);
+  /** Ossu's three, made when he first stands on a track. */
   let meat: Group[] = [];
   const makeMeat = () => {
     const one = makeMeatball();
@@ -188,23 +181,13 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   const lit = wood.clone();
   lit.emissive.set('#ff9d00');
   lit.emissiveIntensity = 0.5;
-  const gold = clay('#f6c343', { roughness: 0.28, metalness: 0.35 });
-  gold.emissive.set('#a86a00');
-  gold.emissiveIntensity = 0.35;
-  const shared = new Set<BufferGeometry | Material>([
-    box,
-    wood,
-    lit,
-    gold,
-    ...Object.values(models),
-  ]);
+  const shared = new Set<BufferGeometry | Material>([box, wood, lit, ...Object.values(models)]);
 
   const feast = makeFeast(stage, bits, box, wood, calm);
 
   let laid = new Group();
   stage.add(laid);
   let sim: Sim | null = null;
-  let gilded = false;
   let crates: Mesh[] = [];
   let beasts: LiveBeast[] = [];
   let bouncers: { thing: Group; since: number }[] = [];
@@ -239,7 +222,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     lalli.hair.locks.visible = !covered && !HIDES_LOCKS.includes(under);
   };
   const gearUp = (who: Flyer) => {
-    if (who === geared || cast !== 'lalli') return;
+    if (who === geared) return;
     if (geared !== 'lalli') lalli.turner.remove(gears.get(geared)!);
     geared = who;
     if (who !== 'lalli') {
@@ -262,9 +245,9 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   let risen = 0;
   /** Pulled back from where he is, with a face to it. */
   const drawBack = ({ pull, turn }: Aim) => {
-    ball.root.position.x -= Math.cos(turn) * pull * 0.62;
-    ball.root.position.z -= Math.sin(turn) * pull * 0.62;
-    ball.face({ wide: 1 + pull * 0.24, brow: pull, x: -turn * 0.8, y: 0.35 });
+    lalli.root.position.x -= Math.cos(turn) * pull * 0.62;
+    lalli.root.position.z -= Math.sin(turn) * pull * 0.62;
+    lalli.face({ wide: 1 + pull * 0.24, brow: pull, x: -turn * 0.8, y: 0.35 });
   };
   const facing = new Quaternion();
   const wanted = new Quaternion();
@@ -382,7 +365,6 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     places.go(place, next?.track.wind ?? 0);
     addStand(laid, place, { x: 0, z: 0, radius: 1.5, top: 0 });
     crates = [];
-    gilded = false;
     beasts = [];
     bouncers = [];
     walls = [];
@@ -428,7 +410,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
   /** Where he is and how he is turned, by what is going on. */
   const pose = (dt: number, real: number, { at: where, aim, mood, between, back, slow }: Shot) => {
-    const { root, turner } = ball;
+    const { root, turner } = lalli;
     const eyeAt = eye.camera.position;
     let much = 1;
     if (where === 'fly' && sim) {
@@ -441,25 +423,25 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       if (upright)
         rolled += (Math.round(rolled / 6.2832) * 6.2832 - rolled) * Math.min(1, real * 14);
       else if (!calm) rolled -= Math.min(speed, 14) * dt * slow * 0.75;
-      if (sim.trick) ball.face({ open: 1, wide: 1.32, brow: 1 });
-      else ball.face({ open: sim.body.velocity.y > -1 ? 1 : 0.6, wide: 1.2, brow: 1 });
+      if (sim.trick) lalli.face({ open: 1, wide: 1.32, brow: 1 });
+      else lalli.face({ open: sim.body.velocity.y > -1 ? 1 : 0.6, wide: 1.2, brow: 1 });
       from.copy(root.position);
     } else {
       rolled = 0;
       if (where === 'back') {
         root.position.lerpVectors(from, START, back);
         root.position.y += 16 * back * (1 - back);
-        ball.face(mood === 'sad' ? FACES.sad : { open: 1, wide: 1.1, brow: 0.6 });
+        lalli.face(mood === 'sad' ? FACES.sad : { open: 1, wide: 1.1, brow: 0.6 });
       } else {
         root.position.copy(START);
         if (aim) drawBack(aim);
         else if (mood === 'waits' && where === 'home')
-          ball.face({ x: Math.sin(time * 0.7) * 0.35, y: 0.05 });
-        else ball.face(FACES[mood]);
+          lalli.face({ x: Math.sin(time * 0.7) * 0.35, y: 0.05 });
+        else lalli.face(FACES[mood]);
         const hops = feast.hops();
         if (hops) {
           root.position.y += hops.high * 0.55;
-          ball.face(hops.face);
+          lalli.face(hops.face);
         }
       }
     }
@@ -473,7 +455,6 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     const inAir = where === 'fly' ? sim : null;
     dives += ((inAir?.charging ? 1 : 0) - dives) * Math.min(1, dt * 16);
     if (dives > 0.01) turner.quaternion.multiply(roll.setFromAxisAngle(across, -1.15 * dives));
-    ball.spread?.(inAir?.floating != null ? 1 : 0);
 
     // A spring for the rubber in him.
     const pull = aim ? aim.pull * 0.24 : 0;
@@ -514,12 +495,12 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   /** Ossu as three, for as long as he is. */
   const drawMeat = (inAir: boolean, between: number, dt: number) => {
     const small = (inAir && sim?.balls) || [];
-    ball.turner.visible = small.length === 0;
+    lalli.turner.visible = small.length === 0;
     meat.forEach((one, i) => {
       one.visible = small.length > 0;
       if (!one.visible) return;
       const body = i === 0 ? sim!.body : small[i - 1]!;
-      if (i === 0) one.position.copy(ball.root.position);
+      if (i === 0) one.position.copy(lalli.root.position);
       else {
         const { x, y, z } = body.position;
         one.position.lerpVectors(before.small[i - 1]!, at.set(x, y, z), between);
@@ -544,7 +525,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       crate.quaternion.set(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
       crate.quaternion.slerp(was.turn, 1 - between);
       const near = hit && goneIn === null && hit.distanceTo(position) < 1.2;
-      crate.material = gilded ? gold : near || (shown && goneIn === null) ? lit : wood;
+      crate.material = near || (shown && goneIn === null) ? lit : wood;
       // Smaller on him, or they hide who carries them.
       crate.scale.setScalar(held === 'stuck' ? 0.8 : 1);
     });
@@ -566,8 +547,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     if (where === 'fly' && sim && !calm) {
       const { x, y, z } = sim.body.position;
       if (sim.waits === 'point') return { at: 'home', pull: 0, from: { x, y, z } };
-      if (sim.floating !== null) return { at: 'glide', ball: ball.root.position };
-      const { position: he } = ball.root;
+      if (sim.floating !== null) return { at: 'glide', ball: lalli.root.position };
+      const { position: he } = lalli.root;
       const behind = !!sim?.track.walls.some(
         ({ x, z, half, top }, i) =>
           !sim!.broken[i] && he.x > x && he.y < top + RADIUS && Math.abs(he.z - z) < half + 1,
@@ -649,12 +630,12 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
         }
         case 'split':
           sim?.balls.forEach((_, i) => before.small[i]!.copy(before.ball));
-          for (let i = 0; i < 14; i++) bits.air(ball.root.position);
+          for (let i = 0; i < 14; i++) bits.air(lalli.root.position);
           break;
         case 'charge':
         case 'dart':
           squashing = -11;
-          for (let i = 0; i < 10; i++) bits.air(ball.root.position);
+          for (let i = 0; i < 10; i++) bits.air(lalli.root.position);
           break;
         case 'shake':
           squashing = 12;
@@ -678,7 +659,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       viewed = view;
       eye.tick(real, watch);
       pose(dt, real, shot);
-      ball.tick(dt);
+      lalli.tick(dt);
       // He comes home from a swim with a lily pad on his head.
       lalli.lily.visible = place === 'bog' && shot.at === 'back' && hat?.name === 'none';
       gearUp(shot.at === 'fly' && sim ? sim.who : 'lalli');
@@ -691,9 +672,9 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       drawCrates(shot.between, shot.way);
       const trick = sim?.trick ?? null;
       beasts.forEach((beast, i) =>
-        beast.tick(dt, ball.root.position, trick?.index === i ? trick : null, shot.aim?.pull ?? 0),
+        beast.tick(dt, lalli.root.position, trick?.index === i ? trick : null, shot.aim?.pull ?? 0),
       );
-      if (trick?.beast === 'hedgehog' && Math.random() < 0.22) bits.air(ball.root.position);
+      if (trick?.beast === 'hedgehog' && Math.random() < 0.22) bits.air(lalli.root.position);
       for (const one of bouncers) {
         one.since += dt;
         const k = Math.exp(-one.since * 5) * Math.cos(one.since * 24) * 0.3;
@@ -702,12 +683,12 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       dots.show(shot.way);
       ring.visible = shot.taps;
       if (shot.taps) {
-        ring.position.copy(ball.root.position);
+        ring.position.copy(lalli.root.position);
         ring.quaternion.copy(eye.camera.quaternion);
         ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
-        signs.forEach((sign, who) => (sign.visible = who === (sim?.who ?? cast)));
+        signs.forEach((sign, who) => (sign.visible = who === (sim?.who ?? 'lalli')));
       }
-      feast.tick(dt, ball.root.position);
+      feast.tick(dt, lalli.root.position);
       bits.tick(dt);
       wreck.tick(dt);
       places.tick(dt, time);
@@ -736,9 +717,6 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       });
     },
     jumper: (color) => lalli.wear(color ?? OLIVE),
-    gild: () => {
-      gilded = true;
-    },
     bounce: () => {
       squashing = 8;
     },
@@ -770,20 +748,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       if (sim?.track.walls.length && (asked || !calm)) peeks = 2;
     },
     trail,
-    cast: (who) => {
-      if (who === cast) return;
-      stage.remove(ball.root);
-      cast = who;
-      ball = ballFor(who);
-      if (who === 'ossu' && meat.length === 0) makeMeat();
-      ball.turner.visible = true;
-      stage.add(ball.root);
-      squashing = 8;
-    },
-    portrait: (who, his) => {
-      const worn = hat?.name as Hat;
-      if (who === 'lalli') scene.wear(his, true);
-      const { turner, root, face, tick } = ballFor(who);
+    portrait: (who) => {
+      const { turner, root, face, tick } = friendOf(who);
       const studio = new Stage();
       studio.add(new HemisphereLight('#ffffff', '#c9b48f', 2.2));
       const sun = new DirectionalLight('#fff4e0', 2.4);
@@ -804,7 +770,6 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       const picture = canvas.toDataURL('image/png');
       turner.quaternion.copy(turned);
       root.add(turner);
-      if (who === 'lalli') scene.wear(worn, true);
       gl.setClearAlpha(1);
       fit();
       return picture;
@@ -836,14 +801,14 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       feast.dispose();
       dispose(stage);
       dispose(lalli.root);
-      balls.forEach(({ root }) => dispose(root));
+      friends.forEach(({ root }) => dispose(root));
       gears.forEach((gear) => dispose(gear));
       standers.forEach(({ root }) => dispose(root));
       gl.dispose();
       gl.forceContextLoss();
     },
   };
-  ball.face(CALM);
+  lalli.face(CALM);
   scene.wear('none', true);
   lay(null, place);
   return scene;

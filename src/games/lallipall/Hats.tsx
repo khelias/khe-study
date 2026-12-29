@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { SignButton } from '../../components/shared';
 import { playSound } from '../../engine/audio';
-import { hasHat, HATS, hatsWon, tracksTo, withHat } from '../../engine/lallipall';
+import { hasHat, HATS, hatsWon, trackBefore, withHat } from '../../engine/lallipall';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useGameStore } from '../../stores/gameStore';
 import { fill } from '../../utils/fill';
@@ -17,13 +17,12 @@ export const Hats: React.FC<OnField & { onQuit: () => void }> = ({
   onQuit,
 }) => {
   const text = useTranslation().games.lallipall;
-  const ball = useGameStore((state) => state.activeLearnerProfile.ball);
-  const changeBall = useGameStore((state) => state.changeBall);
-  const [at, setAt] = useState(() => HATS.indexOf(ball.hat));
+  const climb = useGameStore((state) => state.activeLearnerProfile.ladder);
+  const changeLadder = useGameStore((state) => state.changeLadder);
+  const [at, setAt] = useState(() => HATS.indexOf(climb.hat));
   const footRef = useRef<HTMLDivElement>(null);
   const hat = HATS[at]!;
-  const his = hasHat(ball, hat);
-  const more = tracksTo(ball, hat);
+  const his = hasHat(climb, hat);
   useAct(actRef, {});
 
   useEffect(() => {
@@ -61,19 +60,19 @@ export const Hats: React.FC<OnField & { onQuit: () => void }> = ({
     setAt(next);
     playSound('take', soundEnabled);
     fieldRef.current?.bounce();
-    changeBall((one) => withHat(one, HATS[next]!));
+    changeLadder((one) => withHat(one, HATS[next]!));
   };
   return (
     <div ref={footRef} className="lalli-foot" data-testid="lalli-hats">
       <p className="ui-pill text-base">
-        {fill(text.hatsWon, { count: hatsWon(ball), all: HATS.length - 1 })}
+        {fill(text.hatsWon, { count: hatsWon(climb), all: HATS.length - 1 })}
       </p>
       <div aria-live="polite" className="flex min-h-18 flex-col items-center gap-1 text-center">
         <h2 className="ui-title ui-title-cut">{text.hat[hat]}</h2>
-        {!his && (
+        {hat !== 'none' && !his && (
           <p className="ui-pill gap-2 text-base">
             <Lock size={20} strokeWidth={3} aria-hidden />
-            {more === 1 ? text.until_one : fill(text.until_other, { count: more })}
+            {fill(text.inCrate, { count: trackBefore(hat) })}
           </p>
         )}
       </div>

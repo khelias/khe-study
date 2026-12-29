@@ -14,7 +14,7 @@ import { playMoment } from '../../engine/audio';
 import { roundLevelLine, ROUNDS_PER_LEVEL } from '../../engine/progression';
 import { isTimedRound, ROUND_LIVES } from '../../engine/round';
 import { MOST_BEADS } from '../../engine/snakeMeadow';
-import { getMechanicIdForGame } from '../../games/data';
+import { gameHasLevels, getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { hasEndless } from '../../games/registry';
 import { isGrown, STAGE, stageOf } from '../../learner';
@@ -203,7 +203,7 @@ export const GameResultScreen: React.FC = () => {
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex shrink-0 flex-col items-center pt-[max(1.25rem,env(safe-area-inset-top))] text-center low:absolute low:left-0 low:right-[300px]">
           <h2 className="ui-title ui-title-cut">{formatText(title)}</h2>
-          {!endless && (
+          {!endless && !round.spec.goesOn && (
             <RoundStars won={reached ? Math.max(1, isTimed ? ROUND_LIVES : round.lives) : 0} />
           )}
           {result.starsEarned > 0 && (
@@ -248,7 +248,7 @@ export const GameResultScreen: React.FC = () => {
             )}
             {endless && <ClimbCard thing={menuObject(gameType)} />}
             {result.record && <RecordCard record={result.record} thing={menuObject(gameType)} />}
-            {reached && !isTimed && (
+            {reached && gameHasLevels(gameType) && (
               <div data-testid="round-end-level" className="ui-card px-4 py-3">
                 {line.kind === 'toNext' ? (
                   <>

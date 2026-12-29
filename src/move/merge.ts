@@ -1,3 +1,4 @@
+import { joinClimbs } from '../engine/lallipall';
 import { LOCALE_KEY } from '../games/appKey';
 import type { LearnerProfile } from '../learner';
 import { savedState, useGameStore, type SavedState } from '../stores/gameStore';
@@ -10,8 +11,7 @@ import { readSave } from './readSave';
 const roundsPlayed = (learner: LearnerProfile) => learner.meta.stats.gamesPlayed;
 
 /** What the games without answers keep, to tell whether anything was done in them. */
-const kept = ({ ball, golden, forest, songs }: LearnerProfile) =>
-  JSON.stringify([ball, golden, forest, songs]);
+const kept = ({ ladder, forest, songs }: LearnerProfile) => JSON.stringify([ladder, forest, songs]);
 
 /**
  * The learner a device makes for itself, with nothing answered or won. Opening a game is not
@@ -30,13 +30,19 @@ function isUntouched(learner: LearnerProfile): boolean {
 
 /**
  * Two devices' saves as one, learner by learner: the same learner is kept once, as the one with more
- * rounds played, and an untouched default learner gives way. Merging the same save again changes nothing.
+ * rounds played but with the map of Lallipall from both, and an untouched default learner gives way. Merging the same save again changes nothing.
  */
 export function mergeSaves(here: SavedState, arriving: SavedState): SavedState {
   const byId = new Map(here.learners.map((learner) => [learner.id, learner]));
   for (const learner of arriving.learners) {
     const own = byId.get(learner.id);
-    if (!own || roundsPlayed(learner) > roundsPlayed(own)) byId.set(learner.id, learner);
+    if (!own) {
+      byId.set(learner.id, learner);
+      continue;
+    }
+    const [more, less] =
+      roundsPlayed(learner) > roundsPlayed(own) ? [learner, own] : [own, learner];
+    byId.set(learner.id, { ...more, ladder: joinClimbs(more.ladder, less.ladder) });
   }
   const all = [...byId.values()];
   const touched = all.filter((learner) => !isUntouched(learner));

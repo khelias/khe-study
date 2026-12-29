@@ -13,7 +13,6 @@ import type { SetBrings } from '../meta/guests';
 import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
-import { isDraft } from '../utils/draft';
 import { dealNextOn } from './dealing';
 import { useGameStore } from './gameStore';
 
@@ -36,6 +35,12 @@ export interface RoundResult {
   path: { brings: SetBrings | null } | null;
   /** The child's own best in the game, when there is something to say of it. */
   record: ShownRecord | null;
+}
+
+/** A round that filled a place on the path while its game goes on, until the child is ready for its end. */
+interface HeldEnd {
+  round: RoundState;
+  result: RoundResult;
 }
 
 /** An endless round goes on until its lives are gone. */
@@ -76,20 +81,14 @@ interface LeftRound {
   held: ReturnType<typeof heldByRound>;
 }
 
-/** The game and its variant, whose round it is, at which level, in which language and whether of the draft: another of these is another round. */
+/** The game and its variant, whose round it is, at which level and in which language: another of these is another round. */
 const roundKeyOf = (gameType: string, endless: boolean): string => {
   const { activeLearnerId, activeLearnerProfile, getLevelForGame } = useGameStore.getState();
   const { variant } =
     activeLearnerProfile.mechanicPreference?.[getMechanicIdForGame(gameType)] ?? {};
-  return [
-    gameType,
-    variant,
-    activeLearnerId,
-    getLevelForGame(gameType),
-    getLocale(),
-    endless,
-    isDraft(),
-  ].join(':');
+  return [gameType, variant, activeLearnerId, getLevelForGame(gameType), getLocale(), endless].join(
+    ':',
+  );
 };
 
 export interface PlaySessionStore {
@@ -101,6 +100,7 @@ export interface PlaySessionStore {
   currentStreak: number;
   /** The round being played (ADR 0005 point 1). */
   round: RoundState | null;
+  heldEnd: HeldEnd | null;
   /** Set when a round ends; its end screen reads it. */
   roundResult: RoundResult | null;
   /** Achievements this round's answers unlocked, for its end screen. */
@@ -187,6 +187,13 @@ export interface PlaySessionStore {
   /** A timed round won or lost; returns the round after it. */
   finishTimedRound: (won: boolean) => RoundState | null;
   endRound: (result: RoundResult) => void;
+  /**
+   * In a game whose rounds go on (`goesOn`): the next one begins on the same problem, so that the view stays.
+   * With a `result`, the end of the one just reached is held for `showHeldEnd`.
+   */
+  renewRound: (result: RoundResult | null) => void;
+  /** The end screen of the round that was held; false when there is none. */
+  showHeldEnd: () => boolean;
   noteRoundAchievements: (unlocks: AchievementUnlock[]) => void;
   returnToMenu: () => void;
 
@@ -207,6 +214,7 @@ const initialState = {
   score: 0,
   currentStreak: 0,
   round: null as RoundState | null,
+  heldEnd: null as HeldEnd | null,
   roundResult: null as RoundResult | null,
   roundAchievements: [] as AchievementUnlock[],
   race: null as RaceMet | null,
@@ -246,6 +254,7 @@ const freshRound = (gameType: string, endless: boolean) => {
     gameStartTime: Date.now(),
     playedBeforeMs: 0,
     round: spec ? rounds.createRound(spec) : null,
+    heldEnd: null,
     roundResult: null,
     roundAchievements: [] as AchievementUnlock[],
     race: null,
@@ -258,6 +267,13 @@ const freshRound = (gameType: string, endless: boolean) => {
     roundKey: roundKeyOf(gameType, endless),
   };
 };
+
+/** Two rounds may fill two places before the child asks for the end: it tells what both have brought. */
+const withEarlier = (held: HeldEnd | null, result: RoundResult): RoundResult => ({
+  ...result,
+  starsEarned: (held?.result.starsEarned ?? 0) + result.starsEarned,
+  path: result.path && { brings: result.path.brings ?? held?.result.path?.brings ?? null },
+});
 
 const withLeft = (
   { leftRounds, roundKey }: PlaySessionStore,
@@ -440,6 +456,29 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       });
     },
 
+    renewRound: (result) => {
+      const { round, heldEnd } = get();
+      if (!round) return;
+      set({
+        round: rounds.createRound(round.spec),
+        gameStartTime: Date.now(),
+        playedBeforeMs: 0,
+        leftRounds: withLeft(get(), null),
+        score: 0,
+        currentStreak: 0,
+        heldEnd: result ? { round, result: withEarlier(heldEnd, result) } : heldEnd,
+      });
+    },
+
+    showHeldEnd: () => {
+      const { heldEnd, roundAchievements: achievements, endRound } = get();
+      if (!heldEnd) return false;
+      set({ round: heldEnd.round, heldEnd: null });
+      // Those of rounds that had no end screen of their own are told of here.
+      endRound({ ...heldEnd.result, achievements });
+      return true;
+    },
+
     noteRoundAchievements: (unlocks: AchievementUnlock[]) => {
       if (unlocks.length === 0) return;
       set((state) => ({ roundAchievements: [...state.roundAchievements, ...unlocks] }));
@@ -461,6 +500,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         notifications: [],
         round: null,
         climb: null,
+        heldEnd: null,
         roundResult: null,
       });
     },

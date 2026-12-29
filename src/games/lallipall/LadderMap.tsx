@@ -1,23 +1,26 @@
-/** The way up the draft ladder: sixty numbered stones in the bog, a crate after a level, and he on the next one. */
+/** The map: sixty numbered stones in the bog, a crate after a level, and he on the next one. */
 import React, { useLayoutEffect, useRef } from 'react';
-import { ArrowRight, Lock, Star } from 'lucide-react';
+import { ArrowRight, Lock, Star, Users, Volume2, VolumeX } from 'lucide-react';
 import { Figure } from '../../components/lallipall/Figure';
 import { playSound } from '../../engine/audio';
+import { CRATES, lastOf, type Climb } from '../../engine/lallipall';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useGameStore } from '../../stores/gameStore';
+import { fill } from '../../utils/fill';
 import { Back } from './Back';
 import { CrateIcon } from './Counter';
 import {
   crateOf,
   earnedOf,
-  hatOf,
   isOpen,
-  lastOf,
   levelOf,
   nextOf,
+  standsOn,
   starsIn,
-  type Climb,
   type CrateState,
 } from './climbUp';
-import { COMES, LADDER } from './ladder';
+import { HatIcon } from './HatIcon';
+import { LADDER } from './ladder';
 import { StarRow } from './StarRow';
 import shore from './art/shore.webp';
 
@@ -34,7 +37,7 @@ const AHEAD = 90;
 type Stop = { track: number } | { crate: number };
 const STOPS: readonly Stop[] = LADDER.flatMap((_, track) => {
   const level = levelOf(track);
-  return COMES[level] && track === lastOf(level) ? [{ track }, { crate: level }] : [{ track }];
+  return CRATES[level] && track === lastOf(level) ? [{ track }, { crate: level }] : [{ track }];
 });
 const HIGH = ABOVE + (STOPS.length - 1) * STEP + BELOW;
 const placeOf = (step: number) => ({
@@ -53,18 +56,24 @@ const PADS = STOPS.flatMap((_, step) => {
 });
 const unit = (of: number) => `calc(var(--unit) * ${of.toFixed(1)})`;
 
+/** Where the map leads: a track by its number, a game for two or his hats. */
+export type Where = number | 'two' | 'hats';
+
 interface LadderMapProps {
   climb: Climb;
   soundEnabled: boolean;
-  onGo: (at: number) => void;
+  onGo: (to: Where) => void;
   onQuit: () => void;
 }
 
 export const LadderMap: React.FC<LadderMapProps> = ({ climb, soundEnabled, onGo, onQuit }) => {
+  const t = useTranslation();
+  const words = t.games.lallipall;
+  const toggleSound = useGameStore((state) => state.toggleSound);
+  const SoundIcon = soundEnabled ? Volume2 : VolumeX;
   const next = nextOf(climb);
   const earned = earnedOf(climb);
-  // He waits by a crate that is not opened yet, since that comes first.
-  const his = earned === null ? (next ?? LADDER.length - 1) : lastOf(earned);
+  const his = standsOn(climb);
   const wayRef = useRef<HTMLDivElement>(null);
   const shoreRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -75,9 +84,9 @@ export const LadderMap: React.FC<LadderMapProps> = ({ climb, soundEnabled, onGo,
     const shoreEnds = shoreRef.current?.offsetHeight ?? 0;
     way.scrollTop = here.offsetTop - Math.max(way.clientHeight * 0.55, shoreEnds + AHEAD);
   }, []);
-  const go = (at: number) => {
+  const go = (to: Where) => () => {
     playSound('tap', soundEnabled);
-    onGo(at);
+    onGo(to);
   };
   return (
     <div className="lalli-map" data-testid="lalli-map" data-next={his + 1}>
@@ -99,7 +108,7 @@ export const LadderMap: React.FC<LadderMapProps> = ({ climb, soundEnabled, onGo,
                   key={`crate-${stop.crate}`}
                   place={place}
                   state={crateOf(climb, stop.crate)!}
-                  onOpen={() => go(lastOf(stop.crate))}
+                  onOpen={go(lastOf(stop.crate))}
                 />
               );
             const { track } = stop;
@@ -111,11 +120,11 @@ export const LadderMap: React.FC<LadderMapProps> = ({ climb, soundEnabled, onGo,
                 stars={climb.won[track] ?? 0}
                 open={isOpen(climb, track)}
                 isNext={track === next}
-                onGo={() => go(track)}
+                onGo={go(track)}
               >
                 {track === his && (
                   <span aria-hidden className="lalli-here">
-                    <Figure hat={hatOf(climb)} />
+                    <Figure hat={climb.hat} />
                   </span>
                 )}
               </Stone>
@@ -131,20 +140,47 @@ export const LadderMap: React.FC<LadderMapProps> = ({ climb, soundEnabled, onGo,
       />
       <div className="lalli-top justify-between">
         <Back onClick={onQuit} />
-        <p className="ui-btn pointer-events-auto gap-1.5 !px-4 text-xl">
-          <Star size={26} strokeWidth={2} aria-hidden className="lalli-lit" />
-          <span className="sr-only">Tärne kokku:</span>
-          {starsIn(climb)}
-        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="ui-icon-btn pointer-events-auto shrink-0"
+            aria-label={t.menu.sound}
+            aria-pressed={soundEnabled}
+            onClick={toggleSound}
+          >
+            <SoundIcon size={26} strokeWidth={2.6} aria-hidden />
+          </button>
+          <p className="ui-btn pointer-events-auto gap-1.5 !px-4 text-xl">
+            <Star size={26} strokeWidth={2} aria-hidden className="lalli-lit" />
+            <span className="sr-only">{words.starsInAll}</span>
+            {starsIn(climb)}
+          </p>
+        </div>
       </div>
-      {(earned !== null || next !== null) && (
-        <div className="lalli-map-foot">
-          <button type="button" className="ui-btn ui-btn-primary" onClick={() => go(his)}>
-            {earned === null ? `Mängi rada ${his + 1}` : 'Ava kast'}
+      <div className="lalli-map-foot">
+        <button
+          type="button"
+          className="ui-icon-btn shrink-0"
+          aria-label={words.hats}
+          onClick={go('hats')}
+        >
+          <HatIcon size={30} />
+        </button>
+        {(earned !== null || next !== null) && (
+          <button type="button" className="ui-btn ui-btn-primary" onClick={go(his)}>
+            {earned === null ? fill(words.playTrack, { count: his + 1 }) : words.openCrate}
             <ArrowRight size={24} strokeWidth={3} aria-hidden />
           </button>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          className="ui-icon-btn shrink-0"
+          aria-label={words.two}
+          onClick={go('two')}
+        >
+          <Users size={26} strokeWidth={2.6} aria-hidden />
+        </button>
+      </div>
     </div>
   );
 };
@@ -157,43 +193,48 @@ const Stone: React.FC<{
   isNext: boolean;
   onGo: () => void;
   children?: React.ReactNode;
-}> = ({ number, place, stars, open, isNext, onGo, children }) => (
-  <div className={`lalli-stone ${open ? '' : 'lalli-shut'}`} style={place}>
-    <button
-      type="button"
-      data-track={number}
-      aria-label={`Rada ${number}${open ? (stars > 0 ? `, tärne: ${stars}` : '') : ', lukus'}`}
-      aria-current={isNext || undefined}
-      disabled={!open}
-      onClick={onGo}
-    >
-      <svg viewBox="0 0 96 76" aria-hidden>
-        <ellipse className="lalli-leaf" cx="48" cy="45" rx="47" ry="30" />
-        <path className="lalli-bark" d="M6 30v10a42 27 0 0 0 84 0V30Z" />
-        <ellipse className="lalli-wood" cx="48" cy="30" rx="42" ry="27" />
-        <ellipse className="lalli-ring" cx="48" cy="30" rx="35" ry="22" />
-      </svg>
-      <b>
-        {number}
-        {!open && <Lock size="0.62em" strokeWidth={3} aria-hidden />}
-      </b>
-    </button>
-    {stars > 0 && <StarRow lit={stars} size={24} />}
-    {children}
-  </div>
-);
+}> = ({ number, place, stars, open, isNext, onGo, children }) => {
+  const words = useTranslation().games.lallipall;
+  const says = !open ? words.stone.locked : stars > 0 ? words.stone.won : words.stone.open;
+  return (
+    <div className={`lalli-stone ${open ? '' : 'lalli-shut'}`} style={place}>
+      <button
+        type="button"
+        data-track={number}
+        aria-label={fill(says, { count: number, stars })}
+        aria-current={isNext || undefined}
+        disabled={!open}
+        onClick={onGo}
+      >
+        <svg viewBox="0 0 96 76" aria-hidden>
+          <ellipse className="lalli-leaf" cx="48" cy="45" rx="47" ry="30" />
+          <path className="lalli-bark" d="M6 30v10a42 27 0 0 0 84 0V30Z" />
+          <ellipse className="lalli-wood" cx="48" cy="30" rx="42" ry="27" />
+          <ellipse className="lalli-ring" cx="48" cy="30" rx="35" ry="22" />
+        </svg>
+        <b>
+          {number}
+          {!open && <Lock size="0.62em" strokeWidth={3} aria-hidden />}
+        </b>
+      </button>
+      {stars > 0 && <StarRow lit={stars} size={24} />}
+      {children}
+    </div>
+  );
+};
 
 const Crate: React.FC<{
   place: React.CSSProperties;
   state: CrateState;
   onOpen: () => void;
-}> = ({ place, state, onOpen }) =>
-  state === 'earned' ? (
+}> = ({ place, state, onOpen }) => {
+  const words = useTranslation().games.lallipall;
+  return state === 'earned' ? (
     <button
       type="button"
       className="lalli-chest lalli-earned"
       style={place}
-      aria-label="Ava kast"
+      aria-label={words.openCrate}
       onClick={onOpen}
     >
       <CrateIcon size={52} />
@@ -201,10 +242,11 @@ const Crate: React.FC<{
   ) : (
     <span
       role="img"
-      aria-label={state === 'open' ? 'Avatud kast' : 'Kast'}
+      aria-label={state === 'open' ? words.emptyCrate : words.closedCrate}
       className={`lalli-chest ${state === 'open' ? 'lalli-empty' : ''}`}
       style={place}
     >
       <CrateIcon size={44} />
     </span>
   );
+};

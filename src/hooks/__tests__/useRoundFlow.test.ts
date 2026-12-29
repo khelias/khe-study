@@ -84,6 +84,120 @@ describe('rounds through the answer handler', () => {
     expect(learnerMeta().path?.slots.map((slot) => slot.done)).toEqual([false, true, false]);
   });
 
+  describe('a game whose rounds go on', () => {
+    const session = () => usePlaySessionStore.getState();
+    const onPath = (...gameIds: string[]) =>
+      setLearnerMeta({
+        path: {
+          day: localDay(Date.now()),
+          slots: gameIds.map((gameId) => ({ gameId, done: false })),
+        },
+      });
+    const clear = (result: ReturnType<typeof startWith>['result'], tracks: number) => {
+      for (let i = 0; i < tracks; i++) act(() => result.current.answer.handleAnswer(true));
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+    };
+
+    it('goes on after a round, on the same problem and level, with its stars and food', () => {
+      const { result, problem } = startWith('lallipall');
+      const played = learnerMeta().stats.gamesPlayed;
+      clear(result, 3);
+      expect(session()).toMatchObject({ gameState: 'playing', heldEnd: null, roundResult: null });
+      expect(session().problem?.uid).toBe(problem.uid);
+      expect(round()).toMatchObject({ progress: 0, status: 'playing' });
+      expect(session()).toMatchObject({ currentStreak: 0, score: 0 });
+      const level = useGameStore.getState().getLevelProgress('lallipall');
+      expect(level).toMatchObject({ level: 1, roundsReached: 0 });
+      expect(learnerMeta().stars).toBe(calculateStarReward('lallipall', 1));
+      expect(learnerMeta().stats.gamesPlayed).toBe(played + 1);
+      clear(result, 3);
+      expect(learnerMeta().stars).toBe(2 * calculateStarReward('lallipall', 1));
+      expect(session().showHeldEnd()).toBe(false);
+      expect(useGameStore.getState().activeLearnerProfile.food.length).toBeGreaterThan(0);
+    });
+
+    it('brings no more stars for a level that an older build left stored', () => {
+      const own = useGameStore.getState().activeLearnerProfile;
+      const kept = { mechanicId: 'lallipall', difficulty: 10, highestLevel: 10, lastUpdatedAt: 0 };
+      const learner = { ...own, mechanicPreference: { lallipall: kept } };
+      useGameStore.setState({ learners: [learner], activeLearnerProfile: learner });
+      expect(useGameStore.getState().getLevelForGame('lallipall')).toBe(10);
+      const { result } = startWith('lallipall');
+      clear(result, 3);
+      expect(learnerMeta().stars).toBe(calculateStarReward('lallipall', 1));
+    });
+
+    it('tells on the next end screen what was unlocked in a round without one', () => {
+      const { stats } = learnerMeta();
+      setLearnerMeta({ stats: { ...stats, collectedStars: 49 } });
+      const { result } = startWith('lallipall');
+      clear(result, 3);
+      onPath('pattern', 'lallipall', 'robo_path');
+      clear(result, 3);
+      act(() => void session().showHeldEnd());
+      const told = session().roundResult?.achievements.map(({ id }) => id);
+      expect(told?.filter((id) => id === 'star_collector_50')).toHaveLength(1);
+    });
+
+    it('holds the end of the round that fills a place on the path, until it is asked for', () => {
+      onPath('pattern', 'lallipall', 'robo_path');
+      const { result } = startWith('lallipall');
+      clear(result, 3);
+      expect(learnerMeta().path?.slots.map((slot) => slot.done)).toEqual([false, true, false]);
+      expect(session().gameState).toBe('playing');
+      // More is played before the child is ready for it.
+      clear(result, 4);
+      act(() => void session().showHeldEnd());
+      expect(session()).toMatchObject({ gameState: 'round_over', heldEnd: null });
+      expect(session().round?.status).toBe('reached');
+      expect(session().roundResult?.path).toEqual({ brings: null });
+    });
+
+    it('tells at one end what two rounds brought, when both filled a place on the path', () => {
+      setLearnerMeta({
+        path: {
+          day: localDay(Date.now()),
+          slots: [
+            { gameId: 'lallipall', done: false },
+            { gameId: 'pattern', done: true },
+            { gameId: 'lallipall', done: false },
+          ],
+        },
+      });
+      const { result } = startWith('lallipall');
+      clear(result, 3);
+      expect(session().heldEnd?.result.path).toEqual({ brings: null });
+      clear(result, 3);
+      act(() => void session().showHeldEnd());
+      expect(learnerMeta().path?.slots.every(({ done }) => done)).toBe(true);
+      expect(session().roundResult?.path?.brings).not.toBeNull();
+      expect(session().roundResult?.starsEarned).toBeGreaterThanOrEqual(
+        2 * calculateStarReward('lallipall', 1),
+      );
+    });
+
+    it('goes on with a round left halfway, and drops an end nobody asked for', () => {
+      onPath('pattern', 'lallipall', 'robo_path');
+      const { result, problem } = startWith('lallipall');
+      clear(result, 2);
+      act(() => {
+        session().returnToMenu();
+        session().startGame('lallipall');
+        session().setProblem(problem);
+      });
+      expect(round()?.progress).toBe(2);
+      clear(result, 1);
+      expect(session().heldEnd).not.toBeNull();
+      act(() => session().returnToMenu());
+      expect(session().heldEnd).toBeNull();
+      // The half round is done with: the next visit begins a round of its own.
+      act(() => void session().startGame('lallipall'));
+      expect(round()?.progress).toBe(0);
+    });
+  });
+
   it('quiz: a wrong answer costs a life and the same task stays', () => {
     const { result, problem } = startWith('letter_match');
 

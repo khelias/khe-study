@@ -7,10 +7,9 @@ import type { Aim, Throw } from './stage/sim';
 
 interface Thrower extends Pick<OnField, 'fieldRef' | 'soundEnabled'> {
   change: (next: { phase?: 'fly'; throws: readonly Throw[] }) => void;
-  onLaunched?: () => void;
 }
 
-export function useThrowing({ fieldRef, soundEnabled, change, onLaunched }: Thrower) {
+export function useThrowing({ fieldRef, soundEnabled, change }: Thrower) {
   const [held, setHeld] = useState(false);
   const onAim = (aim: Aim | null) => {
     setHeld(aim !== null);
@@ -22,10 +21,9 @@ export function useThrowing({ fieldRef, soundEnabled, change, onLaunched }: Thro
     // Only the first throw of a track is called out: at every one, or at a bounce, his name wears thin.
     const isFirst = field?.made().length === 0;
     if (!field?.launch()) return;
-    onLaunched?.();
     change({ phase: 'fly', throws: field.made() });
     playSound('puff', soundEnabled);
-    if (isFirst) callHim(soundEnabled, field.flyer());
+    if (isFirst) callHim(soundEnabled);
   };
   const onTap = () => {
     const field = fieldRef.current;
