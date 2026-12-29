@@ -295,7 +295,7 @@ arrive within three seconds. A new worker takes over as soon as it has
 saved the whole build, without reloading a running game, so the next start
 opens the new build. `npm run test:e2e` builds production itself for
 `e2e/offline.spec.ts` and `move.spec.ts`, served by `e2e/server.ts` on ports
-4263-4265.
+4263-4265; the other specs start a dev server of their own on 4262.
 
 ### Kill-switch
 

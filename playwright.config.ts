@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { OFFLINE_PORT } from './e2e/offline-paths';
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173';
-const webServerCommand = process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ?? 'npm run dev';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:4262';
+const webServerCommand =
+  process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ?? 'npm run dev -- --port 4262 --strictPort';
 
 /**
  * Playwright config for E2E smoke tests.
@@ -58,7 +59,9 @@ export default defineConfig({
     {
       command: webServerCommand,
       url: `${baseURL}/`,
-      reuseExistingServer: !process.env.CI,
+      env: { E2E: '1' },
+      // A server already on our own port may be another worktree's, with other code.
+      reuseExistingServer: !!process.env.PLAYWRIGHT_BASE_URL,
       timeout: 60_000,
     },
     { command: 'node e2e/server.ts', port: OFFLINE_PORT, reuseExistingServer: false },

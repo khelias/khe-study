@@ -22,6 +22,8 @@ const skyDataLicensePlugin = () => ({
 
 export default defineConfig({
   base: process.env.VITE_APP_ROOT ?? '/',
+  // Vite 8.4+ locks its cache folder, so the browser tests keep clear of a dev server started by hand.
+  cacheDir: process.env.E2E ? 'node_modules/.vite-e2e' : 'node_modules/.vite',
   plugins: [
     react(),
     tailwindcss(),
