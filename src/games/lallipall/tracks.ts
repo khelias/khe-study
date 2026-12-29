@@ -71,6 +71,14 @@ export const stand = (x: number, z: number, radius: number, top: number, rows: R
   top,
   rows,
 });
+/** Crates one on the other, on a foot so narrow that what is knocked off is down. */
+export const tower = (x: number, z: number, high: number, top = 0): Stand =>
+  stand(x, z, 0.72, top, Array<number>(high).fill(1));
+/** Two towers with room between them for him, but not for a giant. */
+export const gate = (x: number, high: number): Stand[] => [
+  tower(x, -1.45, high),
+  tower(x, 1.45, high),
+];
 export const wall = (x: number, z: number, half: number, top: number): Wall => ({
   x,
   z,

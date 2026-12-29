@@ -5,12 +5,14 @@
 import type { Flyer, Friend } from '../../../engine/lallipall';
 import {
   beast,
+  gate,
   HIGH,
   KEEP,
   PAIR,
   PLACES,
   PYRAMID,
   stand,
+  tower,
   TWO,
   wall,
   whole,
@@ -199,14 +201,10 @@ export const FRIEND_TRACKS: readonly FriendTrack[] = [
     brings: 'liisu',
   },
   {
-    // The crates of the first stand are what the others are knocked down with.
+    // The crates of the first stand make him so large that he takes both of the others.
+
     ...whole('bog', bringerOf('krastu'), {
-      stands: [
-        stand(8, 0, 1.12, -0.1, PAIR),
-        pole(14.4, -3.6, 1),
-        pole(14.8, 0, 1.4),
-        pole(14.4, 3.6, 1),
-      ],
+      stands: [tower(8, 0, 3, -0.1), ...gate(13.4, 2)],
     }),
     brings: 'krastu',
   },

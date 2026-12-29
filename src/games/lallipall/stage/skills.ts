@@ -1,11 +1,57 @@
 /** What the friends do in the air, as plain sums: which speeds a touch gives, and how one floats. */
 import { clamp } from '../../../utils/clamp';
 import { CRATE, RADIUS, TICK, turnBetween, type Point } from './measures';
-import { lob } from './tricks';
+import { along, lob } from './tricks';
 
-/** As many crates stay on him as he has burrs, and from how near. */
-export const BURRS = 4;
-export const STICKS = RADIUS + CRATE * 0.95;
+/** As many crates stay on him as he has burrs, and from how near to his skin. */
+export const BURRS = 6;
+export const STICKS = CRATE * 0.95;
+/** Each crate that stays on him makes him so much larger and heavier, so many a second; so fast he rolls, and up over a stand. */
+export const GROWS = { size: 0.18, mass: 0.5, speed: 2.5, rolls: 9, climbs: 4.5 };
+/** Ticks after the last crate has stuck: from when he may be shaken, as long as he rolls by himself, and as long as he climbs. */
+export const STUCK = { shaken: 60, rolls: 270, climbs: 8 };
+
+/**
+ * How far a large one turns to the middle of all that stands ahead, so that he takes both sides, with so much of
+ * a turn left to him.
+ */
+export function rollsTo(from: Point, way: number, crates: readonly Point[], most: number): number {
+  const offs = crates
+    .filter((one) => farTo(from, one) < 9)
+    .map((one) => turnBetween(way, wayTo(from, one)))
+    .filter((off) => Math.abs(off) < 0.7);
+  if (offs.length === 0) return 0;
+  return clamp(offs.reduce((sum, off) => sum + off, 0) / offs.length, -most, most);
+}
+
+/** A leap from the hare: so long in seconds, onto a heap so near or else so far on. */
+const HOPS = { seconds: 1.15, least: 2, most: 8, on: 6 };
+/** The speed of a leap onto the top of the nearest heap that lies on his way, turned at most so far, or straight on. */
+export function hopTo(
+  from: Point,
+  way: number,
+  crates: readonly Point[],
+  wind: number,
+  radius: number,
+  most: number,
+): Point {
+  const off = (one: Point) => Math.abs(turnBetween(way, wayTo(from, one)));
+  const far = (one: Point) => farTo(from, one);
+  const near = least(
+    crates,
+    far,
+    (one) => off(one) < most && far(one) > HOPS.least && far(one) < HOPS.most,
+  );
+  const top =
+    near &&
+    least(
+      crates,
+      (one) => -one.y,
+      (one) => farTo(one, near) < 0.9,
+    );
+  const to = top ? { ...top, y: top.y + CRATE / 2 + radius } : along(from, way, HOPS.on, RADIUS);
+  return lob(from, to, HOPS.seconds, wind);
+}
 
 export const CHARGE = { speed: 21, seconds: 0.75 };
 

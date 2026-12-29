@@ -25,6 +25,8 @@ export type TrickMoment =
 export interface Leave {
   at: Point;
   speed: Point;
+  /** In so many leaps from heap to heap, each aimed as it begins. */
+  hops?: number;
 }
 export interface TrickStep {
   at: Point;
@@ -101,7 +103,7 @@ const above = ({ x, y, z }: Point, up: number, ahead = 0): Point => ({
   z,
 });
 /** A point so far on the way. */
-const along = ({ x, z }: Point, way: number, far: number, y: number): Point => ({
+export const along = ({ x, z }: Point, way: number, far: number, y: number): Point => ({
   x: x + Math.cos(way) * far,
   y,
   z: z + Math.sin(way) * far,
@@ -154,7 +156,7 @@ const SKILLS: Readonly<Record<Beast, Skill>> = {
     }),
     ends: ['spit'],
   },
-  // It turns its back and kicks with both feet: flat and straight on, through all that is in line.
+  // It turns its back and kicks him up with both feet, and he goes on in leaps like its own.
   hare: {
     lasts: 0.4,
     pose: ({ time, from, feet, way, once }) => {
@@ -163,7 +165,8 @@ const SKILLS: Readonly<Record<Beast, Skill>> = {
     },
     leaves: ({ feet, way }) => ({
       at: along(feet, way, 0.9, feet.y + 1.1),
-      speed: heading(way, 19, 4),
+      speed: heading(way, 6, 8),
+      hops: 4,
     }),
     ends: ['kick'],
   },
@@ -340,7 +343,7 @@ export function beginTrick(
 }
 
 /** How far a way may be turned towards a crate, in radians, so that a near miss is none. */
-const STEERS = 0.13;
+export const STEERS = 0.13;
 export const turned = (way: number, to: Near | null): number => {
   if (!to) return way;
   const off = turnBetween(way, to.way);

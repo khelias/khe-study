@@ -13,8 +13,11 @@ import { FRIENDS, type Friend } from '../../../engine/lallipall';
 import {
   beast,
   DUELS,
+  gate,
   HIGH,
   stand,
+  tower,
+  wall,
   whole,
   type Beast,
   type Place,
@@ -23,10 +26,10 @@ import {
 } from '../tracks';
 import { FRIEND_TRACKS, trackOf, TRACKS } from './oldTracks';
 import { LADDER } from '../ladder';
-import { withFriends, type Placed } from '../powerTracks';
+import { friend, withFriends, type Placed } from '../powerTracks';
 import LADDER_SOLUTIONS from './ladderSolutions.json';
 import SOLUTIONS from './solutions.json';
-import { CRATE, TICK } from '../stage/measures';
+import { CRATE, RADIUS, TICK } from '../stage/measures';
 import { stillScene } from './stillScene';
 
 // Whole throws are played here, and GitHub's machine takes ten times as long over them as a laptop.
@@ -420,6 +423,244 @@ describe('a crate with a question mark', () => {
   });
 });
 
+/** A tower to grow by, and then two on each side of the way. */
+const GIANT = whole('beach', 'giant', {
+  stands: [tower(8, 0, 4), ...gate(12.5, 2), ...gate(15.5, 2)],
+});
+/** Each tick of a throw that `helper` sends on, with nobody touching but to pull him from the frog. */
+const watched = (track: Track, see: (sim: Sim, heard: readonly SimEvent[]) => void) => {
+  const sim = createSim(track);
+  sim.launch({ pull: 0.3, turn: 0 });
+  for (let ticks = 0; sim.phase !== 'wait'; ticks++) {
+    expect(ticks).toBeLessThan(6000);
+    if (sim.waits === 'pull') sim.launch(FROM_FROG);
+    sim.tick();
+    see(sim, sim.events());
+  }
+  return sim;
+};
+
+describe('the hare', () => {
+  const STAIRS = [tower(9.4, 0, 3, 0.4), tower(12.6, 0.4, 3, 2.2), tower(15.8, 0, 3, 4)];
+  const stairs = whole('beach', 'stairs', { stands: STAIRS, beasts: [beast('hare', 5.6, 0)] });
+
+  it('sends him from the top of one tower to the next', () => {
+    const highest: number[] = [];
+    let before = 9;
+    const sim = watched(stairs, ({ body: { position, velocity }, trick }) => {
+      // Down on a tower, and up again.
+      if (!trick && before < -2 && velocity.y > 2) highest.push(position.y);
+      before = trick ? 9 : velocity.y;
+    });
+    expect(highest[1]!).toBeGreaterThan(highest[0]! + 1.5);
+    expect(sim.left()).toBeLessThanOrEqual(3);
+  });
+
+  it('turns him no more than a little in all his leaps', () => {
+    const curved = [10, 13, 16, 19].map((x, i) => tower(x, [0.5, 1.6, 3.4, 5.8][i]!, 2));
+    const met = whole('beach', 'curved', { stands: curved, beasts: [beast('hare', 5.6, 0)] });
+    let most = 0;
+    watched(met, ({ body: { velocity }, trick, phase }) => {
+      if (phase === 'fly' && !trick && velocity.x > 1)
+        most = Math.max(most, Math.atan2(velocity.z, velocity.x));
+    });
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThan(0.4);
+  });
+
+  it.each(['bog', 'ice'] as const)('lets him leap four times and no more: %s', (place) => {
+    let up = 0;
+    let before = 0;
+    watched(
+      whole(place, 'far', { stands: [tower(30, 9, 1)], beasts: [beast('hare', 5.6, 0)] }),
+      ({ body: { velocity }, trick }) => {
+        if (!trick && velocity.y > 7 && before < velocity.y - 2) up++;
+        before = trick ? 0 : velocity.y;
+      },
+    );
+    expect(up).toBeGreaterThan(1);
+    expect(up).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('one with a skill', () => {
+  it('has it for after the hare, not for the leaps', () => {
+    const beasts = [friend('nunnu', 5.2, 0), beast('hare', 12.5, 0)];
+    let leaping = false;
+    let fresh = 0;
+    let up = 0;
+    let before = 0;
+    watched(
+      whole('beach', 'both', { stands: [tower(16.5, 0, 3), tower(20.5, 0, 3)], beasts }),
+      (sim) => {
+        const { velocity } = sim.body;
+        if (sim.trick?.beast === 'hare' && !sim.track.beasts[sim.trick.index]!.gives)
+          leaping = true;
+        if (leaping && !sim.trick && velocity.y > 7 && before < velocity.y - 2) up++;
+        if (leaping && !sim.trick && up < 4 && sim.fresh) fresh++;
+        before = sim.trick ? 0 : velocity.y;
+      },
+    );
+    expect(leaping).toBe(true);
+    expect(fresh).toBe(0);
+  });
+});
+
+describe('Krästu', () => {
+  const grownOn = (more: Partial<Track>) => ({
+    ...GIANT,
+    beasts: [friend('krastu', 5.2, 0)],
+    ...more,
+  });
+
+  it('makes him grow by each crate, and he is himself again after a shake', () => {
+    const sim = createSim(GIANT);
+    sim.launch({ pull: 0.55, turn: 0 }, 'krastu');
+    let most = 1;
+    for (; !sim.canTouch; sim.tick()) {
+      expect(sim.grown).toBeGreaterThanOrEqual(most);
+      most = sim.grown;
+    }
+    expect(most).toBeGreaterThan(1.5);
+    expect(sim.tap()).toBe(true);
+    expect(sim.grown).toBe(1);
+  });
+
+  it('is never larger than there is room by a wall', () => {
+    const walls = [{ x: 11, z: 0, half: 3, top: 5 }];
+    const inWall: number[] = [];
+    watched(grownOn({ walls }), ({ body: { position: at }, grown, trick, phase }) => {
+      if (trick || phase !== 'fly') return;
+      const away = Math.hypot(
+        Math.max(0, Math.abs(at.x - 11) - 0.55),
+        Math.max(0, Math.abs(at.z) - 3),
+        Math.max(0, at.y - 5),
+      );
+      inWall.push(RADIUS * grown - away);
+    });
+    expect(Math.max(...inWall)).toBeLessThan(0.1);
+  });
+
+  it.each(['frog', 'hare', 'moose', 'bear', 'crane', 'hedgehog'] as const)(
+    'is as large after an animal as before it: %s',
+    (kind) => {
+      let large = 1;
+      let after = 0;
+      const met = grownOn({ beasts: [friend('krastu', 5.2, 0), beast(kind, 11, 0)] });
+      watched(met, ({ trick, grown, phase }) => {
+        if (phase !== 'fly') return;
+        if (trick && !after && grown > 1) large = grown;
+        if (!trick && large > 1) after ||= grown;
+      });
+      expect(large).toBeGreaterThan(1);
+      expect(after).toBeGreaterThanOrEqual(large);
+    },
+  );
+
+  it('rolls on over a long water to the next gate', () => {
+    const sim = watched(grownOn({ stands: [tower(8, 0, 4), ...gate(24, 2)] }), () => {});
+    expect(sim.crates.slice(4).some(({ goneIn }) => goneIn !== null)).toBe(true);
+  });
+
+  it('rolls on as fast from an animal that had him for long, and up over a low edge', () => {
+    const met = grownOn({
+      stands: [tower(8, 0, 4), ...gate(31, 1)],
+      beasts: [friend('krastu', 5.2, 0), beast('hedgehog', 16, 0)],
+    });
+    let rolls = false;
+    let furthest = 0;
+    const after: number[] = [];
+    watched(met, ({ body: { position, velocity }, trick, phase }) => {
+      if (phase !== 'fly' || position.x < 23 || trick) return;
+      // Down on the water for the first time.
+      rolls ||= position.y < 0.3 && velocity.y > -1;
+      if (rolls && position.x < 29) after.push(velocity.x);
+      furthest = Math.max(furthest, position.x);
+    });
+    expect(Math.min(...after)).toBeGreaterThan(8);
+    expect(furthest).toBeGreaterThan(31);
+  });
+
+  it('counts each crate once, also those that he flings from his burrs', () => {
+    const sim = createSim(GIANT);
+    sim.launch({ pull: 0.55, turn: 0 }, 'krastu');
+    const gone: number[] = [];
+    while (sim.phase !== 'wait') {
+      if (sim.canTouch) sim.tap();
+      sim.tick();
+      gone.push(...sim.events().flatMap((one) => (one.what === 'gone' ? [one.crate] : [])));
+    }
+    expect(gone.length).toBeGreaterThan(3);
+    expect(new Set(gone).size).toBe(gone.length);
+    expect(sim.crates.length - sim.left()).toBe(gone.length);
+  });
+
+  it.each([-4, 4])('does not steer for a tower he was not thrown at: %d', (z) => {
+    let most = 0;
+    const stands = [tower(8, 0, 4), tower(24, z, 3)];
+    watched(grownOn({ stands }), ({ body: { velocity }, trick, phase, grown }) => {
+      if (phase !== 'fly' || trick || grown === 1 || velocity.x < 1) return;
+      most = Math.max(most, Math.abs(Math.atan2(velocity.z, velocity.x)));
+    });
+    expect(most).toBeLessThan(0.3);
+  });
+
+  it('can be shaken when the crates that are left are out of his reach', () => {
+    const stands = [tower(8, 0, 1), tower(14, 0, 2, 7)];
+    let could = false;
+    const sim = watched(grownOn({ stands }), ({ who, canTouch }) => {
+      could ||= who === 'krastu' && canTouch;
+    });
+    expect(sim.left()).toBe(2);
+    expect(could).toBe(true);
+  });
+
+  it('leaps from the hare as one who is small, and is touched only after the last leap', () => {
+    let up = 0;
+    let before = 0;
+    let could = false;
+    const met = grownOn({ beasts: [friend('krastu', 5.2, 0), beast('hare', 11, 0)] });
+    watched(met, ({ body: { velocity }, trick, grown, canTouch, phase }) => {
+      if (phase !== 'fly' || grown === 1) return;
+      if (trick) could = false;
+      else if (velocity.y > 7.5 && before < velocity.y - 2) {
+        up++;
+        expect(could).toBe(false);
+      }
+      could ||= canTouch;
+      before = trick ? 0 : velocity.y;
+    });
+    expect(up).toBeGreaterThan(1);
+  });
+
+  it('is himself again as one of three, and the crates fly off him', () => {
+    const met = grownOn({ beasts: [friend('krastu', 5.2, 0), friend('ossu', 11, 0)] });
+    const sim = createSim(met);
+    sim.launch({ pull: 0.3, turn: 0 });
+    let large = 1;
+    while (sim.who !== 'ossu' || !sim.canTouch) {
+      expect(sim.phase).toBe('fly');
+      large = Math.max(large, sim.grown);
+      sim.tick();
+    }
+    expect(large).toBeGreaterThan(1);
+    expect(sim.tap()).toBe(true);
+    expect(sim.grown).toBe(1);
+    expect(sim.crates.some(({ held }) => held === 'stuck')).toBe(false);
+  });
+
+  it('goes through a wall in the helmet as large as he is', () => {
+    const walls = [wall(14.5, 0, 3, 5)];
+    const met = [friend('krastu', 5.2, 0), friend('nunnu', 11, 0)];
+    let through = 0;
+    const sim = watched(grownOn({ beasts: met, walls }), ({ grown }, heard) => {
+      if (heard.some(({ what }) => what === 'smash')) through = grown;
+    });
+    expect(through).toBeGreaterThan(1);
+    expect(sim.broken[0]).toBe(true);
+  });
+});
+
 /** A throw to each animal, and one from the frog's mouth. */
 const MEETS: [string, Aim][] = [
   ['bog-2', { pull: 0.4, turn: 0 }],
@@ -683,8 +924,11 @@ describe('the friends', () => {
     muki: 'dart',
   };
 
+  /** For Krästu one with more crates than he has burrs, or he has nothing left to shake them at. */
+  const trackFor = (who: Friend) => (who === 'krastu' ? GIANT : trackOf('beach-1'));
+
   it.each(FRIENDS)('a throw of %s ends the same when it is played again', (who) => {
-    const track = trackOf('beach-1');
+    const track = trackFor(who);
     const live = thrown(track, who);
     expect(live.events().map(({ what }) => what)).toContain(TOUCHED[who]);
     const again = createSim(track);
@@ -695,7 +939,7 @@ describe('the friends', () => {
   });
 
   it.each(FRIENDS)('a throw of %s left half-way is played to its end', (who) => {
-    const track = trackOf('beach-1');
+    const track = trackFor(who);
     const touched = (sim: Sim) => sim.events().some(({ what }) => what === TOUCHED[who]);
     const live = thrown(track, who, touched);
     const again = createSim(track);
@@ -733,7 +977,7 @@ describe('the friends', () => {
         },
         false,
       );
-      field.lay(trackOf('ice-1'), [], who);
+      field.lay(trackFor(who), [], who);
       field.setAim(aim);
       field.launch();
       // Half a tick, so that what the child does thirty times a second falls between two ticks at every pace.

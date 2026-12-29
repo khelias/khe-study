@@ -21,8 +21,8 @@ const WHOLE: Free = { left: 0, top: 0, width: 1, height: 1 };
 export type Watch =
   /** Behind him, on his stump or with the animal that has him. */
   | { at: 'home'; pull: number; from?: Point }
-  /** `caught`: an animal has him, and is to be seen with him. `behind`: he lies low behind a wall. */
-  | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean }
+  /** `caught`: an animal has him, and is to be seen with him. `behind`: he lies low behind a wall. `large`: how far he has grown. */
+  | { at: 'flight'; ball: Point; target: Point; caught: boolean; behind: boolean; large: number }
   /** After her as she floats, with what lies ahead to both sides. */
   | { at: 'glide'; ball: Point }
   /** From high up, at what stands behind the walls. */
@@ -60,7 +60,7 @@ export function makeEye() {
     toLook.set(0, y - up, -side);
     toPlace.set(-far * 0.97, y - up + far * 0.25, -side);
   };
-  const flight = ({ ball, target, caught, behind }: Extract<Watch, { at: 'flight' }>) => {
+  const flight = ({ ball, target, caught, behind, large }: Extract<Watch, { at: 'flight' }>) => {
     // Near the crates it goes up and to the side, so that he does not hide what he hits.
     // An animal with him is seen from the side and from further off: he comes out of its front.
     const near = caught ? 0.55 : MathUtils.smoothstep(ball.x, target.x * 0.1, target.x * 0.75);
@@ -72,6 +72,8 @@ export function makeEye() {
       Math.max(3.4, ball.y * 0.55 + 3.2) + near * 2.1,
       ball.z * 0.35 + side * near * (tall ? 2.6 : 3.6) * (caught ? 1.8 : 1),
     );
+    toPlace.x -= (large - 1) * 3.4;
+    toPlace.y += (large - 1) * 1.6;
     // Over the wall, from near enough to look down behind it.
     if (behind) toPlace.set(ball.x - 4, 7.4, toPlace.z);
     toLook.set(

@@ -77,21 +77,21 @@
     { "aim": { "pull": 0.2, "turn": 0.12 }, "taps": [] }
   ],
   "ice-1-later": [{ "aim": { "pull": 0.28, "turn": -0.2 }, "taps": [95] }],
-  "ice-2-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] }],
+  "ice-2-later": [{ "aim": { "pull": 0.2, "turn": -0.04 }, "taps": [] }],
   "ice-3-later": [{ "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] }],
   "ice-4-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [95] }],
   "ice-5-later": [{ "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [60] }],
   "ice-6-later": [
-    { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] },
+    { "aim": { "pull": 0.28, "turn": -0.04 }, "taps": [60] },
     { "aim": { "pull": 0.36, "turn": -0.36 }, "taps": [95] }
   ],
   "ice-7-later": [
-    { "aim": { "pull": 0.2, "turn": -0.44 }, "taps": [] },
+    { "aim": { "pull": 0.28, "turn": -0.28 }, "taps": [] },
     { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] }
   ],
   "ice-8-later": [
     { "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [] },
-    { "aim": { "pull": 0.2, "turn": -0.36 }, "taps": [] }
+    { "aim": { "pull": 0.68, "turn": -0.36 }, "taps": [] }
   ],
   "beach-1": [{ "aim": { "pull": 0.28, "turn": -0.04 }, "taps": [] }],
   "beach-2": [{ "aim": { "pull": 0.2, "turn": -0.2 }, "taps": [355] }],
@@ -191,7 +191,7 @@
       ]
     }
   ],
-  "friend-krastu": [{ "aim": { "pull": 0.44, "turn": 0.04 }, "taps": [75], "who": "krastu" }],
+  "friend-krastu": [{ "aim": { "pull": 0.2, "turn": -0.12 }, "taps": [180], "who": "krastu" }],
   "friend-muki": [
     {
       "aim": { "pull": 0.2, "turn": -0.44 },

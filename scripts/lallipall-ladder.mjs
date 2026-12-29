@@ -5,6 +5,9 @@
  * `node scripts/lallipall-ladder.mjs [--look] [TRACK|LEVEL...]` after a change of a track or of the physics;
  * `--look` writes nothing. A track won by the weakest pull straight ahead is marked, since it asks nothing.
  * The whole ladder takes some five minutes; a few runs at once, each with its own levels, are quicker.
+ * `--helpers` puts every animal and friend to the same tasks instead: the mean share of the crates one throw at
+ * them brings down, so that each has something only they do. `--choices` prints how many of the ways to fill the
+ * stones of a track bring three stars, kept for all its throws: with nearly all of them the choice is none.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -14,17 +17,24 @@ const FILE = new URL('../src/games/lallipall/__tests__/ladderSolutions.json', im
 const TIMES = 24;
 /** More throws than the track is made for, after which a player is counted as stuck. */
 const SPARE = 2;
+/** Ticks that no more crates come on Krästu's burrs, after which he is shaken. */
+const CALM = 60;
 const FEW = 3;
 const looks = process.argv.includes('--look');
-const only = process.argv.slice(2).filter((arg) => arg !== '--look');
+const only = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   appType: 'custom',
   logLevel: 'error',
 });
 const { createSim, foresight } = await server.ssrLoadModule('/src/games/lallipall/stage/sim.ts');
+const { FRIENDS } = await server.ssrLoadModule('/src/engine/lallipall.ts');
 const { LADDER } = await server.ssrLoadModule('/src/games/lallipall/ladder.ts');
-const { withFriends } = await server.ssrLoadModule('/src/games/lallipall/powerTracks.ts');
+const { friend, withFriends } = await server.ssrLoadModule('/src/games/lallipall/powerTracks.ts');
+
+const { beast, gate, HIGH, stand, tower, wall, whole } = await server.ssrLoadModule(
+  '/src/games/lallipall/tracks.ts',
+);
 
 let seed = 1;
 const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -100,8 +110,7 @@ const flight = (sim, aim, thinks) => {
         const on = sim.crates.filter(({ held }) => held === 'stuck').length;
         calm = on === stuck ? calm + 1 : 0;
         stuck = on;
-        // With crates in his burrs he is shaken once no more of them come.
-        if (sim.who !== 'krastu' || !thinks || (on > 1 && calm > 10)) touched = sim.tap();
+        if (sim.who !== 'krastu' || !thinks || calm > CALM) touched = sim.tap();
       }
     }
     sim.tick();
@@ -214,11 +223,121 @@ const play = ({ track, choice, way }, thinks, weakest = false) => {
 const share = (plays, test) =>
   `${String(Math.round((plays.filter(test).length / plays.length) * 100)).padStart(3)}%`;
 
+const three = [tower(10, 0, 3), tower(13, 0, 3), tower(16, 0, 3)];
+/** What stands there, and how far off the helper is. */
+const TASKS = {
+  line: { stands: three },
+  sides: { stands: [tower(12, -3, 3), tower(12.6, 0, 3), tower(12, 3, 3)] },
+  'low wall': {
+    stands: [tower(12, -1, 3), tower(12, 1, 3)],
+    walls: [wall(9, 0, 3.6, 2.4)],
+  },
+  'tall wall': {
+    stands: [tower(13.5, -1, 3), tower(13.5, 1, 3)],
+    walls: [wall(9.6, 0, 4.2, 5)],
+  },
+  high: { stands: [tower(13, 0, 3, HIGH)] },
+  castle: { stands: [stand(13, 0, 1.7, 0, [3, 3, 2, 1])] },
+  'narrow wall': {
+    stands: [tower(14, -0.5, 3), tower(14, 0.8, 3)],
+    walls: [wall(10, 0, 1.7, 5)],
+  },
+  spread: {
+    stands: [tower(10.5, 0, 4, 0.4), tower(15.5, -4, 3), tower(17, 0, 3), tower(15.5, 4, 3)],
+  },
+  behind: {
+    stands: [tower(9, 1.6, 3), tower(9, -1.6, 3)],
+    walls: [wall(7, 0, 3.4, 2.6)],
+    x: 14,
+  },
+  hurdles: { stands: three, walls: [wall(11.5, 0, 2, 1.6), wall(14.5, 0, 2, 1.6)] },
+  stairs: { stands: [tower(9.4, 0, 3, 0.4), tower(12.6, 0.4, 3, 2.2), tower(15.8, 0, 3, 4)] },
+  gates: {
+    stands: [tower(9.4, 0, 4, 1), ...gate(13.6, 2), ...gate(16.4, 2), ...gate(19.2, 2)],
+  },
+  'heap first': {
+    stands: [
+      stand(9.4, 0, 1.25, 1.6, [2, 2]),
+      tower(14, -1.4, 3),
+      tower(14.6, 0, 3),
+      tower(14, 1.4, 3),
+    ],
+  },
+};
+const { REACH } = await server.ssrLoadModule('/src/games/lallipall/stage/measures.ts');
+const ANIMALS = Object.keys(REACH);
+const printHelpers = () => {
+  const names = Object.keys(TASKS);
+  console.log(''.padEnd(9), ...names.map((name) => name.padStart(11)));
+  for (const who of [...ANIMALS, ...FRIENDS]) {
+    const shares = Object.values(TASKS).map(({ x = 5.6, ...laid }) => {
+      seed = 11;
+      const helper = ANIMALS.includes(who) ? beast(who, x, 0) : friend(who, x, 0);
+      const track = whole('beach', 'task', { ...laid, beasts: [helper] });
+      const aims = seen(createSim(track)).filter(({ to }) => to === 'b0');
+      if (aims.length === 0) return 0;
+      const plays = Array.from({ length: TIMES }, (_, i) => {
+        const sim = createSim(track);
+        flight(sim, nudged(aims[(i * 7) % aims.length], 0.012, 0.01), true);
+        return 1 - sim.left() / sim.crates.length;
+      });
+      return sum(plays, (one) => one) / TIMES;
+    });
+    console.log(who.padEnd(9), ...shares.map((one) => `${Math.round(one * 100)}%`.padStart(11)));
+  }
+};
+
+/** A way is one filling of the stones; it wins with three stars in half of the plays. */
+const CHOICES = { plays: 8, most: 40 };
+const printChoices = ({ track, choice, way }) => {
+  const { id, gold, beasts, spots = [] } = track;
+  const all = spots.reduce(
+    (ways) =>
+      ways.flatMap((put) =>
+        [...choice.filter((one) => !put.includes(one)), null].map((one) => [...put, one]),
+      ),
+    [[]],
+  );
+  seed = 3;
+  const ways = all.sort(() => random() - 0.5).slice(0, CHOICES.most);
+  const shares = ways.map((put) => {
+    const ats = [
+      ...put.flatMap((one, i) => (one ? [`s${i}`] : [])),
+      ...beasts.map((_, i) => `b${i}`),
+    ];
+    // Whichever of them he is thrown at first.
+    const orders =
+      ats.length > 0 ? ats.map((first) => [first, ...ats.filter((at) => at !== first)]) : [['d0']];
+    const wins = orders.map((order) => {
+      const rung = { track, choice, way: order.map((at) => ({ put, at })) };
+      const plays = Array.from({ length: CHOICES.plays }, () => play(rung, true));
+      return plays.filter(({ done, throws }) => done && throws.length <= gold).length;
+    });
+    return { put, share: Math.max(...wins) / CHOICES.plays };
+  });
+  const wins = shares.filter(({ share }) => share >= 0.5).sort((a, b) => b.share - a.share);
+  const told = (put) => put.map((one) => one?.slice(0, 2) ?? '-').join('+');
+  console.log(
+    id.padEnd(6),
+    `${wins.length} of ${ways.length} ways win${wins.length * 2 > ways.length ? ', TOO MANY' : ''}; meant ${way.map(({ put = [], at }) => `${told(put)}@${at}`).join(' ')};`,
+    wins
+      .slice(0, 8)
+      .map(({ put, share }) => `${told(put)} ${Math.round(share * 100)}%`)
+      .join(', '),
+  );
+};
+
+const asked = LADDER.filter(
+  ({ level, track }) =>
+    only.length === 0 || only.includes(String(level)) || only.includes(track.id),
+);
+const [helps, chooses] = ['--helpers', '--choices'].map((flag) => process.argv.includes(flag));
+if (helps) printHelpers();
+if (chooses) for (const rung of asked) if (rung.track.spots?.length) printChoices(rung);
 const found = {};
 let failed = 0;
-for (const rung of LADDER) {
+for (const rung of helps || chooses ? [] : asked) {
   const { id, gold } = rung.track;
-  if (only.length > 0 && !only.includes(String(rung.level)) && !only.includes(id)) continue;
   seed = 7 + LADDER.indexOf(rung);
   const plays = (thinks) => Array.from({ length: TIMES }, () => play(rung, thinks));
   const [thinking, thoughtless] = [plays(true), plays(false)];
@@ -244,7 +363,7 @@ for (const rung of LADDER) {
   );
   if (stays.some(Boolean)) console.log('       crates left on each stand, of all plays:', ...stays);
 }
-if (!looks) {
+if (!looks && !helps && !chooses) {
   // Read only now, since another run may have written its tracks meanwhile.
   const solutions = { ...JSON.parse(readFileSync(FILE, 'utf8')), ...found };
   const inOrder = Object.fromEntries(

@@ -3,6 +3,7 @@
  * belongs to the track, so the same throws always end the same way: a round left half-way is played
  * again from its throws alone, and a throw is as good on a slow phone as on a fast one.
  */
+import { clamp } from '../../../utils/clamp';
 import {
   Body,
   Box,
@@ -26,10 +27,14 @@ import {
   dart,
   floats,
   GAINED_DART,
+  GROWS,
+  hopTo,
+  rollsTo,
   shaken,
   SPLIT,
   splitSpeeds,
   STICKS,
+  STUCK,
   type Dart,
 } from './skills';
 import {
@@ -44,8 +49,10 @@ import {
   type Point,
 } from './measures';
 import {
+  along,
   beginTrick,
   lob,
+  STEERS,
   turned,
   type Leave,
   type Near,
@@ -155,6 +162,8 @@ export interface Sim {
   readonly trick: Trick | null;
   /** How large he is, from the hedgehog's needles or in the frog. */
   readonly size: number;
+  /** How far the crates on his burrs have made him grow. */
+  readonly grown: number;
   /** Who is thrown. */
   readonly who: Flyer;
   /** A touch does something now: he jumps, or does what he alone can. */
@@ -225,12 +234,16 @@ const ENJOYED = 70;
 const JUMPS_AFTER = 27;
 /** The same with a skill from a friend on the track, when the child is told to touch at once. */
 const GAINED_AFTER = 8;
+/** What he stamps apart as he comes down from a leap of the hare's. */
+const STAMP = { near: 2.4, apart: 7, up: 1.5 };
 /** Little balls: this many, so large, heavy and long there, each off to a crate that stands so near. */
 export const LITTLE = { count: 5, radius: 0.36, mass: 3, seconds: 3, near: 5 };
 /** How near a spring throws the crates apart, and how hard. */
 const SPRING = { near: 3.2, apart: 6, up: 7.5 };
 /** The frog leaps on so many crates that stand, one after the other. */
 const LEAPS = { count: 3, seconds: 0.42, high: 1.9 };
+/** Half of how thick a wall is. */
+const WALL = 0.55;
 const BALL = 1;
 const FIXED = 2;
 const WOOD = 4;
@@ -319,7 +332,7 @@ function court(track: Track) {
   );
   const walls = track.walls.map(({ x, z, half, top }, index) => {
     const height = top - WATER + 1;
-    const shape = new Box(new Vec3(0.55, height / 2, half));
+    const shape = new Box(new Vec3(WALL, height / 2, half));
     return fixed(shape, x, top - height / 2, z, { on: 'wall', index });
   });
   return { world, body, kinds, ground, crate, ball, walls };
@@ -376,6 +389,13 @@ function setOff(body: Body, aim: Aim) {
   body.velocity.copy(speedOf(aim));
   body.angularVelocity.set(0, 0, -3 - aim.pull * 5);
 }
+/** How far a point is from a wall. */
+const offWall = (at: Point, { x, z, half, top }: Track['walls'][number]) =>
+  Math.hypot(
+    Math.max(0, Math.abs(at.x - x) - WALL),
+    Math.max(0, Math.abs(at.z - z) - half),
+    Math.max(0, at.y - top),
+  );
 const isOnTop = (body: Body, bouncer: Body) => body.position.y > bouncer.position.y + 0.3;
 const weigh = (body: Body, mass: number) => {
   body.mass = mass;
@@ -394,9 +414,9 @@ function throwUp(
   velocity.set(x, y, z);
 }
 
-const touches = (at: Point, { x, z, beast }: Track['beasts'][number]): boolean => {
+const touches = (at: Point, radius: number, { x, z, beast }: Track['beasts'][number]): boolean => {
   const { reach, mid } = REACH[beast];
-  return Math.hypot(at.x - x, at.y - (SHORE + mid), at.z - z) <= RADIUS + reach;
+  return Math.hypot(at.x - x, at.y - (SHORE + mid), at.z - z) <= radius + reach;
 };
 
 /** What only a ghost is asked. */
@@ -505,6 +525,17 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   let floating: number | null = null;
   let chargedAt = -Infinity;
   let mainIsOver = false;
+  let grown = 1;
+  /** Leaps that are left to him from the hare, and that he has come down for the next. */
+  let hops = 0;
+  let lands = false;
+  /** The tick at which a crate last stuck to him. */
+  let stuckAt = 0;
+  /** How far he may still turn by himself as he rolls. */
+  let turnLeft = 0;
+  /** Large, he has met a stand that he rolls over. */
+  let climbs = false;
+  let climbedAt = -Infinity;
   /** He has the skill from a friend on the track, and nobody aims for him. */
   let gained = false;
   let small: { body: Body; stillFor: number; over: boolean }[] = [];
@@ -525,7 +556,16 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     body.updateBoundingRadius();
     body.aabbNeedsUpdate = true;
   };
+  const radius = () => RADIUS * grown;
+  const heavy = () => MASS.sent * (1 + ((grown - 1) / GROWS.size) * GROWS.mass);
+  const growTo = (to: number) => {
+    grown = to;
+    resize(radius());
+  };
   const charging = () => (flown - chargedAt) * TICK < CHARGE.seconds;
+  /** By himself, unless he charges or floats. */
+  const isRolling = () =>
+    offsets.size > 0 && flown - stuckAt < STUCK.rolls && floating === null && !charging();
 
   const hold = () => {
     body.type = Body.KINEMATIC;
@@ -546,7 +586,9 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     for (const { body: one } of small) world.removeBody(one);
     small = [];
     mainIsOver = false;
-    resize(RADIUS);
+    hops = 0;
+    climbedAt = -Infinity;
+    growTo(1);
   };
   home();
 
@@ -558,6 +600,14 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       const { x, y, z } = body.position;
       touched ??= { on: kind.on, index: kind.index, at: { x, y, z } };
     }
+    if (kind?.on === 'stand') {
+      const top = track.stands[kind.index]?.top ?? 0;
+      if (hops > 0) lands ||= body.position.y > top + 0.3;
+      else if (isRolling()) {
+        climbs = true;
+        if (body.position.y > top - 0.2) climbedAt = flown;
+      }
+    } else if (hops > 0 && kind?.on === 'crate') lands ||= isOnTop(body, event.body);
     if (kind?.on === 'crate') {
       wake();
       if (hit > 3) tell({ what: 'slam', hit });
@@ -583,9 +633,25 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     return seen.reduce((one, other) => (off(other) < off(one) ? other : one));
   };
 
+  /** Large as he is, he rolls and does not bounce, and nothing slows him. */
+  const rollOn = (up = body.velocity.y * 0.4) => {
+    const { velocity: v } = body;
+    const flat = Math.max(GROWS.rolls, Math.hypot(v.x, v.z));
+    const turn = rollsTo(body.position, way, standing(), turnLeft);
+    way += turn;
+    turnLeft -= Math.abs(turn);
+    v.set(Math.cos(way) * flat, up, Math.sin(way) * flat);
+  };
+  /** The edge he climbs does not send him back. */
+  const keepOn = () => {
+    const { velocity: v } = body;
+    v.set(Math.cos(way) * GROWS.rolls, clamp(v.y, 0, 2), Math.sin(way) * GROWS.rolls);
+  };
   const surface = () => {
-    const met = meetSurface(body, track);
+    const met = meetSurface(body, track, radius());
     if (!met) return;
+    if (hops > 0) lands = true;
+    else if (isRolling()) rollOn();
     const { hit } = met;
     const { x, y, z } = body.position;
     touched ??= { on: 'water', at: { x, y, z } };
@@ -595,16 +661,20 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       tell({ what: 'bounce', count: ++bounces, hit });
     } else if (!met.ice) {
       if (hit > 0.6) tell({ what: 'splash', x, z, size: Math.min(1, hit / 12) });
-      stillFor += 0.25;
+      if (!isRolling()) stillFor += 0.25;
     } else if (speed > 3 && flown % 6 === 0) tell({ what: 'skid', x, z });
   };
 
   const meetBeasts = () => {
     // With all crates down there is nothing to help with.
     if (trick || flown < CATCHES_AFTER || left() === 0) return;
-    const index = track.beasts.findIndex((one, i) => !met.has(i) && touches(body.position, one));
+    const index = track.beasts.findIndex(
+      (one, i) => !met.has(i) && touches(body.position, radius(), one),
+    );
     if (index < 0) return;
     met.add(index);
+    hops = 0;
+    chargedAt = -Infinity;
     bounces++;
     hold();
     const { x, y, z } = body.position;
@@ -614,10 +684,31 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** From here on he is heavy, and the crates are awake for him. */
   const sendOn = () => {
     aloft = 0;
-    weigh(body, MASS.sent);
+    weigh(body, heavy());
     wake();
   };
-  const leave = ({ at, speed }: Leave) => {
+  /** Up again and on to the next heap; what he came down on falls apart, on the way he goes. */
+  const hop = () => {
+    hops--;
+    const under = along(body.position, way, -0.7, body.position.y - radius() - CRATE);
+    // Ahead of time nothing moves but him.
+    if (!ghostOf) burst(under, STAMP);
+    const { x, y, z } = hopTo(
+      body.position,
+      way,
+      standing(),
+      track.wind,
+      radius(),
+      Math.min(turnLeft, STEERS * 1.5),
+    );
+    body.velocity.set(x, y, z);
+    const to = Math.atan2(z, x);
+    turnLeft = Math.max(0, turnLeft - Math.abs(turnBetween(way, to)));
+    way = to;
+    stillFor = 0;
+    sendOn();
+  };
+  const leave = ({ at, speed, hops: leaps = 0 }: Leave) => {
     letGo();
     sendOn();
     body.position.set(at.x, at.y, at.z);
@@ -626,6 +717,9 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     size = 1;
     stillFor = 0;
     jumps = Math.max(jumps, 1);
+    turnLeft = STEERS * 2.5;
+    hops = leaps;
+    if (hops > 0) hop();
   };
 
   /** The crates that stand, for those who take aim at them by themselves. */
@@ -655,11 +749,11 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   };
   /** Crates he comes near to stay on his burrs, as many as there are of them. */
   const stick = () => {
-    const { position: at, velocity: v } = body;
+    const { position: at } = body;
     crates.forEach((crate, index) => {
       if (offsets.size >= BURRS || crate.goneIn !== null) return;
       const { position } = crate.body;
-      if (position.distanceTo(at) > STICKS) return;
+      if (position.distanceTo(at) > radius() + STICKS) return;
       // Seen ahead, he only comes to it.
       if (ghostOf) {
         touched ??= { on: 'crate', index, at: { x: at.x, y: at.y, z: at.z } };
@@ -667,24 +761,45 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       }
       wake();
       // Each on a burr of its own, round him where the player sees it.
-      const turn = Math.PI / 4 + (offsets.size * Math.PI) / 2;
-      const [y, z] = [Math.sin(turn), Math.cos(turn)];
-      offsets.set(crate, new Vec3(-0.3, y, z).scale(RADIUS + CRATE * 0.42));
+      const turn = Math.PI / 4 + (offsets.size * Math.PI * 2) / BURRS;
+      offsets.set(crate, new Vec3(-0.3, Math.sin(turn), Math.cos(turn)));
       crate.held = 'stuck';
+      stuckAt = flown;
+      if (offsets.size === 1) turnLeft = STEERS;
       takeOut(crate.body);
-      v.scale(0.97, v);
       lose(crate, index);
     });
+  };
+  /** He grows only as far as he touches neither a wall nor a stand. */
+  const hasRoom = (to: number): boolean => {
+    const { x, y, z } = body.position;
+    return (
+      track.walls.every((one, i) => broken[i] || offWall(body.position, one) > to) &&
+      track.stands.every(
+        (one) =>
+          Math.hypot(
+            Math.max(0, Math.hypot(x - one.x, z - one.z) - one.radius),
+            Math.max(0, y - one.top),
+          ) > to,
+      )
+    );
+  };
+  const grow = () => {
+    const to = Math.min(1 + offsets.size * GROWS.size, grown + GROWS.speed * TICK);
+    if (to <= grown || !hasRoom(RADIUS * to)) return;
+    growTo(to);
+    weigh(body, heavy());
   };
   /** Those on the burrs go round with him, as he is seen to roll. */
   const carry = () => {
     if (offsets.size === 0) return;
+    if (phase === 'fly' && !trick) grow();
     const turns = new Quaternion();
     turns.setFromAxisAngle(new Vec3(1, 0, 0), Math.min(body.velocity.length(), 14) * TICK * 0.75);
     for (const [{ body: one }, off] of offsets) {
       turns.vmult(off, off);
       turns.mult(one.quaternion, one.quaternion);
-      body.position.vadd(off, one.position);
+      body.position.addScaledVector(radius() + CRATE * 0.42, off, one.position);
     }
   };
   const fling = (speeds: readonly Point[]) => {
@@ -702,6 +817,12 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       one.wakeUp();
     });
     offsets.clear();
+    growTo(1);
+  };
+  const shakeOff = () => {
+    const froms = [...offsets.keys()].map(({ body: { position } }) => position);
+    fling(shaken(froms, way, gained ? [] : standing(), track.wind));
+    wake();
   };
   /** One that was flung off, or any of them, is not in the water yet. */
   const falls = (crate?: SimCrate): boolean =>
@@ -728,28 +849,24 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   /** The helmet goes through a wall, and he loses some of his speed on it. */
   const smash = () => {
     const { position: at, velocity: v } = body;
-    track.walls.forEach(({ x, z, half, top }, wall) => {
+    track.walls.forEach((one, wall) => {
       if (broken[wall]) return;
-      const away = Math.hypot(
-        Math.max(0, Math.abs(at.x - x) - 0.55),
-        Math.max(0, Math.abs(at.z - z) - half),
-        Math.max(0, at.y - top),
-      );
       const speed = v.length();
-      if (away > RADIUS + speed * TICK * 1.5 + 0.03) return;
+      if (offWall(at, one) > radius() + speed * TICK * 1.5 + 0.03) return;
       const { x: ax, y, z: az } = at;
       touched ??= { on: 'wall', index: wall, at: { x: ax, y, z: az } };
       broken[wall] = true;
       world.removeBody(walls[wall]!);
       if (!charging()) v.scale(0.72, v);
       // Heavy enough for what stands behind it.
-      weigh(body, MASS.sent);
+      weigh(body, heavy());
       wake();
       tell({ what: 'smash', wall, at: { x: ax, y, z: az }, way, speed });
     });
   };
   /** Where he splits: three balls instead of one, each the way it will go. */
   const split = () => {
+    if (offsets.size > 0) shakeOff();
     const [middle, ...sides] = splitSpeeds(
       body.position,
       body.velocity,
@@ -815,9 +932,8 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     const { velocity: v } = body;
     if (who === 'krastu') {
       tell({ what: 'shake' });
-      const froms = [...offsets.keys()].map(({ body: { position } }) => position);
-      fling(shaken(froms, way, gained ? [] : standing(), track.wind));
-      wake();
+      shakeOff();
+      weigh(body, MASS.sent);
       v.y = Math.max(v.y, 5);
       return true;
     }
@@ -828,7 +944,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       chargedAt = flown;
       // From a friend's head he is high up, so he goes down into what stands there.
       v.set(Math.cos(way) * CHARGE.speed, gained ? -4 : 0.6, Math.sin(way) * CHARGE.speed);
-      weigh(body, MASS.sent);
+      weigh(body, heavy());
       tell({ what: 'charge' });
     } else if (who === 'ossu') {
       tell({ what: 'split' });
@@ -841,6 +957,8 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   };
   const goOnWithTrick = () => {
     if (!trick) return;
+    // An animal that has him takes none of the time he rolls.
+    stuckAt++;
     const beast = trick.index;
     const { x, y, z } = body.position;
     const step = trick.tick(TICK);
@@ -1037,6 +1155,9 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
   const isHeld = () =>
     frozen || (trick?.waits === 'pull' && left() > 0 && !restless() && !isBusy());
 
+  /** With no burr left, or no more crates come on them. */
+  const isFull = () =>
+    offsets.size === BURRS || (offsets.size > 0 && flown - stuckAt > STUCK.shaken);
   const left = () => crates.filter(({ goneIn }) => goneIn === null).length;
 
   const sim: Sim = {
@@ -1052,13 +1173,18 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     get size() {
       return size;
     },
+    get grown() {
+      return grown;
+    },
     get who() {
       return who;
     },
     get canTouch() {
       // With the last crate down there is nothing left to do it for.
       if (phase !== 'fly' || trick || frozen || floating !== null || left() === 0) return false;
-      if (who === 'krastu') return offsets.size > 0;
+      // The hare's leaps are not cut short.
+      if (hops > 0) return false;
+      if (who === 'krastu') return isFull();
       return (
         aloft >= (gained ? GAINED_AFTER : who === 'ossu' ? 14 : JUMPS_AFTER) &&
         (jumps > 0 || who === 'liisu')
@@ -1079,9 +1205,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     },
     get touchIsBest() {
       // Near the top of his way, or with crates on his burrs.
-      return (
-        sim.canTouch && (gained || (who === 'krastu' ? offsets.size > 1 : body.velocity.y < 1.5))
-      );
+      return sim.canTouch && (gained || who === 'krastu' || body.velocity.y < 1.5);
     },
     get charging() {
       return charging();
@@ -1090,7 +1214,9 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
       return gained ? GAINED_DART : DART;
     },
     get fresh() {
-      return phase === 'fly' && gained && jumps > 0 && who !== 'liisu' && who !== 'krastu';
+      return (
+        phase === 'fly' && gained && jumps > 0 && hops === 0 && who !== 'liisu' && who !== 'krastu'
+      );
     },
     get waits() {
       return frozen ? 'point' : (trick?.waits ?? null);
@@ -1212,6 +1338,12 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
         lastUp = flown;
         throwsUp = 0;
       }
+      if (phase === 'fly' && !trick) {
+        if (lands && aloft > 8) hop();
+        else if (climbs) rollOn(GROWS.climbs);
+        else if (isRolling() && flown - climbedAt < STUCK.climbs) keepOn();
+      }
+      lands = climbs = false;
       loseCrates(isDown);
       if (phase === 'fly') {
         if (trick || !isOver()) return;
@@ -1301,6 +1433,7 @@ function makeSim(laid: Track, ghostOf?: Sim): { sim: Sim; seer: Seer } {
     leave: (from, beast) => {
       seer.reset();
       home();
+      growTo(ghostOf?.grown ?? 1);
       phase = 'fly';
       flown = CATCHES_AFTER;
       touched = null;

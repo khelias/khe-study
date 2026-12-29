@@ -441,7 +441,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     if (where === 'fly' && sim) {
       at.set(sim.body.position.x, sim.body.position.y, sim.body.position.z);
       root.position.lerpVectors(before.ball, at, between);
-      much = sim.waits === 'pull' ? 1 : sim.size;
+      much = sim.waits === 'pull' ? 1 : sim.size * sim.grown;
       const speed = sim.body.velocity.length();
       // Who stops the time, floats or goes helmet first is upright.
       const upright = sim.waits === 'point' || sim.floating !== null || sim.charging;
@@ -580,9 +580,12 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       const { position: he } = lalli.root;
       const behind = !!sim?.track.walls.some(
         ({ x, z, half, top }, i) =>
-          !sim!.broken[i] && he.x > x && he.y < top + RADIUS && Math.abs(he.z - z) < half + 1,
+          !sim!.broken[i] &&
+          he.x > x &&
+          he.y < top + RADIUS * sim!.grown &&
+          Math.abs(he.z - z) < half + 1,
       );
-      return { at: 'flight', ball: he, target, caught: !!sim?.trick, behind };
+      return { at: 'flight', ball: he, target, caught: !!sim?.trick, behind, large: sim.grown };
     }
     if (aim) peeks = 0;
     if (where === 'home' && peeks > 0 && sim) {
@@ -728,7 +731,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       if (shot.taps) {
         ring.position.copy(lalli.root.position);
         ring.quaternion.copy(eye.camera.quaternion);
-        ring.scale.setScalar(calm ? 1 : 1 + Math.sin(time * 9) * 0.09);
+        ring.scale.setScalar((sim?.grown ?? 1) * (calm ? 1 : 1 + Math.sin(time * 9) * 0.09));
         signs.forEach((sign, who) => (sign.visible = who === (sim?.who ?? 'lalli')));
       }
       feast.tick(dt, lalli.root.position);
