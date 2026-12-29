@@ -46,6 +46,8 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   );
   /** The track played again from the page of them. */
   const [solo, setSolo] = useState<string | null>(null);
+  /** The map of the draft lies over the field. */
+  const [isOnMap, setOnMap] = useState(true);
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made, calm } = useField(actRef);
   const ball = useGameStore((state) => state.activeLearnerProfile.ball);
@@ -56,8 +58,8 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   const portraits = usePortraits({ fieldRef, made, flyers, hat: ball.hat }, at === 'hats');
 
   useEffect(fetchCalls, []);
-  // The page of tracks covers the field, which rests meanwhile.
-  const isCovered = at === 'tracks' && !solo;
+  // The page of tracks and the draft's map cover the field, which rests meanwhile.
+  const isCovered = (at === 'tracks' && !solo) || (at === 'draft' && isOnMap);
   useGameLoop(status === 'ready' && !paused && !isCovered, (dt) => {
     actRef.current?.onFrame?.(dt);
     fieldRef.current?.frame(dt);
@@ -79,7 +81,8 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     matchRef.current = null;
     setAt('round');
   };
-  const isOver = at !== 'round' && (at !== 'draft' || status === 'ready');
+  const hasField = status === 'ready' || status === 'loading';
+  const isOver = at !== 'round' && (at !== 'draft' || hasField);
   return (
     // All but the round lies over the game's bar, since each has a way out of its own.
     <div
@@ -122,9 +125,9 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           onTracks={() => setAt('tracks')}
         />
       )}
-      {status === 'ready' && at === 'draft' && (
+      {hasField && at === 'draft' && (
         <Suspense fallback={null}>
-          <Powers {...common} />
+          <Powers {...common} isReady={status === 'ready'} isOnMap={isOnMap} onMap={setOnMap} />
         </Suspense>
       )}
       {status === 'ready' && at === 'two' && (

@@ -18,5 +18,3 @@ export const withFriends = (track: Track, placed: Placed): Track => ({
     ...(track.spots ?? []).flatMap(({ x, z }, i) => (placed[i] ? [friend(placed[i], x, z)] : [])),
   ],
 });
-/** Cleared within the throws the track is made for. */
-export const isBest = ({ gold }: Track, made: number): boolean => made <= gold;

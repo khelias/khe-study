@@ -113,6 +113,13 @@ Sild's logs, sign, jugs, trough, cart and near shore, in the animals' units;
     uv run --with pillow python art/pack.py bridge /tmp/bridge
     npx prettier --write src/games/unitConversion/art/places.json
 
+## The draft's map in Lallipall
+
+The far shore on the map of the draft (`src/games/lallipall/art/shore.webp`) is the top 400 of 1000 rows of the bog
+itself, photographed in a browser 1600 wide on track 1 with the signs hidden:
+
+    cwebp -q 82 -crop 0 0 1600 400 wide.png -o src/games/lallipall/art/shore.webp
+
 ## The night choir
 
 Öine metsakoor's clearing by a lake, a `tall` and a `wide` one, seen with perspective. The sky is left open, since

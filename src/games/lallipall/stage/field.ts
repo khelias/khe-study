@@ -39,6 +39,7 @@ export interface Field extends Pick<
   | 'bring'
   | 'open'
   | 'leave'
+  | 'cover'
   | 'locate'
   | 'portrait'
   | 'dispose'

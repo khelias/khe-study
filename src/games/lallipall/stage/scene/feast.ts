@@ -1,4 +1,4 @@
-/** After a cleared track two more of him come hopping, and after a level a crate with whoever helps on the next. */
+/** After a cleared track he hops for joy, and after a level a crate comes with whoever helps on the next, or a hat. */
 import {
   BoxGeometry,
   Group,
@@ -8,28 +8,58 @@ import {
   type Material,
   type Scene,
 } from 'three';
-import type { Friend } from '../../../../engine/lallipall';
+import type { Friend, Hat } from '../../../../engine/lallipall';
 import type { Beast, Place } from '../../tracks';
 import { clamp } from '../../../../utils/clamp';
-import { CRATE, FALLS, GRAVITY, RADIUS, SHORE, WATER, type Point } from '../measures';
-import { makeBall, towards, type Face } from './ball';
+import { CRATE, FALLS, GRAVITY, HAT_LANDS, SHORE, WATER, type Point } from '../measures';
+import type { Face } from './ball';
 import type { makeBits } from './bits';
 import { dispose, put } from './clay';
 import { addShore } from './things';
 
-/** Who comes out of the crate. */
-export type Comer = Beast | Friend;
+/** Who comes out of the crate, or the hat that does. */
+export type Comer = Beast | Friend | Hat;
 interface Live {
   root: Group;
   tick: (dt: number, ball: Point, trick: null, pull: number) => void;
+  /** Made for this crate alone, so it goes with it. */
+  own?: true;
+}
+/** A hat that comes out, turns to be seen, and flies to him. */
+export function hatComer(hat: Group, calm: boolean): Live {
+  const root = new Group();
+  root.add(hat);
+  const from = { x: GIFT.x, y: SHORE + 1.1, z: GIFT.z };
+  root.position.set(from.x, from.y, from.z);
+  root.rotation.y = -Math.PI / 2;
+  let time = 0;
+  return {
+    root,
+    own: true,
+    tick: (dt, him) => {
+      time += dt;
+      const holder = root.parent;
+      if (!holder) return;
+      const k = clamp((time - 0.9) / (HAT_LANDS - 0.9), 0, 1);
+      const [size, by] = [holder.scale.x, holder.position];
+      // Where he is, told in the holder's own measure.
+      const to = { x: (him.x - by.x) / size, y: (him.y - by.y) / size, z: (him.z - by.z) / size };
+      root.position.set(
+        from.x + (to.x - from.x) * k,
+        from.y + (to.y - from.y) * k + 5 * k * (1 - k),
+        from.z + (to.z - from.z) * k,
+      );
+      root.rotation.y = -Math.PI / 2 + (calm ? 0 : Math.PI * 2 * Math.min(1, time / 0.9) ** 2);
+      root.scale.setScalar(1 + (1 / size - 1) * k);
+      root.visible = k < 1;
+    },
+  };
 }
 
 /** Where the crate comes down, and how large it is. */
 export const GIFT = { x: 4.9, z: 0, size: 2.1 };
 /** Who comes out is a little larger than on a track. */
 const LARGER = 1.25;
-const SIDE = 1.95;
-const COMES = 0.75;
 const HOP = 0.78;
 
 export function makeFeast(
@@ -39,7 +69,6 @@ export function makeFeast(
   wood: Material,
   calm: boolean,
 ) {
-  const twins = [-1, 1].map((side) => ({ side, ball: null as ReturnType<typeof makeBall> | null }));
   const high = CRATE * GIFT.size;
   let since: number | null = null;
   let place: Place = 'bog';
@@ -55,35 +84,6 @@ export function makeFeast(
 
   const hopOf = (time: number) => (calm ? 0 : Math.abs(Math.sin((time * Math.PI) / HOP)));
   const faceOf = (hop: number): Partial<Face> => ({ open: hop > 0.45 ? 1 : 0, wide: 1.1, brow: 1 });
-  const drawTwins = (dt: number, eye: Point) => {
-    // They dive as the crate comes, so that there is one thing to look at.
-    const dives = gift ? Math.min(1, gift.fell / 0.45) : 0;
-    twins.forEach(({ side, ball }, i) => {
-      if (!ball || since === null) return;
-      const time = since - i * 0.16;
-      const lies = WATER + (place === 'ice' ? RADIUS : RADIUS * 0.6);
-      const k = calm ? 1 : clamp(time / COMES, 0, 1);
-      const hop = k < 1 ? 0 : hopOf(time - COMES);
-      ball.face(faceOf(hop));
-      const { root, turner } = ball;
-      root.visible = (time >= 0 || calm) && dives < 1;
-      if (!root.visible) return;
-      root.position.set(
-        5 * (1 - k) - 0.3,
-        lies + 11 * k * (1 - k) + hop * 1.15 - dives * dives * 2.6,
-        side * (SIDE + 2.4 * (1 - k)),
-      );
-      const lands =
-        k === 1 && Math.floor((time - COMES) / HOP) !== Math.floor((time - COMES - dt) / HOP);
-      if (lands && !calm) bits.splash(root.position.x, root.position.z, 0.25, place === 'ice');
-      const down = k === 1 && !calm ? Math.max(0, 0.25 - hop) * 0.7 : 0;
-      root.scale.set(1 + down * 0.5, 1 - down, 1 + down * 0.5);
-      const { tilt, round } = towards(root.position, eye);
-      turner.rotation.set(tilt, round, (1 - k) * side * 6.28, 'YXZ');
-      ball.tick(dt);
-    });
-  };
-
   const drawGift = (dt: number, him: Point) => {
     if (!gift) return;
     const { crate, comer, holder, planks } = gift;
@@ -122,24 +122,12 @@ export function makeFeast(
     }
   };
 
-  const make = () => {
-    for (const twin of twins) {
-      if (twin.ball) continue;
-      twin.ball = makeBall();
-      // Only what is large throws a shadow: the two are drawn beside all the rest.
-      twin.ball.root.traverse((one) => {
-        if (!(one instanceof Mesh)) return;
-        const { geometry } = one as Mesh<BufferGeometry>;
-        geometry.computeBoundingSphere();
-        one.castShadow &&= geometry.boundingSphere!.radius > RADIUS * 0.6;
-      });
-    }
-  };
+  /** The hat that was in the crate is on his head by now, and he is to be seen with it. */
+  const isWorn = () => gift?.comer.own === true && (gift.opened ?? 0) > HAT_LANDS;
   const clear = () => {
     since = null;
-    for (const { ball } of twins) if (ball) stage.remove(ball.root);
     if (!gift) return;
-    gift.holder.remove(gift.comer.root);
+    if (!gift.comer.own) gift.holder.remove(gift.comer.root);
     stage.remove(gift.all);
     dispose(gift.all, new Set<BufferGeometry | Material>([box, wood]));
     gift = null;
@@ -148,21 +136,18 @@ export function makeFeast(
   return {
     clear,
     /** What there is to look at. */
-    shows: (): 'nothing' | 'three' | 'gift' =>
-      gift ? 'gift' : since === null ? 'nothing' : 'three',
-    /** How he hops with them; null when there is nothing to be glad of. */
+    shows: (): 'nothing' | 'joy' | 'gift' =>
+      gift && !isWorn() ? 'gift' : since === null ? 'nothing' : 'joy',
+    /** How he hops; null when there is nothing to be glad of. */
     hops: () => {
       if (since === null) return null;
-      const high = gift ? 0 : hopOf(since);
+      const high = gift && !isWorn() ? 0 : hopOf(since);
       return { high, face: faceOf(high) };
     },
-    make,
-    /** Two more of him; with bright bits all over when it was done in as few throws as it can be. */
+    /** He hops; with bright bits all over when it was done in as few throws as it can be. */
     join: (where: Place, best: boolean) => {
       place = where;
       since = 0;
-      make();
-      for (const { ball } of twins) if (ball) stage.add(ball.root);
       if (best) bits.confetti({ x: 1.5, y: 1.5, z: 0 });
     },
     /** A large crate comes down with this one in it. */
@@ -181,6 +166,7 @@ export function makeFeast(
     },
     open: () => {
       if (!gift || gift.opened !== null) return;
+      since ??= 0;
       const { all } = gift;
       gift.opened = 0;
       gift.crate.visible = false;
@@ -207,16 +193,10 @@ export function makeFeast(
       });
       bits.confetti(middle);
     },
-    tick: (dt: number, him: Point, eye: Point) => {
-      if (since !== null) {
-        since += dt;
-        drawTwins(dt, eye);
-      }
+    tick: (dt: number, him: Point) => {
+      if (since !== null) since += dt;
       drawGift(dt, him);
     },
-    dispose: () => {
-      clear();
-      for (const { ball } of twins) if (ball) dispose(ball.root);
-    },
+    dispose: clear,
   };
 }

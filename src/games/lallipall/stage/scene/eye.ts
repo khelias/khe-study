@@ -27,7 +27,7 @@ export type Watch =
   | { at: 'glide'; ball: Point }
   /** From high up, at what stands behind the walls. */
   | { at: 'peek'; over: Point; wide: number; deep: number }
-  /** The three of them, or the crate that has come down before him. */
+  /** Him hopping, or the crate that has come down before him. */
   | { at: 'feast'; gift: Point | null }
   | { at: 'face' };
 
@@ -41,6 +41,10 @@ export function makeEye() {
   let free = WHOLE;
   let highest: Point = { x: 10, y: 0, z: 0 };
   let shake = 0;
+  /** How much of the picture's foot lies under something, and how far the picture has gone up for it. */
+  let covered = 0;
+  let lift = 0;
+  const raise = () => camera.setViewOffset(camera.aspect, 1, 0, lift, camera.aspect, 1);
   /** The first look is there at once. */
   let cut = true;
 
@@ -143,10 +147,14 @@ export function makeEye() {
       tall = width < height;
       camera.aspect = width / height;
       camera.fov = tall ? 58 : 40;
-      camera.updateProjectionMatrix();
+      raise();
     },
     leave: (part: Free | null) => {
       free = part ?? WHOLE;
+    },
+    /** This share of the picture lies under something at its foot, so what is in it goes up by half of that. */
+    cover: (share: number) => {
+      covered = share;
     },
     /** The top of the highest crate that is to be seen from behind him. */
     reach: (top: Point) => {
@@ -182,6 +190,11 @@ export function makeEye() {
         ? 1
         : 1 - Math.exp(-dt * (watch.at === 'flight' || watch.at === 'glide' ? 4.5 : 3));
       cut = false;
+      if (lift !== covered / 2) {
+        lift =
+          Math.abs(covered / 2 - lift) < 0.001 ? covered / 2 : MathUtils.lerp(lift, covered / 2, k);
+        raise();
+      }
       place.lerp(toPlace, k);
       look.lerp(toLook, k);
       if (watch.at === 'flight' || watch.at === 'glide') keep(watch.ball);

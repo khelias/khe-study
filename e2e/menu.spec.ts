@@ -68,7 +68,7 @@ test('a draft opens from its row, leaves back to it, and does not count as play 
     .getByRole('button', { name: /^Lallipall ja sõbrad - / })
     .click();
   await expect(page).toHaveURL(/\/games\/lallipall\?proov$/);
-  await page.getByTestId('lalli-draft').getByRole('button', { name: 'Tagasi' }).click();
+  await page.getByTestId('lalli-map').getByRole('button', { name: 'Tagasi' }).click();
   await expect(page).toHaveURL(/\/choose$/);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Kõik mängud', 'Proovi uut']);
 });

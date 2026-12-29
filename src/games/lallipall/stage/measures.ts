@@ -9,6 +9,8 @@ export const RADIUS = 0.78;
 export const CRATE = 0.92;
 /** Seconds the crate after a level is on its way down. */
 export const FALLS = 0.55;
+/** Seconds after the crate opens when a hat that was in it is on his head. */
+export const HAT_LANDS = 1.5;
 /** Where the animals stand. */
 export const SHORE = WATER + 0.16;
 

@@ -19,6 +19,7 @@ export const stillScene = (): Scene => ({
   peek: () => undefined,
   restand: () => undefined,
   leave: () => undefined,
+  cover: () => undefined,
   locate: ({ x, y }) => ({ x: 100 + x, y: 400 - y }),
   cast: () => undefined,
   portrait: (who) => `data:${who}`,

@@ -1,5 +1,5 @@
 /** A draft: the whole ladder, twenty levels of three tracks, each with the way it is meant to be cleared. */
-import { FRIENDS, type Friend } from '../../engine/lallipall';
+import { FRIENDS, type Friend, type Hat } from '../../engine/lallipall';
 import { friend } from './powerTracks';
 import type { Beast, Dweller, Place, Spot, Stand, Track, Wall } from './tracks';
 import { beast, HIGH, PAIR, PYRAMID, stand, TWO, wall, whole } from './tracks';
@@ -681,12 +681,31 @@ export const LADDER: readonly Rung[] = LEVELS.flatMap((tracks, level) =>
   })),
 );
 
-/** Who is in the crate that comes after a level: the helper of the next one. The first two are tried. */
-export const COMES: Readonly<
-  Partial<Record<number, { who: Beast | Friend; was: string; go: string }>>
-> = {
+/** What is in the crate that comes after a level: the helper of the next one, or a hat where none is new. */
+type Crate = { was: string } & (
+  | { who: Beast | Friend; /** What leads on from it. */ go: string; hat?: undefined }
+  | { hat: Hat; who?: undefined; go?: undefined }
+);
+export const COMES: Readonly<Partial<Record<number, Crate>>> = {
   1: { who: 'frog', was: 'Kastis oli konn!', go: 'Mängi konnaga' },
-  2: { who: 'nunnu', was: 'Kastis oli Nunnupall!', go: 'Mängi Nunnupalliga' },
+  2: { who: N, was: 'Kastis oli Nunnupall!', go: 'Mängi Nunnupalliga' },
+  3: { who: 'hare', was: 'Kastis oli jänes!', go: 'Mängi jänesega' },
+  4: { who: O, was: 'Kastis oli Ossupall!', go: 'Mängi Ossupalliga' },
+  5: { hat: 'bobble', was: 'Kastis oli tutimüts!' },
+  6: { who: 'moose', was: 'Kastis oli põder!', go: 'Mängi põdraga' },
+  7: { who: L, was: 'Kastis oli Liisupall!', go: 'Mängi Liisupalliga' },
+  8: { who: 'hedgehog', was: 'Kastis oli siil!', go: 'Mängi siiliga' },
+  9: { hat: 'goggles', was: 'Kastis olid ujumisprillid!' },
+  10: { hat: 'sauna', was: 'Kastis oli saunamüts!' },
+  11: { who: K, was: 'Kastis oli Krästupall!', go: 'Mängi Krästupalliga' },
+  12: { who: 'crane', was: 'Kastis oli kurg!', go: 'Mängi kurega' },
+  13: { hat: 'wreath', was: 'Kastis oli lillepärg!' },
+  14: { who: M, was: 'Kastis oli Mukipall!', go: 'Mängi Mukipalliga' },
+  15: { hat: 'propeller', was: 'Kastis oli propellermüts!' },
+  16: { who: 'bear', was: 'Kastis oli karu!', go: 'Mängi karuga' },
+  17: { hat: 'antlers', was: 'Kastis olid põdrasarved!' },
+  18: { hat: 'tophat', was: 'Kastis oli silinder!' },
+  20: { hat: 'crown', was: 'Kastis oli kroon!' },
 };
 /** What each level brings, for its first track. */
 export const BRINGS: readonly string[] = [
@@ -695,19 +714,19 @@ export const BRINGS: readonly string[] = [
   'Nunnupallilt saad kiivri. See lõhub müüri!',
   'Jänes lööb otse läbi kõige!',
   'Ossupalli juures saab temast kolm!',
-  'Kes siin aitab? Pane ta kivile!',
+  'Kes aitab? Pane ta rõngasse!',
   'Põder viskab üle müüri!',
   'Liisupallilt saad juuksed ja hõljud!',
   'Siil ajab ta keerlema!',
-  'Kaks kivi. Kes kuhu?',
+  'Kaks rõngast. Kes kuhu?',
   'Tuul lükkab. Vaata, kuhu eelmine vise läks!',
   'Krästupalli juures jäävad kastid külge!',
   'Kurg ootab, kuni sina puudutad!',
   'Põder viskab ta sõbra juurde!',
   'Mukipall peatab aja. Näita, kuhu lennata!',
-  'Viis sõpra, üks kivi!',
+  'Viis sõpra, üks rõngas!',
   'Karu kõht põrgatab tagasi!',
   'Loom ja sõber ühe lennuga!',
-  'Kaks kivi ja viis sõpra!',
+  'Kaks rõngast ja viis sõpra!',
   'Kõige raskemad rajad!',
 ];

@@ -172,7 +172,7 @@ const Hand: React.FC = () => (
 );
 
 /** The hand taps, or goes a way again and again. */
-const MovingHand: React.FC<Move> = ({ x, y, dx, dy }) => {
+export const MovingHand: React.FC<Move> = ({ x, y, dx, dy }) => {
   const goes = dx !== 0 || dy !== 0;
   return (
     <div

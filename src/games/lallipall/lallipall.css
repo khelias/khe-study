@@ -448,55 +448,452 @@
   }
 }
 
-/* The draft of friends who stand on the track. */
-.lalli-steps {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  justify-content: center;
+/* The draft: a map of tracks, stars, and friends who stand on the track. */
+.lalli-lit {
+  fill: var(--sun);
+  stroke: #a86a00;
 }
 
-.lalli-steps > button {
+.lalli-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.lalli-stars > svg {
+  transition:
+    fill 0.3s,
+    stroke 0.3s;
+}
+
+.lalli-stars > svg:not(.lalli-lit) {
+  fill: #dbe5e1;
+  stroke: #8fa39b;
+}
+
+.lalli-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0 18px 0 20px;
+}
+
+.lalli-score > b {
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.lalli-map {
+  --unit: calc(min(100vw, 480px) / 390);
+
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  /* prettier-ignore */
+  background: linear-gradient(#6fa5ab 240px, #3f8f93 420px, #36898a); /* design-lint-allow gradient: the water, nearer and deeper */
+}
+
+/* The far shore stays, and the way comes from under its haze. */
+.lalli-shore {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 340px;
+  background: #c5dfe3 50% 0 / auto 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 76%, transparent); /* design-lint-allow gradient: a mask */
+}
+
+.lalli-way {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none;
+  isolation: isolate;
+}
+
+.lalli-way-in {
+  position: relative;
+  width: calc(var(--unit) * 390);
+  margin: 0 auto;
+}
+
+.lalli-way-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lalli-way-line > path {
+  fill: none;
+  stroke: #f3ead2;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 16;
+}
+
+.lalli-way-line > ellipse {
+  fill: #8fb545;
+}
+
+.lalli-stone {
+  position: absolute;
+  width: calc(var(--unit) * 96);
+  margin: calc(var(--unit) * -30) 0 0 calc(var(--unit) * -48);
+}
+
+.lalli-stone > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+}
+
+.lalli-stone > button:active {
+  transform: translateY(3px);
+}
+
+.lalli-stone > button > svg {
+  display: block;
+  width: 100%;
+}
+
+.lalli-stone b {
+  position: absolute;
+  inset: 0 0 21%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: var(--display);
+  font-size: calc(var(--unit) * 32);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.lalli-leaf {
+  fill: #a7bf52;
+}
+
+.lalli-bark {
+  fill: #8f5528;
+}
+
+.lalli-wood {
+  fill: #ecd6a8;
+}
+
+.lalli-ring {
+  fill: none;
+  stroke: #d3b27a;
+  stroke-width: 2.5;
+}
+
+.lalli-stone > button[aria-current] .lalli-ring {
+  stroke: var(--sun);
+  stroke-width: 6;
+}
+
+.lalli-shut .lalli-leaf {
+  fill: #7fa79b;
+}
+
+.lalli-shut .lalli-bark {
+  fill: #8d9c95;
+}
+
+.lalli-shut .lalli-wood {
+  fill: #cdd7d1;
+}
+
+.lalli-shut .lalli-ring {
+  stroke: #b3bfb9;
+}
+
+.lalli-shut b {
+  font-size: calc(var(--unit) * 26);
+  color: #43534d;
+}
+
+.lalli-stone > .lalli-stars {
+  position: absolute;
+  top: 72%;
+  left: 50%;
+  gap: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.lalli-stone > .lalli-stars > :nth-child(2) {
+  margin-top: 5px;
+}
+
+/* His hat goes over the crate behind it. */
+.lalli-stone:has(.lalli-here) {
+  z-index: 1;
+}
+
+/* He stands on the next stone; his picture is drawn in units of its own. */
+.lalli-here {
+  position: absolute;
+  top: calc(var(--unit) * 34);
+  left: 50%;
+  scale: calc(min(100vw, 480px) / 440px);
+  pointer-events: none;
+  animation: lalli-here 1.5s ease-in-out infinite;
+}
+
+@keyframes lalli-here {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: translateY(-16px);
+  }
+}
+
+.lalli-chest {
+  position: absolute;
   display: grid;
   place-items: center;
-  flex: 0 1 46px;
-  min-width: 0;
-  height: 48px;
-  border: 3px solid transparent;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 75%);
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1;
+  width: calc(var(--unit) * 72);
+  height: calc(var(--unit) * 72);
+  margin: calc(var(--unit) * -36) 0 0 calc(var(--unit) * -36);
+}
+
+.lalli-chest > svg {
+  stroke-width: 1.7;
+}
+
+.lalli-empty {
+  opacity: 0.45;
+}
+
+.lalli-earned {
+  animation: lalli-earned 1.3s ease-in-out infinite;
+}
+
+@keyframes lalli-earned {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  20%,
+  38% {
+    transform: rotate(9deg) scale(1.08);
+  }
+}
+
+.lalli-map-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.lalli-map-foot > button {
   pointer-events: auto;
 }
 
-.lalli-steps > button[aria-current='true'] {
-  border-color: var(--ink);
+.lalli-hand {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
 }
 
-.lalli-steps > button:disabled {
-  opacity: 0.3;
+.lalli-arrow-way {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.1 18;
+  pointer-events: none;
 }
 
-.lalli-steps > .lalli-turns {
-  flex-basis: 38px;
+.lalli-arrow-way marker path {
+  stroke-width: 5;
+  stroke-dasharray: none;
 }
 
-.lalli-steps i {
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid var(--ink);
+/* The friends wait by the thumb; a pull that began over them goes on under them. */
+.lalli-tray {
+  position: absolute;
+  inset: auto 0 calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.lalli-tray > button {
+  flex: 0 1 72px;
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 4px solid var(--surface);
+  border-radius: 22px; /* design-lint-allow radius: the lit world's soft white cards, ADR 0009 */
+  background: var(--surface);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.lalli-tray > button:active {
+  transform: scale(0.96);
+}
+
+.lalli-tray > button[aria-pressed='true'] {
+  border-color: var(--sun);
+}
+
+.lalli-tray img {
+  width: 100%;
+  height: 100%;
+}
+
+.lalli-tray > .lalli-placed img {
+  opacity: 0.35;
+}
+
+.lalli-card {
+  position: absolute;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 26rem;
+  margin: 0 auto;
+  border-radius: 28px; /* design-lint-allow radius: as above */
+  padding: 18px;
+  animation: lalli-card 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lalli-card {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+.lalli-card .ui-icon-btn {
+  width: 56px;
+  height: 56px;
+}
+
+.lalli-won {
+  margin-top: -70px;
+}
+
+.lalli-won > svg {
+  animation: lalli-won 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.lalli-won > :nth-child(1) {
+  margin-top: 16px;
+  rotate: -10deg;
+  animation-delay: 0.25s;
+}
+
+.lalli-won > :nth-child(2) {
+  scale: 1.2;
+  margin: 0 8px;
+  animation-delay: 0.45s;
+}
+
+.lalli-won > :nth-child(3) {
+  margin-top: 16px;
+  rotate: 10deg;
+  animation-delay: 0.65s;
+}
+
+@keyframes lalli-won {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.lalli-pips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lalli-pips > i {
+  width: 44px;
+  height: 14px;
   border-radius: 999px;
+  background: var(--rule);
 }
 
-.lalli-steps i.lalli-has {
-  background: #eda57c;
+.lalli-pips > .lalli-done {
+  background: var(--study);
 }
 
-.lalli-best {
-  fill: var(--sun);
+@media (max-height: 520px) and (orientation: landscape) {
+  .lalli-shore {
+    height: 170px;
+  }
+
+  /* Beside the way, which has little room under him here. */
+  .lalli-map-foot {
+    justify-content: flex-end;
+    padding-right: calc(16px + env(safe-area-inset-right));
+  }
+
+  .lalli-tray {
+    inset: 64px calc(12px + env(safe-area-inset-right)) 8px auto;
+    flex-flow: column wrap;
+    align-content: flex-end;
+    max-width: 172px;
+  }
+
+  .lalli-tray > button {
+    flex: none;
+    width: 72px;
+  }
+
+  .lalli-card {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: 14px;
+    left: auto;
+    width: 21rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lalli-here,
+  .lalli-earned,
+  .lalli-card,
+  .lalli-won > svg {
+    animation: none;
+  }
 }
 
 .lalli-cheer {
@@ -513,12 +910,12 @@
 /* The crate is touched anywhere on the field below the signs. */
 .lalli-gift {
   position: absolute;
-  inset: 170px 0 0;
+  inset: 130px 0 0;
 }
 
 /* On a phone that lies what is said would hide the crate, so it stands beside it. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .lalli-draft-said:has(.lalli-cheer) {
+  .lalli-said:has(.lalli-cheer) {
     right: auto;
     left: calc(12px + env(safe-area-inset-left));
     width: 36%;
@@ -529,30 +926,8 @@
   }
 }
 
-.lalli-draft-said .lalli-side {
-  flex: none;
-  gap: 16px;
-}
-
 .lalli-peek {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: -6px -10px -6px 0;
   pointer-events: auto;
-}
-
-.lalli-peek:disabled {
-  opacity: 0.4;
-}
-
-.lalli-drags {
-  touch-action: none !important;
-}
-
-.lalli-cast > .lalli-placed img {
-  opacity: 0.35;
 }
 
 .lalli-spot {
