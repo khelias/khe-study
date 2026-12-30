@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="et" data-theme="light">
   <head>
+    <script>(function fetchFirstPicture(file, home, key) {
+	try {
+		if (location.pathname !== home || localStorage.getItem(key)) return;
+	} catch {}
+	const link = document.createElement("link");
+	link.rel = "preload";
+	link.as = "image";
+	link.href = home + file;
+	document.head.append(link);
+})("assets/summer-CdstWLMY.webp", "/", "smart_adv_v45_pro")</script>
+
     <meta charset="UTF-8" />
     <script>(function takeArrival(read, oldOrigin, storeKey, askedKey, arrival, localeKey, takenKey) {
 	let arrived = false;
@@ -91,7 +102,7 @@
       {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lallipall.ee/#website","url":"https://lallipall.ee/","name":"Lallipall","alternateName":"lallipall.ee","inLanguage":["et","en"]},{"@type":"WebApplication","@id":"https://lallipall.ee/#app","url":"https://lallipall.ee/","name":"Lallipall","description":"Eestikeelsed õppemängud lastele: laps harjutab lugemist, arvutamist ja nuputamist. Tasuta ja ilma reklaamideta.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@id":"https://lallipall.ee/#website"},"inLanguage":["et","en"]}]}
     </script>
     <title>Lallipall: õppemängud lastele</title>
-    <script type="module" crossorigin src="/assets/index-BWcPbav0.js"></script>
+    <script type="module" crossorigin src="/assets/index-CEHeNpCn.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-D3lXrVOv.css">
   </head>
   <body>
