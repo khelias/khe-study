@@ -51,7 +51,7 @@ are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
 - The ball of the game for fun is the app's own character (ADR 0009 point 8, with where he is not):
   `src/components/lallipall/` shows him in the camp, on the raft, at a round's end and on the error page. What
   home's panel says is said by him, so its words are "we" and "our". The logo, the icons and the share picture
-  come from `art/logo.py` and `art/share.mjs`; his face and voice go to no other repo or package (`LICENSE`).
+  come from `art/logo.py` and `art/share.mjs`; his face and voice go to no other repo or package but as the picture of his box on khe.ee and games.khe.ee (`LICENSE`).
 - Pictures are drawn in Blender by `art/` ([art/README.md](art/README.md)): the
   scenes in `src/components/scenes/`, the camps and the map in
   `src/components/camp/`, a thing per game in
