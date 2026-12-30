@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFactForOperator, buildFactPool } from '../factDrill';
 import {
   answerFact,
+  byPair,
   factName,
   firstRung,
   isAhead,
@@ -9,6 +10,7 @@ import {
   isWon,
   nextRung,
   paceOf,
+  pairOf,
   RACE_S,
   RIVALS,
   STONES,
@@ -19,6 +21,7 @@ import {
   STUMBLE_S,
   type Race,
 } from '../race';
+import type { FactStats } from '../../learner/types';
 import { createRng } from '../rng';
 
 const start = (rung = 0, seed = 1): Race =>
@@ -149,5 +152,43 @@ describe('a race', () => {
         expect(race.fact.opSymbol).toBe(op);
       }
     }
+  });
+
+  it('asks a fact the learner keeps missing more often than one learnt, by its name as asked', () => {
+    const stats = (correct: number): FactStats => ({
+      attempts: 4,
+      correct,
+      avgResponseMs: 2000,
+      lastSeen: 0,
+    });
+    for (const [op, missed, learnt] of [
+      ['×', '7×3', '2×4'],
+      ['÷', '21÷7', '8÷4'],
+    ] as const) {
+      // Most of the pool is not met yet.
+      const factsKnown = { [missed]: stats(0), [learnt]: stats(4) };
+      const rng = createRng(9);
+      let race = startRace(buildFactForOperator(op, [2, 2], [2, 10], rng), 0, rng);
+      const asked = new Map<string, number>();
+      for (let i = 0; i < 2000; i++) {
+        race = answerFact(race, race.fact.answer, rng, { factsKnown });
+        const key = pairOf(race.fact);
+        asked.set(key, (asked.get(key) ?? 0) + 1);
+      }
+      expect(asked.get('3x7') ?? 0, op).toBeGreaterThan(2 * (asked.get('2x4') ?? 0));
+      expect(asked.get('2x4'), op).toBeGreaterThan(0);
+    }
+  });
+
+  it('reads a record of either order and of another game under one pair', () => {
+    const one = { attempts: 2, correct: 1, avgResponseMs: 1000, lastSeen: 5 };
+    const tally = { attempts: 2, correct: 1 };
+    expect(byPair({ '7×3': one, '3×7': one, '3x7': one, '3+7': one }, '×')).toEqual({
+      '3x7': { attempts: 6, correct: 3 },
+    });
+    expect(byPair({ '10−3': one, '21÷7': one }, '−')).toEqual({ '3x10': tally });
+    expect(byPair({ '21÷7': one, '21÷3': one, '7÷0': one, '3x7': one }, '÷')).toEqual({
+      '3x7': { attempts: 4, correct: 2 },
+    });
   });
 });

@@ -5,7 +5,7 @@
 import type { FactStats } from '../learner/types';
 import type { SchoolStage } from '../learner/schoolStage';
 import type { FactDrillProblem, RngFunction } from '../types/game';
-import { buildFactForOperator, buildFactPool, factPairKey, pickNextFact } from './factDrill';
+import { buildFactForOperator, buildFactPool, factPairKey } from './factDrill';
 import type { FactOperator } from './factDrill';
 import { factsAt, pairsOf, sumBandAt } from './numberLadder';
 import { getRandom, shuffle } from './rng';
@@ -131,6 +131,57 @@ export function pairOf({ opSymbol, answer, factorA, factorB }: FactDrillProblem)
 export const factName = ({ factorA, opSymbol, factorB }: FactDrillProblem): string =>
   `${factorA}${opSymbol}${factorB}`;
 
+const ASKED = /^(\d+)([×+−÷x])(\d+)$/;
+
+interface Tally {
+  attempts: number;
+  correct: number;
+}
+
+/** The learner's record of one operator's facts by their pool keys (`pairOf`), as it names them as asked (`factName`). */
+export function byPair(
+  factsKnown: Readonly<Record<string, FactStats>> | undefined,
+  op: string,
+): Record<string, Tally> {
+  const pairs: Record<string, Tally> = {};
+  for (const [name, { attempts, correct }] of Object.entries(factsKnown ?? {})) {
+    const [, left = '', sign, right = ''] = ASKED.exec(name) ?? [];
+    // `3x7` is how other games keep a product.
+    if (sign !== op && !(sign === 'x' && op === '×')) continue;
+    const a = Number(left);
+    const b = Number(right);
+    // 21÷3 is Numbrimadu's way round of the race's 21÷7, one pair of 3 and 7.
+    if (op === '÷' && (b === 0 || a % b !== 0)) continue;
+    const key = op === '÷' ? factPairKey(a / b, b) : factPairKey(a, b);
+    const before = pairs[key] ?? { attempts: 0, correct: 0 };
+    pairs[key] = { attempts: before.attempts + attempts, correct: before.correct + correct };
+  }
+  return pairs;
+}
+
+/** How much likelier than a known pair one always missed is picked, and one not met yet. */
+const MISSED_WEIGHT = 5;
+const UNMET_WEIGHT = 2;
+
+/** A pair of the pool, likelier the more often the learner missed it; one met just now waits. */
+function weakPair(
+  pool: ReadonlyArray<readonly [number, number]>,
+  recent: ReadonlySet<string>,
+  known: Readonly<Record<string, Tally>>,
+  rng: RngFunction,
+): readonly [number, number] | undefined {
+  const fresh = pool.filter(([a, b]) => !recent.has(factPairKey(a, b)));
+  const source = fresh.length > 0 ? fresh : pool;
+  const weights = source.map(([a, b]) => {
+    const tally = known[factPairKey(a, b)];
+    return tally && tally.attempts > 0
+      ? 1 + (MISSED_WEIGHT - 1) * (1 - tally.correct / tally.attempts)
+      : UNMET_WEIGHT;
+  });
+  let left = rng() * weights.reduce((sum, w) => sum + w, 0);
+  return source.find((_, i) => (left -= weights[i] ?? 0) < 0) ?? source[source.length - 1];
+}
+
 /** A sum of the level, in the order school teaches them, for the endless game. */
 export function factAt(
   { opSymbol, factorRange }: FactDrillProblem,
@@ -180,7 +231,8 @@ function nextFact(
   const pick = () =>
     buildFactForOperator(
       opSymbol as FactOperator,
-      pickNextFact(buildFactPool(factorRange), recent, rng, factsKnown) ?? factorRange,
+      weakPair(buildFactPool(factorRange), recent, byPair(factsKnown, opSymbol), rng) ??
+        factorRange,
       factorRange,
       rng,
     );
