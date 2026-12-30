@@ -19,7 +19,7 @@ The finger pulls him back, aims by the dots and lets go; a tap in the air makes 
 
 ## Ladder
 
-Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a cleared level brings a crate with the next one's helper, or a hat. Three stars for as few throws as the track is made for. The third track of every level is a castle, of 8 crates on level 1 and 21 on level 20, that two or three throws bring down; on level 2 and from level 5 on one of its crates, on levels 19 and 20 two, hold a surprise. Nothing costs a life. Grade 1 begins with level 2 open, grades 2 and 3 with level 3.
+Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a cleared level brings a crate with the next one's helper, or a hat. Three stars for as few throws as the track is made for. The third track of every level is a castle, of 8 crates on level 1 and 21 on level 20, that two or three throws bring down; on level 2 and from level 5 on one of its crates, on levels 19 and 20 two, hold a surprise. Nothing costs a life. Grade 1 begins with level 2 open, grades 2 and 3 with level 3. A child who is new to the app throws on track 1 before anything is asked, without the map, and its hit is the first of its three games (ADR 0009 point 3).
 
 | Level | New                                                     | Kind         |
 | ----- | ------------------------------------------------------- | ------------ |

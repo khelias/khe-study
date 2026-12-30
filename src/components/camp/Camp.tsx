@@ -56,6 +56,8 @@ interface CampProps {
   beside?: React.ReactNode;
   /** Lallipall jumps for joy each time this changes to something. */
   cheers?: string | null;
+  /** Where he stands, when not in his usual place, and how he feels. */
+  him?: { x: number; y: number; size: number; mood?: 'glad' };
 }
 
 /** The bubble of one that asks, from its feet to the right and over its head. */
@@ -72,6 +74,7 @@ export const Camp: React.FC<CampProps> = ({
   asks = null,
   beside,
   cheers = null,
+  him = HIS_PLACE,
 }) => {
   const t = useTranslation();
   /** Goes along with the child where the camp is moved. */
@@ -142,10 +145,10 @@ export const Camp: React.FC<CampProps> = ({
       ),
     },
     {
-      foot: HIS_PLACE.y,
+      foot: him.y,
       piece: along(
         <Lallipall
-          {...HIS_PLACE}
+          {...him}
           arrives={onTouch !== undefined}
           cheers={fresh ?? cheers}
           onTouch={onTouch && (() => onTouch('him'))}

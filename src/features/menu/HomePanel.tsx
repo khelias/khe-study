@@ -1,10 +1,10 @@
 /**
- * What the child has to do next, under its camp: say where it goes to school, pick a thing, sail on
- * from a full camp, or play one of the three games (ADR 0009 point 3).
+ * What the child has to do next, under its camp: pick a thing, sail on from a full camp, or play one of
+ * the three games (ADR 0009 point 3). Before all of it comes the question about its class (`StageQuestion`).
  */
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { Check, LayoutGrid, X } from 'lucide-react';
+import { Check, LayoutGrid } from 'lucide-react';
 import { Sign, SignButton } from '../../components/shared';
 import { Sticker } from '../../components/stickers/Sticker';
 import { Thing } from '../../components/pictures/Thing';
@@ -16,26 +16,7 @@ import type { Landing } from '../../meta/camps';
 import { isOpenFree } from '../../meta/path';
 import type { GamePath } from '../../meta/types';
 import { breakable, playLabel, slotTitle } from './gameTitle';
-import { StageChoices } from './StageDialog';
-
-/** What the panel says; the focus comes to it when it asks something new. */
-const Says: React.FC<{ children: string; id?: string; asks?: boolean }> = ({
-  children,
-  id,
-  asks = false,
-}) => {
-  const focus = useCallback((heading: HTMLElement | null) => heading?.focus(), []);
-  return (
-    <h2
-      id={id}
-      ref={asks ? focus : undefined}
-      tabIndex={asks ? -1 : undefined}
-      className="ui-heading outline-none max-[359px]:text-xl"
-    >
-      {children}
-    </h2>
-  );
-};
+import { Says } from './Says';
 
 /** Every game, and what the child has earned. */
 const Ways: React.FC<{ onGo: () => void }> = ({ onGo }) => {
@@ -54,36 +35,6 @@ const Ways: React.FC<{ onGo: () => void }> = ({ onGo }) => {
         {formatText(t.album.open)}
       </Link>
     </nav>
-  );
-};
-
-export const StageQuestion: React.FC<{
-  /** A child who is here for the first time hears who is talking. */
-  greets: boolean;
-  onClose: () => void;
-}> = ({ greets, onClose }) => {
-  const t = useTranslation();
-  const { formatText } = useProfileText();
-  return (
-    <section data-testid="stage-question" data-home-asks aria-labelledby="stage-question-title">
-      <div className="mb-3 flex items-center justify-between gap-3 pl-2">
-        <div>
-          {greets && <p className="text-[17px] font-bold leading-snug">{t.home.greeting}</p>}
-          <Says id="stage-question-title" asks>
-            {formatText(t.home.whichGrade)}
-          </Says>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="ui-icon-btn shrink-0 bg-sunken"
-          aria-label={formatText(t.common.close)}
-        >
-          <X size={22} strokeWidth={3} aria-hidden />
-        </button>
-      </div>
-      <StageChoices onChosen={onClose} />
-    </section>
   );
 };
 

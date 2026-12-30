@@ -128,6 +128,25 @@
   pointer-events: none;
 }
 
+/* In the row of the way home, where nothing else stands at the first throw of all. */
+.lalli-said.lalli-said-first {
+  top: calc(12px + env(safe-area-inset-top));
+  right: 62px;
+  left: 62px;
+}
+
+@media (max-width: 479px) {
+  .lalli-said.lalli-said-first {
+    right: 8px;
+    left: 66px;
+  }
+
+  .lalli-said-first .world-say {
+    padding: 6px 12px;
+    font-size: 19px;
+  }
+}
+
 .lalli-said .world-say {
   display: inline-flex;
   align-items: center;

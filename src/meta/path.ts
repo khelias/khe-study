@@ -55,6 +55,8 @@ export interface PathLearner {
   recent: readonly string[];
   /** How many paths the learner has finished. */
   sets: number;
+  /** The game a child who is new here begins with. */
+  first?: string | null;
 }
 
 /** The learner's local calendar day, `YYYY-MM-DD`. */
@@ -95,9 +97,17 @@ export const suitsStage = ({ suitsFrom, outgrownAt }: PathCandidate, stage: Scho
 const fitsFocus = (focus: ParentFocus, c: PathCandidate): boolean =>
   focus.kind === 'subject' ? c.subject === focus.subject : c.skillIds.includes(focus.skillId);
 
+/** What a child who is new here begins with, unless a parent asked for something or it cannot be played here. */
+const firstFor = (
+  { first, focus }: PathLearner,
+  candidates: readonly PathCandidate[],
+): PathCandidate | undefined =>
+  first && !focus ? candidates.find((c) => c.gameId === first) : undefined;
+
 /**
  * The next three games. A parent's focus brings two of them in the day's first path and one in a later
- * one, whatever the child's stage or what was just played. Then comes a game for the weakest skill, if
+ * one, whatever the child's stage or what was just played; without one a child who is new here begins
+ * with the first game. Then comes a game for the weakest skill, if
  * one has rested, and then the games whose family was longest away, from different subjects and none
  * for the same skill. Beside the focus no more than one of the three has sums, those already `done`
  * counted too. The same learner gets the same path until one more is finished.
@@ -157,6 +167,8 @@ export function pickPath(
     take(fitting, slots, (c) => !picked.some((p) => p.mechanicId === c.mechanicId));
     take(fitting, slots - picked.length, () => true);
   }
+  const firstGame = firstFor(learner, candidates);
+  if (firstGame) picked.push(firstGame);
 
   const asked = [...picked];
 
@@ -337,7 +349,8 @@ export function pathAfterFocus(
 /**
  * The path that waits for the learner now: the one there is until it is won, else the next. The day's
  * first path was dealt the day before, so one not begun is dealt again for what a parent's focus asks of
- * a new day; and a game that is no longer there gives its open place to another.
+ * a new day, or when a child who is new here has another game first; and a game that is no longer there
+ * gives its open place to another.
  */
 export function waitingPath(
   meta: LearnerMeta,
@@ -347,8 +360,11 @@ export function waitingPath(
 ): GamePath {
   const { path } = meta;
   const begun = path?.slots.some((s) => s.done);
-  if (!path || isPathDone(path) || (learner.focus && !begun && path.day !== day))
-    return dealPath(learner, candidates, day);
+  const firstGame = firstFor(learner, candidates);
+  const isStale = learner.focus
+    ? path?.day !== day
+    : firstGame && path?.slots[0]?.gameId !== firstGame.gameId;
+  if (!path || isPathDone(path) || (isStale && !begun)) return dealPath(learner, candidates, day);
   const gone = path.slots.some(
     (s) => !s.done && !s.free && !candidates.some((c) => c.gameId === s.gameId),
   );

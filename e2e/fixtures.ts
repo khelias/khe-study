@@ -79,11 +79,27 @@ export function learnerProfile(displayName = 'Learner', id?: string) {
   };
 }
 
-const onlyLearner = (learner: ReturnType<typeof learnerProfile>) => ({
+/** The store with this learner alone. */
+export const onlyLearner = <One extends { id: string }>(learner: One) => ({
   learners: [learner],
   activeLearnerId: learner.id,
   activeLearnerProfile: learner,
 });
+
+/** One of whom nobody has said the class. */
+export const withoutClass = (id?: string) => ({
+  ...learnerProfile('Learner', id),
+  schoolStage: undefined,
+});
+
+/** The class the store has for the learner who plays. */
+export const storedStage = (page: Page) =>
+  page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key) ?? 'null') as {
+      state?: { activeLearnerProfile?: { schoolStage?: number } };
+    } | null;
+    return save?.state?.activeLearnerProfile?.schoolStage;
+  }, APP_KEY);
 
 /** A learner playing `mechanicId` at `level`, with levels up to `highestLevel` reached. */
 export function learnerAtLevel(

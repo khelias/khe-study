@@ -43,7 +43,7 @@ export interface UseRoundFlowResult {
  * Fills the game's place on the path. From home or from the picker: what counts is that the game waits
  * on the path, but for the free place, which only a round begun for it fills.
  */
-function fillPath(gameType: string, pathSlot: number | null) {
+export function fillPath(gameType: string, pathSlot: number | null) {
   const game = useGameStore.getState();
   const slot = filledBy(game.activeLearnerProfile.meta.path, gameType, pathSlot);
   return slot === null ? null : game.completePathSlot(slot, gameType);

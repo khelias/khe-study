@@ -1,3 +1,5 @@
+import { FIRST_GAME, FIRST_PARAM } from '../games/firstGame';
+
 /**
  * Utilities for converting game IDs to URL-safe slugs and vice versa.
  * Ensures English slugs are used regardless of locale.
@@ -24,6 +26,9 @@ export function endlessUrl(gameId: string, endless = true, pathSlot: number | nu
   const asks = [endless && 'endless', pathSlot !== null && `path=${pathSlot}`].filter(Boolean);
   return `/games/${gameIdToSlug(gameId)}${asks.length > 0 ? `?${asks.join('&')}` : ''}`;
 }
+
+/** The address of the first throw of a child who is new here. */
+export const firstThrowUrl = (): string => `/games/${gameIdToSlug(FIRST_GAME)}?${FIRST_PARAM}`;
 
 /** The page of every game, to pick one for a place of the path. */
 export const chooseUrl = (slot: number): string => `/choose?path=${slot}`;

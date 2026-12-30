@@ -44,6 +44,8 @@ interface SceneProps {
   sheet?: boolean;
   /** Nothing does: the scene is there to be looked at. */
   clear?: boolean;
+  /** The place that lies in the middle of the screen, when not the phone's own middle. */
+  middle?: number | undefined;
   /** How wide the place is; wider than the screen, the child moves it by the finger. */
   wide?: number;
   /** Something new is there: the scene goes to it. */
@@ -66,6 +68,7 @@ export const Scene: React.FC<SceneProps> = ({
   below = 0,
   sheet = false,
   clear = false,
+  middle: inMiddle,
   wide = SCENE.phone,
   look = null,
   close = null,
@@ -95,6 +98,7 @@ export const Scene: React.FC<SceneProps> = ({
   const { url, keep } = SCENES[name];
   const fit = fitScene(box, {
     ...keep,
+    ...(inMiddle !== undefined && { middle: inMiddle }),
     ...(clear
       ? { below: 0, beside: 0 }
       : sheet

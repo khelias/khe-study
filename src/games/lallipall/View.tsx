@@ -4,15 +4,20 @@
  * brings a crate. The view holds the live 3D, which the map covers; two can play on it, and he tries on hats.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { firstOf, withOpened } from '../../engine/lallipall';
+import { passStart } from '../../stores/passedStart';
 import { useLeaveGame } from '../../features/routing/useLeaveGame';
 import { useGameLoop } from '../../hooks/useGameLoop';
+import { fillPath } from '../../hooks/useRoundFlow';
 import { useTranslation } from '../../i18n/useTranslation';
+import { isNewHere } from '../../meta/newHere';
 import { stageOf } from '../../learner/schoolStage';
 import type { LallipallProblem } from '../../types/game';
 import { useGameStore } from '../../stores/gameStore';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
+import { FIRST_PARAM } from '../firstGame';
 import type { GameViewProps } from '../registry';
 import { startLevel } from '../startLevels';
 import type { Act, OnField } from './act';
@@ -41,12 +46,18 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
 }) => {
   const text = useTranslation().games.lallipall;
   const onQuit = useLeaveGame();
+  const [params] = useSearchParams();
+  /** The first throw of a child who is new here, which stays that once it is won. */
+  const [isFirst] = useState(
+    () => params.has(FIRST_PARAM) && isNewHere(useGameStore.getState().activeLearnerProfile),
+  );
   /** The map, a track of it by its number, or what the map leads to besides. */
-  const [at, setAt] = useState<'map' | Where>('map');
+  const [at, setAt] = useState<'map' | Where>(isFirst ? 0 : 'map');
   const actRef = useRef<Act | null>(null);
   const { holderRef, fieldRef, status, made } = useField(actRef);
   const ladder = useGameStore((state) => state.activeLearnerProfile.ladder);
   const changeLadder = useGameStore((state) => state.changeLadder);
+  const ensurePath = useGameStore((state) => state.ensurePath);
   const starts = useGameStore((state) =>
     firstOf(startLevel(problem.type, stageOf(state.activeLearnerProfile))),
   );
@@ -78,8 +89,14 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     hat: ladder.hat,
     portraits,
   };
+  /** Home, where the child is asked its class. */
+  const goHome = () => {
+    passStart(useGameStore.getState().activeLearnerId);
+    onQuit();
+  };
   const matchRef = useRef<Match | null>(null);
   const toMap = () => {
+    if (isFirst) return onQuit();
     matchRef.current = null;
     setAt('map');
   };
@@ -104,10 +121,16 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
               // A browser may remember that a file did not come, so the page is opened anew.
               <button
                 type="button"
-                className="ui-btn ui-btn-primary"
+                className={`ui-btn ${isFirst ? '' : 'ui-btn-primary'}`}
                 onClick={() => window.location.reload()}
               >
                 {text.tryAgain}
+              </button>
+            )}
+            {isFirst && (
+              <button type="button" className="ui-btn ui-btn-primary" onClick={goHome}>
+                {text.goOn}
+                <ArrowRight size={24} strokeWidth={3} aria-hidden />
               </button>
             )}
           </div>
@@ -119,7 +142,7 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
       {/* Until the field is there, or there again, the way back is. */}
       {status === 'loading' && at !== 'map' && (
         <div className="lalli-top">
-          <Back onClick={toMap} />
+          <Back onClick={toMap} home={isFirst} />
         </div>
       )}
       {status === 'ready' && typeof at === 'number' && (
@@ -129,13 +152,20 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           at={at}
           climb={climb}
           hasEnd={heldEnd !== null}
+          isFirstOfAll={isFirst}
           onWon={(stars) => {
+            if (isFirst) {
+              // It is no round, so no end screen waits for it, but it is the first of the child's three games.
+              ensurePath();
+              fillPath(problem.type, null);
+            }
             changeLadder((old) => withStars(old, at, stars));
-            onAnswer(true);
+            if (!isFirst) onAnswer(true);
           }}
           onMissed={() => changeLadder((old) => withMiss(old, at))}
           onOpen={() => changeLadder((old) => withOpened(old, levelOf(at)))}
           onOn={(from) => {
+            if (isFirst) return goHome();
             if (from === 'card' && usePlaySessionStore.getState().showHeldEnd()) return;
             setAt(afterOf(climb, at) ?? at);
           }}

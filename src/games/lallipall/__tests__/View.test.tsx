@@ -9,6 +9,7 @@ import { useGameStore } from '../../../stores/gameStore';
 import { usePlaySessionStore, type RoundResult } from '../../../stores/playSessionStore';
 import { lacksWebgl, noteWebgl } from '../../../utils/webgl';
 import type { Aim } from '../stage/sim';
+import { hasPassedStart } from '../../../stores/passedStart';
 import { LallipallView } from '../View';
 import { stillScene } from './stillScene';
 
@@ -37,10 +38,10 @@ const own = (some: Partial<Climb>) =>
 const wonTo = (tracks: number) =>
   Object.fromEntries(Array.from({ length: tracks }, (_, i) => [i, 3]));
 
-const show = async (climb: Partial<Climb> = {}) => {
+const show = async (climb: Partial<Climb> = {}, address = '/games/lallipall') => {
   own(climb);
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <LallipallView
         problem={{ type: 'lallipall', uid: 'lalli' }}
         onAnswer={onAnswer}
@@ -255,6 +256,61 @@ describe('LallipallView', () => {
     await until(() => duel()?.phase === 'aim');
     expect(duel()?.turn).toBe('red');
     expect(crates()).toBe(played);
+  });
+
+  describe('at the first throw of a child who is new here', () => {
+    const first = (climb?: Partial<Climb>) => show(climb, '/games/lallipall?first');
+    const path = () => useGameStore.getState().activeLearnerProfile.meta.path;
+
+    it('is on the track at once, and the hit fills the first place of the path without a round', async () => {
+      await first();
+      await until(() => track()?.phase === 'aim');
+      expect(screen.getByRole('status')).toHaveTextContent('Tõmba mind ja lase lahti!');
+      expect(screen.queryByTestId('lalli-score')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Koju' })).toBeInTheDocument();
+      await clear();
+      expect(ladder().won[0]).toBeGreaterThan(0);
+      expect(onAnswer).not.toHaveBeenCalled();
+      expect(path()?.slots.map(({ done }) => done)).toEqual([true, false, false]);
+      expect(path()?.slots[0]?.gameId).toBe('lallipall');
+      await until(() => card() !== null);
+      expect(card()).toHaveTextContent(/^Tabasid!Edasi$/);
+      // The class is said later, and the place stays filled.
+      useGameStore.getState().setSchoolStage(STAGE.grade2);
+      expect(path()?.slots[0]).toMatchObject({ gameId: 'lallipall', done: true });
+      expect(path()?.slots.filter(({ gameId }) => gameId === 'lallipall')).toHaveLength(1);
+    });
+
+    it("fills nothing where a parent's focus has the path", async () => {
+      useGameStore.getState().setParentFocus({ kind: 'subject', subject: 'math' });
+      await first();
+      await until(() => track()?.phase === 'aim');
+      await clear();
+      expect(path()?.slots.some(({ done }) => done)).toBe(false);
+    });
+
+    it('has a way on after many misses', async () => {
+      await first({ missed: { 0: 7 } });
+      await until(() => track()?.phase === 'aim');
+      press('Edasi');
+      expect(hasPassedStart(useGameStore.getState().activeLearnerId)).toBe(true);
+    });
+
+    it('is the map for one who is not new', async () => {
+      useGameStore.getState().setSchoolStage(STAGE.reader);
+      await first();
+      expect(screen.getByTestId('lalli-map')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['there is no 3D', () => Promise.resolve(null)],
+      ['its files did not come', () => Promise.reject(new Error('offline'))],
+    ])('leads on where %s', async (_, scene) => {
+      createScene.mockImplementation(scene);
+      await first();
+      press('Edasi');
+      expect(hasPassedStart(useGameStore.getState().activeLearnerId)).toBe(true);
+    });
   });
 
   it('lays the track anew when the graphics are lost', async () => {

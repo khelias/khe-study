@@ -487,6 +487,78 @@
     opacity: 0.55;
   }
 
+  /* The question about the class (`StageQuestion`). */
+  .stage-title {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .stage-title > h2 {
+    grid-column: 2;
+    text-align: center;
+  }
+
+  .stage-close {
+    justify-self: end;
+  }
+
+  .stage-word {
+    margin: 0.25rem 0 0.75rem;
+    font-family: var(--display);
+    font-size: 60px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .stage-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+
+  .stage-choice {
+    min-height: 118px;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 0.5rem;
+    font-size: 17px;
+    text-align: center;
+  }
+
+  .stage-choice > b {
+    font-family: var(--display);
+    font-size: 56px;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .stage-choice i {
+    display: none;
+    font-style: normal;
+  }
+
+  .stage-choice-wide {
+    min-height: 84px;
+    flex-basis: 100%;
+    flex-direction: row;
+    gap: 0.75rem;
+    font-size: 20px;
+  }
+
+  @media (min-width: 640px) and (min-height: 521px) {
+    .stage-choice-wide {
+      flex: 1 1 0;
+      flex-direction: column;
+    }
+
+    .stage-choice i {
+      display: inline;
+    }
+  }
+
   .home-card-sign {
     display: grid;
     flex-shrink: 0;
@@ -593,6 +665,66 @@
   .ui-veil {
     background: rgb(27 43 38 / 0.72);
     backdrop-filter: blur(9px); /* design-lint-allow blur: a game under its menu */
+  }
+}
+
+/* The first screen of a child who is new here. What stands on it grows with the camp behind it. */
+.first-start {
+  --by: 1px;
+}
+
+@media (min-width: 640px) and (min-height: 521px) {
+  .first-start {
+    --by: clamp(1px, max(100vw / 1860, 100dvh / 844) * 1.4, min(0.2vw, 2.4px));
+  }
+}
+
+.start-logo {
+  position: absolute;
+  top: calc(max(1.25rem, env(safe-area-inset-top)) + 1.5dvh);
+  left: 50%;
+  width: clamp(180px, 62vw, 300 * var(--by));
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.start-who {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.ui-sign.start-play {
+  position: absolute;
+  bottom: calc(max(1.25rem, 5.5dvh) + env(safe-area-inset-bottom));
+  left: calc(50% - 140 * var(--by));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.33em;
+  width: calc(280 * var(--by));
+  height: calc(84 * var(--by));
+  font-family: var(--display);
+  font-size: calc(36 * var(--by));
+  touch-action: manipulation;
+}
+
+.start-play > svg {
+  width: 0.94em;
+  height: 0.94em;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .start-logo {
+    top: max(0.5rem, env(safe-area-inset-top));
+    width: 180px;
+  }
+
+  .ui-sign.start-play {
+    /* Beside him, and the two of them in the middle. */
+    bottom: 14dvh;
+    left: calc(50% - 5px);
+    width: min(230px, 40vw);
   }
 }
 

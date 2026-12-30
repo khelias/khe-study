@@ -109,6 +109,17 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
   };
 }
 
+/**
+ * Where Lallipall stands on the first screen of all, and which place of the camp is then in the middle: he
+ * is, on a wide screen, and he with the button beside him on a low one. On an upright one there is no room
+ * for that, or the camp would be cut off.
+ */
+export const FIRST_STAND = {
+  upright: { x: 272, middle: SCENE.phone / 2 },
+  wide: { x: 360, middle: 360 },
+  low: { x: 300, middle: 440 },
+};
+
 /** How much nearer one the child is with is seen. */
 export const NEAR = 1.6;
 /** Of the way to the middle of the phone it comes so much. */

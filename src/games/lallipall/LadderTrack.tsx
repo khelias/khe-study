@@ -79,6 +79,8 @@ interface LadderTrackProps extends OnField {
   /** There is something to go on to from the card though every track is cleared. */
   hasEnd: boolean;
   onMap: () => void;
+  /** The first throw of all, before the child knows of the map: `onMap` and every way on lead home. */
+  isFirstOfAll?: boolean;
 }
 
 export const LadderTrack: React.FC<LadderTrackProps> = ({
@@ -90,6 +92,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   onOpen,
   onOn,
   onMap,
+  isFirstOfAll = false,
   fieldRef,
   actRef,
   made,
@@ -288,8 +291,9 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     onOpen();
   };
   const isFirst = number % TRACKS_A_LEVEL === 0;
+  const tells = isFirstOfAll ? words.pullMe : (words.brings[level - 1] ?? '');
   const says: Partial<Record<LadderPlay['phase'], string>> = {
-    aim: isFirst && throws.length === 0 && !held ? (words.brings[level - 1] ?? '') : '',
+    aim: isFirst && throws.length === 0 && !held ? tells : '',
     shut: words.touchCrate,
     again: words.again_pull,
     swing: words.swing,
@@ -353,28 +357,30 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         </div>
       )}
       <div className="lalli-top justify-between">
-        <Back onClick={onMap} />
-        {phase !== 'card' && !isUnplayed && (
+        <Back onClick={onMap} home={isFirstOfAll} />
+        {phase !== 'card' && !isUnplayed && !isFirstOfAll && (
           <p className="lalli-score" data-testid="lalli-score">
             <span className="sr-only">{words.track}</span>
             <b>{number + 1}</b>
             <StarRow lit={lit} size={28} />
           </p>
         )}
-        <button
-          type="button"
-          className="ui-icon-btn shrink-0"
-          aria-label={words.again}
-          disabled={throws.length === 0 || phase === 'fly' || isCleared}
-          onClick={({ currentTarget }) => {
-            currentTarget.blur();
-            again();
-          }}
-        >
-          <RotateCcw size={24} strokeWidth={2.8} aria-hidden />
-        </button>
+        {!isFirstOfAll && (
+          <button
+            type="button"
+            className="ui-icon-btn shrink-0"
+            aria-label={words.again}
+            disabled={throws.length === 0 || phase === 'fly' || isCleared}
+            onClick={({ currentTarget }) => {
+              currentTarget.blur();
+              again();
+            }}
+          >
+            <RotateCcw size={24} strokeWidth={2.8} aria-hidden />
+          </button>
+        )}
       </div>
-      <div className="lalli-said">
+      <div className={`lalli-said ${isFirstOfAll ? 'lalli-said-first' : ''}`}>
         {(phase === 'falls' || phase === 'shut') && (
           <h2 className="ui-title ui-title-cut lalli-cheer">{words.whatIsIn}</h2>
         )}
@@ -398,7 +404,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
             className="ui-btn pointer-events-auto"
             onClick={() => onOn('track')}
           >
-            {words.nextTrack}
+            {isFirstOfAll ? words.goOn : words.nextTrack}
             <ArrowRight size={22} strokeWidth={3} aria-hidden />
           </button>
         )}
@@ -486,14 +492,15 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
           title={
             brought
               ? words.crate[comes!.who ?? comes!.hat].was
-              : fill(words.trackDone, { count: number + 1 })
+              : isFirstOfAll
+                ? words.hit
+                : fill(words.trackDone, { count: number + 1 })
           }
           stars={isUnplayed ? null : lit}
-          toCrate={crate === 'closed' ? leftIn(climb, level) : null}
+          toCrate={crate === 'closed' && !isFirstOfAll ? leftIn(climb, level) : null}
           on={after === null && !hasEnd ? null : onward}
           onOn={() => onOn('card')}
-          onAgain={again}
-          onMap={onMap}
+          {...(!isFirstOfAll && { onAgain: again, onMap })}
         />
       )}
     </div>

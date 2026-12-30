@@ -10,6 +10,8 @@ import { everyThing } from '../../../meta/__tests__/full';
 import { GUESTS, NO_GUESTS } from '../../../meta/guests';
 import { setCamps, setLearner, setLearnerMeta } from '../../../test/utils';
 import { callOut } from '../../../components/animals/voices';
+import { STAGE } from '../../../learner';
+import { noteWebgl } from '../../../utils/webgl';
 
 vi.mock('../../../components/animals/voices', async (original) => ({
   ...(await original<object>()),
@@ -284,7 +286,7 @@ describe('HomeScreen', () => {
     ])('asks where the child goes to school before %s', (_, waiting, things) => {
       const store = useGameStore.getState();
       store.setActiveLearner(store.addLearner({ displayName: 'Uus' }));
-      setCamps({ owed: 1, things });
+      setCamps({ owed: 1, sets: 1, things });
       renderHome();
       expect(screen.getByTestId('stage-question')).toBeInTheDocument();
       expect(screen.queryByTestId(waiting)).toBeNull();
@@ -329,16 +331,53 @@ describe('HomeScreen', () => {
   it('asks a learner where they go to school, once a visit', () => {
     const store = useGameStore.getState();
     store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
+    setCamps({ sets: 1 });
     renderHome();
-    expect(screen.getByTestId('stage-question')).toHaveTextContent('Tere! Mina olen Lallipall.');
     fireEvent.click(screen.getByRole('button', { name: '2. klassis' }));
     expect(screen.queryByTestId('stage-question')).toBeNull();
     expect(useGameStore.getState().getLevelForGame('balance_scale')).toBe(9);
   });
 
+  it.each([
+    ['Kass', STAGE.reader],
+    ['Koer', STAGE.kindergarten],
+    ['Kala', STAGE.kindergarten],
+    ['Ma veel ei loe', STAGE.kindergarten],
+  ])('takes %s for the word KASS as what a child in the kindergarten can do', (name, stage) => {
+    const store = useGameStore.getState();
+    store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
+    setCamps({ sets: 1 });
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Lasteaias' }));
+    // Pressed by mistake, it leads back to the grades.
+    fireEvent.click(screen.getByRole('button', { name: 'Tagasi klasside juurde' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lasteaias' }));
+    expect(screen.getByTestId('stage-question')).toHaveTextContent('KASS');
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.queryByTestId('stage-question')).toBeNull();
+    expect(useGameStore.getState().activeLearnerProfile.schoolStage).toBe(stage);
+  });
+
+  it('has one who is new here throw first, where there is 3D', () => {
+    const store = useGameStore.getState();
+    store.setActiveLearner(store.addLearner({ displayName: 'Uus' }));
+    const { unmount } = renderHome();
+    expect(screen.queryByTestId('stage-question')).toBeNull();
+    // The question about statistics waits for home (`index.css`).
+    expect(document.querySelector('[data-home-bar]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mängi' }));
+    expect(screen.getByTestId('address')).toHaveTextContent('/games/lallipall?first');
+    unmount();
+    noteWebgl(false);
+    renderHome();
+    noteWebgl(true);
+    expect(screen.getByTestId('stage-question')).toBeInTheDocument();
+  });
+
   it('asks no more in this visit once the question is closed', () => {
     const store = useGameStore.getState();
     store.setActiveLearner(store.addLearner({ displayName: 'Mari' }));
+    setCamps({ sets: 1 });
     const { unmount } = renderHome();
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
     unmount();
@@ -494,6 +533,7 @@ describe('HomeScreen', () => {
 
     it('waits for the question about school', async () => {
       setLearner({ food: ['berries'], schoolStage: undefined });
+      setCamps({ sets: 1 });
       renderHome();
       await pass(50);
       expect(screen.getByTestId('stage-question')).toBeInTheDocument();

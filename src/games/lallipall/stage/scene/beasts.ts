@@ -10,14 +10,10 @@ import {
 } from 'three';
 import { clamp } from '../../../../utils/clamp';
 import type { Beast, Dweller } from '../../tracks';
+import { takeBeasts } from '../beastFiles';
 import { SHORE, turnBetween, type Point } from '../measures';
 import type { Trick, TrickMoment } from '../tricks';
 
-const FILES = import.meta.glob<string>('../beasts/*.bin', {
-  eager: true,
-  query: '?url&no-inline',
-  import: 'default',
-});
 /** How large each stands in the field. */
 const SIZE: Readonly<Record<Beast, number>> = {
   hedgehog: 8.4,
@@ -53,15 +49,11 @@ function read(bytes: ArrayBuffer): BufferGeometry {
 }
 
 export async function loadModels(): Promise<Models> {
-  const kinds = Object.keys(SIZE) as Beast[];
-  const all = await Promise.all(
-    kinds.map(async (kind) => {
-      const response = await fetch(FILES[`../beasts/${kind}.bin`]!);
-      if (!response.ok) throw new Error(`No ${kind}`);
-      return [kind, read(await response.arrayBuffer())] as const;
-    }),
-  );
-  return Object.fromEntries(all) as Record<Beast, BufferGeometry>;
+  const all = await takeBeasts();
+  return Object.fromEntries(all.map(([kind, bytes]) => [kind, read(bytes)])) as Record<
+    Beast,
+    BufferGeometry
+  >;
 }
 
 /** What a moment pushes the springy body by: down above 0, up below it. */

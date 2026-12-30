@@ -1,16 +1,7 @@
-import { APP_KEY } from '../src/games/data';
-import { expect, expectLevel, seedStore, test, type Page } from './fixtures';
+import { expect, expectLevel, seedStore, storedStage, test } from './fixtures';
 import { NEW_ORIGIN } from './offline-paths';
 
 /** The pages for a parent (src/pages/), which only a production build has. */
-
-const stage = (page: Page) =>
-  page.evaluate((key) => {
-    const save = JSON.parse(localStorage.getItem(key) ?? 'null') as {
-      state?: { activeLearnerProfile?: { schoolStage?: number } };
-    } | null;
-    return save?.state?.activeLearnerProfile?.schoolStage;
-  }, APP_KEY);
 
 test('a parent goes from the list to a subject and into the game of the class', async ({
   page,
@@ -26,7 +17,7 @@ test('a parent goes from the list to a subject and into the game of the class', 
   await page.getByRole('link', { name: /^1\. klass/ }).click();
   await expect(page.getByTestId('battlelearn-grid')).toBeVisible({ timeout: 15_000 });
   await expectLevel(page, 5);
-  expect(await stage(page)).toBe(2);
+  expect(await storedStage(page)).toBe(2);
 });
 
 test('a class that is known is not changed by the address', async ({ page }) => {
@@ -34,7 +25,7 @@ test('a class that is known is not changed by the address', async ({ page }) => 
   await page.goto(`${NEW_ORIGIN}/games/battlelearn?klass=3`);
   await expect(page.getByTestId('battlelearn-grid')).toBeVisible({ timeout: 15_000 });
   await expectLevel(page, 1);
-  expect(await stage(page)).toBe(0);
+  expect(await storedStage(page)).toBe(0);
 });
 
 test('an address without a page goes home', async ({ page }) => {

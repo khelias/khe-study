@@ -93,6 +93,16 @@ test('with no save, the first press fetches from the old address, once', async (
   expect(visits.count).toBe(1);
 });
 
+test('progress that comes with the first press takes the place of the first throw', async ({
+  page,
+}) => {
+  await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5)]));
+  await page.goto(`${NEW_ORIGIN}/`);
+  await page.getByTestId('start-play').click({ force: true });
+  await expect(page.getByTestId('lalli-map')).toBeVisible({ timeout: 45_000 });
+  expect(await here(page)).toEqual(['Mari']);
+});
+
 test('with nothing at the old address the game opens all the same', async ({ page }) => {
   const visits = oldVisits(page);
   await page.goto(`${NEW_ORIGIN}/choose`);

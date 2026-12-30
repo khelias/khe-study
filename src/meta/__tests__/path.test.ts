@@ -423,6 +423,39 @@ describe('waitingPath', () => {
     );
   });
 
+  describe('for a child who is new here', () => {
+    const isNew = learner({ first: 'pattern' });
+    const games = (path: GamePath) => path.slots.map(({ gameId }) => gameId);
+    const other = {
+      day: today,
+      slots: ['letter_match', 'balance_scale', 'pattern'].map((gameId) => ({
+        gameId,
+        done: false,
+      })),
+    };
+
+    it('begins with the first game, also in place of a path nobody has begun', () => {
+      const path = waitingPath(meta(null), isNew, candidates, today);
+      expect(games(path)[0]).toBe('pattern');
+      expect(new Set(games(path)).size).toBe(3);
+      expect(waitingPath(meta(path), isNew, candidates, today)).toBe(path);
+      expect(games(waitingPath(meta(other), isNew, candidates, today))[0]).toBe('pattern');
+    });
+
+    it('keeps a path that is begun, and one where the game cannot be played', () => {
+      const begun = { ...other, slots: other.slots.map((s, i) => ({ ...s, done: i === 0 })) };
+      expect(waitingPath(meta(begun), isNew, candidates, today)).toBe(begun);
+      const none = learner({ first: 'gone' });
+      expect(waitingPath(meta(other), none, candidates, today)).toBe(other);
+    });
+
+    it("lets a parent's focus go first", () => {
+      const path = waitingPath(meta(null), { ...isNew, focus }, candidates, today);
+      expect(games(path)[0]).not.toBe('pattern');
+      expect(math(path)).toHaveLength(2);
+    });
+  });
+
   it('leaves a path that is begun as it is', () => {
     const { slots } = dealPath(learner({ focus }), candidates, before);
     const path = { day: before, slots: slots.map((s, i) => ({ ...s, done: i === 0 })) };

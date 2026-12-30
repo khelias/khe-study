@@ -40,7 +40,7 @@ are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
   contrast. The shell is built from the `ui-*` classes there:
   `docs/shared-components.md`. `ok`, `bad`, `star` and `heart` each name a
   state, never an accent; `--sun` is the one thing to press next.
-- Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`),
+- Pages: `/` the child's camp over a panel with the next step (`HomePanel.tsx`), for a child who is new here one button to a first throw and then its class (`FirstStart.tsx`, `StageQuestion.tsx`),
   `/choose` every game, `/map` the raft's journey after a full camp, `/camps/<place>` a full
   one, `/album` (the kept songs first), `/parent`; any other address goes home. A child's screens hold only what a child
   needs; settings, learners, language and deleting are the parent's page.
@@ -176,7 +176,8 @@ docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes or cuts the app's sounds, all by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-ladder.mjs
-                and lallipall-solutions.mjs find throws that clear Lallipall's tracks
+                and lallipall-solutions.mjs find throws that clear Lallipall's tracks,
+                slow-line.mjs times the first visit on a slow phone line
 e2e/            Playwright suite; offline.spec.ts runs on production builds
 ```
 

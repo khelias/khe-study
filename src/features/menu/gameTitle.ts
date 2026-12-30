@@ -34,8 +34,7 @@ export function setLine(t: Translations, path: GamePath, camps: Camps, guests: G
   const left = path.slots.filter(({ done }) => !done).length;
   const brings = nextBrings(camps, guests);
   const { whole, left: more }: { whole: string; left: Record<number, string> } =
-    t.path.brings[brings];
-  if (brings === 'pick' && isBare(camps) && !(left in more)) return t.path.brings.first;
+    t.path.brings[brings === 'pick' && isBare(camps) ? 'first' : brings];
   return (more[left] ?? whole).replace('{count}', String(FULL_CAMPS_STARS));
 }
 

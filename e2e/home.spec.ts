@@ -1,5 +1,14 @@
 import { APP_KEY } from '../src/games/data';
-import { expect, expectLevel, seedStore, test, type Page } from './fixtures';
+import {
+  expect,
+  expectLevel,
+  onlyLearner,
+  seedForPlay,
+  seedStore,
+  test,
+  withoutClass,
+  type Page,
+} from './fixtures';
 
 const SCREENS = [
   [320, 568],
@@ -97,7 +106,8 @@ test('a linked language stays in the address through a navigation, so a reload k
 test('a child is asked once where they go to school, and the games begin there', async ({
   page,
 }) => {
-  await page.addInitScript(() => window.localStorage.setItem('app_locale', 'et'));
+  // One who has played before; the first visit itself is in `first-start.spec.ts`.
+  await seedForPlay(page, onlyLearner(withoutClass()), { once: true });
   await page.goto('/');
   const question = page.getByTestId('stage-question');
   await question.getByRole('button', { name: '2. klassis' }).click();

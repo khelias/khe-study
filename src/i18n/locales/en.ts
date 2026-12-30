@@ -121,8 +121,22 @@ export const en = {
       'Grade 2',
       'Grade 3 or older',
     ],
+    kindergarten: 'Kindergarten',
+    grades: [
+      { number: '1st', is: 'grade', more: '' },
+      { number: '2nd', is: 'grade', more: '' },
+      { number: '3rd', is: 'grade', more: 'or older' },
+    ],
+    reading: {
+      asks: 'Read! Who is this?',
+      word: 'CAT',
+      dog: 'Dog',
+      cat: 'Cat',
+      fish: 'Fish',
+      notYet: 'I cannot read yet',
+      back: 'Back to the grades',
+    },
     whoPlays: 'Who is playing?',
-    greeting: 'Hi! I am Lallipall.',
     choose: 'All games',
   },
   gameMenu: {
@@ -744,7 +758,13 @@ export const en = {
     brings: {
       /** Over the first set, before anything is in the camp. */
       camp: 'This is our camp!',
-      first: "Let's play three games, then you pick the first thing for it!",
+      first: {
+        whole: "Let's play three games, then you pick the first thing for it!",
+        left: {
+          2: 'Two more games, then you pick the first thing for it!',
+          1: 'One more game, then you pick the first thing for it!',
+        },
+      },
       pick: {
         whole: "Let's play three games, then you pick something new for the camp!",
         left: {
@@ -1474,6 +1494,9 @@ export const en = {
         crown: 'Crown',
       },
       again_pull: 'Pull once more and let go!',
+      pullMe: 'Pull me and let go!',
+      hit: 'You hit them!',
+      home: 'Home',
       swing: 'Tap when a crate lights up!',
       goOn: 'Go on',
       done: 'Done',

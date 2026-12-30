@@ -6,7 +6,7 @@ import { STAGE } from '../../learner';
 import { useGameStore } from '../../stores/gameStore';
 
 /** Where the learner goes to school, so that no game begins too easy or too hard. */
-export const StageChoices: React.FC<{ onChosen: () => void }> = ({ onChosen }) => {
+const StageChoices: React.FC<{ onChosen: () => void }> = ({ onChosen }) => {
   const t = useTranslation();
   const { formatText } = useProfileText();
   const chosen = useGameStore((state) => state.activeLearnerProfile.schoolStage);

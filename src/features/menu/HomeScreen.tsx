@@ -26,6 +26,8 @@ import {
 } from '../../meta/camps';
 import { campNow, guestOffer, guestsIn, type Guest } from '../../meta/guests';
 import { nextSlot } from '../../meta/path';
+import { isNewHere } from '../../meta/newHere';
+import { lacksWebgl } from '../../utils/webgl';
 import { Animal } from '../../components/animals/Animal';
 import { animalBox, animalUrl, eatingUrl, waysOf } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
@@ -39,7 +41,10 @@ import { chooseUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { ShopModal } from '../modals/ShopModal';
 import { focusTopic } from './focusTopic';
 import { learnerName, setLine } from './gameTitle';
-import { CampFull, NextGames, Pick, StageQuestion, type Offered } from './HomePanel';
+import { CampFull, NextGames, Pick, type Offered } from './HomePanel';
+import { FirstStart } from './FirstStart';
+import { hasPassedStart } from '../../stores/passedStart';
+import { StageQuestion } from './StageQuestion';
 import { LearnerDialog } from './LearnerDialog';
 import { touchCamp } from './touchCamp';
 import { useFeeding } from '../../components/camp/useFeeding';
@@ -89,7 +94,18 @@ const FED = 'camp-food';
 /** The basket before Lallipall's place, on his left. */
 const BASKET_WAITS = { x: 175, y: 636 };
 
+/** A child who is new here throws first, where the device can draw it. */
 export const HomeScreen: React.FC = () => {
+  const learnerId = useGameStore((state) => state.activeLearnerId);
+  const isNew = useGameStore((state) => isNewHere(state.activeLearnerProfile));
+  const ensurePath = useGameStore((state) => state.ensurePath);
+  useEffect(() => {
+    ensurePath();
+  }, [ensurePath, learnerId]);
+  return isNew && !hasPassedStart(learnerId) && !lacksWebgl() ? <FirstStart /> : <CampHome />;
+};
+
+const CampHome: React.FC = () => {
   const navigate = useNavigate();
   const t = useTranslation();
   const { formatText } = useProfileText();
@@ -101,7 +117,6 @@ export const HomeScreen: React.FC = () => {
   const song = useGameStore(({ activeLearnerProfile: { songs } }) => songs[songs.length - 1]);
   const name = useGameStore((state) => state.activeLearnerProfile.displayName);
   const learnerId = useGameStore((state) => state.activeLearnerId);
-  const ensurePath = useGameStore((state) => state.ensurePath);
   const pickCampThing = useGameStore((state) => state.pickCampThing);
   const askGuest = useGameStore((state) => state.askGuest);
   const stored = useGameStore((state) => state.activeLearnerProfile.food);
@@ -113,10 +128,6 @@ export const HomeScreen: React.FC = () => {
   const stageless = useGameStore((state) => state.activeLearnerProfile.schoolStage === undefined);
   const [stageAsked, setStageAsked] = useState(askedOf);
   const [arriving, setFresh] = useState<Fresh | null>(null);
-
-  useEffect(() => {
-    ensurePath();
-  }, [ensurePath, learnerId]);
 
   const fresh = arriving?.by === learnerId ? arriving : null;
 
@@ -368,10 +379,7 @@ export const HomeScreen: React.FC = () => {
             {formatText(says)}
           </p>
         ) : asksStage ? (
-          <StageQuestion
-            greets={isBare(camps)}
-            onClose={() => setStageAsked(rememberAsked(learnerId))}
-          />
+          <StageQuestion key={learnerId} onClose={() => setStageAsked(rememberAsked(learnerId))} />
         ) : asked.offer.length > 0 ? (
           // A new question each time, so the focus comes to it again.
           <Pick

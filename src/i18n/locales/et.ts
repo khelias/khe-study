@@ -110,8 +110,6 @@ export const et = {
   // Home, the picker and the game's own menu
   home: {
     whoPlays: 'Kes mängib?',
-    /** To a child who is here for the first time; the panel's words on home are Lallipall's. */
-    greeting: 'Tere! Mina olen Lallipall.',
     whichGrade: 'Mis klassis sa käid?',
     school: 'Lasteaed või klass',
     /** In the order of `STAGE`. */
@@ -122,6 +120,23 @@ export const et = {
       '2. klassis',
       '3. või vanemas klassis',
     ],
+    kindergarten: 'Lasteaias',
+    /** Beside a large number; the last is for everyone older too, with `more` where there is room. */
+    grades: [
+      { number: '1.', is: 'klassis', more: '' },
+      { number: '2.', is: 'klassis', more: '' },
+      { number: '3.', is: 'või vanemas', more: 'klassis' },
+    ],
+    /** To a child in the kindergarten: who finds the animal of the word reads. */
+    reading: {
+      asks: 'Loe! Kes see on?',
+      word: 'KASS',
+      dog: 'Koer',
+      cat: 'Kass',
+      fish: 'Kala',
+      notYet: 'Ma veel ei loe',
+      back: 'Tagasi klasside juurde',
+    },
     choose: 'Kõik mängud',
   },
   gameMenu: {
@@ -744,7 +759,13 @@ export const et = {
     brings: {
       /** Over the first set, before anything is in the camp. */
       camp: 'Siin on meie laager!',
-      first: 'Mängime kolm mängu, siis valid siia esimese asja!',
+      first: {
+        whole: 'Mängime kolm mängu, siis valid siia esimese asja!',
+        left: {
+          2: 'Veel kaks mängu, siis valid siia esimese asja!',
+          1: 'Veel üks mäng, siis valid siia esimese asja!',
+        },
+      },
       pick: {
         whole: 'Mängime kolm mängu, siis valid laagrisse uue asja!',
         left: {
@@ -1478,6 +1499,10 @@ export const et = {
         crown: 'Kroon',
       },
       again_pull: 'Tõmba veel kord ja lase lahti!',
+      /** The first throw of a child who is new here. */
+      pullMe: 'Tõmba mind ja lase lahti!',
+      hit: 'Tabasid!',
+      home: 'Koju',
       swing: 'Puuduta, kui kast läheb heledaks!',
       goOn: 'Edasi',
       done: 'Valmis',

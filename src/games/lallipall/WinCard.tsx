@@ -16,8 +16,9 @@ interface WinCardProps {
   /** What the way on is called; null when there is nowhere to go on to. */
   on: string | null;
   onOn: () => void;
-  onAgain: () => void;
-  onMap: () => void;
+  /** Left out where the way on is the only one. */
+  onAgain?: () => void;
+  onMap?: () => void;
 }
 
 export const WinCard: React.FC<WinCardProps> = ({
@@ -43,22 +44,26 @@ export const WinCard: React.FC<WinCardProps> = ({
         </p>
       )}
       <div className="flex w-full items-center justify-center gap-3">
-        <button
-          type="button"
-          className="ui-icon-btn shrink-0"
-          aria-label={words.map}
-          onClick={onMap}
-        >
-          <MapIcon size={26} strokeWidth={2.6} aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="ui-icon-btn shrink-0"
-          aria-label={words.again}
-          onClick={onAgain}
-        >
-          <RotateCcw size={26} strokeWidth={2.6} aria-hidden />
-        </button>
+        {onMap && (
+          <button
+            type="button"
+            className="ui-icon-btn shrink-0"
+            aria-label={words.map}
+            onClick={onMap}
+          >
+            <MapIcon size={26} strokeWidth={2.6} aria-hidden />
+          </button>
+        )}
+        {onAgain && (
+          <button
+            type="button"
+            className="ui-icon-btn shrink-0"
+            aria-label={words.again}
+            onClick={onAgain}
+          >
+            <RotateCcw size={26} strokeWidth={2.6} aria-hidden />
+          </button>
+        )}
         {on !== null && (
           <button type="button" className="ui-btn ui-btn-primary min-w-0 flex-1" onClick={onOn}>
             {on}

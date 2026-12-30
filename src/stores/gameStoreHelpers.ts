@@ -2,8 +2,10 @@ import type { PathLearner } from '../meta/path';
 import { checkAchievements } from '../engine/achievements';
 import type { MechanicLevelProgress } from '../engine/progression';
 import { getMechanicIdForGame } from '../games/data';
+import { FIRST_GAME } from '../games/firstGame';
 import { startLevel } from '../games/startLevels';
 import { DEFAULT_LOCALE, getTranslations } from '../i18n';
+import { isNewHere } from '../meta/newHere';
 import { stageOf, type SchoolStage } from '../learner/schoolStage';
 import {
   createLearnerProfileFromLegacyProgress,
@@ -88,6 +90,7 @@ export function pathLearnerOf(learner: LearnerProfile): PathLearner {
     lastDays: meta.pathDays,
     recent: camps.recent,
     sets: camps.sets,
+    first: isNewHere(learner) ? FIRST_GAME : null,
   };
 }
 
