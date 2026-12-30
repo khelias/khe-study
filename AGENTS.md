@@ -143,8 +143,8 @@ typescript-eslint does not support TS 7 yet. A plain Renovate bump of
 - `npm run lint` / `lint:dead` (Knip) / `typecheck` / `format:check`
 - `npm run test:run` / `test:coverage` / `test:e2e`
 
-CI runs lint, lint:dead, typecheck, format:check, test:coverage, build and
-test:e2e. CodeQL is a separate, non-required workflow; its config excludes
+CI runs lint, lint:dead, typecheck, format:check, test:coverage and build, and
+test:e2e on a PR; on main the deploy runs test:e2e. CodeQL is a separate, non-required workflow; its config excludes
 `js/insecure-randomness` because every hit is the seeded `uid()` in
 `src/engine/rng.ts` ([ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
 Do not widen that exclusion without an ADR.
@@ -305,8 +305,10 @@ opens the new build. `npm run test:e2e` builds production itself for
 
 `sw.js` stays at its URL for good: deleting it leaves the old worker running
 on every device. If a deployed worker misbehaves, set
-`serviceWorkerPlugin({ killSwitch: true })` in `vite.config.js` and push to
-`main`. The deploy then publishes `src/offline/killSwitch.ts` as `sw.js`, and
+`serviceWorkerPlugin({ killSwitch: true })` in `vite.config.js`, push to `main`
+and run `gh workflow run deploy.yml -f skip_browser_tests=true`: the offline
+tests need the normal worker, so while the option is set a push alone publishes
+nothing. The deploy then publishes `src/offline/killSwitch.ts` as `sw.js`, and
 each device, on its next visit online, removes the `study-shell-` caches,
 unregisters the worker and reloads the page once. A learner's progress is in
 `localStorage` and stays. Then fix the cause, remove the option and ship a
@@ -314,8 +316,8 @@ normal build.
 
 ## Deployment
 
-Push to main runs lint, typecheck and unit tests on a GitHub-hosted runner,
-then builds the app and the old address's page and commits them to the branch
+Push to main runs lint, typecheck, unit tests and every browser test on
+GitHub-hosted runners, some 15 to 20 minutes, builds the app and the old address's page and commits them to the branch
 `site`, as `lallipall/` and `study/`, through
 khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
 deploy. The homelab looks at that branch every two minutes and serves it
@@ -324,7 +326,8 @@ Never commit to `site` by hand. While this repo's former homelab runner is
 still registered, a fork PR's run is approved as the workspace `AGENTS.md` says
 ([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)
 point 5).
-E2E runs only in CI. No runtime server; backend and sync are ROADMAP
+A run finishes before the next starts, and only the newest waits; a fix that cannot wait goes out
+with `gh workflow run deploy.yml -f skip_browser_tests=true`. No runtime server; backend and sync are ROADMAP
 Phase 2.
 
 What this repo publishes is also copied hourly to

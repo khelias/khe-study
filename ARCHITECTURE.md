@@ -72,7 +72,7 @@ docs/
 ├── games/               # A page per game: what it is, what was seen and tried, its next steps
 ├── shared-components.md # The shell's classes, by example
 e2e/                     # Playwright specs
-.github/workflows/       # ci.yml (quality gate) + codeql.yml + deploy.yml (branch `site` → homelab)
+.github/workflows/       # ci.yml (quality gate) + codeql.yml + browser-tests.yml + deploy.yml (branch `site` → homelab)
 ```
 
 ## Architecture principles
@@ -460,11 +460,12 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 
 ## Deployment
 
-Three workflows in `.github/workflows/`:
+Four workflows in `.github/workflows/`:
 
-- **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage, build, and the Playwright E2E tests in five parallel shards, which the required `e2e` job sums up. PRs also get dependency review.
+- **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage and build. PRs also get dependency review and the browser tests, which the required `e2e` job sums up.
+- **`browser-tests.yml`**: every Playwright test in eight parallel shards, called by the other two.
 - **`codeql.yml`**: CodeQL analysis on push to `main`, on PRs and weekly (see [ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
-- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck and unit tests, then commit to the branch `site` the app as `lallipall/` (lallipall.ee) and the hand-over page as `study/` (`games.khe.ee/study/`), which the homelab fetches every two minutes. It does not wait for CI.
+- **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck, unit tests and the browser tests, then commit to the branch `site` the app as `lallipall/` (lallipall.ee) and the hand-over page as `study/` (`games.khe.ee/study/`), which the homelab fetches every two minutes. It does not wait for CI. A run finishes before the next one starts, and of those waiting only the newest stays. `gh workflow run deploy.yml -f skip_browser_tests=true` publishes a fix that cannot wait for the browser tests.
 
 The build also holds the web app manifest and the service worker that make the app installable and playable offline ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)); `AGENTS.md` "Installed app" has how it updates and how to withdraw it.
 
