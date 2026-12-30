@@ -6,6 +6,7 @@
 		if (location.pathname !== home || localStorage.getItem(key)) return;
 	} catch {}
 	const link = document.createElement("link");
+	link.id = "first-picture";
 	link.rel = "preload";
 	link.as = "image";
 	link.href = home + file;
@@ -102,11 +103,27 @@
       {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lallipall.ee/#website","url":"https://lallipall.ee/","name":"Lallipall","alternateName":"lallipall.ee","inLanguage":["et","en"]},{"@type":"WebApplication","@id":"https://lallipall.ee/#app","url":"https://lallipall.ee/","name":"Lallipall","description":"Eestikeelsed õppemängud lastele: laps harjutab lugemist, arvutamist ja nuputamist. Tasuta ja ilma reklaamideta.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@id":"https://lallipall.ee/#website"},"inLanguage":["et","en"]}]}
     </script>
     <title>Lallipall: õppemängud lastele</title>
-    <script type="module" crossorigin src="/assets/index-CEHeNpCn.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-D3lXrVOv.css">
+    <script type="module" crossorigin src="/assets/index-mq5uye4i.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Br6KA3Cz.css">
   </head>
   <body>
     <div id="root"></div>
     <noscript><h1>Lallipall: õppemängud lastele</h1><p>Eestikeelsed õppemängud lastele: laps harjutab lugemist, arvutamist ja nuputamist. Tasuta ja ilma reklaamideta.</p><a href="/oppemangud/">Õppemängud teemade kaupa</a></noscript>
+    <script>(function showFirstPicture() {
+	const link = document.querySelector("#first-picture");
+	const [width, height] = [window.innerWidth, window.innerHeight];
+	if (!link || height < 521 && width > height) return;
+	const scale = Math.max(width / 1860, height / 844);
+	const middle = width >= height * 1.2 ? 360 : 195;
+	const left = Math.max(width / 2 - middle * scale, width - 1125 * scale) - 735 * scale;
+	const image = document.createElement("img");
+	image.src = link.href;
+	image.alt = "";
+	image.style.cssText = `position:absolute;max-width:none;left:${left.toFixed(3)}px;top:${Math.min(0, height - 638 * scale)}px;width:${1860 * scale}px;height:${844 * scale}px`;
+	const screen = document.createElement("div");
+	screen.style.cssText = "position:relative;height:100dvh;overflow:clip";
+	screen.append(image);
+	document.getElementById("root").append(screen);
+})()</script>
   </body>
 </html>
