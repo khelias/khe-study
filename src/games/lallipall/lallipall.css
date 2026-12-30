@@ -497,6 +497,7 @@
 }
 
 .lalli-tray > button {
+  position: relative;
   flex: 0 1 72px;
   min-width: 0;
   aspect-ratio: 1;
@@ -511,8 +512,15 @@
   transform: scale(0.96);
 }
 
+/* Who stands on a stone has its ring round them here too; who is picked up is up. */
+.lalli-tray > .lalli-placed {
+  border-color: var(--sun);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
 .lalli-tray > button[aria-pressed='true'] {
   border-color: var(--sun);
+  transform: translateY(-12px) scale(1.08);
 }
 
 .lalli-tray img {
@@ -520,8 +528,36 @@
   height: 100%;
 }
 
-.lalli-tray > .lalli-placed img {
-  opacity: 0.35;
+.lalli-skill {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lalli-skill .lalli-dot {
+  fill: var(--ink);
+  stroke: none;
+}
+
+/* Over a friend on the field, so that a finger takes them and not him who is thrown. */
+.lalli-lift {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 999px;
+  cursor: grab;
+  touch-action: none;
 }
 
 .lalli-card {

@@ -1,4 +1,5 @@
 /** Lallipall's track as a spec plays it. */
+import type { Locator } from '@playwright/test';
 import { expect, type Page } from './fixtures';
 
 export const track = (page: Page) => page.getByTestId('lalli-track');
@@ -38,6 +39,22 @@ export async function pull(page: Page, down: number, across = 0): Promise<void> 
   const one = await finger(page);
   await one.down();
   for (let i = 1; i <= 6; i++) await one.move((across * i) / 6, (down * i) / 6);
+  await one.lift();
+}
+
+type At = { x: number; y: number };
+export async function middleOf(one: Locator): Promise<At> {
+  const { x, y, width, height } = (await one.boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+/** Carries what is under a finger from one place of the screen to another. */
+export async function carry(page: Page, from: At, to: At): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  const [across, down] = [from.x - width / 2, from.y - height * 0.55];
+  const one = await finger(page);
+  await one.down(across, down);
+  for (let i = 1; i <= 6; i++)
+    await one.move(across + ((to.x - from.x) * i) / 6, down + ((to.y - from.y) * i) / 6);
   await one.lift();
 }
 

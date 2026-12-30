@@ -2,6 +2,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye, RotateCcw } from 'lucide-react';
 import { MovingHand } from '../../components/FirstMove';
+import { SLOP } from '../../components/oak/useDrag';
 import { markNudge } from '../../components/markFirst';
 import { playMoment, playSinger, playSound } from '../../engine/audio';
 import {
@@ -24,18 +25,27 @@ import type { Flight } from './play';
 import { withFriends, type Placed } from './powerTracks';
 import { fullPull } from './pull';
 import { callWin } from './sounds';
-import { FALLS, HAT_LANDS } from './stage/measures';
+import { FALLS, HAT_LANDS, RADIUS } from './stage/measures';
 import type { Throw } from './stage/sim';
+import { SkillIcon } from './SkillIcon';
 import { StarRow } from './StarRow';
 import { useHeard, useLaying } from './useLaying';
 import { useThrowing } from './useThrowing';
 import { WinCard } from './WinCard';
 
+/** What a throw that left crates standing shows: a friend goes to an empty stone, or takes another's. */
+interface Hint {
+  who: Friend;
+  to: number;
+}
 interface LadderPlay {
   /** Cleared is `done`; a crate then `falls`, is `shut` till it is touched, and `open`; the `card` is last. */
   phase: Flight | 'done' | 'falls' | 'shut' | 'open' | 'card';
   throws: readonly Throw[];
   left: number;
+  /** The crates that stood before the throw. */
+  stood: number;
+  hint: Hint | null;
   who: Flyer;
   /** Touches of this throw before he had the friend's skill. */
   before: number;
@@ -46,6 +56,8 @@ const FRESH: LadderPlay = {
   phase: 'aim',
   throws: [],
   left: 0,
+  stood: 0,
+  hint: null,
   who: 'lalli',
   before: 0,
   brought: false,
@@ -65,6 +77,12 @@ const SHOWN_PULL = 0.6;
 const PULL_LASTS = 2.6;
 
 type At = { x: number; y: number };
+/** Where he, the stones with the heads of who stands there, and the row of friends are on the screen. */
+interface Seen {
+  him: At;
+  stones: readonly { foot: At; head: At; top: At }[];
+  tray: At | null;
+}
 
 interface LadderTrackProps extends OnField {
   at: number;
@@ -112,13 +130,14 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   const placedRef = useRef<Placed>(placed);
   /** The friend the child has picked up, and where the finger has them. */
   const [pickedUp, setPicked] = useState<Friend | null>(null);
-  const [drag, setDrag] = useState<{ who: Friend; x: number; y: number; moved: boolean } | null>(
-    null,
-  );
-  /** Where he and the stones are on the screen. */
-  const [seen, setSeen] = useState<{ him: At; stones: readonly At[]; tray: At | null } | null>(
-    null,
-  );
+  const [drag, setDrag] = useState<{
+    who: Friend;
+    finger: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
+  const [seen, setSeen] = useState<Seen | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const lookRef = useRef(0);
   const demoRef = useRef(0);
@@ -135,13 +154,28 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     change({ phase: 'falls' });
   };
 
+  /**
+   * Whoever helped may go on to an empty stone; with none empty and nothing brought down another may stand
+   * there. A throw past them all was only aimed badly, and the hand shows the pull again.
+   */
+  const hintAfter = (left: number): Hint | null => {
+    const { who: helped, stood } = nowRef.current;
+    if (helped === 'lalli') return null;
+    const from = placedRef.current.indexOf(helped);
+    if (from < 0) return null;
+    const empty = placedRef.current.indexOf(null);
+    if (empty >= 0) return { who: helped, to: empty };
+    const other = choice.find((one) => !placedRef.current.includes(one));
+    return left === stood && other ? { who: other, to: from } : null;
+  };
   const goOn = (stand: number) => {
     const field = fieldRef.current;
     const thrown = nowRef.current.throws.length;
     if (stand > 0) {
+      const hint = hintAfter(stand);
       if (starsOf(gold, thrown + 1) < starsOf(gold, thrown)) playSound('tilt', soundEnabled);
       onMissed();
-      return change({ phase: 'aim', left: stand, who: 'lalli' });
+      return change({ phase: 'aim', left: stand, stood: stand, hint, who: 'lalli' });
     }
     const stars = starsOf(gold, thrown);
     change({ phase: 'done', left: 0, who: 'lalli' });
@@ -161,7 +195,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
       return field.lay(withFriends(track, placedRef.current));
     },
     onLaid: (stand) => {
-      change({ ...FRESH, left: stand });
+      change({ ...FRESH, left: stand, stood: stand });
       // One that was left unopened is there when the child comes for it.
       if (crate === 'earned') bring();
       else fieldRef.current?.peek();
@@ -177,6 +211,8 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     playSound('tap', soundEnabled);
     lay();
   };
+  const restand = (stands: Placed = placedRef.current) =>
+    fieldRef.current?.restand(withFriends(track, stands));
   const place = (friend: Friend | null, spot: number) => {
     if (nowRef.current.phase !== 'aim') return;
     const next = placedRef.current.map((one, i) =>
@@ -185,8 +221,9 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     placedRef.current = next;
     setPlaced(next);
     setPicked(null);
+    change({ hint: null });
     playSound('lay', soundEnabled);
-    fieldRef.current?.restand(withFriends(track, next));
+    restand();
   };
   const picked = phase === 'aim' ? pickedUp : null;
   const waits = phase === 'aim' && !held;
@@ -202,8 +239,12 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     };
     const found = {
       him: on(field.he()),
-      stones: spots.map(({ x, z }) => on({ x, y: 0.2, z })),
-      tray: trayIn(boxRef.current),
+      stones: spots.map(({ x, z }) => ({
+        foot: on({ x, y: 0, z }),
+        head: on({ x, y: 0.2 + RADIUS, z }),
+        top: on({ x, y: 0.4 + 2 * RADIUS, z }),
+      })),
+      tray: trayIn(boxRef.current, now.hint?.who),
     };
     setSeen((old) => {
       // The camera goes back with the pull, and a hand that is moved starts anew: it is only at its start.
@@ -307,15 +348,73 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     !hasEnd && brought && comes?.who && after === lastOf(level) + 1
       ? words.crate[comes.who].go
       : words.goOn;
-  const pulls = waits && !isBare && !drag && seen;
+  const shown = waits && !drag && !picked && seen ? now.hint : null;
+  const pulls = waits && !isBare && !drag && !shown && seen;
   const down = fullPull(window.innerHeight) * SHOWN_PULL;
 
   const marks = seen?.stones ?? [];
+  /** The way of the friend who is to be moved: over from the stone they stand on, or up from the row. */
+  const wayOf = ({ who, to }: Hint): WayProps | null => {
+    const { foot } = marks[to]!;
+    const from = marks[placed.indexOf(who)];
+    if (from) return { from: from.top, to: { x: foot.x, y: foot.y - 14 }, goes: 'over' };
+    return seen?.tray ? { from: seen.tray, to: foot, goes: 'round' } : null;
+  };
+  const way = shown && wayOf(shown);
   /** Two stones may be closer together than a finger is wide. */
   const drop = (friend: Friend, x: number, y: number) => {
-    const far = marks.map((mark) => Math.hypot(mark.x - x, mark.y - y));
+    // A finger holds a friend by the head, which is well above the stone.
+    const away = (at: At) => Math.hypot(at.x - x, at.y - y);
+    const far = marks.map(({ foot, head }) => Math.min(away(foot), away(head)));
     const least = Math.min(...far);
+    const stood = placedRef.current.indexOf(friend);
     if (least < NEAR) place(friend, far.indexOf(least));
+    else if (stood >= 0) place(null, stood);
+  };
+  /** A friend is carried by a finger alike from the row and from a stone. */
+  const carried = (one: Friend) => ({
+    onPointerDown: (event: React.PointerEvent) => {
+      if (drag) return;
+      draggedRef.current = false;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDrag({
+        who: one,
+        finger: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+      });
+    },
+    onPointerMove: (event: React.PointerEvent) => {
+      if (drag?.finger !== event.pointerId) return;
+      const isMove = Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > SLOP;
+      if (!drag.moved && !isMove) return;
+      // Off the stone at once, and back on it when nothing comes of that. Two moves may come in one render.
+      if (!draggedRef.current && placed.includes(one))
+        restand(placed.map((other) => (other === one ? null : other)));
+      draggedRef.current = true;
+      setDrag({ ...drag, x: event.clientX, y: event.clientY, moved: true });
+    },
+    onPointerUp: (event: React.PointerEvent) => {
+      if (drag?.finger !== event.pointerId) return;
+      if (draggedRef.current) drop(one, event.clientX, event.clientY);
+      setDrag(null);
+    },
+    onPointerCancel: (event: React.PointerEvent) => {
+      if (drag?.finger !== event.pointerId) return;
+      if (draggedRef.current && placed.includes(one)) restand();
+      draggedRef.current = false;
+      setDrag(null);
+    },
+  });
+  const tapped = (one: Friend) => {
+    if (draggedRef.current) return void (draggedRef.current = false);
+    // Another finger or a key does not take away who is carried.
+    if (drag) return;
+    playSound('tap', soundEnabled);
+    if (spots.length === 1) return place(placed.includes(one) ? null : one, 0);
+    change({ hint: null });
+    setPicked(picked === one ? null : one);
   };
   return (
     <div
@@ -334,20 +433,30 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         off={paused || isCleared || drag !== null}
         pad={pad}
       />
+      {chooses &&
+        seen &&
+        placed.map(
+          (one, i) =>
+            one && (
+              // By keys a friend is taken from the row.
+              <div
+                key={one}
+                aria-hidden
+                data-lift={one}
+                {...markNudge(shown?.who === one)}
+                className="lalli-lift"
+                style={{ left: seen.stones[i]!.head.x, top: seen.stones[i]!.head.y }}
+                {...carried(one)}
+                onClick={({ clientX, clientY }) =>
+                  picked && picked !== one ? drop(picked, clientX, clientY) : tapped(one)
+                }
+              />
+            ),
+        )}
       {pulls && (
         <>
-          <span
-            aria-hidden
-            {...markNudge(!toShow)}
-            className="lalli-mark"
-            style={{ left: seen.him.x, top: seen.him.y }}
-          />
-          <span
-            aria-hidden
-            {...markNudge(!toShow, 'to')}
-            className="lalli-mark"
-            style={{ left: seen.him.x, top: seen.him.y + down }}
-          />
+          <Mark at={seen.him} is={!toShow} />
+          <Mark at={{ x: seen.him.x, y: seen.him.y + down }} is={!toShow} end="to" />
         </>
       )}
       {pulls && toShow && (
@@ -412,9 +521,15 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
       {chooses && isBare && !picked && !drag && seen?.tray && (
         <Way
           from={seen.tray}
-          to={marks.reduce((near, one) => (one.y > near.y ? one : near))}
-          bends
+          to={marks.map(({ foot }) => foot).reduce((near, one) => (one.y > near.y ? one : near))}
+          goes="round"
         />
+      )}
+      {shown && way && (
+        <>
+          <Way {...way} />
+          <Mark at={marks[shown.to]!.foot} end="to" />
+        </>
       )}
       {chooses && (
         <div role="group" aria-label={words.friends.title} className="lalli-tray">
@@ -426,35 +541,15 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
               aria-pressed={picked === one}
               aria-label={words.friends.names[one]}
               className={placed.includes(one) ? 'lalli-placed' : ''}
-              onPointerDown={(event) => {
-                if (drag) return;
-                draggedRef.current = false;
-                event.currentTarget.setPointerCapture(event.pointerId);
-                setDrag({ who: one, x: event.clientX, y: event.clientY, moved: false });
-              }}
-              onPointerMove={(event) => {
-                if (drag?.who !== one) return;
-                const moved =
-                  drag.moved || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 10;
-                if (moved) setDrag({ who: one, x: event.clientX, y: event.clientY, moved });
-              }}
-              onPointerUp={(event) => {
-                if (drag?.who !== one) return;
-                draggedRef.current = drag.moved;
-                if (drag.moved) drop(one, event.clientX, event.clientY);
-                setDrag(null);
-              }}
-              onPointerCancel={() => drag?.who === one && setDrag(null)}
+              {...markNudge(shown?.who === one && !placed.includes(one))}
+              {...carried(one)}
               onClick={({ currentTarget }) => {
                 currentTarget.blur();
-                if (draggedRef.current) return void (draggedRef.current = false);
-                playSound('tap', soundEnabled);
-                if (placed.includes(one)) return place(null, placed.indexOf(one));
-                if (spots.length === 1) return place(one, 0);
-                setPicked(picked === one ? null : one);
+                tapped(one);
               }}
             >
               {portraits[one] && <img src={portraits[one]} alt="" draggable={false} />}
+              <SkillIcon who={one} />
             </button>
           ))}
         </div>
@@ -467,11 +562,11 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
             type="button"
             aria-label={fill(words.ring, { count: i + 1 })}
             className="lalli-spot"
-            style={{ left: mark.x, top: mark.y }}
+            style={{ left: mark.foot.x, top: mark.foot.y }}
             onClick={({ detail, clientX, clientY }) => {
-              if (!picked) return;
-              // Pressed by a key it has no place.
-              if (detail === 0) place(picked, i);
+              if (!picked || drag) return;
+              // Pressed by a key it has no place, and where the friend stands already it takes them off.
+              if (detail === 0) place(placed[i] === picked ? null : picked, i);
               else drop(picked, clientX, clientY);
             }}
           />
@@ -515,22 +610,41 @@ const shareUnder = (over: HTMLElement): number => {
   return Math.max(0, 1 - top / window.innerHeight);
 };
 
-/** Where the way of a friend to a stone begins: over the first of them, or beside them at the side. */
-const trayIn = (box: HTMLElement | null): At | null => {
-  const first = box?.querySelector('.lalli-tray > button')?.getBoundingClientRect();
+/** Where the way of a friend to a stone begins: over this one or the first of them, or beside them at the side. */
+const trayIn = (box: HTMLElement | null, who?: Friend): At | null => {
+  const one = who ? `.lalli-tray > [data-friend=${who}]` : '.lalli-tray > button';
+  const first = box?.querySelector(one)?.getBoundingClientRect();
   if (!first) return null;
-  return first.left < window.innerWidth / 2
+  const row = box!.querySelector('.lalli-tray')!.getBoundingClientRect();
+  return row.left < window.innerWidth / 2
     ? { x: Math.round((first.left + first.right) / 2), y: Math.round(first.top - 10) }
     : { x: Math.round(first.left - 10), y: Math.round((first.top + first.bottom) / 2) };
 };
 
-/** A dotted way with an arrow at its end; one that bends goes round him. */
-const Way: React.FC<{ from: At; to: At; bends?: boolean }> = ({ from, to, bends = false }) => {
-  const end = bends ? { x: to.x - 34, y: to.y + 12 } : to;
-  // Halfway it has gone half the way to its side, which is still to be on the screen.
-  const furthest = 2 * 16 - (from.x + end.x) / 2;
-  const side = bends ? Math.max(furthest, Math.min(from.x, to.x) - 190) : from.x;
-  const d = `M${from.x} ${from.y}Q${side} ${(from.y + end.y) / 2} ${end.x} ${end.y}`;
+/** Where the hand begins to move something, or where it takes it (`markNudge`). */
+const Mark: React.FC<{ at: At; is?: boolean; end?: 'from' | 'to' }> = ({ at, is = true, end }) => (
+  <span
+    aria-hidden
+    {...markNudge(is, end)}
+    className="lalli-mark"
+    style={{ left: at.x, top: at.y }}
+  />
+);
+
+interface WayProps {
+  from: At;
+  to: At;
+  /** Round him who is thrown, or in an arc over what stands between. */
+  goes?: 'straight' | 'round' | 'over';
+}
+/** A dotted way with an arrow at its end. */
+const Way: React.FC<WayProps> = ({ from, to, goes = 'straight' }) => {
+  const end = goes === 'round' ? { x: to.x - 34, y: to.y + 12 } : to;
+  const middle = { x: (from.x + end.x) / 2, y: (from.y + end.y) / 2 };
+  // Halfway round it has gone half the way to its side, which is still to be on the screen.
+  if (goes === 'round') middle.x = Math.max(2 * 16 - middle.x, Math.min(from.x, to.x) - 190);
+  if (goes === 'over') middle.y = from.y - 52;
+  const d = `M${from.x} ${from.y}Q${middle.x} ${middle.y} ${end.x} ${end.y}`;
   return (
     <svg aria-hidden className="lalli-arrow-way">
       <defs>

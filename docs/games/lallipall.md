@@ -63,6 +63,8 @@ Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a clea
 - 2026-12-29, script: with the new skills, mean share of the crates one throw brings down. Towers like stairs: the hare 95%, the next best 77%. Pairs of towers with a gap between: Krästu 80%, the next 65%. Laid anew: 4-1 to 4-3, 12-1 to 12-3, 13-3, 14-2, 18-2, 18-3, 19-3.
 - 2026-12-30, script: large, Krästu rolled back from the edge of a low island, and turned by himself to a tower four metres beside his way. Now he climbs the edge, and turns seven degrees at most from the first crate on.
 - 2026-12-29, a child: on an older version that a phone had kept, found the friends and chose to be Nunnu and Liisu. The new one has no place to look at them, read about them or throw them.
+- 2026-12-30, the operator: on track 30 it was not clear that Nunnu can be used twice, and the whole of it is to be thought of, not that track alone. By script, on tracks with stones: who stood on one was pale in the row as if used up, the hand showed only another pull, and a friend dragged from a stone threw him instead.
+- 2026-12-30, script: were the same friend allowed on several stones at once, two of Nunnu would be the best way on track 30 and little would change on seven other tracks with two stones. The operator chose moving: there is only one of each.
 - Not seen yet: a child on the map, whether the crates make one come back, whether one aims at a surprise on purpose, and whether an old tablet keeps up.
 
 ## Tried
@@ -73,11 +75,12 @@ Twenty levels of three tracks on a map (`src/games/lallipall/ladder.ts`); a clea
 - On 2026-12-29 a crate that broke stopped him and left those beside it standing, so tracks got harder by it. Now he flies on through it, and those beside it fly along.
 - Until 2026-12-29 the hare kicked him flat through all in line, and Krästu carried up to four crates and threw them at others. Replaced by leaps from tower to tower and by growing, both chosen by the operator: the kick was Nunnu's charge without the wall, and Krästu was best at nothing.
 - Friends as a queue to throw one after another, and a game only of placing friends: not built. The first is too near Angry Birds, the second too far from throwing him.
+- Until 2026-12-30 a friend was placed and taken back from the row alone, and was pale there meanwhile. Now a finger takes them from stone to stone, a throw that leaves crates shows that way, and each has the sign of their skill in the row.
 - In the draft, until 2026-12-29: buttons to the level before and after, a row of crates still to hit, the friends on cards at the top, and two more of him hopping at a win. Replaced by what every such game has: a map with locks, three stars, again and on.
 - Pre-drawn pictures instead of live 3D: rejected, since a falling crate is seen from every side.
 
 ## Next
 
 1. Watch a child on the map. Why: nobody but the operator has played it. Worked, if a child changes the friend after a throw that did not help, aims at a crate with a question mark, and starts another track right after a win.
-2. Say what each friend does where the child chooses one, for who began further on and has not met them all. Why: a head start passes over the level that teaches one. Worked, if a child picks the right friend on the second try at the latest.
+2. See whether the signs in the row tell what each friend does, above all to one who began further on and has not met them all. Why: a head start passes over the level that teaches one, and the signs are ours, not known from other games. Worked, if a child picks the right friend on the second try at the latest.
 3. A page of friends, opened from the map: those the child has met stand there, show what they do and can be thrown. Why: a child looked for just that. Worked, if a child goes there on their own a second time.

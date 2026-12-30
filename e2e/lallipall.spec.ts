@@ -1,7 +1,18 @@
 import { APP_KEY } from '../src/games/appKey';
 import { EMPTY_CLIMB, firstOf, type Climb } from '../src/engine/lallipall';
 import { localDay } from '../src/meta/path';
-import { aims, card, clear, finger, pull, SLOW, throwByKeys, track } from './lalliPlay';
+import {
+  aims,
+  card,
+  carry,
+  clear,
+  finger,
+  middleOf,
+  pull,
+  SLOW,
+  throwByKeys,
+  track,
+} from './lalliPlay';
 import {
   expect,
   feedLater,
@@ -219,6 +230,48 @@ test('the friends, the stones and the card are in reach on every screen', async 
   await clear(page);
   await expect(card(page)).toBeVisible(SLOW);
   await within(page, '.lalli-card button');
+});
+
+test('a friend goes from stone to stone by a finger, and the way there shows after a throw', async ({
+  page,
+}) => {
+  await openGame(page, { ladder: { won: wonTo(29), opened: [1, 2, 3, 4, 5, 6, 7, 8, 9] } });
+  await page.getByRole('button', { name: 'Mängi rada 30' }).click();
+  await aims(page);
+  const nunnu = track(page).locator('[data-friend=nunnu]');
+  const stands = track(page).locator('[data-lift=nunnu]');
+  await nunnu.click();
+  await track(page).getByRole('button', { name: 'Rõngas 1' }).click();
+  await expect(track(page).locator('.lalli-arrow-way')).toHaveCount(0);
+  await throwByKeys(page, -3, -7);
+  await expect(track(page)).toHaveAttribute('data-phase', 'fly', SLOW);
+  await aims(page);
+  await expect(track(page).locator('.lalli-arrow-way')).toBeVisible();
+
+  const from = await middleOf(stands);
+  const to = await middleOf(track(page).locator('.lalli-mark[data-nudge=to]'));
+  // A finger that shakes over the head leaves them where they are.
+  await carry(page, { x: from.x, y: from.y - 30 }, { x: from.x + 12, y: from.y - 30 });
+  await expect(nunnu).toHaveClass(/lalli-placed/);
+  // The camera may still be on its way back, so the place is only near.
+  expect((await middleOf(stands)).x).toBeLessThan(from.x + 30);
+  await carry(page, await middleOf(stands), to);
+  await expect(track(page)).toHaveAttribute('data-phase', 'aim');
+  await expect(track(page).locator('.lalli-arrow-way')).toHaveCount(0);
+  await expect.poll(async () => (await middleOf(stands)).x).toBeGreaterThan(from.x + 60);
+  // One picked in the row takes the place of who is touched on the field.
+  await track(page).locator('[data-friend=ossu]').click();
+  const at = await middleOf(stands);
+  await page.touchscreen.tap(at.x, at.y - 30);
+  await expect(track(page).locator('[data-lift=ossu]')).toBeVisible();
+  await expect(stands).toHaveCount(0);
+  await nunnu.click();
+  await track(page).getByRole('button', { name: 'Rõngas 1' }).click();
+  await expect(stands).toBeVisible();
+  // Let go beside the stones they are back in the row.
+  await carry(page, await middleOf(stands), { x: 40, y: 640 });
+  await expect(stands).toHaveCount(0);
+  await expect(nunnu).not.toHaveClass(/lalli-placed/);
 });
 
 test('by keys alone: from the map through a track to the next', async ({ page }) => {
