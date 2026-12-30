@@ -142,13 +142,14 @@ test('a hand shows the first pull, a finger clears the track, and the card leads
 });
 
 test('a miss puts out a star, and after many the next track opens', async ({ page }) => {
-  await openGame(page);
+  // Some were missed on an earlier day, since every throw is long to wait for without a graphics card.
+  await openGame(page, { ladder: { missed: { 0: 3 } } });
   await page.getByRole('button', { name: 'Mängi rada 1' }).click();
   await aims(page);
   const lit = page.getByTestId('lalli-score').locator('.lalli-lit');
   await expect(lit).toHaveCount(3);
   const on = track(page).getByRole('button', { name: 'Järgmine rada' });
-  for (let miss = 0; miss < 7; miss++) {
+  for (let miss = 0; miss < 4; miss++) {
     await expect(on).toHaveCount(0);
     await beside(page);
     await expect(track(page)).toHaveAttribute('data-phase', 'fly', SLOW);

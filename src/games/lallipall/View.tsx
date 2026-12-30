@@ -38,6 +38,12 @@ interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
   problem: LallipallProblem;
 }
 
+/**
+ * Seconds that one frame may move the game. The physics takes them in ticks, so where frames are slow a throw
+ * keeps its pace instead of being drawn out.
+ */
+const LONGEST = 0.1;
+
 export const LallipallView: React.FC<LallipallViewProps> = ({
   problem,
   onAnswer,
@@ -75,10 +81,14 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
   const heldEnd = usePlaySessionStore((state) => state.heldEnd);
 
   useEffect(fetchCalls, []);
-  useGameLoop(status === 'ready' && !paused && at !== 'map', (dt) => {
-    actRef.current?.onFrame?.(dt);
-    fieldRef.current?.frame(dt);
-  });
+  useGameLoop(
+    status === 'ready' && !paused && at !== 'map',
+    (dt) => {
+      actRef.current?.onFrame?.(dt);
+      fieldRef.current?.frame(dt);
+    },
+    LONGEST,
+  );
 
   const common: OnField = {
     fieldRef,

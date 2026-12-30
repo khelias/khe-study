@@ -8,7 +8,7 @@ import {
   MeshStandardMaterial,
   SRGBColorSpace,
 } from 'three';
-import { clamp } from '../../../../utils/clamp';
+import { RUBBER, sway } from './spring';
 import type { Beast, Dweller } from '../../tracks';
 import { takeBeasts } from '../beastFiles';
 import { SHORE, turnBetween, type Point } from '../measures';
@@ -89,8 +89,7 @@ export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolea
   root.add(inner);
   root.position.set(x, SHORE, z);
   root.rotation.y = -Math.PI / 2;
-  let spring = 0;
-  let speed = 0;
+  const rubber = { at: 0, speed: 0 };
   let swell = 0;
   let nod = 0;
   let spin = 0;
@@ -98,16 +97,15 @@ export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolea
   return {
     root,
     poke: (moment: TrickMoment) => {
-      speed += POKES[moment] ?? 0;
+      rubber.speed += POKES[moment] ?? 0;
     },
     tick: (dt: number, ball: Point, trick: Trick | null, pull: number) => {
       clock += dt;
-      speed += (-spring * 210 - speed * 7) * dt;
-      spring = clamp(spring + speed * dt, -0.4, 0.4);
+      sway(rubber, RUBBER.animal, dt);
       const time = trick?.time ?? 0;
       // With him in its throat the frog shakes now here, now there.
       const full = trick && beast === 'frog' && time > 0.2 && !trick.waits;
-      if (trick?.waits === 'pull') speed += pull * PRESSES * dt;
+      if (trick?.waits === 'pull') rubber.speed += pull * PRESSES * dt;
       swell += ((full ? 0.14 : 0) - swell) * (1 - Math.exp(-dt * 12));
       const wobble = full ? Math.sin(time * 19) * 0.07 : 0;
       const nods = trick && beast === 'moose' && time > 0.22;
@@ -116,7 +114,7 @@ export function makeBeast({ beast, x, z }: Dweller, models: Models, calm: boolea
       const turns = trick && beast === 'hare' ? Math.PI * Math.min(1, time / 0.25) : 0;
       spin += (turns - spin) * (1 - Math.exp(-dt * (trick ? 40 : 5)));
       const breathe = calm ? 0 : Math.sin(clock * 2.4) * 0.018;
-      const down = spring + breathe;
+      const down = rubber.at + breathe;
       inner.scale.set(
         1 + down * 0.6 + swell + wobble,
         1 - down + swell * 0.7 - wobble * 0.6,
