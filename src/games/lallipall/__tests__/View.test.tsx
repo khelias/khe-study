@@ -281,12 +281,21 @@ describe('LallipallView', () => {
       expect(path()?.slots.filter(({ gameId }) => gameId === 'lallipall')).toHaveLength(1);
     });
 
-    it("fills nothing where a parent's focus has the path", async () => {
+    it("fills none of the games a parent's focus asks for", async () => {
       useGameStore.getState().setParentFocus({ kind: 'subject', subject: 'math' });
       await first();
       await until(() => track()?.phase === 'aim');
       await clear();
-      expect(path()?.slots.some(({ done }) => done)).toBe(false);
+      // This game may be dealt as the third of the path, and then the hit fills that place.
+      expect(path()?.slots[0]?.gameId).not.toBe('lallipall');
+      expect(path()?.slots.filter(({ done, gameId }) => done && gameId !== 'lallipall')).toEqual(
+        [],
+      );
+      expect(
+        path()
+          ?.slots.slice(0, 2)
+          .map(({ done }) => done),
+      ).toEqual([false, false]);
     });
 
     it('has a way on after many misses', async () => {
