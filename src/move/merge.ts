@@ -1,4 +1,4 @@
-import { joinClimbs } from '../engine/lallipall';
+import { joinClimbs, type Climb } from '../engine/lallipall';
 import { APP_KEY, LOCALE_KEY } from '../games/appKey';
 import type { LearnerProfile } from '../learner';
 import { savedState, useGameStore, type SavedState } from '../stores/gameStore';
@@ -28,9 +28,21 @@ function isUntouched(learner: LearnerProfile): boolean {
   );
 }
 
+const afterFirst = (tracks: Climb['won']) =>
+  Object.fromEntries(Object.entries(tracks).filter(([at]) => at !== '0'));
+
+/** Has done no more than the first throw, which comes before the old progress is fetched. */
+const hasOnlyThrown = (learner: LearnerProfile): boolean => {
+  const { won, missed } = learner.ladder;
+  const ladder = { ...learner.ladder, won: afterFirst(won), missed: afterFirst(missed) };
+  return isUntouched({ ...learner, ladder });
+};
+
 /**
  * Two devices' saves as one, learner by learner: the same learner is kept once, as the one with more
- * rounds played but with the map of Lallipall from both, and an untouched default learner gives way. Merging the same save again changes nothing.
+ * rounds played but with the map of Lallipall from both, and an untouched default learner gives way. So does
+ * one who has only thrown, to someone who has played, where nobody here has done more. Merging the same
+ * save again changes nothing.
  */
 export function mergeSaves(here: SavedState, arriving: SavedState): SavedState {
   const byId = new Map(here.learners.map((learner) => [learner.id, learner]));
@@ -45,10 +57,16 @@ export function mergeSaves(here: SavedState, arriving: SavedState): SavedState {
     byId.set(learner.id, { ...more, ladder: joinClimbs(more.ladder, less.ladder) });
   }
   const all = [...byId.values()];
-  const touched = all.filter((learner) => !isUntouched(learner));
+  const arrives = new Set(arriving.learners.map(({ id }) => id));
+  const isNewDevice =
+    here.learners.every(isUntouched) ||
+    (here.learners.every(hasOnlyThrown) && !arriving.learners.every(isUntouched));
+  const touched = all.filter(
+    (learner) => !isUntouched(learner) && (!isNewDevice || arrives.has(learner.id)),
+  );
   const learners = touched.length > 0 ? touched : all.slice(0, 1);
   // A device nobody has played on takes the arriving settings.
-  const base = here.learners.every(isUntouched) ? arriving : here;
+  const base = isNewDevice ? arriving : here;
   const find = (id: string) => learners.find((learner) => learner.id === id);
   const active = find(base.activeLearnerId) ?? find(arriving.activeLearnerId) ?? learners[0]!;
   return {

@@ -67,13 +67,12 @@ export const InstallRow: React.FC = () => {
   if (!way) return null;
 
   const press = () => {
-    if (way === 'ask') return void askToInstall();
     // The installed app cannot fetch what is still at the old address, so it is brought here first.
-    if (way === 'safari') {
-      sessionStorage.setItem(OPEN_KEY, '1');
-      if (leaveForOldProgress()) return;
-    }
-    setOpen(true);
+    sessionStorage.setItem(OPEN_KEY, '1');
+    if (leaveForOldProgress()) return;
+    if (way !== 'ask') return setOpen(true);
+    sessionStorage.removeItem(OPEN_KEY);
+    void askToInstall();
   };
   const close = () => {
     sessionStorage.removeItem(OPEN_KEY);

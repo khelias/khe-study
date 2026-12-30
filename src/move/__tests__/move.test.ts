@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { APP_KEY } from '../../games/data';
 import { EMPTY_CLIMB } from '../../engine/lallipall';
+import { STAGE } from '../../learner/schoolStage';
 import { createActiveLearnerProfile } from '../../stores/gameStoreHelpers';
 import { useGameStore, type SavedState } from '../../stores/gameStore';
 import { copyableSave, mergeSaves, takePasted } from '../merge';
@@ -26,6 +27,14 @@ function save(learners: ReturnType<typeof learner>[], rest: Partial<SavedState> 
     parentPin: null,
     ...rest,
   };
+}
+
+/** The learner a device makes, after the first throw: it has cleared one track, and said its class. */
+function thrower(id: string, track = 0) {
+  const one = learner(id, 1, 'Learner');
+  one.ladder = { ...EMPTY_CLIMB, won: { [track]: 3 }, missed: { [track]: 2 } };
+  one.schoolStage = STAGE.reader;
+  return one;
 }
 
 const names = (state: SavedState) =>
@@ -63,6 +72,24 @@ describe('mergeSaves', () => {
   it('lets a learner that only opened a game give way', () => {
     const here = save([learner('x', 1, 'Learner')]);
     expect(names(mergeSaves(here, save([learner('a', 3)])))).toEqual(['a:3']);
+  });
+
+  it('lets the first throw of a child who is new here give way, but no track after it', () => {
+    const arriving = save([learner('a', 3)]);
+    const merged = mergeSaves(save([thrower('x')]), arriving);
+    expect(names(merged)).toEqual(['a:3']);
+    expect(merged.activeLearnerId).toBe('a');
+    expect(names(mergeSaves(save([thrower('x', 1)]), arriving))).toEqual(['x:1', 'a:3']);
+  });
+
+  it('keeps the first throw where nobody has done more, and on a device others play on', () => {
+    const empty = save([learner('y', 0, 'Learner')]);
+    expect(names(mergeSaves(save([thrower('x')]), empty))).toEqual(['x:1']);
+    expect(names(mergeSaves(empty, save([thrower('x')])))).toEqual(['x:1']);
+    const shared = save([thrower('x'), learner('b', 20)]);
+    const merged = mergeSaves(shared, save([learner('a', 3)]));
+    expect(names(merged)).toEqual(['x:1', 'b:20', 'a:3']);
+    expect(merged.activeLearnerId).toBe('x');
   });
 
   it('keeps the settings of a device that has been played on', () => {
@@ -130,6 +157,9 @@ describe('copyableSave', () => {
     useGameStore.getState().resetGame();
     useGameStore.setState(save([learner('x', 0, 'Learner')]));
     expect(copyableSave()).toBeNull();
+
+    useGameStore.setState(save([thrower('x')]));
+    expect(copyableSave()).not.toBeNull();
 
     useGameStore.setState(save([learner('a', 3)]));
     const copied = copyableSave()!;

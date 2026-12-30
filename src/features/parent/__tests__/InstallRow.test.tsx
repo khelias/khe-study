@@ -115,6 +115,18 @@ describe('InstallRow', () => {
     );
   });
 
+  it("fetches what is at the old address before Chrome's question too", async () => {
+    vi.doMock('../../../move/detour', () => ({ leaveForOldProgress: () => true }));
+    await show({ coarse: true });
+    vi.doUnmock('../../../move/detour');
+    const prompt = vi.fn(() => Promise.resolve({ outcome: 'accepted' }));
+    act(
+      () => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })),
+    );
+    fireEvent.click(row()!);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
   it('has the steps open after the trip to the old address', async () => {
     vi.doMock('../../../move/detour', () => ({ leaveForOldProgress: () => true }));
     await show({ standalone: false, touch: 5, coarse: true });

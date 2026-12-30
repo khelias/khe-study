@@ -3,6 +3,7 @@ import { ASKED_KEY } from '../src/move/arrival';
 import { SITE_DESCRIPTION } from '../src/site';
 import { GAME_STORE_VERSION } from '../src/stores/gameStoreMigration';
 import { expect, learnerProfile, test, type Page } from './fixtures';
+import { card, clear, SLOW } from './lalliPlay';
 import { NEW_ORIGIN, OLD_ORIGIN } from './offline-paths';
 
 /** The move to lallipall.ee: progress follows from the old address, and nothing is lost on the way. */
@@ -93,13 +94,48 @@ test('with no save, the first press fetches from the old address, once', async (
   expect(visits.count).toBe(1);
 });
 
-test('progress that comes with the first press takes the place of the first throw', async ({
+/** What a child who is new here does before any other game. */
+async function throwFirst(page: Page): Promise<void> {
+  await page.getByTestId('start-play').click({ force: true });
+  await clear(page);
+  await card(page).getByRole('button', { name: 'Edasi' }).click(SLOW);
+  await page.getByRole('button', { name: '1. klassis' }).click();
+  await expect(page.getByTestId('stage-question')).toHaveCount(0);
+}
+
+test('the first throw stays on the page, and the next game brings the progress in its place', async ({
   page,
 }) => {
+  test.slow();
   await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5)]));
   await page.goto(`${NEW_ORIGIN}/`);
+  const visits = oldVisits(page);
+  // A page loaded anew would be silent on an iPhone, where a pull is no tap.
+  await page.evaluate(() => Object.assign(window, { tapped: true }));
+  await throwFirst(page);
+  expect(await page.evaluate(() => 'tapped' in window)).toBe(true);
+  expect(visits.count).toBe(0);
+
+  await page.getByRole('link', { name: 'Kõik mängud' }).click();
+  await pressGame(page);
+  expect(visits.count).toBe(1);
+  await expect.poll(() => here(page)).toEqual(['Mari']);
+});
+
+test('the address of a first throw that is over brings the progress too', async ({ page }) => {
+  test.slow();
+  await seedAt(page, OLD_ORIGIN, stored([learner('Mari', 5)]));
+  await page.goto(`${NEW_ORIGIN}/`);
+  const visits = oldVisits(page);
   await page.getByTestId('start-play').click({ force: true });
-  await expect(page.getByTestId('lalli-map')).toBeVisible({ timeout: 45_000 });
+  await clear(page);
+  await expect(card(page)).toBeVisible(SLOW);
+  await page.goBack();
+  await expect(page.getByTestId('stage-question')).toBeVisible();
+  await page.goForward();
+  await expect.poll(() => visits.count).toBe(1);
+  await arrived(page);
+  await expect(page.getByTestId('lalli-map')).toBeVisible(SLOW);
   expect(await here(page)).toEqual(['Mari']);
 });
 

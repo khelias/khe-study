@@ -6,7 +6,9 @@ import { GameScreen } from '../gameplay/GameScreen';
 import { GameResultScreen } from '../gameplay/GameResultScreen';
 import { slugToGameId, isValidGameSlug } from '../../utils/gameSlug';
 import { GAME_CONFIG, getMechanicIdForGame } from '../../games/data';
+import { FIRST_PARAM } from '../../games/firstGame';
 import { hasEndless } from '../../games/registry';
+import { isNewHere } from '../../meta/newHere';
 import { parsePathSlot } from '../../meta/path';
 import { setDocumentTitle } from '../../i18n';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -26,6 +28,7 @@ export const GameRoute: React.FC = () => {
   const [searchParams] = useSearchParams();
   const pathSlot = parsePathSlot(searchParams.get('path'));
   const wantsEndless = searchParams.has('endless');
+  const isFirstThrow = searchParams.has(FIRST_PARAM);
   const klass = searchParams.get(CLASS_PARAM);
   const gameState = usePlaySessionStore((state) => state.gameState);
   const startGame = usePlaySessionStore((state) => state.startGame);
@@ -46,6 +49,8 @@ export const GameRoute: React.FC = () => {
   // Start once per visit, so reaching round_over does not restart the game; a new game or another
   // round of the path starts again.
   const startedRef = useRef<string | null>(null);
+  /** The visit that was a first throw as it began, which it stays once that is won. */
+  const staysRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Validate the game slug
@@ -63,8 +68,11 @@ export const GameRoute: React.FC = () => {
       return;
     }
 
+    // The trip loads the page anew, and an iPhone then keeps it silent until a tap, which the first throw is not.
+    if (isFirstThrow && isNewHere(useGameStore.getState().activeLearnerProfile))
+      staysRef.current = key;
     // Not on the page's own load, or a search robot would be sent away too.
-    if (key !== 'default' && leaveForOldProgress()) return;
+    if (key !== 'default' && staysRef.current !== key && leaveForOldProgress()) return;
 
     // Start the game only once per route visit
     const endless = wantsEndless && hasEndless(gameId);
@@ -94,6 +102,7 @@ export const GameRoute: React.FC = () => {
     recordGameStart,
     pathSlot,
     wantsEndless,
+    isFirstThrow,
     klass,
     key,
   ]);
