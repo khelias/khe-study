@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import '../../../curriculum';
+import { getPackItemsForLocale } from '../../../curriculum';
+import type { VocabularyWord } from '../../../curriculum/packs/language/types';
+import { LANGUAGE_VOCABULARY_SKILL } from '../../../curriculum/skills/language';
 import { pairsAt } from '../../../engine/magpieMemory';
 import { createRng } from '../../../engine/rng';
 import { setLocale } from '../../../i18n';
@@ -56,13 +58,32 @@ describe('what lies under the heaps of sums', () => {
 describe('what lies under the heaps of words', () => {
   afterEach(() => setLocale('et'));
 
-  it.each(['et', 'en'] as const)('is a word in two languages from level 16 on (%s)', (locale) => {
-    setLocale(locale);
+  it('is a word in two languages from level 16 on in Estonian', () => {
+    setLocale('et');
     for (const seed of SEEDS)
       for (const board of generatePicturePairs(16, createRng(seed)).boards) {
         expect(board).toHaveLength(20);
         expect(board.every(({ kind }) => kind === 'text')).toBe(true);
         expect(new Set(board.map(({ text }) => text)).size).toBe(20);
       }
+  });
+
+  it('stays a picture and its own English word in English', () => {
+    const pictureOf = new Map(
+      getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, 'en').map(
+        ({ w, e }) => [w, e] as const,
+      ),
+    );
+    setLocale('en');
+    for (const level of [15, 16, 20])
+      for (const seed of SEEDS)
+        for (const board of generatePicturePairs(level, createRng(seed)).boards)
+          for (const pair of new Set(board.map(({ pair }) => pair))) {
+            const faces = board.filter((face) => face.pair === pair);
+            const word = faces.find(({ kind }) => kind === 'text');
+            const picture = faces.find(({ kind }) => kind === 'picture');
+            expect(word && picture, String(level)).toBeTruthy();
+            expect(picture?.text).toBe(pictureOf.get(word?.text ?? ''));
+          }
   });
 });

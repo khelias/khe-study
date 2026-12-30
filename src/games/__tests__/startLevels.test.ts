@@ -118,12 +118,17 @@ describe('where a child begins', () => {
   it('has the same news in both languages, for games there are, in the order of levels', () => {
     // Their words are of the language, and so are their levels.
     const byLanguage = ['word_builder', 'syllable_builder'];
+    // Only in Estonian does a word meet the same word in the other language.
+    const estonianOnly: Record<string, string> = { picture_pairs: '16' };
     const shape = (news: object) =>
       Object.entries(news).map(([id, byLevel]) => [
         id,
-        byLanguage.includes(id) ? null : Object.keys(byLevel as object),
+        byLanguage.includes(id)
+          ? null
+          : Object.keys(byLevel as object).filter((level) => estonianOnly[id] !== level),
       ]);
     expect(shape(en.news)).toEqual(shape(et.news));
+    expect(Object.keys(et.news.picture_pairs)).toContain('16');
     const games = Object.keys(GAME_CONFIG);
     const known = new Set([...games, ...games.map(getMechanicIdForGame)]);
     for (const [id = ''] of shape(et.news)) expect(known).toContain(String(id).split(':')[0]);
