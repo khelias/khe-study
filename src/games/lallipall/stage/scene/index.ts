@@ -45,6 +45,7 @@ import { makePlaces } from './places';
 import { addShore, addStand, addWall, crateGeometry, crateWood, makeBouncer } from './things';
 import { makeTrail, makeWay } from './way';
 import { COVERS, makeGear, makeStander } from './gear';
+import { RUBBER, sway } from './spring';
 
 /** How he feels while he waits. */
 export type Mood = 'waits' | 'joy' | 'sad' | 'curious';
@@ -218,8 +219,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
   /** How long a frame took before the last step down. */
   let slower: number | null = null;
   let time = 0;
-  let squash = 0;
-  let squashing = 0;
+  const rubber = { at: 0, speed: 0 };
   let rolled = 0;
   let hat: Group | null = null;
   let blades: Object3D | null = null;
@@ -483,8 +483,8 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
 
     // A spring for the rubber in him.
     const pull = aim ? aim.pull * 0.24 : 0;
-    squashing += ((pull - squash) * 260 - squashing * 11) * dt;
-    squash = clamp(squash + squashing * dt, -0.3, 0.42);
+    sway(rubber, RUBBER.his, dt, pull);
+    const squash = rubber.at;
     const rests = where === 'home' || where === 'face';
     const breathe = rests && !aim && !calm ? Math.sin(time * 3) * 0.014 : 0;
     const wide = (1 + squash * 0.5 - breathe) * much;
@@ -631,15 +631,15 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
       const ice = place === 'ice';
       switch (event.what) {
         case 'bounce':
-          squashing = clamp(event.hit, 2, 12);
+          rubber.speed = clamp(event.hit, 2, 12);
           break;
         case 'boing':
-          squashing = 12;
+          rubber.speed = 12;
           bouncers[event.bouncer]!.since = 0;
           break;
         case 'slam':
           if (!calm) eye.bump(Math.min(0.5, event.hit * 0.03));
-          squashing = event.hit * 0.6;
+          rubber.speed = event.hit * 0.6;
           break;
         case 'splash':
           bits.splash(event.x, event.z, event.size, ice);
@@ -663,7 +663,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
           if (!calm) eye.bump(0.15);
           break;
         case 'jump':
-          squashing = -10;
+          rubber.speed = -10;
           break;
         case 'smash': {
           const wall = sim!.track.walls[event.wall]!;
@@ -679,17 +679,17 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
           break;
         case 'charge':
         case 'dart':
-          squashing = -11;
+          rubber.speed = -11;
           for (let i = 0; i < 10; i++) bits.air(lalli.root.position);
           break;
         case 'shake':
-          squashing = 12;
+          rubber.speed = 12;
           break;
         case 'trick':
           beasts[event.beast]!.poke(event.moment);
-          if (event.moment === 'belly') squashing = 12;
-          else if (event.moment === 'juggle') squashing = 5;
-          else if (['burst', 'toss', 'push', 'kick'].includes(event.moment)) squashing = -11;
+          if (event.moment === 'belly') rubber.speed = 12;
+          else if (event.moment === 'juggle') rubber.speed = 5;
+          else if (['burst', 'toss', 'push', 'kick'].includes(event.moment)) rubber.speed = -11;
           break;
       }
     },
@@ -764,7 +764,7 @@ export async function createScene(canvas: HTMLCanvasElement, calm: boolean): Pro
     },
     jumper: (color) => lalli.wear(color ?? OLIVE),
     bounce: () => {
-      squashing = 8;
+      rubber.speed = 8;
     },
     feast: (best) => feast.join(place, best),
     expect: (who) => {

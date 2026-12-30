@@ -13,7 +13,7 @@ import type { Spot } from '../../tracks';
 import { RADIUS as R, SHORE, turnBetween, type Point } from '../measures';
 import type { Trick } from '../tricks';
 import { clay, joined, put } from './clay';
-import { clamp } from '../../../../utils/clamp';
+import { RUBBER, sway } from './spring';
 import { makeFriend, spreadHair } from './friends';
 
 const helmet = (): Group => {
@@ -82,8 +82,7 @@ export function makeStander(who: Friend, calm: boolean) {
   const root = new Group();
   root.add(one.root);
   root.rotation.y = -Math.PI / 2;
-  let spring = 0;
-  let speed = 0;
+  const rubber = { at: 0, speed: 0 };
   let clock = 0;
   return {
     root,
@@ -92,14 +91,13 @@ export function makeStander(who: Friend, calm: boolean) {
       clock = x + z;
     },
     poke: () => {
-      speed -= 5;
+      rubber.speed -= 5;
     },
     tick: (dt: number, ball: Point, trick: Trick | null) => {
       clock += dt;
-      if (trick && trick.time > 0.12 && trick.time < 0.3) speed += 60 * dt;
-      speed += (-spring * 190 - speed * 8) * dt;
-      spring = clamp(spring + speed * dt, -0.4, 0.45);
-      const down = spring + (calm ? 0 : Math.sin(clock * 2.6) * 0.02);
+      if (trick && trick.time > 0.12 && trick.time < 0.3) rubber.speed += 60 * dt;
+      sway(rubber, RUBBER.friend, dt);
+      const down = rubber.at + (calm ? 0 : Math.sin(clock * 2.6) * 0.02);
       one.root.scale.set(1 + down * 0.5, 1 - down, 1 + down * 0.5);
       one.root.position.y =
         -R * down + (calm || trick ? 0 : Math.max(0, Math.sin(clock * 1.5) - 0.9) * 3);
