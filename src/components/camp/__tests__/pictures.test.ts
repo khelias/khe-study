@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { CAMP_ANIMALS, CAMP_PLACES, CAMPS, createCamps, type CampThing } from '../../../meta/camps';
-import { GUESTS_A_CAMP, NO_GUESTS } from '../../../meta/guests';
+import {
+  CAMP_ANIMALS,
+  CAMP_PLACES,
+  CAMPS,
+  createCamps,
+  type CampAnimal,
+  type CampThing,
+} from '../../../meta/camps';
+import { eatenBy, type Diner } from '../../../meta/food';
+import { GUESTS, GUESTS_A_CAMP, NO_GUESTS } from '../../../meta/guests';
+import { animalBox, eatingOf } from '../../animals/pictures';
+import meals from '../art/meals.json';
 import { CAMP_KEEP } from '../../scenes/fit';
-import { cardUrl, LEGS, mapLayer, sceneUrl, STOPS, thingLayers } from '../pictures';
+import { cardUrl, LEGS, LIVING, mapLayer, sceneUrl, STOPS, thingLayers } from '../pictures';
 import { siteOf, STANDS, wideOf } from '../sites';
 
 describe('the camps have every picture the rules name', () => {
@@ -43,7 +53,7 @@ describe('the camps have every picture the rules name', () => {
     for (const { x, y } of [...all, ...STANDS]) {
       expect(x).toBeGreaterThan(0);
       expect(x).toBeLessThan(780);
-      // The row before them is for Lallipall, the food and the one who eats.
+      // The row before them is for Lallipall and the basket.
       expect(y).toBeLessThan(600);
     }
   });
@@ -62,5 +72,22 @@ describe('the camps have every picture the rules name', () => {
     expect(STOPS).toHaveLength(CAMP_PLACES.length);
     expect(LEGS).toHaveLength(CAMP_PLACES.length - 1);
     for (const leg of LEGS) expect(leg.length).toBeGreaterThan(1);
+  });
+
+  it('everybody who is given something to eat has a picture of it, and its food a place there', () => {
+    const everybody: Diner[] = ['squirrel', ...CAMP_ANIMALS, ...GUESTS];
+    for (const who of everybody.filter((one) => eatenBy(one).length > 0)) {
+      const name = who === 'squirrel' ? 'squirrel-right' : (LIVING[who as CampAnimal]?.name ?? who);
+      const eats = eatingOf(name);
+      expect(eats, who).not.toBeNull();
+      expect(animalBox(eats!)[4], who).toBe(12);
+      const place = (meals as Record<string, { at: number[]; held: boolean }>)[name];
+      expect(place?.at, who).toHaveLength(2);
+      // Before it, on the side it looks to, and in reach.
+      expect(place!.at[0]! * (name.endsWith('right') ? 1 : -1), who).toBeGreaterThan(0);
+      expect(Math.abs(place!.at[0]!), who).toBeLessThan(90);
+      if (place!.held) expect(place!.at[1], who).toBeLessThan(-10);
+      else expect(place!.at[1], who).toBeGreaterThan(0);
+    }
   });
 });

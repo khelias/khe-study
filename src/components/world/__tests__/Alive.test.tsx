@@ -83,6 +83,29 @@ describe('Alive', () => {
     expect(frameOf(container)).toBe('1');
   });
 
+  it('goes on with its own act until its next picture is there', async () => {
+    const rests = { url: 'bear.avif', strip: { frames: 24, columns: 6 } };
+    const eats = { url: 'bear-eat.avif', strip: { frames: 12, columns: 6 } };
+    const { container, rerender } = render(<Alive {...rests} act="stand" />);
+    rerender(<Alive {...eats} act="meal" />);
+    // The meal's frames would be somebody looking round in this one.
+    pass(280);
+    expect(frameOf(container)).toBe('0');
+    await decoded();
+    expect(container.innerHTML).toContain('bear-eat');
+    pass(280);
+    expect(frameOf(container)).toBe('3');
+    // And one that sings has no such frames in the picture of the meal.
+    rerender(<Alive {...rests} act="sing" />);
+    pass(200);
+    expect(Number(frameOf(container))).toBeLessThan(12);
+    expect(container.innerHTML).toContain('bear-eat');
+    await decoded();
+    pass(200);
+    expect(container.innerHTML).not.toContain('bear-eat');
+    expect(frameOf(container)).toBe('13');
+  });
+
   describe('one that goes', () => {
     const rests = { url: 'fox.avif', strip: { frames: 24, columns: 6 } };
     const walks = {

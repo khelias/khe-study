@@ -346,30 +346,170 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('stage-question')).toBeNull();
   });
 
-  it('has the food a game brought, and an animal eats only what is its own', () => {
-    vi.useFakeTimers();
-    setCamps({ things: { ...createCamps().things, summer: ['seats', 'flowers'] } });
-    setLearner({ food: ['berries', 'grass'] });
-    renderHome();
-    const food = () => screen.queryAllByTestId('camp-food').map((one) => one.dataset.food);
-    const touch = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-    expect(screen.getByText('Tõime süüa! Kes mida sööb?')).toBeInTheDocument();
-    // One at a time, so that the camp stays clear.
-    expect(food()).toEqual(['berries']);
+  describe('with food from a game', () => {
+    /** Each flight is over at once. */
+    beforeEach(() => {
+      vi.useFakeTimers();
+      setLearnerMeta({ movesShown: [] });
+      Element.prototype.animate = vi.fn(() => {
+        const flight = { onfinish: null as (() => void) | null, cancel: vi.fn() };
+        setTimeout(() => flight.onfinish?.(), 10);
+        return flight as unknown as Animation;
+      });
+      setCamps({ things: { ...createCamps().things, summer: ['seats', 'flowers'] } });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      Reflect.deleteProperty(Element.prototype, 'animate');
+    });
+    const pass = async (ms: number) => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    };
+    const basket = () => screen.queryAllByTestId('feast-food').map((one) => one.dataset.food);
+    const line = () => screen.getByRole('status').textContent;
+    const give = async (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      await pass(50);
+    };
+    /** It eats, and then it calls. */
+    const meal = async () => {
+      await pass(4000);
+      await pass(1600);
+    };
+    const stored = () => useGameStore.getState().activeLearnerProfile.food;
 
-    touch('marju');
-    touch('Karu');
-    expect(screen.getByText('Nämm, kui hea!')).toBeInTheDocument();
-    expect(food()).toEqual([]);
-    expect(useGameStore.getState().activeLearnerProfile.food).toEqual(['grass']);
-    // It comes, eats, calls and goes back, each step after the other.
-    for (let step = 0; step < 5; step++) act(() => void vi.advanceTimersByTime(1600));
-    expect(food()).toEqual(['grass']);
+    it('one at a time asks, a wrong one is shown what it wants, and then the games are back', async () => {
+      setLearner({ food: ['berries', 'grass'] });
+      renderHome();
+      await pass(50);
+      expect(screen.queryByTestId('path-tray')).toBeNull();
+      expect(basket()).toEqual(['berries', 'grass']);
+      expect(line()).toBe('Mida orav sööb?');
+      expect(screen.getByTestId('camp-asks').querySelector('img')).not.toBeNull();
 
-    touch('rohtu');
-    touch('Orav');
-    expect(screen.getByText('Orav ei söö rohtu. Kes sööb?')).toBeInTheDocument();
-    expect(food()).toEqual(['grass']);
-    vi.useRealTimers();
+      await give('rohtu');
+      expect(line()).toBe('Orav ei söö rohtu.');
+      expect(stored()).toEqual(['berries', 'grass']);
+      await pass(5000);
+      expect(line()).toBe('Mida orav sööb?');
+
+      await give('marju');
+      expect(line()).toBe('Nämm, kui hea!');
+      expect(screen.queryByTestId('camp-asks')).toBeNull();
+      expect(stored()).toEqual(['grass']);
+      await meal();
+      expect(line()).toBe('Mida karu sööb?');
+      await give('rohtu');
+      expect(stored()).toEqual([]);
+      await meal();
+      expect(line()).toBe('Kõhud on täis!');
+      await pass(2500);
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
+      expect(useGameStore.getState().activeLearnerProfile.meta.movesShown).toContain('camp-food');
+    });
+
+    it('shows what is wanted only after a wrong one, once the child has done it before', async () => {
+      setLearnerMeta({ movesShown: ['camp-food'] });
+      setLearner({ food: ['berries', 'grass'] });
+      renderHome();
+      await pass(50);
+      expect(screen.getByTestId('camp-asks')).toHaveTextContent('?');
+      await give('rohtu');
+      await pass(50);
+      expect(screen.getByTestId('camp-asks').querySelector('img')).not.toBeNull();
+    });
+
+    it('put away, the basket waits beside Lallipall until it is touched or something new has come', async () => {
+      setLearner({ food: ['berries'] });
+      const { unmount } = renderHome();
+      await pass(50);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
+      unmount();
+      const again = renderHome();
+      await pass(50);
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Toidukorv' }));
+      expect(basket()).toEqual(['berries']);
+      fireEvent.click(screen.getByRole('button', { name: 'Söödan hiljem' }));
+      again.unmount();
+      setLearner({ food: ['berries', 'grass'] });
+      renderHome();
+      await pass(50);
+      expect(basket()).toEqual(['berries', 'grass']);
+    });
+
+    it('says that one is full when it has eaten all of it, and lets it eat in peace', async () => {
+      setCamps({ things: createCamps().things });
+      setLearner({ food: ['berries', 'nut'] });
+      renderHome();
+      await pass(50);
+      await give('marju');
+      const squirrel = document.querySelector('[data-camp-touch="squirrel"]')!;
+      fireEvent.click(squirrel);
+      expect(document.querySelector('.camp-hops.rider-sings')).toBeNull();
+      await meal();
+      fireEvent.click(document.querySelector('[data-food="nut"][data-testid="feast-food"]')!);
+      await pass(50);
+      await meal();
+      expect(line()).toBe('Kõht on täis!');
+    });
+
+    it('is over at once when it is put away while somebody eats', async () => {
+      setLearner({ food: ['berries', 'grass'] });
+      renderHome();
+      await pass(50);
+      await give('marju');
+      expect(line()).toBe('Nämm, kui hea!');
+      fireEvent.click(screen.getByRole('button', { name: 'Söödan hiljem' }));
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
+      await meal();
+      expect(screen.getByTestId('path-tray')).toBeInTheDocument();
+      expect(stored()).toEqual(['grass']);
+      const shown = () => useGameStore.getState().activeLearnerProfile.meta.movesShown;
+      expect(shown()).not.toContain('camp-food');
+      fireEvent.click(screen.getByRole('button', { name: 'Toidukorv' }));
+      expect(basket()).toEqual(['grass']);
+      await give('rohtu');
+      fireEvent.click(screen.getByRole('button', { name: 'Söödan hiljem' }));
+      expect(shown()).toContain('camp-food');
+    });
+
+    it('is put away for one learner only, and nothing else asks meanwhile', async () => {
+      setLearner({ food: ['berries'] });
+      renderHome();
+      await pass(50);
+      expect(document.querySelector('[data-home-asks]')).not.toBeNull();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(document.querySelector('[data-home-asks]')).toBeNull();
+      const store = useGameStore.getState();
+      act(() => {
+        store.setActiveLearner(store.addLearner({ displayName: 'Mari', schoolStage: 2 }));
+        setCamps({ things: { ...createCamps().things, summer: ['seats', 'flowers'] } });
+        setLearner({ food: ['berries'] });
+      });
+      await pass(50);
+      expect(basket()).toEqual(['berries']);
+    });
+
+    it('waits for the question about school', async () => {
+      setLearner({ food: ['berries'], schoolStage: undefined });
+      renderHome();
+      await pass(50);
+      expect(screen.getByTestId('stage-question')).toBeInTheDocument();
+      expect(basket()).toEqual([]);
+      act(() => setLearner({ schoolStage: 1 }));
+      await pass(50);
+      expect(basket()).toEqual(['berries']);
+    });
+
+    it('waits while home asks for something else', async () => {
+      setLearner({ food: ['berries'] });
+      setCamps({ things: { ...createCamps().things, summer: ['seats'] }, owed: 1 });
+      renderHome();
+      await pass(50);
+      expect(screen.getByTestId('camp-pick')).toBeInTheDocument();
+      expect(screen.queryByTestId('feast-food')).toBeNull();
+    });
   });
 });

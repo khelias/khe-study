@@ -12,6 +12,7 @@ import {
   frameAt,
   goesBy,
   goingAt,
+  heldAt,
   isHeld,
   risingAt,
   stridesOf,
@@ -58,11 +59,12 @@ function join(turn: Turn): () => void {
 interface Picture {
   url: string;
   strip: Strip;
+  /** What it does in this picture: while the next one is on its way, the old one goes on with its own. */
+  act?: Act;
   style?: React.CSSProperties;
 }
 
 interface AliveProps extends Picture {
-  act?: Act;
   /** When it changes, the act begins anew. */
   again?: number | undefined;
   className?: string;
@@ -123,18 +125,12 @@ function useNext(next: Picture, calm: boolean) {
   return { ...picture, leaves: leaves && shown.url !== url, sat };
 }
 
-export const Alive: React.FC<AliveProps> = ({
-  act = 'idle',
-  again,
-  className = '',
-  onAnimationEnd,
-  ...next
-}) => {
+export const Alive: React.FC<AliveProps> = ({ again, className = '', onAnimationEnd, ...next }) => {
   const cell = useRef<HTMLSpanElement>(null);
   const [seed] = useState(() => ++pieces);
   const held = useHeld();
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const { url, strip, style, leaves, rose, sat } = useNext(next, calm);
+  const { url, strip, act = 'idle', style, leaves, rose, sat } = useNext(next, calm);
   const walks = goesBy(strip);
   const goes = walks && !calm && (leaves || act !== 'stand');
   const still = held || calm || (isHeld(act) && !goes);
@@ -178,7 +174,11 @@ export const Alive: React.FC<AliveProps> = ({
       return goingAt(strip, way.own, way.strides);
     };
     const frame = (ms: number) =>
-      goes ? go(ms) : frameAt(strip, calm && !isHeld(act) ? 'stand' : act, seed, timeRef.current);
+      goes
+        ? go(ms)
+        : calm && !isHeld(act)
+          ? heldAt(strip, act)
+          : frameAt(strip, act, seed, timeRef.current);
     show(frame(0) ?? 0);
     if (still) return;
     return join((ms) => {

@@ -8,7 +8,16 @@ import { Pan, PanContext } from './pan';
 import arrivalUrl from './arrival.webp';
 import { CAMP_PLACES, type CampPlace } from '../../meta/camps';
 import { sceneUrl } from '../camp/pictures';
-import { ARRIVAL_KEEP, CAMP_KEEP, fitScene, MAP_KEEP, SCENE, type Keep } from './fit';
+import {
+  ARRIVAL_KEEP,
+  CAMP_KEEP,
+  fitScene,
+  MAP_KEEP,
+  NEAR,
+  nearFrom,
+  SCENE,
+  type Keep,
+} from './fit';
 import { Thing } from '../pictures/Thing';
 
 type SceneName = CampPlace | 'map' | 'arrival';
@@ -39,6 +48,8 @@ interface SceneProps {
   wide?: number;
   /** Something new is there: the scene goes to it. */
   look?: number | null;
+  /** Who the child is with now: it is seen from nearer, and the scene stays by it. */
+  close?: { x: number; y: number } | null;
   /** Placed in the scene's own units. */
   children?: React.ReactNode;
   /** What lies over the scene in pixels, but beside a point of it. */
@@ -57,6 +68,7 @@ export const Scene: React.FC<SceneProps> = ({
   clear = false,
   wide = SCENE.phone,
   look = null,
+  close = null,
   children,
   over,
 }) => {
@@ -116,36 +128,61 @@ export const Scene: React.FC<SceneProps> = ({
     if (look !== null) pan.go(look - SCENE.phone / 2);
   }, [pan, look]);
   const finger = useRef<{ id: number; x: number; y: number; has: boolean } | null>(null);
+  const nearer = useRef<HTMLDivElement>(null);
+  /** Where the scene was before somebody was seen from nearer. */
+  const before = useRef<number | null>(null);
+  const [closeX, closeY] = [close?.x, close?.y];
+  useLayoutEffect(() => {
+    const layer = nearer.current;
+    if (!layer) return;
+    if (closeX === undefined || closeY === undefined) {
+      layer.style.scale = '';
+      if (before.current !== null) pan.go(before.current);
+      before.current = null;
+      return;
+    }
+    // A finger on the scene is not heard from here on, nor when it is lifted.
+    finger.current = null;
+    // Coming near, the scene grows about one point; from one to the next that point moves.
+    layer.style.transitionProperty = before.current === null ? 'scale' : '';
+    before.current ??= pan.at;
+    const at = pan.reach(closeX - SCENE.phone / 2);
+    pan.go(at);
+    const from = nearFrom({ x: closeX, y: closeY }, at, box);
+    layer.style.transformOrigin = `${from.x}px ${from.y}px`;
+    layer.style.scale = String(NEAR);
+  }, [pan, closeX, closeY, box, first, last]);
   const letGo = (event: React.PointerEvent) => {
     if (finger.current?.id !== event.pointerId) return;
     finger.current = null;
     pan.letGo(event.timeStamp);
   };
-  const handlers = moves
-    ? {
-        onPointerDown: ({ pointerId, clientX, clientY, button }: React.PointerEvent) => {
-          if (button !== 0 || (finger.current && finger.current.id !== pointerId)) return;
-          finger.current = { id: pointerId, x: clientX, y: clientY, has: false };
-        },
-        onPointerMove: (event: React.PointerEvent) => {
-          const from = finger.current;
-          if (from?.id !== event.pointerId) return;
-          // The mouse was let go outside the scene.
-          if (event.buttons === 0) return letGo(event);
-          if (!from.has) {
-            const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
-            if (Math.abs(dx) < SLOP || Math.abs(dx) < Math.abs(dy)) return;
-            from.has = true;
-            // From here on nobody under the finger is touched.
-            ref.current?.setPointerCapture(event.pointerId);
-            pan.hold(event.clientX / fit.scale);
-          }
-          pan.drag(event.clientX / fit.scale, event.timeStamp);
-        },
-        onPointerUp: letGo,
-        onPointerCancel: letGo,
-      }
-    : {};
+  const handlers =
+    moves && !close
+      ? {
+          onPointerDown: ({ pointerId, clientX, clientY, button }: React.PointerEvent) => {
+            if (button !== 0 || (finger.current && finger.current.id !== pointerId)) return;
+            finger.current = { id: pointerId, x: clientX, y: clientY, has: false };
+          },
+          onPointerMove: (event: React.PointerEvent) => {
+            const from = finger.current;
+            if (from?.id !== event.pointerId) return;
+            // The mouse was let go outside the scene.
+            if (event.buttons === 0) return letGo(event);
+            if (!from.has) {
+              const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+              if (Math.abs(dx) < SLOP || Math.abs(dx) < Math.abs(dy)) return;
+              from.has = true;
+              // From here on nobody under the finger is touched.
+              ref.current?.setPointerCapture(event.pointerId);
+              pan.hold(event.clientX / fit.scale);
+            }
+            pan.drag(event.clientX / fit.scale, event.timeStamp);
+          },
+          onPointerUp: letGo,
+          onPointerCancel: letGo,
+        }
+      : {};
   const { look: looks } = useTranslation().camp;
   const Chevron = far ? ChevronLeft : ChevronRight;
   return (
@@ -159,22 +196,24 @@ export const Scene: React.FC<SceneProps> = ({
         className={`absolute left-0 top-0 origin-top-left ${seen.glides ? 'scene-glides' : ''}`}
         style={{ transform: `translate(${fit.left}px, ${fit.top}px) scale(${fit.scale})` }}
       >
-        <div ref={attach} className={`scene-pans ${moves ? 'will-change-transform' : ''}`}>
-          <img
-            src={url}
-            alt=""
-            draggable={false}
-            className="absolute top-0 max-w-none select-none"
-            style={{
-              left: (SCENE.phone - SCENE.width) / 2,
-              width: SCENE.width,
-              height: SCENE.height,
-            }}
-          />
-          <PanContext value={isWide ? pan : null}>{children}</PanContext>
+        <div ref={nearer} className="scene-nears">
+          <div ref={attach} className={`scene-pans ${moves ? 'will-change-transform' : ''}`}>
+            <img
+              src={url}
+              alt=""
+              draggable={false}
+              className="absolute top-0 max-w-none select-none"
+              style={{
+                left: (SCENE.phone - SCENE.width) / 2,
+                width: SCENE.width,
+                height: SCENE.height,
+              }}
+            />
+            <PanContext value={isWide ? pan : null}>{children}</PanContext>
+          </div>
         </div>
       </div>
-      {moves && (
+      {moves && !close && (
         <button
           type="button"
           data-testid="scene-arrow"

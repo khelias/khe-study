@@ -777,10 +777,15 @@ export const et = {
     look: { right: 'Vaata edasi', left: 'Vaata tagasi' },
     /** What an animal of the camp is given to eat. */
     food: {
-      asks: 'Tõime süüa! Kes mida sööb?',
+      asks: 'Mida {who} sööb?',
       eats: 'Nämm, kui hea!',
-      never: '{who} ei söö {food}. Kes sööb?',
-      later: '{who} praegu ei taha. Kes sööb?',
+      never: '{who} ei söö {food}.',
+      later: '{who} praegu ei taha.',
+      full_one: 'Kõht on täis!',
+      full_other: 'Kõhud on täis!',
+      /** What the basket and the button that puts it away are called. */
+      basket: 'Toidukorv',
+      close: 'Söödan hiljem',
     },
     /** Who lives there, besides the guests. */
     animals: {

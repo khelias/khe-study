@@ -10,7 +10,7 @@ import { GameResultScreen } from '../GameResultScreen';
 import { MOST_BEADS } from '../../../engine/snakeMeadow';
 import { rivalAt } from '../../../engine/race';
 import '../../../games/registrations';
-import { setLearnerMeta } from '../../../test/utils';
+import { setLearner, setLearnerMeta } from '../../../test/utils';
 
 vi.mock('../../../engine/audio', () => ({ playSound: vi.fn(), playMoment: vi.fn() }));
 
@@ -98,6 +98,25 @@ describe('GameResultScreen', () => {
     endRoundOf('word_builder', result({ starsEarned: 0 }), { status: 'lost' });
     renderResultScreen();
     expect(him()).toBe('sorry');
+  });
+
+  it('shows the basket with what somebody in the camp eats, after a reached round only', () => {
+    const basket = () => screen.queryByTestId('food-basket');
+    setLearner({ food: ['berries'] });
+    endRoundOf('word_builder', result());
+    const { unmount } = renderResultScreen();
+    expect(basket()).not.toBeNull();
+    unmount();
+    endRoundOf('word_builder', result({ starsEarned: 0 }), { status: 'lost' });
+    const lost = renderResultScreen();
+    expect(basket()).toBeNull();
+    lost.unmount();
+    // Nobody there eats it.
+    setLearner({ food: ['fish'] });
+    endRoundOf('word_builder', result());
+    renderResultScreen();
+    expect(basket()).toBeNull();
+    setLearner({ food: [] });
   });
 
   it('draws no way to a level that has just come, is passed, or after a lost round', () => {

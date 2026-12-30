@@ -1069,6 +1069,11 @@ FOREST = (
 )
 WALKERS = ("beaver", "otter", "hare", "hare-brown", "moose", "moose-bare", "lynx", "wolf", "boar", "roe-deer", "red-deer", "marten")
 FLYERS = ("owl", "woodpecker", "tit", "bullfinch", "raven", "jay", "cuckoo", "crossbill", "crane")
+# Who is given something to eat in the camps, beside the squirrel; the others there live on animals.
+EATERS = (
+    "bear", "rabbit", "hedgehog", "owl", "fox", "frog", "moose", "badger", "roe-deer", "mole", "boar", "beaver", "otter",
+    "raccoon-dog", "red-deer", "capercaillie", "woodpecker", "raven", "jay", "duck", "mouse",
+)
 # Of each strip: whose it is, whether it goes, and whether to the right (joints.py has what it does).
 LIVING = {
     **{name: (name, False, False) for name in (*LIVELY, *FOREST)},
@@ -1083,6 +1088,9 @@ LIVING = {
     "squirrel-walk-right": ("squirrel", True, True),
     "bat": ("bat", True, False),
     "magpie": ("magpie", True, False),
+    # Those in the camps eat, each to the side it faces there.
+    **{f"{name}-eat": (name, "eat", False) for name in EATERS},
+    "squirrel-right-eat": ("squirrel", "eat", True),
     # The young look one way and run both.
     **{f"young-{name}": (f"young-{name}", False, False) for name in YOUNG},
     **{f"young-{name}-walk": (f"young-{name}", True, False) for name in YOUNG},
@@ -1114,7 +1122,7 @@ if __name__ == "__main__":  # objects.py draws some of these too
             frames, pose, ground = joints.acting(who.removeprefix("young-"), walks, right, draw, young, hands)
             w, h, up = YOUNG_ROOM if young else ROOM
             part = 1 if who == "squirrel" else 2 / 3  # a strip is drawn at 2 pixels a unit where a single picture has 3; the squirrel is small and shown large
-            mark = {"goes": round(ground * PER_UNIT, 1), "rises": 0 if walks == "fly" else len(frames) - joints.CYCLE} if walks else {"rests": True}
+            mark = {"goes": round(ground * PER_UNIT, 1), "rises": 0 if walks == "fly" else len(frames) - joints.CYCLE} if walks and walks != "eat" else {"rests": True}
         else:
             ALL[name]()
             w, h, part, up = SIZES.get(name, (240, 240, 1, 0.1))
@@ -1130,6 +1138,11 @@ if __name__ == "__main__":  # objects.py draws some of these too
         sc.view_settings.exposure = 0.42
         sc.render.film_transparent = True
         alive.shoot_all(os.path.join(os.path.abspath(OUT), f"{name}.png"), frames, pose)
+        if walks == "eat":  # where what it holds is, in units; one that bows has it before its nose, which pack.py sees
+            pose(joints.BITE)
+            held = joints.paw_at(pose.body) * PER_UNIT if who in joints.HOLDS else None
+            a = math.radians(PITCH)
+            mark = {"rests": True, "bites": joints.BITE, "right": right, "holds": held and [(-held.x if right else held.x), -(held.z * math.cos(a) + held.y * math.sin(a))]}
         # For pack.py: where in the picture the ground is, under its middle, in units.
         with open(os.path.join(os.path.abspath(OUT), f"{name}.json"), "w") as marks:
             json.dump({"share": part, "ground": up * PER_UNIT * math.cos(math.radians(PITCH)) if stands else None, **({"airy": True} if flies else {}), **mark}, marks)

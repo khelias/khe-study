@@ -3,7 +3,7 @@ import type { Food } from '../../games/ownForest/foods';
 import { foodDrawing } from '../../games/ownForest/pictures';
 
 /** So that a sheaf of grass is no larger than the nut looks. */
-export const WIDE = 46;
+const WIDE = 46;
 const TALL = 48;
 
 export const foodPiece = (food: Food) => {

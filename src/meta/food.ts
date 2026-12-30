@@ -65,6 +65,34 @@ export function bringFood(food: Meal, diners: readonly Diner[], rng: RngFunction
 export const eatUp = (food: Meal, eaten: Food): Meal =>
   food.includes(eaten) ? food.filter((one) => one !== eaten) : food;
 
+export interface Ask {
+  who: Diner;
+  /** What it would like, of what there is. */
+  food: Food;
+}
+
+/**
+ * Who asks for something next: one that has not eaten yet before one that has, and first the one with the least to
+ * choose from, so that nobody else has eaten all it could. It would like what fewest of the others eat.
+ */
+export function askerOf(
+  food: Meal,
+  diners: readonly Diner[],
+  fed: readonly Diner[] = [],
+): Ask | null {
+  const wants = (who: Diner) => food.filter((one) => eatenBy(who).includes(one));
+  const [who] = diners
+    .filter((one) => wants(one).length > 0)
+    .sort(
+      (a, b) =>
+        Number(fed.includes(a)) - Number(fed.includes(b)) || wants(a).length - wants(b).length,
+    );
+  if (!who) return null;
+  const eaters = (one: Food) => diners.filter((other) => eatenBy(other).includes(one)).length;
+  const [first] = wants(who).sort((a, b) => eaters(a) - eaters(b));
+  return first ? { who, food: first } : null;
+}
+
 /** Stored food as whole; what is malformed is dropped. */
 export const normalizeFood = (value: unknown): Meal =>
   Array.isArray(value)

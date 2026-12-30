@@ -131,7 +131,7 @@ class Face:
         for o in self.lights:
             o.hide_render = w["blink"] > 0.45
         if self.mouth:
-            k = w["call"]
+            k = max(w["call"], w.get("jaw", 0.0))  # it chews without a call's breath
             self.mouth.hide_render = k < 0.05
             self.mouth.matrix_basis = Matrix.Translation(self.mouth_at) @ Matrix.Diagonal((1, 1, max(0.05, k), 1))
 
@@ -216,7 +216,7 @@ def trunk(b: Build, p):
     return 0.0045 * math.cos(2 * TAU * (p - 0.12)), 0.022 * math.sin(2 * TAU * p), 1.0, math.sin(TAU * (p + 0.1))
 
 
-REST = dict(sit=1.0, p=None, look=0.0, nod=0.0, tilt=0.0, blink=0.0, call=0.0, back=0.0, swish=0.0, crouch=0.0, hands=None, raised=0.0, tall=0.0, dangle=0.0)
+REST = dict(sit=1.0, p=None, look=0.0, nod=0.0, tilt=0.0, blink=0.0, call=0.0, back=0.0, swish=0.0, crouch=0.0, hands=None, raised=0.0, tall=0.0, dangle=0.0, bow=0.0, jaw=0.0)
 
 
 class Body(Face):
@@ -282,7 +282,8 @@ class Body(Face):
         tall = w["tall"]  # sits up, but on its feet
         low = Vector((0, half * 0.55 * (1 - tall), b.rump * 0.96 + tall * (b.leg * 0.72 - b.foot + dz)))
         hips = Vector((0, half * long, b.leg + dz)).lerp(low, s)
-        way = pitch * (1 - s) + steep
+        # To eat from the ground it lets its chest down between its front legs.
+        way = pitch * (1 - s) + steep - w["bow"] * math.asin(min(0.75, 0.42 * b.leg / b.long)) * (1 - s)
         spine = Vector((0, -math.cos(way), math.sin(way)))
         chest = hips + spine * b.long * long * (1 - 0.08 * s)
         up = Vector((0, math.sin(way), math.cos(way)))
@@ -579,7 +580,7 @@ class Bird(Face):
             if b.legs == "four":
                 roll, yaw, rise = roll * 0.5, 0.06 * math.sin(TAU * p), rise * 0.6
         tall = 1 + 0.045 * call - 0.05 * w["crouch"]
-        T = Matrix.Translation((0, 0, rise)) @ Matrix.Rotation(yaw + 0.22 * w["look"] * (b.legs != "bird"), 4, "Z") @ Matrix.Rotation(roll, 4, "Y") @ Matrix.Rotation(-0.1 * call - w["nod"] * 0.15, 4, "X") @ Matrix.Diagonal((1 / math.sqrt(tall), 1 / math.sqrt(tall), tall, 1))
+        T = Matrix.Translation((0, 0, rise)) @ Matrix.Rotation(yaw + 0.22 * w["look"] * (b.legs != "bird"), 4, "Z") @ Matrix.Rotation(roll, 4, "Y") @ Matrix.Rotation(-0.1 * call - w["nod"] * 0.15 + w["bow"] * (0.85 if b.legs == "bird" else 0.12), 4, "X") @ Matrix.Diagonal((1 / math.sqrt(tall), 1 / math.sqrt(tall), tall, 1))
         self.trunk.matrix_basis = T
         for side, wing in self.wings.items():
             out = 0.5 * call + 0.12 * w["swish"] * math.sin(2.2 * side) + (0.05 * abs(math.sin(TAU * p)) if go else 0)
@@ -817,7 +818,7 @@ class Frog(Face):
                 pitch = 0.3 - 0.4 * air
                 long = 1 + 0.12 * math.sin(math.pi * air)
         puff = 1 + 0.06 * call
-        T = Matrix.Translation((0, -fwd, rise - 0.012 * w["crouch"])) @ Matrix.Rotation(w["look"] * 0.55, 4, "Z") @ Matrix.Rotation(-pitch - 0.16 * call - w["nod"], 4, "X") @ Matrix.Rotation(w["tilt"] * 0.6, 4, "Y") @ Matrix.Diagonal((1 / math.sqrt(long) * (1 + 0.03 * call), long, puff / math.sqrt(long), 1))
+        T = Matrix.Translation((0, -fwd, rise - 0.012 * w["crouch"])) @ Matrix.Rotation(w["look"] * 0.55, 4, "Z") @ Matrix.Rotation(-pitch - 0.16 * call - w["nod"] * (1 - 0.5 * w["bow"]), 4, "X") @ Matrix.Rotation(w["tilt"] * 0.6, 4, "Y") @ Matrix.Diagonal((1 / math.sqrt(long) * (1 + 0.03 * call), long, puff / math.sqrt(long), 1))
         self.trunk.matrix_basis = T
         body = [(T @ a, r, k, T.to_3x3().normalized()) for a, r, k in self.parts]
         ground = -fwd if p is not None and air == 0 else None
@@ -974,6 +975,40 @@ REST_ACTS = [
     dict(swish=-0.3),
 ]
 RISE, CYCLE = 4, 16
+
+# It takes the food up in four frames, opens its mouth, shuts it on a bite, chews, and is glad. Those with paws hold it as they
+# sit; the others stand over it and bow.
+HOLDS = ("bear", "rabbit", "squirrel", "badger", "raccoon-dog", "mouse", "otter", "beaver")
+EATS = [
+    dict(up=0.16),
+    dict(up=0.5),
+    dict(up=0.84),
+    dict(up=1.0),
+    dict(up=1.0, jaw=0.45, lean=0.5),
+    dict(up=1.0, jaw=0.9, lean=1.0),
+    dict(up=0.97, jaw=0.08, lean=0.85, blink=0.6),
+    dict(up=0.95, jaw=0.34, lean=0.4, blink=1),
+    dict(up=0.94, jaw=0.16, lean=0.3, blink=1),
+    dict(up=0.95, jaw=0.3, lean=0.36, blink=1),
+    dict(up=0.95, lean=0.3, blink=1),
+    dict(up=0.86, lean=-0.5, blink=1),
+]
+BITE = 5  # the frame whose mouth is at the food
+EAT_TURN = -0.75
+
+
+def eating(body, name):
+    """the acts of a meal: `up` is how far its paws or its head are at the food, `lean` how its head goes to a bite"""
+    acts = []
+    for act in EATS:
+        k, lean = act["up"], act.get("lean", 0.0)
+        face = dict(jaw=act.get("jaw", 0.0), blink=act.get("blink", 0.0), turn=body.home_turn + (EAT_TURN - body.home_turn) * min(1.0, k * 1.2))
+        if name in HOLDS:
+            acts.append(dict(face, sit=1.0, raised=k, hands="holds", nod=-0.05 * k - 0.12 * lean))
+        else:
+            low = -0.22 if name == "hedgehog" else -0.4
+            acts.append(dict(face, sit=1.0 - k, bow=k * (1 - 0.06 * (1 - lean)), crouch=0.3 * k, nod=low * k - 0.05 * lean))
+    return acts
 WINGBEAT = 12
 
 
@@ -1051,7 +1086,13 @@ def setting(body, acts, right, size=1.0):
         body.pose(**acts[i])
         body.root.parent = glass
 
+    pose.body = body
     return pose
+
+
+def paw_at(body):
+    """where what it holds is: across from its point and up, in the drawing's measures"""
+    return body.root.rotation_euler.to_matrix() @ Vector((0, body.paw.y, body.paw.z)) * body.root.scale[0]
 
 
 def acting(name, walks, right, draw, young=None, hands=None):
@@ -1063,6 +1104,8 @@ def acting(name, walks, right, draw, young=None, hands=None):
     aside = who in SIDE or who in ("bat", "magpie")
     if walks == "fly":
         acts = [dict(p=k / WINGBEAT, fly=True, turn=-1.15) for k in range(WINGBEAT)]
+    elif walks == "eat":
+        acts = eating(body, name)
     elif walks:
         if aside:
             acts = [dict(p=k / CYCLE) for k in range(CYCLE)]
@@ -1073,5 +1116,5 @@ def acting(name, walks, right, draw, young=None, hands=None):
         acts = [dict(act, turn=turn) for act in REST_ACTS]
     if hands and not walks:
         acts = handed(acts, hands)
-    far = 0 if walks == "fly" else ground_of(who)  # nothing for the magpie, which is not there before its first pose
+    far = 0 if walks in ("fly", "eat") else ground_of(who)  # nothing for the magpie, which is not there before its first pose
     return acts, setting(body, acts, right, size), far and far * body.root.scale[0] * size

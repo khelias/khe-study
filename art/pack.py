@@ -277,6 +277,22 @@ def animals():
     for name, box in places.items():
         box[1] = round(box[1] - (marks[name]["ground"] or 0), 1)
     write_places(to, places)
+    path = folder("camp/art") / "meals.json"
+    before = json.loads(path.read_text()) if path.exists() else {}
+    write_json(path, dict(sorted({**before, **{name.removesuffix("-eat"): meal(name, mark) for name, mark in marks.items() if "bites" in mark}}.items())))
+
+
+def meal(name, mark):
+    """where the food of one that eats is, from the point it stands on: in its paws, or before its nose on the ground"""
+    if mark["holds"]:
+        x, y = mark["holds"]
+        return {"at": [round(x, 1), round(y - 3, 1)], "held": True}
+    picture = Image.open(drawn / f"{name}@{mark['bites']}.png")
+    scale = 3 * mark["share"]
+    left, _, right, bottom = picture.getchannel("A").point(lambda a: 255 if a > 250 else 0).getbbox()
+    x = (right if mark["right"] else left) - picture.width / 2
+    low = (bottom - picture.height / 2) / scale - mark["ground"]
+    return {"at": [round(x / scale + (9 if mark["right"] else -9), 1), round(min(8, low + 1), 1)], "held": False}
 
 
 def him():
@@ -533,6 +549,24 @@ def camps():
     write_things(to / "places.json", {"spots": json.loads((drawn / f"{scenes[0]}.json").read_text())}, things)
 
 
+def basket():
+    """Its long shadow would be cut off at the picture's side: it is made lighter, and gone before the edge."""
+    picture = Image.open(drawn / "basket.png").convert("RGBA")
+    red, green, blue, alpha = picture.split()
+    lit = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda v: 255 if v > 12 else 0)
+    thing = ImageChops.lighter(lit, alpha.point(lambda a: 255 if a > 245 else 0))
+    thing = ImageChops.multiply(thing, alpha.point(lambda a: 255 if a > 60 else 0))
+    thing = thing.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    fade, edge = Image.new("L", picture.size), picture.width * 0.16
+    fade.putdata([
+        round(115 * min(1, x / edge, (picture.width - 1 - x) / edge, (picture.height - 1 - y) / edge * 3))
+        for y in range(picture.height)
+        for x in range(picture.width)
+    ])
+    picture.putalpha(Image.composite(alpha, ImageChops.multiply(alpha, fade), thing))
+    picture.save(folder("camp/art") / "basket.webp", quality=88, method=6)
+
+
 def river():
     """The map, a full camp of each place over it, the raft and its way."""
     to, places = folder("camp/art"), {}
@@ -560,6 +594,7 @@ def river():
 COLUMNS = 8  # as in the train's paintTrain.ts and the snake's pictures.ts
 SETS = (
     animals,
+    basket,
     bridge,
     camps,
     choir,

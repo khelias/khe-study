@@ -130,6 +130,17 @@ def soft(y: np.ndarray, speed: float) -> np.ndarray:
     return y / np.sqrt((y * y).mean())
 
 
+def write(y: np.ndarray, to: Path, bits: int) -> None:
+    with tempfile.TemporaryDirectory() as temp:
+        plain = f"{temp}/plain.wav"
+        with wave.open(plain, "wb") as sound:
+            sound.setnchannels(1)
+            sound.setsampwidth(2)
+            sound.setframerate(SR)
+            sound.writeframes((y * 32767).astype("<i2").tobytes())
+        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", str(bits), plain, str(to)], check=True)
+
+
 def make(name: str, folder: Path) -> float:
     cut = CUTS[name]
     x = read(next(folder.glob(f"{name}.*")))
@@ -138,16 +149,7 @@ def make(name: str, folder: Path) -> float:
     y = np.tanh(1.2 * y[len(silence) :] / np.percentile(np.abs(y), 99.7))
     y *= min(0.75 / np.abs(y).max(), 0.19 / np.sqrt((y[np.abs(y) > 0.05] ** 2).mean()))
     OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as temp:
-        plain = f"{temp}/{name}.wav"
-        with wave.open(plain, "wb") as sound:
-            sound.setnchannels(1)
-            sound.setsampwidth(2)
-            sound.setframerate(SR)
-            sound.writeframes((y * 32767).astype("<i2").tobytes())
-        subprocess.run(
-            ["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", plain, str(OUT / f"{name}.m4a")], check=True
-        )
+    write(y, OUT / f"{name}.m4a", 64000)
     return round(len(y) / SR, 2)
 
 
@@ -190,4 +192,5 @@ def main() -> None:
     LICENCES.write_text("\n".join(text).rstrip() + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

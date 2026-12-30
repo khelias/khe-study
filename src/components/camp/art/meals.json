@@ -1,0 +1,90 @@
+{
+  "badger": {
+    "at": [-21.5, -33.7],
+    "held": true
+  },
+  "bear": {
+    "at": [-22.4, -42.5],
+    "held": true
+  },
+  "beaver": {
+    "at": [-19.9, -35.7],
+    "held": true
+  },
+  "boar": {
+    "at": [-56.5, 8],
+    "held": false
+  },
+  "capercaillie": {
+    "at": [-54.0, 8],
+    "held": false
+  },
+  "duck": {
+    "at": [-52.0, 8],
+    "held": false
+  },
+  "fox": {
+    "at": [-46.0, 5.8],
+    "held": false
+  },
+  "frog": {
+    "at": [-39.5, 7.8],
+    "held": false
+  },
+  "hedgehog": {
+    "at": [-35.0, 6.3],
+    "held": false
+  },
+  "jay": {
+    "at": [-42.0, 6.3],
+    "held": false
+  },
+  "mole": {
+    "at": [-32.0, 4.8],
+    "held": false
+  },
+  "moose": {
+    "at": [-88.0, 7.3],
+    "held": false
+  },
+  "mouse": {
+    "at": [-12.8, -20.0],
+    "held": true
+  },
+  "otter": {
+    "at": [-17.0, -39.9],
+    "held": true
+  },
+  "owl": {
+    "at": [-51.0, 6.8],
+    "held": false
+  },
+  "rabbit": {
+    "at": [-15.4, -25.0],
+    "held": true
+  },
+  "raccoon-dog": {
+    "at": [-19.9, -31.6],
+    "held": true
+  },
+  "raven": {
+    "at": [-47.0, 7.3],
+    "held": false
+  },
+  "red-deer": {
+    "at": [-73.5, 6.8],
+    "held": false
+  },
+  "roe-deer": {
+    "at": [-53.0, 5.8],
+    "held": false
+  },
+  "squirrel-right": {
+    "at": [13.2, -23.7],
+    "held": true
+  },
+  "woodpecker": {
+    "at": [-42.0, 4.8],
+    "held": false
+  }
+}

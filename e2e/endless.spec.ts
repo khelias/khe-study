@@ -32,7 +32,7 @@ test('an endless race goes on until three are wrong, keeps its points and brings
   await expect(card).toContainText('Õigeid vastuseid: 8.');
 
   await page.goto('/');
-  await expect(page.getByTestId('camp-food')).toHaveCount(1);
+  await expect(page.getByTestId('feast-food').first()).toBeVisible();
 });
 
 test('the game menu leads to the endless game and back', async ({ page }) => {

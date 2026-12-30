@@ -1,3 +1,4 @@
+import { clamp } from '../../utils/clamp';
 import places from './places.json';
 
 /**
@@ -105,5 +106,35 @@ export function fitScene(box: Box, keep: Keep): SceneFit {
     left: leftIn(box.width, scale),
     top: Math.min(0, box.height - keep.below - keep.foot * scale),
     low,
+  };
+}
+
+/** How much nearer one the child is with is seen. */
+export const NEAR = 1.6;
+/** Of the way to the middle of the phone it comes so much. */
+const TO_MIDDLE = 0.88;
+/** The row it comes to: over a phone's sheet, and lower where the panel floats or the screen is small. */
+const NEAR_ROW = 428;
+const NEAR_ROW_LOW = 478;
+/** Its body is so far over the point it stands on. */
+const BODY = 30;
+
+/**
+ * The point that stays where it is as the scene grows `NEAR` times, so that who stands at `x`, `y` comes to the middle.
+ * It lies inside the picture, and so no edge of the picture comes into the screen. `pan` is how far the scene is moved.
+ */
+export function nearFrom(
+  { x, y }: { x: number; y: number },
+  pan: number,
+  box: Box,
+): { x: number; y: number } {
+  const from = (now: number, to: number, least: number, most: number) =>
+    clamp((to - NEAR * now) / (1 - NEAR), least, most);
+  const [at, middle] = [x - pan, SCENE.phone / 2];
+  const side = (SCENE.width - SCENE.phone) / 2;
+  const row = box.width >= 640 || box.height < 700 ? NEAR_ROW_LOW : NEAR_ROW;
+  return {
+    x: from(at, at + (middle - at) * TO_MIDDLE, -side - pan, SCENE.phone + side - pan),
+    y: from(y - BODY, row, 0, SCENE.height),
   };
 }

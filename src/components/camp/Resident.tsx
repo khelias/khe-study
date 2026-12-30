@@ -2,24 +2,14 @@
 import React, { useEffect, useState } from 'react';
 import { Animal } from '../animals/Animal';
 import { Hop } from '../animals/Hop';
-import { animalBox, goingOf, type AnimalName } from '../animals/pictures';
+import { animalBox, eatingOf, goingOf, type AnimalName } from '../animals/pictures';
 import { useVoices, voiceMs, voiceUrl } from '../animals/voices';
+import { markNudge } from '../markFirst';
 import { usePress } from '../../hooks/usePress';
 import { clamp } from '../../utils/clamp';
-import type { Food } from '../../games/ownForest/foods';
-import { FlatPiece } from '../world/FlatPiece';
-import { foodPiece } from './foodPiece';
 import { HIS_PLACE } from './pictures';
-import type { Step } from './useFeeding';
-
-/** Where the one who eats sits, before all the others, and where its food is then, as a part of its height. */
-const AT_FRONT = { x: 100, y: 606 };
-const MOUTH = 0.5;
-const MOUTH_LOW = 0.32;
-/** What it eats is as much smaller than on the ground. */
-const BITE = 0.7;
-/** One that walks carries it before itself. */
-const AHEAD = 34;
+import type { Visit } from './useFeeding';
+import { Meal } from './Meal';
 
 /** How it comes from the nearer side of the picture; null for one without steps of its own. */
 function stepsOf(name: AnimalName, x: number): { name: AnimalName; from: number } | null {
@@ -47,11 +37,25 @@ export const Resident: React.FC<{
   /** Without it the animal is only a picture. */
   onTouch?: (() => void) | undefined;
   label?: string;
+  /** The hand shows the way to it. */
+  asks?: boolean;
   /** It has been given what it eats. */
-  visit?: { food: Food; step: Step; pan: number } | null;
+  visit?: Visit | null;
   /** How many times it would not have what it was given. */
   no?: number;
-}> = ({ name, who = name, x, y, size, comes = false, onTouch, label, visit = null, no = 0 }) => {
+}> = ({
+  name,
+  who = name,
+  x,
+  y,
+  size,
+  comes = false,
+  onTouch,
+  label,
+  asks = false,
+  visit = null,
+  no = 0,
+}) => {
   const [isThere, setThere] = useState(false);
   const [touched, setTouched] = useState(0);
   const [calls, setCalls] = useState(false);
@@ -60,23 +64,18 @@ export const Resident: React.FC<{
     const timer = setTimeout(() => setCalls(false), voiceMs(who));
     return () => clearTimeout(timer);
   }, [touched, who]);
+  const step = visit?.step;
   const press = usePress(() => {
+    // It has its mouth full, and its meal would begin anew.
+    if (step === 'eats') return;
     setTouched((before) => before + 1);
     setCalls(voiceUrl(who) !== '');
     onTouch?.();
   });
   useVoices(onTouch ? [who] : []);
   const steps = comes ? stepsOf(name, x) : null;
-  const step = visit?.step;
-  const away = step !== undefined && step !== 'leaves';
-  const moves = step === 'comes' || step === 'leaves';
-  const front = AT_FRONT.x + (visit?.pan ?? 0);
-  const goesLeft = front < x === (step === 'comes');
-  const walk = moves
-    ? (goingOf(name, goesLeft ? 'left' : 'right') ?? goingOf(name, goesLeft ? 'right' : 'left'))
-    : null;
+  const eats = step === 'eats' ? eatingOf(name) : null;
   const height = -(animalBox(name)[1] ?? 0) * size;
-  const bite = visit && (step === 'comes' || step === 'eats') ? foodPiece(visit.food) : null;
   const tall = clamp(height, TOUCH.least, TOUCH.most);
   return (
     <>
@@ -85,18 +84,14 @@ export const Resident: React.FC<{
         up={HOPS}
         note={touched}
         feet={{ x, y }}
-        className="camp-hops camp-visits absolute left-0 top-0"
-        style={{
-          translate: away ? `${front - x}px ${AT_FRONT.y - y}px` : '0px 0px',
-          zIndex: away ? 2 : undefined,
-        }}
+        className="camp-hops absolute left-0 top-0"
       >
         <Animal
-          name={walk ?? (steps && !isThere ? steps.name : name)}
+          name={eats ?? (steps && !isThere ? steps.name : name)}
           x={x}
           y={y}
           size={size}
-          act={step === 'eats' ? 'eat' : calls || step === 'calls' ? 'sing' : 'idle'}
+          act={eats ? 'meal' : calls || step === 'calls' ? 'sing' : 'idle'}
           again={touched}
           className={
             no > 0
@@ -110,15 +105,7 @@ export const Resident: React.FC<{
           style={steps ? ({ '--from': `${steps.from}px` } as React.CSSProperties) : undefined}
           onAnimationEnd={() => setThere(true)}
         />
-        {bite && (
-          <FlatPiece
-            {...bite.drawing}
-            x={x + (walk ? (goesLeft ? -AHEAD : AHEAD) * size : 5) - bite.middle.x * BITE}
-            y={y - height * (walk ? MOUTH_LOW : MOUTH) - bite.middle.y * BITE}
-            size={bite.size * BITE}
-            className={step === 'eats' ? 'camp-eaten' : ''}
-          />
-        )}
+        {eats && visit && <Meal name={name} food={visit.food} x={x} y={y} size={size} />}
       </Hop>
       {onTouch && (
         <button
@@ -127,6 +114,7 @@ export const Resident: React.FC<{
           tabIndex={-1}
           aria-label={label}
           data-camp-touch={who}
+          {...markNudge(asks, 'to')}
           className="absolute touch-manipulation rounded-full"
           style={{ left: x - TOUCH.wide / 2, top: y - tall, width: TOUCH.wide, height: tall + 6 }}
           {...press}

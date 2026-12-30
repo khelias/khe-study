@@ -20,6 +20,13 @@ const looks = (way: Way) => (way === 'right' ? '-right' : '');
 export const goingOf = (name: string, way: Way) => drawn(`${name}-walk${looks(way)}`);
 /** It in the air on its way there; null for one that is not drawn so. */
 export const flyingOf = (name: string, way: Way) => drawn(`${name}-fly${looks(way)}`);
+/** It at its food, on the side it looks to at rest; null for one that is not drawn so. */
+export const eatingOf = (name: string) => drawn(`${name}-eat`);
+/** That picture's address, or nothing. */
+export const eatingUrl = (name: string): string => {
+  const eats = eatingOf(name);
+  return eats ? animalUrl(eats) : '';
+};
 /** The pictures of one that comes and stays. */
 export const waysOf = (name: string): string[] =>
   [facingOf(name, 'left'), goingOf(name, 'left'), goingOf(name, 'right')].flatMap((one) =>

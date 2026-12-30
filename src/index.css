@@ -721,6 +721,17 @@ body .khe-analytics-consent a {
   outline: 3px solid var(--heart);
 }
 
+/* One the child is with is seen from nearer (`nearFrom` in `fit.ts`). */
+.scene-nears {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* From one to the next only the origin changes. */
+  transition:
+    scale 0.55s cubic-bezier(0.32, 0.72, 0, 1),
+    transform-origin 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /* A scene wider than the screen is moved by the finger (`pan.ts`). */
 .scene-pans {
   position: absolute;
@@ -729,7 +740,7 @@ body .khe-analytics-consent a {
   transform: translate3d(calc(var(--pan, 0) * -1px), 0, 0);
 }
 
-/* Lallipall, the food and the choir go along with the child. */
+/* Lallipall, the basket and the choir go along with the child. */
 .scene-follows {
   position: absolute;
   left: 0;
@@ -775,33 +786,6 @@ body .khe-analytics-consent a {
   }
 }
 
-/* The one that was given its food comes to the front with it, and goes back. */
-.camp-visits {
-  transition: translate 1s ease-in-out;
-}
-
-.camp-eaten {
-  animation: camp-eaten 1.45s steps(1, end) both;
-}
-
-@keyframes camp-eaten {
-  0% {
-    transform: scale(1);
-  }
-
-  34% {
-    transform: scale(0.72);
-  }
-
-  67% {
-    transform: scale(0.42);
-  }
-
-  100% {
-    transform: scale(0);
-  }
-}
-
 .camp-says-no {
   animation: snake-shakes 0.45s ease-in-out 2;
 }
@@ -819,26 +803,6 @@ body .khe-analytics-consent a {
   75% {
     transform: translateX(6px);
   }
-}
-
-.camp-food-back {
-  transition: translate 0.35s var(--soft);
-}
-
-.camp-food {
-  transition: transform 0.15s ease-out;
-}
-
-.camp-food-up {
-  transform: translateY(-8px) scale(1.2);
-}
-
-.camp-food-shade {
-  position: absolute;
-  height: 13px;
-  border-radius: 50%;
-  /* prettier-ignore */
-  background: radial-gradient(closest-side, rgb(20 50 30 / 42%), transparent); /* design-lint-allow gradient: a shadow on the drawn ground */
 }
 
 /* Its shadow darkens on the ground as the thing comes down. */
@@ -2527,5 +2491,352 @@ html {
   .blocks-alive,
   .blocks-eye {
     animation: none;
+  }
+}
+
+/* The basket of food (`Basket.tsx`), measured by its own width, so that it is the same in a scene and in the hands. */
+.food-basket {
+  position: relative;
+  display: block;
+  aspect-ratio: 1080 / 558;
+  container-type: inline-size;
+}
+
+.food-basket > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Its front edge again, over what lies in it. */
+.food-basket > .food-basket-front {
+  z-index: 1;
+  clip-path: polygon(
+    91% 34%,
+    90.5% 35.7%,
+    89% 37.4%,
+    86.5% 39%,
+    83.2% 40.5%,
+    79% 41.8%,
+    74.1% 42.9%,
+    68.6% 43.8%,
+    62.7% 44.5%,
+    56.4% 44.9%,
+    50% 45%,
+    43.6% 44.9%,
+    37.3% 44.5%,
+    31.4% 43.8%,
+    25.9% 42.9%,
+    21% 41.8%,
+    16.8% 40.5%,
+    13.5% 39%,
+    11% 37.4%,
+    9.5% 35.7%,
+    9% 34%,
+    0% 34%,
+    0% 100%,
+    100% 100%,
+    100% 34%
+  );
+}
+
+.basket-food {
+  position: absolute;
+  bottom: 55%;
+  display: grid;
+  width: 27cqw;
+  height: 30cqw;
+  margin-left: -13.5cqw;
+  place-items: end center;
+}
+
+.basket-food img {
+  width: 25cqw;
+  height: 25cqw;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+/* It stands on the point it is given. */
+.basket-waits {
+  position: absolute;
+  width: 84px;
+  translate: -50% -84%;
+  animation: camp-drops 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+
+/* What one that eats has before it, a bite less each time. */
+.meal-food {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.meal-rises {
+  animation: meal-rises 0.3s ease-out both;
+}
+
+@keyframes meal-rises {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+.meal-food-1 img {
+  --bite: 78% 18%, #0000 32%, #000 33%;
+}
+
+.meal-food-2 img {
+  --bite: 60% 20%, #0000 56%, #000 57%;
+}
+
+:is(.meal-food-1, .meal-food-2) img {
+  mask-image: radial-gradient(circle at var(--bite)); /* design-lint-allow gradient: a mask */
+}
+
+.meal-crumb {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  animation: meal-crumb 0.55s cubic-bezier(0.3, 0, 0.8, 0.6) both;
+}
+
+@keyframes meal-crumb {
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+/* The bubble of one that asks for food. */
+.camp-asks {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 32px;
+  translate: 0 -50%;
+  transform-origin: -10% 110%;
+  pointer-events: none;
+  animation: camp-asks 0.45s 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+.camp-asks img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.camp-asks::before,
+.camp-asks::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.camp-asks::before {
+  left: 1px;
+  bottom: -5px;
+  width: 11px;
+  height: 11px;
+}
+
+.camp-asks::after {
+  left: -6px;
+  bottom: -12px;
+  width: 6px;
+  height: 6px;
+}
+
+@keyframes camp-asks {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* While the child feeds them, all else on home steps aside. */
+.home-top {
+  transition:
+    opacity 0.25s ease-out,
+    translate 0.35s var(--soft);
+}
+
+.home-top[inert] {
+  opacity: 0;
+  translate: 0 -20px;
+}
+
+.home-panel-feast {
+  height: calc(238px + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+.home-panel-back > section {
+  animation: feast-rises 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.feast-line {
+  text-align: center;
+  font-size: 28px;
+  line-height: 1.1;
+  animation: fade-in 0.2s ease-out both;
+}
+
+.feast-basket {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(2px + env(safe-area-inset-bottom));
+  width: min(348px, 92vw);
+  translate: -50% 0;
+  animation: feast-rises 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) both;
+  pointer-events: none;
+}
+
+@keyframes feast-rises {
+  from {
+    opacity: 0;
+    transform: translateY(120px);
+  }
+}
+
+.feast-food {
+  pointer-events: auto;
+  touch-action: none;
+  transition:
+    translate 0.4s cubic-bezier(0.3, 1.2, 0.5, 1),
+    left 0.4s var(--soft);
+  animation: feast-pops 0.45s calc(0.3s + var(--turn) * 0.09s) cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+.feast-food img {
+  transition: scale 0.12s ease-out;
+}
+
+.feast-food:active img,
+.feast-food-held img {
+  scale: 1.12;
+}
+
+.feast-food-held,
+.feast-food-flies {
+  z-index: 3;
+  transition: none;
+}
+
+.feast-food-calls img {
+  animation: feast-calls 1.1s ease-in-out infinite;
+}
+
+@keyframes feast-pops {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.5);
+  }
+}
+
+@keyframes feast-calls {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: translateY(-14px) scale(1.06, 1.1);
+  }
+
+  42% {
+    transform: scale(1.08, 0.92);
+  }
+}
+
+.feast-close {
+  position: absolute;
+  z-index: 3;
+  right: max(0.875rem, env(safe-area-inset-right));
+  top: max(0.875rem, env(safe-area-inset-top));
+}
+
+@media (min-width: 640px) {
+  .home-panel-feast {
+    width: 26rem;
+    height: 250px;
+  }
+
+  .feast-basket {
+    bottom: 1.25rem;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .feast-basket {
+    width: 420px;
+    bottom: 1.5rem;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .home-panel-feast {
+    width: calc(300px + env(safe-area-inset-right));
+    height: auto;
+    justify-content: flex-start;
+    padding-top: 2.5rem;
+  }
+
+  .feast-basket {
+    left: auto;
+    right: calc(10px + env(safe-area-inset-right));
+    bottom: 16%;
+    width: 280px;
+    translate: none;
+  }
+
+  .feast-close {
+    right: calc(316px + env(safe-area-inset-right));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-nears,
+  .home-top {
+    transition: none;
+  }
+
+  .basket-waits,
+  .camp-asks,
+  .feast-basket,
+  .feast-food,
+  .home-panel-back > section {
+    animation: fade-in 0.2s both;
+  }
+
+  .feast-food-calls img,
+  .meal-rises {
+    animation: none;
+  }
+
+  .meal-crumb {
+    display: none;
+  }
+
+  .feast-food-calls img {
+    scale: 1.12;
   }
 }

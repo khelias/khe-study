@@ -3,6 +3,7 @@ import { EMPTY_CLIMB, firstOf, type Climb } from '../src/engine/lallipall';
 import { localDay } from '../src/meta/path';
 import {
   expect,
+  feedLater,
   goHome,
   learnerAtLevel,
   outOfReach,
@@ -304,6 +305,7 @@ test("three cleared tracks are one of the day's games, also over two visits", as
   await pressMain(page, 'Järgmine mäng');
   await expect(page).toHaveURL(/\/games\/pattern/);
   await goHome(page);
+  await feedLater(page);
   await expect(page.getByTestId('path-slot-1')).toHaveAttribute('data-state', 'done');
 });
 

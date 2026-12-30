@@ -5,11 +5,15 @@ import {
   fitScene,
   HIS_ARRIVAL,
   MAP_KEEP,
+  NEAR,
+  nearFrom,
   PLACES,
   SCENE,
   TAIL,
 } from '../fit';
 import { himBox } from '../../lallipall/pictures';
+import { siteOf, STANDS } from '../../camp/sites';
+import { CAMP_PLACES } from '../../../meta/camps';
 
 const SCREENS = [
   [320, 568],
@@ -40,6 +44,38 @@ describe('the camp over a sheet as wide as the screen', () => {
     // Under the sheet's round corners too.
     expect(fit.top + SCENE.height * fit.scale).toBeGreaterThan(height - below + 24);
   });
+});
+
+describe('one seen from nearer', () => {
+  const spots = [...STANDS, ...CAMP_PLACES.flatMap((place) => Object.values(siteOf(place).spots))];
+  it.each(SCREENS)(
+    'comes towards the middle, and no edge of the picture onto %ix%i',
+    (width, height) => {
+      const side = (SCENE.width - SCENE.phone) / 2;
+      const grown = (at: number, o: number) => o + (at - o) * NEAR;
+      for (const spot of spots) {
+        for (const pan of [0, Math.min(390, Math.max(0, spot.x - 195))]) {
+          const from = nearFrom(spot, pan, { width, height });
+          // What the picture covered before, it covers still.
+          expect(grown(-side - pan, from.x)).toBeLessThanOrEqual(-side - pan + 0.01);
+          expect(grown(SCENE.phone + side - pan, from.x)).toBeGreaterThanOrEqual(
+            SCENE.phone + side - pan - 0.01,
+          );
+          expect(grown(0, from.y)).toBeLessThanOrEqual(0.01);
+          expect(grown(SCENE.height, from.y)).toBeGreaterThanOrEqual(SCENE.height - 0.01);
+        }
+        const pan = Math.min(390, Math.max(0, spot.x - 195));
+        const from = nearFrom(spot, pan, { width, height });
+        const x = grown(spot.x - pan, from.x);
+        const y = grown(spot.y - 30, from.y);
+        // Over the panel, under the buttons at the top.
+        expect(y, `${spot.x} ${spot.y}`).toBeGreaterThan(380);
+        expect(y, `${spot.x} ${spot.y}`).toBeLessThan(560);
+        expect(x, `${spot.x}`).toBeGreaterThan(60);
+        expect(x, `${spot.x}`).toBeLessThan(330);
+      }
+    },
+  );
 });
 
 describe.each([

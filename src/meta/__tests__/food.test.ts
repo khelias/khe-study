@@ -4,6 +4,7 @@ import { runs } from '../../games/ownForest/foods';
 import { CAMP_ANIMALS, createCamps } from '../camps';
 import {
   answerOf,
+  askerOf,
   bringFood,
   dinersIn,
   eatenBy,
@@ -57,5 +58,33 @@ describe('food for the camp', () => {
     expect(bringFood(['worm'], ['squirrel'], createRng(3))).not.toContain('worm');
     expect(normalizeFood(['nut', 'nut', 'mouse', 7, 'cake', 'worm'])).toEqual(['nut', 'worm']);
     expect(normalizeFood('nut')).toEqual([]);
+  });
+
+  it('one at a time asks for what there is, and all of it finds an eater, in a camp of one too', () => {
+    for (const diners of [['squirrel'], ['squirrel', 'bear', 'hare'], EVERYONE] as const) {
+      for (let seed = 1; seed < 40; seed++) {
+        let food = bringFood([], diners, createRng(seed));
+        const fed: Diner[] = [];
+        while (food.length > 0) {
+          const ask = askerOf(food, diners, fed)!;
+          expect(answerOf(ask.who, ask.food)).toBe('eats');
+          food = eatUp(food, ask.food);
+          fed.push(ask.who);
+        }
+        expect(fed).toHaveLength(MOST_FOOD);
+      }
+    }
+    expect(askerOf([], EVERYONE)).toBeNull();
+    expect(askerOf(['worm'], ['squirrel'])).toBeNull();
+  });
+
+  it('who has eaten waits for the others, and who has least to choose from goes first', () => {
+    // The bear eats both, and the hare only grass.
+    expect(askerOf(['berries', 'grass'], ['bear', 'hare'])).toEqual({ who: 'hare', food: 'grass' });
+    expect(askerOf(['berries', 'grass'], ['bear', 'hare'], ['hare'])).toEqual({
+      who: 'bear',
+      food: 'berries',
+    });
+    expect(askerOf(['berries'], ['bear'], ['bear'])).toEqual({ who: 'bear', food: 'berries' });
   });
 });

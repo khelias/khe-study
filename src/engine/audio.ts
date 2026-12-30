@@ -28,7 +28,16 @@ export type SoundType =
 
 /** The feedback layer's moments (board 3A), each with a file of its name. */
 export type Moment =
-  'munch' | 'right' | 'wrong' | 'lifeLost' | 'streak' | 'star' | 'roundEnd' | 'levelUp' | 'raft';
+  | 'munch'
+  | 'chew'
+  | 'right'
+  | 'wrong'
+  | 'lifeLost'
+  | 'streak'
+  | 'star'
+  | 'roundEnd'
+  | 'levelUp'
+  | 'raft';
 
 const FILES = import.meta.glob<string>('../assets/sounds/*.m4a', {
   eager: true,

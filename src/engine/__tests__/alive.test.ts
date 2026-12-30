@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { cellOf, frameAt, goesBy, goingAt, risingAt, stridesOf, stripOf, type Act } from '../alive';
+import {
+  BITES_AT,
+  cellOf,
+  frameAt,
+  goesBy,
+  goingAt,
+  heldAt,
+  MEAL_MS,
+  risingAt,
+  stridesOf,
+  stripOf,
+  type Act,
+} from '../alive';
 
 const MINUTE = Array.from({ length: 1500 }, (_, i) => i * 40);
 const over = (frames: number, seed: number) =>
@@ -145,6 +157,25 @@ describe('an animal on joints', () => {
     expect(meal('eat', 9000)).toEqual(new Set([15, 0]));
     expect(meal('taste', 0)).toEqual(new Set([15, 0]));
     expect(meal('taste', 3000)).not.toContain(15);
+  });
+
+  it('takes its food up, bites it three times with an open mouth before each, and is at rest again', () => {
+    const EATS = { frames: 12, columns: 6 };
+    const at = (t: number) => frameAt(EATS, 'meal', 1, t);
+    expect(at(0)).toBe(0);
+    expect(at(MEAL_MS - 1)).toBe(0);
+    expect(at(MEAL_MS + 5000)).toBe(0);
+    expect(BITES_AT).toHaveLength(3);
+    for (const bite of BITES_AT) {
+      expect(at(bite - 1)).toBe(5);
+      expect(at(bite)).toBe(6);
+      expect(bite).toBeLessThan(MEAL_MS);
+    }
+    const seen = new Set(Array.from({ length: MEAL_MS / 20 }, (_, i) => at(i * 20)));
+    expect(seen.size).toBe(12);
+    // For whoever asks for less motion it holds its food.
+    expect(heldAt(EATS, 'meal')).toBe(3);
+    expect(heldAt(EATS, 'idle')).toBe(0);
   });
 
   it('takes strides as long as its way, never so few that it hangs nor so many that they blur', () => {

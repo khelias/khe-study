@@ -8,7 +8,7 @@
 import { clamp } from '../utils/clamp';
 
 /** `sorry` is Lallipall's alone (`art/him-model.ts`). */
-export type Act = 'idle' | 'sing' | 'eat' | 'taste' | 'sleep' | 'stand' | 'sorry';
+export type Act = 'idle' | 'sing' | 'eat' | 'meal' | 'taste' | 'sleep' | 'stand' | 'sorry';
 
 /** How a piece's frames lie in its picture. */
 export interface Strip {
@@ -132,6 +132,48 @@ const GRID: Rests = {
 const BITE = 260;
 const chews: Row = [[15, BITE / 2]];
 
+/** The frames of a meal (`EATS` in `art/joints.py`): it takes the food up, bites and chews three times, and lets it go. */
+const TAKES: Row = [
+  [0, 80],
+  [1, 80],
+  [2, 80],
+  [3, 200],
+];
+const OPENS: Row = [
+  [4, 80],
+  [5, 160],
+];
+const CHEWS: Row = [
+  [6, 120],
+  [7, 120],
+  [8, 80],
+  [9, 120],
+  [8, 80],
+  [10, 80],
+];
+const GLAD: Row = [
+  [11, 280],
+  [3, 80],
+  [2, 80],
+  [1, 80],
+  [0, 80],
+];
+const BITES = 3;
+const meal: Row = [
+  ...TAKES,
+  ...Array.from({ length: BITES }, () => [...OPENS, ...CHEWS]).flat(),
+  ...GLAD,
+];
+const lasts = (row: Row) => row.reduce((sum, [, ms]) => sum + ms, 0);
+export const MEAL_MS = lasts(meal);
+/** When its mouth shuts on each bite. */
+export const BITES_AT: readonly number[] = Array.from(
+  { length: BITES },
+  (_, i) => lasts(TAKES) + lasts(OPENS) + i * (lasts(OPENS) + lasts(CHEWS)),
+);
+/** The frame in which it has the food. */
+const HAS_FOOD = 3;
+
 const restsOf = ({ columns }: Strip): Rests => (columns ? GRID : ROW);
 
 /** The acts that are one frame, held. */
@@ -172,6 +214,7 @@ function idle(strip: Strip, seed: number, t: number): number {
 export function frameAt(strip: Strip, act: Act, seed: number, t: number): number {
   const { frames, columns, rises = 0 } = strip;
   if (frames <= 1) return REST;
+  if (act === 'meal') return inRow(meal, t);
   if (goesBy(strip)) return act === 'stand' ? rises : goingAt(strip, t, 0);
   const rests = restsOf(strip);
   if (act === 'sleep' || act === 'sorry') return rests[act];
@@ -180,6 +223,10 @@ export function frameAt(strip: Strip, act: Act, seed: number, t: number): number
   if (act === 'sing' && t < NOTE * NOTES) return inRow(rests.song, t % NOTE);
   return idle(strip, seed, t);
 }
+
+/** The one frame of an act for whoever asks for less motion. */
+export const heldAt = (strip: Strip, act: Act): number =>
+  act === 'meal' ? HAS_FOOD : frameAt(strip, 'stand', 0, 0);
 
 /** Of one that goes: the frame after `strides` of its strides and `ms` at its own pace. */
 export function goingAt(strip: Strip, ms: number, strides: number): number {

@@ -22,7 +22,7 @@ An animal or the squirrel is drawn as frames, `NAME@0.png`, `NAME@1.png` and so 
 picture. `joints.py` gives it a body with joints: the head is the one its own script draws, and trunk, legs and tail
 are built anew in every frame from a few measures of that animal (`BUILDS`), so that a planted foot stays where it is. At rest it has
 24 frames (a blink in halves, a look each way, a call, a tilt of the head, the tail), on its way four in which it gets up
-and sixteen of one stride, to the left (`-walk`) and to the right (`-walk-right`), or sixteen of a wingbeat; the order is
+and sixteen of one stride, to the left (`-walk`) and to the right (`-walk-right`), or sixteen of a wingbeat, and at its food twelve (`-eat`); the order is
 that of `src/engine/alive.ts`. How far a stride goes is written beside the box, and the script stops when a planted foot of a
 four-legged one or a bird would slide; the frog's leap and the snail's creep have a measure given by hand. `alive.py` has the heads, and bends the small ones that have no legs to speak of. The pieces with
 joints are packed as AVIF, since they are six times the frames of the old row.
@@ -72,13 +72,14 @@ writes to `src/components/oak/art/` and fades the blocks' long shadows.
 
 The animals, the squirrel of every game but the run and Sõnakosk, the magpie, the leaf heap, the sign, the tree, the house, the soup and the
 train, in units of the oak, for the games on its clearing. Each is drawn with a
-json beside it that says where the ground is; `-walk` is one on its feet and `-fly` a bird on the wing. `pack.py`
-writes to `src/components/animals/art/`. All of them take about an hour and a half with two Blenders, each with half of
+json beside it that says where the ground is; `-walk` is one on its feet, `-fly` a bird on the wing, and `-eat` one at
+its food, for those who are given some in the camps (`EATERS`). `pack.py`
+writes to `src/components/animals/art/`, and where the food of an `-eat` is to `src/components/camp/art/meals.json`. All of them take about an hour and a half with two Blenders, each with half of
 the names after the scale.
 
     draw art/animals.py -- /tmp/animals 48 3
     uv run --with 'pillow>=12' python art/pack.py animals /tmp/animals
-    npx prettier --write src/components/animals/art/places.json
+    npx prettier --write src/components/animals/art/places.json src/components/camp/art/meals.json
 
 ## The learner's forest
 
@@ -219,6 +220,11 @@ the place's own name its scene; `PLACE.json` is written anew each time.
     uv run --with pillow python art/pack.py river /tmp/map
     npx prettier --write 'src/components/camp/art/*.json'
 
+The basket of food in the camp, in the child's hands and at a round's end is one picture:
+
+    draw art/basket.py -- /tmp/basket 64 9
+    uv run --with pillow python art/pack.py basket /tmp/basket
+
 ## The arrival scene and Keera kella's
 
 Drawn as wide, on the same land. Each also writes where
@@ -285,7 +291,7 @@ given and writes `sheet.webp`, with our squirrel, or `more.webp` to
 
 ## The sounds
 
-`art/sounds.py` computes every sound of the app (wood, water, a kannel's
+`art/sounds.py` computes the sounds of the app but one (wood, water, a kannel's
 strings, the song train's singers) into `src/assets/sounds/`; `src/engine/audio.ts` says when each is
 played. No recording is used in these, so no licence is needed. It runs on a Mac, whose
 `afconvert` writes the files:
@@ -293,6 +299,11 @@ played. No recording is used in these, so no licence is needed. It runs on a Mac
     uv run --with numpy python art/sounds.py
 
 Names after it make only those.
+
+The one is an animal eating in the camp: `art/chew.py` cuts it out of a recording fetched by hand from the page it names, and
+writes `public/licenses/chewing.txt`.
+
+    uv run --with numpy python art/chew.py RECORDING
 
 The animals' voices in the camps, Oma mets and Öine metsakoor are real recordings: `art/voices.py` names each one's author, licence and
 page, cuts one short call out without its background into `src/components/animals/voices/` and writes

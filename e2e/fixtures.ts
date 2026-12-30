@@ -236,6 +236,12 @@ export const promptFits = (page: Page, what: string) =>
     )
     .toEqual({ covered: false, cut: false });
 
+/** Food a round has brought is put away for later, where a test only passes home. */
+export async function feedLater(page: Page) {
+  await page.getByTestId('feast-close').click({ timeout: 10_000 });
+  await expect(page.getByTestId('path-tray')).toBeVisible();
+}
+
 /** Presses the button in the sun's colour, which beats and so is never still enough for a plain click. */
 export const pressMain = (page: Page, name: string) =>
   page.locator('.ui-sign-main').and(page.getByRole('button', { name })).click({ force: true });

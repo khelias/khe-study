@@ -34,6 +34,12 @@ import { chooseUrl, endlessUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { setLine } from '../menu/gameTitle';
 import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
+import { WaitingBasket } from '../../components/camp/Basket';
+import { dinersIn, lyingFor } from '../../meta/food';
+import { campNow } from '../../meta/guests';
+
+/** Before the stump, beside Lallipall. */
+const BASKET_ARRIVES = { x: 189, y: 552 };
 
 /** The delay of `.level-up-moment` in index.css, so the tone and the pop land together. */
 const LEVEL_UP_DELAY_S = 0.5;
@@ -57,6 +63,7 @@ export const GameResultScreen: React.FC = () => {
   const path = useGameStore((state) => state.activeLearnerProfile.meta.path);
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
   const guests = useGameStore((state) => state.activeLearnerProfile.guests);
+  const stored = useGameStore((state) => state.activeLearnerProfile.food);
   const variant = useGameStore((state) =>
     gameType
       ? state.activeLearnerProfile.mechanicPreference[getMechanicIdForGame(gameType)]?.variant
@@ -187,6 +194,9 @@ export const GameResultScreen: React.FC = () => {
     void navigate(endlessUrl(gameType, true, result.path ? null : pathSlot), { replace: true });
   };
 
+  /** What waits at home for the animals of the camp. */
+  const food = well ? lyingFor(stored, dinersIn(camps, guests, campNow(camps, guests))) : [];
+
   const handleMenu = () => {
     playClick();
     leaveGame();
@@ -198,6 +208,7 @@ export const GameResultScreen: React.FC = () => {
         {PLACES.arrival[0] && (
           <Standing place={PLACES.arrival[0]} thing={menuObject(gameType)} size={150} />
         )}
+        {food.length > 0 && <WaitingBasket food={food} {...BASKET_ARRIVES} />}
         <Lallipall {...HIS_ARRIVAL} arrives={well} mood={well ? 'glad' : 'sorry'} />
       </Scene>
       <div className="round-end-rise absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col px-4 low:max-w-none low:pl-0 low:pr-[max(1rem,env(safe-area-inset-right))]">

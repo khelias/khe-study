@@ -777,10 +777,15 @@ export const en = {
     look: { right: 'Look further', left: 'Look back' },
     /** What an animal of the camp is given to eat. */
     food: {
-      asks: 'We brought food! Who eats what?',
+      asks: 'What does the {who} eat?',
       eats: 'Yum, so good!',
-      never: "{who} doesn't eat {food}. Who does?",
-      later: "{who} doesn't want it now. Who does?",
+      never: 'The {who} does not eat {food}.',
+      later: 'The {who} does not want it now.',
+      full_one: 'It has eaten its fill!',
+      full_other: 'They have eaten their fill!',
+      /** What the basket and the button that puts it away are called. */
+      basket: 'Basket of food',
+      close: 'Feed them later',
     },
     /** Who lives there, besides the guests. */
     animals: {

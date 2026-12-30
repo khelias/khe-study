@@ -92,46 +92,160 @@ for (const [place, guests] of PLACES) {
   });
 }
 
-test('food lies in the camp until somebody who eats it gets it', async ({ page }) => {
-  await openCamp(page, 10, ['berries', 'beetle']);
-  const panel = page.getByTestId('home-panel');
-  const food = page.getByTestId('camp-food');
-  await expect(food).toHaveCount(1);
-  await expect(panel).toContainText('Kes mida sööb?');
+const line = (page: Page) => page.locator('.feast-line');
+const inBasket = (page: Page, food: string) =>
+  page.locator(`[data-testid="feast-food"][data-food="${food}"]`);
+const middle = async (one: ReturnType<Page['locator']>): Promise<[number, number]> => {
+  const box = (await one.boundingBox())!;
+  return [box.x + box.width / 2, box.y + box.height / 2];
+};
+/** The foods hop into the basket and the scene goes to the one who asks. */
+const settled = (page: Page) => page.waitForTimeout(1200);
 
-  const middle = async (one: ReturnType<Page['locator']>): Promise<[number, number]> => {
-    const box = (await one.boundingBox())!;
-    return [box.x + box.width / 2, box.y + box.height / 2];
-  };
-  // Carried by the finger to one who eats it.
-  const carry = await finger(page);
-  await carry(await middle(food), await middle(page.locator('[data-camp-touch="bear"]')));
-  await expect(panel).toContainText('Nämm, kui hea!');
-  await expect.poll(() => storedFood(page)).toEqual(['beetle']);
+test('one animal at a time asks for food, which goes to it by the finger or a touch', async ({
+  page,
+}) => {
+  test.slow();
+  await openCamp(page, 10, ['nut', 'beetle', 'berries']);
+  await expect(page.getByTestId('path-tray')).toHaveCount(0);
+  await expect(page.getByTestId('feast-food')).toHaveCount(3);
+  await expect(line(page)).toContainText(/^Mida .+ sööb\?$/);
+  await settled(page);
 
-  // Tapped, and then the one it is for.
-  await expect(food).toHaveCount(1, { timeout: 10_000 });
-  await food.tap();
-  await page.locator('[data-camp-touch="rabbit"]').tap();
-  await expect(panel).toContainText('Kes sööb?');
-  expect(await storedFood(page)).toEqual(['beetle']);
-  await page.locator('[data-camp-touch="hedgehog"]').tap();
-  await expect.poll(() => storedFood(page)).toEqual([]);
-  await page.reload();
-  await expect(page.locator('[data-camp-thing]')).toHaveCount(8);
-  await expect(food).toHaveCount(0);
+  const swipe = await finger(page);
+  const first = (await page.getByTestId('camp-asks').getAttribute('data-food'))!;
+  const from = await middle(inBasket(page, first));
+  // Hardly lifted, it lies down again.
+  await swipe(from, [from[0] + 10, from[1] - 30]);
+  await page.waitForTimeout(500);
+  expect(await storedFood(page)).toHaveLength(3);
+  // Let go halfway, it goes on by itself.
+  await swipe(from, [from[0], from[1] - 110]);
+  await expect(line(page)).toHaveText('Nämm, kui hea!');
+  await expect.poll(() => storedFood(page)).toHaveLength(2);
+
+  await expect(line(page)).toContainText(/^Mida/, { timeout: 10_000 });
+  await settled(page);
+  const second = (await page.getByTestId('camp-asks').getAttribute('data-food'))!;
+  const [third] = (await storedFood(page)).filter((one) => one !== second);
+  await inBasket(page, second).tap();
+  await expect(line(page)).toHaveText('Nämm, kui hea!');
+  await expect(line(page)).toContainText(/^Mida/, { timeout: 10_000 });
+  await inBasket(page, third!).tap();
+  await expect(line(page)).toHaveText('Kõhud on täis!', { timeout: 10_000 });
+  await expect(page.getByTestId('path-tray')).toBeVisible({ timeout: 6_000 });
+  expect(await storedFood(page)).toEqual([]);
+  await expect.poll(() => pan(page)).toBe(0);
+});
+
+test('one that stands far off is gone to, fed there, and left when it is put away', async ({
+  page,
+}) => {
+  await openCamp(page, 10, ['waterweed', 'berries']);
+  await settled(page);
+  // The bear or the squirrel first, who live by the fire.
+  await inBasket(page, 'berries').tap();
+  await expect(page.getByTestId('camp-asks')).toHaveAttribute('data-food', 'waterweed', {
+    timeout: 10_000,
+  });
+  await expect.poll(() => pan(page)).toBeGreaterThan(200);
+  await settled(page);
+  await inBasket(page, 'waterweed').tap();
+  await expect(line(page)).toHaveText('Nämm, kui hea!');
+  expect(await storedFood(page)).toEqual([]);
+  // While it eats, the child may go.
+  await page.getByTestId('feast-close').tap();
+  await expect(page.getByTestId('path-tray')).toBeVisible();
+  await expect.poll(() => pan(page)).toBe(0);
+});
+
+test('a wrong food comes back, and what is put away waits in its basket', async ({ page }) => {
+  await openCamp(page, 0, ['worm', 'grass']);
+  await settled(page);
+  await expect(line(page)).toHaveText('Mida karu sööb?');
+  await inBasket(page, 'worm').tap();
+  await expect(line(page)).toHaveText('Karu praegu ei taha.');
+  await expect(inBasket(page, 'worm')).toBeVisible();
+  expect(await storedFood(page)).toEqual(['worm', 'grass']);
+
+  await page.getByTestId('feast-close').tap();
+  await expect(page.getByTestId('path-tray')).toBeVisible();
+  await expect(page.getByTestId('feast-food')).toHaveCount(0);
+  await settled(page);
+  await page.getByTestId('food-basket').tap();
+  await expect(page.getByTestId('feast-food')).toHaveCount(2);
+  await expect(page.getByTestId('path-tray')).toHaveCount(0);
 });
 
 test('a swipe that begins on an animal moves the camp and touches nobody', async ({ page }) => {
-  await openCamp(page, 10, ['berries']);
-  await page.getByTestId('camp-food').tap();
+  await openCamp(page, 10, []);
   const bear = (await page.locator('[data-camp-touch="bear"]').boundingBox())!;
   const swipe = await finger(page);
   const y = bear.y + bear.height / 2;
   await swipe([bear.x + bear.width / 2, y], [10, y]);
   await expect.poll(() => pan(page)).toBeGreaterThan(50);
-  await page.waitForTimeout(400);
-  expect(await storedFood(page)).toEqual(['berries']);
+  await expect(page.locator('.rider-sings')).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [844, 390],
+  [1480, 924],
+] as const) {
+  test(`on ${width}x${height} the one who asks, its bubble and all the food are in sight`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openCamp(page, 10, ['nut', 'beetle', 'berries']);
+    await settled(page);
+    const boxes = await page
+      .locator('[data-testid="camp-asks"], [data-testid="feast-food"], .feast-line, .feast-close')
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes).toHaveLength(6);
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.bottom).toBeLessThanOrEqual(height);
+    }
+  });
+}
+
+test('on a phone held sideways food is carried across to the animal beside the basket', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openCamp(page, 0, ['worm', 'grass']);
+  await settled(page);
+  const swipe = await finger(page);
+  const from = await middle(inBasket(page, 'grass'));
+  const bear = await middle(page.locator('[data-camp-touch="bear"]'));
+  // Towards the panel's far side it is not given.
+  await swipe(from, [from[0] + 60, from[1] + 20]);
+  await page.waitForTimeout(500);
+  expect(await storedFood(page)).toHaveLength(2);
+  await swipe(from, [bear[0], bear[1] + 30]);
+  await expect(line(page)).toHaveText('Nämm, kui hea!');
+});
+
+test('what is on its way when the child leaves is not eaten', async ({ page }) => {
+  await openCamp(page, 0, ['worm']);
+  await settled(page);
+  await inBasket(page, 'worm').click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId('path-tray')).toBeVisible();
+  expect(await storedFood(page)).toEqual(['worm']);
+});
+
+test('for whoever asks for less motion it all works without flights', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCamp(page, 0, ['worm']);
+  await expect(line(page)).toHaveText('Mida siil sööb?');
+  await inBasket(page, 'worm').tap();
+  await expect(line(page)).toHaveText('Nämm, kui hea!');
+  await expect(line(page)).toHaveText('Kõht on täis!', { timeout: 10_000 });
+  await expect(page.getByTestId('path-tray')).toBeVisible({ timeout: 6_000 });
 });
 
 test('no screen shows more than the picture, and a mouse let go outside does not hold it', async ({

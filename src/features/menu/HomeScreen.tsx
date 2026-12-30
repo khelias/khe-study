@@ -21,14 +21,13 @@ import {
   CAMPS,
   isBare,
   sailsTo,
-  type CampAnimal,
   type CampPlace,
   type CampThing,
 } from '../../meta/camps';
 import { campNow, guestOffer, guestsIn, type Guest } from '../../meta/guests';
 import { nextSlot } from '../../meta/path';
 import { Animal } from '../../components/animals/Animal';
-import { animalBox, animalUrl, waysOf } from '../../components/animals/pictures';
+import { animalBox, animalUrl, eatingUrl, waysOf } from '../../components/animals/pictures';
 import { Camp } from '../../components/camp/Camp';
 import { cardUrl, HIS_PLACE, LIVING, thingLayers, thingUrls } from '../../components/camp/pictures';
 import { usePictures } from '../../components/world/pictureSet';
@@ -48,6 +47,10 @@ import { foodDrawing } from '../../games/ownForest/pictures';
 import { dinersIn, lyingFor, type Diner } from '../../meta/food';
 import { fill } from '../../utils/fill';
 import { siteOf, STANDS, wideOf } from '../../components/camp/sites';
+import { residentsOf } from '../../components/camp/residents';
+import { WaitingBasket } from '../../components/camp/Basket';
+import { Feast } from './Feast';
+import { useFeast } from './useFeast';
 
 /** A picked thing and who comes with it have the screen for themselves this long. */
 const ARRIVES_MS = 2300;
@@ -80,14 +83,19 @@ interface Fresh {
 let askedOf: ReadonlySet<string> = new Set();
 const rememberAsked = (learnerId: string) => (askedOf = new Set([...askedOf, learnerId]));
 
-/** An animal's voice goes by the name of its picture. */
-const voiceOf = (who: Diner): string => (who in LIVING ? LIVING[who as CampAnimal].name : who);
+/** How the hand that shows feeding is noted among the moves already shown. */
+const FED = 'camp-food';
+
+/** The basket before Lallipall's place, on his left. */
+const BASKET_WAITS = { x: 175, y: 636 };
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const t = useTranslation();
   const { formatText } = useProfileText();
-  const { path, focus, stars } = useGameStore((state) => state.activeLearnerProfile.meta);
+  const { path, focus, stars, movesShown } = useGameStore(
+    (state) => state.activeLearnerProfile.meta,
+  );
   const camps = useGameStore((state) => state.activeLearnerProfile.camps);
   const guests = useGameStore((state) => state.activeLearnerProfile.guests);
   const song = useGameStore(({ activeLearnerProfile: { songs } }) => songs[songs.length - 1]);
@@ -98,6 +106,7 @@ export const HomeScreen: React.FC = () => {
   const askGuest = useGameStore((state) => state.askGuest);
   const stored = useGameStore((state) => state.activeLearnerProfile.food);
   const eatFood = useGameStore((state) => state.eatFood);
+  const noteMoveShown = useGameStore((state) => state.noteMoveShown);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const { playClick } = useGameAudio(soundEnabled);
   const [open, setOpen] = useState<'shop' | 'learner' | null>(null);
@@ -174,25 +183,37 @@ export const HomeScreen: React.FC = () => {
 
   const diners = dinersIn(camps, guests, place);
   const food = lyingFor(stored, diners);
-  const feeding = useFeeding(learnerId, food, soundEnabled, eatFood, (who) =>
-    touchCamp(voiceOf(who), soundEnabled),
-  );
-  usePictures(food.map((one) => foodDrawing(one, 'summer').url));
-  const { said, visit } = feeding;
+  const residents = residentsOf(camps, guests, place, t.camp);
+  const oneOf = (who?: Diner) => residents.find((one) => one.who === who);
+  // One may still be eating when the child has put the basket away and begins the song.
+  const heard = soundEnabled && !singing;
+  const feeding = useFeeding(learnerId, heard, eatFood, (who) => {
+    // One without a voice only hops.
+    callOut(oneOf(who)?.voice ?? '', heard);
+  });
   // What waits for an answer goes first, and nobody eats while the choir sings.
-  const feeds = !asksStage && asked.offer.length === 0 && !sailTo && !singing;
-  const nameOf = (who: Diner) =>
-    who in t.camp.guests ? t.camp.guests[who as Guest] : t.camp.animals[who as 'squirrel'];
-  const foodLine = !feeds
-    ? null
-    : said
-      ? fill(t.camp.food[said.answer], {
-          who: nameOf(said.who),
-          food: t.games.own_forest.foods[said.food],
-        })
-      : food.length > 0
-        ? t.camp.food.asks
-        : null;
+  const may =
+    !asksStage && asked.offer.length === 0 && !sailTo && !singing && open === null && !!path;
+  const feast = useFeast(learnerId, food, diners, may, feeding, () => noteMoveShown(FED));
+  const { ask, missed } = feast;
+  const { said, visit } = feeding;
+  usePictures(food.map((one) => foodDrawing(one, 'summer').url));
+  const first = !movesShown.includes(FED);
+  const asking = oneOf(ask?.who);
+  const nextOne = oneOf(feast.next?.who);
+  const feastLine = () => {
+    const say = t.camp.food;
+    if (feast.full) return feast.fed.length === 1 ? say.full_one : say.full_other;
+    if (visit) return say.eats;
+    if (!asking) return '';
+    if (missed && said) {
+      const food = t.games.own_forest.foods[said.food];
+      return fill(say[said.answer], { who: asking.label, food });
+    }
+    return fill(say.asks, { who: asking.label.toLowerCase() });
+  };
+  const says = feastLine();
+
   const play = (slot: number, gameId: string) => {
     playClick();
     void navigate(pathRoundUrl(gameId, slot));
@@ -231,17 +252,19 @@ export const HomeScreen: React.FC = () => {
   const line = 'w-fit rounded-full bg-surface px-4 py-1.5 font-bold leading-snug';
 
   return (
-    <div className="relative h-full overflow-hidden">
+    <div className="relative h-full overflow-hidden" data-home-asks={feast.on || undefined}>
       <Scene
         name={place}
         below={below}
         sheet={sheet}
         wide={wideOf(camps, guests, place)}
         look={look}
+        // The one who asks, or eats, is seen from nearer.
+        close={(feast.on && oneOf(visit?.who)) || asking || null}
         over={(at) => {
           // What the panel says is said by him.
           const { left, top } = at(HIS_PLACE.x, HIS_PLACE.y - 40);
-          return (
+          return feast.on ? null : (
             <span
               className="home-says"
               style={
@@ -262,11 +285,31 @@ export const HomeScreen: React.FC = () => {
           fresh={fresh?.picked ?? null}
           singing={singing}
           onTouch={(who) => touchCamp(who, soundEnabled)}
-          feeding={feeds || visit ? feeding : null}
+          feeding={feeding}
+          asks={ask && { ...ask, shown: first || missed }}
+          cheers={feast.full ? 'full' : null}
+          beside={
+            may &&
+            !feast.on &&
+            food.length > 0 && (
+              <WaitingBasket
+                food={food}
+                {...BASKET_WAITS}
+                label={t.camp.food.basket}
+                onTouch={() => {
+                  playClick();
+                  feast.open();
+                }}
+              />
+            )
+          }
         />
       </Scene>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 low:right-[300px] [&>*]:pointer-events-auto">
+      <div
+        inert={feast.on}
+        className="home-top pointer-events-none absolute inset-x-0 top-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] lg:px-6 low:right-[300px] [&>*]:pointer-events-auto"
+      >
         <div data-home-bar className="flex items-center justify-between gap-3">
           <h1 className="home-name">
             <img src={logoUrl} alt={t.menu.title} />
@@ -315,8 +358,16 @@ export const HomeScreen: React.FC = () => {
         )}
       </div>
 
-      <div ref={panel} data-testid="home-panel" className="home-panel">
-        {asksStage ? (
+      <div
+        ref={panel}
+        data-testid="home-panel"
+        className={`home-panel ${feast.on ? 'home-panel-feast' : feast.over ? 'home-panel-back' : ''}`}
+      >
+        {feast.on ? (
+          <p key={says} role="status" className="ui-heading feast-line">
+            {formatText(says)}
+          </p>
+        ) : asksStage ? (
           <StageQuestion
             greets={isBare(camps)}
             onClose={() => setStageAsked(rememberAsked(learnerId))}
@@ -337,9 +388,8 @@ export const HomeScreen: React.FC = () => {
             <NextGames
               path={path}
               next={nextSlot(path)}
-              line={formatText(foodLine ?? setLine(t, path, camps, guests))}
-              welcome={isBare(camps) && !foodLine ? formatText(t.path.brings.camp) : null}
-              feeds={foodLine !== null}
+              line={formatText(setLine(t, path, camps, guests))}
+              welcome={isBare(camps) ? formatText(t.path.brings.camp) : null}
               onPlay={play}
               onChoose={choose}
               onGo={playClick}
@@ -348,6 +398,22 @@ export const HomeScreen: React.FC = () => {
         )}
       </div>
 
+      {feast.on && (
+        <Feast
+          food={food}
+          ask={ask}
+          voice={asking?.voice ?? ''}
+          picture={nextOne ? eatingUrl(nextOne.name) : ''}
+          busy={visit !== null}
+          missed={missed}
+          first={first}
+          onGive={feast.give}
+          onClose={() => {
+            playClick();
+            feast.putAway();
+          }}
+        />
+      )}
       {open === 'shop' && <ShopModal onClose={() => setOpen(null)} />}
       {open === 'learner' && <LearnerDialog onClose={() => setOpen(null)} />}
     </div>

@@ -92,10 +92,10 @@ scene are in ARCHITECTURE.md "Lallipall", and after a change of a track
 `node scripts/lallipall-ladder.mjs`, and of the physics also `lallipall-solutions.mjs`, finds the throws its tests play. The others are pictures drawn by `art/`,
 a set per place, on the shared `WorldFrame` (`src/components/world/`); CSS
 moves them, but the run and Tähistaevas' figures are on a canvas. An animal is a grid of frames with
-joints (`art/joints.py`, `Alive`), with one for each way it goes, and `-fly` for a bird on the wing. An animal has two voices:
+joints (`art/joints.py`, `Alive`), with one for each way it goes, `-fly` for a bird on the wing and `-eat` for one fed in the camp. An animal has two voices:
 its real one, a cleaned recording (`src/components/animals/voices/`, cut by `art/voices.py`), wherever it is an animal (a
 camp, Oma mets, Öine metsakoor), and a note of `art/sounds.py` in Laulurong, Haraka mälumäng and Lallipall. One without a clean recording
-only hops. No new sound goes live before it was measured beside those in use and the operator heard it. They
+only hops; all chew with one recorded sound (`art/chew.py`). No new sound goes live before it was measured beside those in use and the operator heard it. They
 declare `barOver`, so the bar lies over their picture
 ([ADR 0007](docs/decisions/0007-immersive-play-area-and-webgl.md)). The star game's WebGL sky is
 `src/games/starMapper/sky/SkyRenderer.ts`, the only module that imports
@@ -174,7 +174,7 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0009 the shell in it
 docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
-                and the icons, and computes the app's sounds, all by hand (art/README.md)
+                and the icons, and computes or cuts the app's sounds, all by hand (art/README.md)
 scripts/        build-sky-data.mjs cuts the star game's sky data, lallipall-ladder.mjs
                 and lallipall-solutions.mjs find throws that clear Lallipall's tracks
 e2e/            Playwright suite; offline.spec.ts runs on production builds

@@ -50,17 +50,6 @@ describe('a scene moved by the finger', () => {
     expect(calm.at).toBe(390);
   });
 
-  it('goes on while something is held at the edge', () => {
-    const pan = wide();
-    pan.edge(1);
-    vi.advanceTimersByTime(500);
-    pan.edge(0);
-    const { at } = pan;
-    expect(at).toBeGreaterThan(80);
-    vi.advanceTimersByTime(500);
-    expect(pan.at).toBe(at);
-  });
-
   it('a spring comes to its end without going past it', () => {
     let now = { at: 0, speed: 0 };
     for (let i = 0; i < 120; i++) {

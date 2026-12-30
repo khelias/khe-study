@@ -1,6 +1,7 @@
 import {
   answerLetterMatch,
   expect,
+  feedLater,
   learnerProfile,
   LETTER_MATCH_ROUND,
   playNext,
@@ -93,6 +94,7 @@ test.describe('phone', () => {
     await expect(page.locator('[data-camp-thing]')).toHaveCount(1);
     await expect(page.locator(`[data-camp-thing="${thing}"]`)).toBeVisible();
     await expect(sheet).toHaveCount(0);
+    await feedLater(page);
     await expect(page.getByTestId('path-tray').locator('[data-state="done"]')).toHaveCount(0);
     expect(await storedPath(page)).not.toContain('letter_match');
 
@@ -174,6 +176,7 @@ test.describe('phone', () => {
     await answerLetterMatch(page, LETTER_MATCH_ROUND);
     await expect(page.getByTestId('round-end')).toBeVisible({ timeout: 5_000 });
     await page.goto('/');
+    await feedLater(page);
     await expect(page.getByTestId('path-slot-2')).toHaveAttribute('data-state', 'next');
     await playNext(page);
     await expect(page).toHaveURL(/\/choose\?path=2/);

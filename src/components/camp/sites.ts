@@ -1,7 +1,7 @@
 /**
  * Where everybody and everything has its place in a camp. A site is two phones wide, and the child moves it by the
  * finger: the fire, the tent and the shore to the left, and to the right the big thing and what is round it. The row
- * before all of them is kept free: Lallipall, the food and the one who eats go there along with the child.
+ * before all of them is kept free: Lallipall goes there along with the child, and the basket of food beside him.
  */
 import {
   animalsIn,
@@ -45,7 +45,7 @@ export const STANDS: readonly Spot[] = [
   { x: 434, y: 538 },
   { x: 750, y: 588 },
   { x: 346, y: 510 },
-  { x: 396, y: 590 },
+  { x: 352, y: 590 },
   { x: 524, y: 528 },
 ];
 

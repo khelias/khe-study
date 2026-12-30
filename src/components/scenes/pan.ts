@@ -11,8 +11,6 @@ const FLICK = 0.7;
 /** How far a flick goes on, in seconds of its speed; and how old a move still counts as speed. */
 const THROW = 0.35;
 const RECENT_MS = 90;
-/** How fast it goes by itself while food is held at the screen's edge. */
-const EDGE_SPEED = 300;
 /** The most it gives way past an edge. */
 const GIVES = 70;
 
@@ -43,7 +41,6 @@ export class Pan {
   private frame = 0;
   private layer: HTMLElement | null = null;
   private calm = false;
-  private pushed: -1 | 0 | 1 = 0;
   private placed = false;
   private held: { x: number; at: number } | null = null;
   private moves: { x: number; ms: number }[] = [];
@@ -80,9 +77,14 @@ export class Pan {
     this.placed = true;
   }
 
+  /** As near to that place as it goes. */
+  reach(place: number): number {
+    return clamp(place, this.from, this.to);
+  }
+
   /** To that place by itself. */
   go(place: number, takes = GLIDE): void {
-    const target = clamp(place, this.from, this.to);
+    const target = this.reach(place);
     this.stop(this.speed);
     if (this.calm) {
       this.show(target);
@@ -120,19 +122,6 @@ export class Pan {
     const seconds = first && last ? (last.ms - first.ms) / 1000 : 0;
     this.speed = first && last && seconds > 0.01 ? (first.x - last.x) / seconds : 0;
     this.go(this.at + (this.calm ? 0 : this.speed * THROW), FLICK);
-  }
-
-  /** Something is held at the screen's right edge, its left one, or no longer at any. */
-  edge(way: -1 | 0 | 1): void {
-    if (way === this.pushed) return;
-    this.pushed = way;
-    this.stop();
-    if (way === 0) return;
-    this.run((seconds) => {
-      const next = clamp(this.at + way * EDGE_SPEED * seconds, this.from, this.to);
-      this.show(next);
-      return way > 0 ? next < this.to : next > this.from;
-    });
   }
 
   stop(speed = 0): void {
