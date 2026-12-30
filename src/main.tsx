@@ -7,12 +7,15 @@ import { fetchPictures } from './components/pictures/sheet';
 import { fetchPictureSets } from './components/world/pictureSet';
 import { fetchSounds, isAudioAwake, wakeAudio } from './engine/audio';
 import { fetchCalls } from './games/lallipall/sounds';
+import { watchInstallOffer } from './offline/install';
 import { registerServiceWorker } from './offline/register';
 import { useGameStore } from './stores/gameStore';
 import { takeWaitingArrival } from './move/merge';
 
 // Before the first screen, so a game opened by its address counts on the joined save.
 takeWaitingArrival();
+
+watchInstallOffer();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');

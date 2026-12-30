@@ -582,7 +582,9 @@ What is missing: the stats are lifetime counters (the "rolling" stats never roll
 
 **Done 2026-11-18** ([estate ADR-041](https://github.com/khelias/khe-architecture/blob/main/decisions/041-installed-apps-stay-on-their-paths-with-a-worker-each.md)). The app installs to a home screen as Tarkade Mängud, and every game plays with no network after the first visit: a web manifest and a service worker scoped to `/study/` that precaches the build. `e2e/offline.spec.ts` goes offline, reloads and plays a round, updates to a new build, keeps the running build through a failed update and runs the kill-switch.
 
-**Open.** iOS keeps a home-screen app's storage apart from Safari, so progress made in the browser may not carry over to the installed app. Whether moving it is worth building waits for a test on a real iPhone.
+The parent's page says how to install it, and on an iPhone or iPad has the progress copied in Safari and pasted in the app, since iOS keeps their storage apart.
+
+**Open.** The iPhone and iPad steps wait for a test on a real device.
 
 ### A5. Accessibility as a first-class goal
 

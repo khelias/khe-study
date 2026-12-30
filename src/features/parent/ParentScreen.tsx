@@ -13,6 +13,8 @@ import { ParentModal } from '../modals/ParentModal';
 import { StatsModal } from '../modals/StatsModal';
 import { TutorialModal } from '../modals/TutorialModal';
 import { givenName, learnerName } from '../menu/gameTitle';
+import { InstallRow } from './InstallRow';
+import { OpenRow, rowClass } from './OpenRow';
 import { PasteProgress } from './PasteProgress';
 import { MOVED, TOPIC_LIST } from '../../site';
 
@@ -21,7 +23,6 @@ const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
   { locale: 'en', name: 'English' },
 ];
 
-const rowClass = 'ui-row flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-[17px]';
 const iconClass = 'flex h-14 w-14 shrink-0 items-center justify-center text-muted';
 
 type Dialog =
@@ -48,15 +49,7 @@ export const ParentScreen: React.FC = () => {
     label: string,
     kind: 'stage' | 'focus' | 'stats' | 'tutorial',
     value?: string,
-  ) => (
-    <button type="button" onClick={() => setDialog({ kind })} className={rowClass}>
-      <span className="min-w-0 flex-1">
-        <span className="font-bold">{formatText(label)}</span>
-        {value && <span className="block text-[15px] text-ink-2">{formatText(value)}</span>}
-      </span>
-      <ChevronRight size={22} aria-hidden className="shrink-0 text-muted" />
-    </button>
-  );
+  ) => <OpenRow label={label} value={value} onClick={() => setDialog({ kind })} />;
 
   return (
     <Page title={formatText(t.parent.entry)} links>
@@ -145,6 +138,7 @@ export const ParentScreen: React.FC = () => {
           {formatText(t.menu.title)}
         </h2>
         <div className="ui-card overflow-hidden">
+          {MOVED && <InstallRow />}
           <Switch
             label={formatText(t.menu.sound)}
             checked={soundEnabled}

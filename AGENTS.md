@@ -287,6 +287,9 @@ the first visit ([estate ADR-041](https://github.com/khelias/khe-architecture/bl
 `public/manifest.webmanifest` describes it; the icons in `public/` are
 made by `art/logo.py`. It opens in
 Estonian, in a tab and installed, until a language is chosen ([khe-sites ADR-001](https://github.com/khelias/khe-sites/blob/main/docs/decisions/001-khe-ee-pages-are-one-static-page-per-language.md) point 8).
+The parent's page says how to install it on the phone or tablet in hand
+(`src/offline/install.ts`, `InstallRow.tsx`): Chrome's own question, or the steps. On an iPhone or iPad
+the progress goes along by copy and paste, since Safari and the app store apart.
 `serviceWorkerPlugin` in `vite.config.js` compiles `src/offline/sw.ts` into
 `dist/sw.js`, with every built file but the licence texts and the share picture in its precache,
 under the cache prefix `study-shell-`. Navigations go to the network first

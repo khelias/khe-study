@@ -909,6 +909,21 @@ export const en = {
     paste: 'Paste progress',
     pasted: 'The progress is here now.',
     pasteFailed: 'The copied text is not Lallipall progress.',
+    install: {
+      open: 'Put Lallipall on the home screen',
+      why: 'Opens like an app, even without internet',
+      progress:
+        'Opened from the home screen, the game would start from the beginning. Copy the progress first.',
+      copy: 'Copy progress',
+      copied: 'Copied',
+      copyFailed: 'It could not be copied. Try again.',
+      share: 'Tap the share button in Safari. If you do not see it, tap the three dots first.',
+      add: 'Scroll down and choose "Add to Home Screen", then "Add".',
+      paste:
+        'Open Lallipall from the home screen. On the page "For parents", tap "Paste progress".',
+      menu: 'Open the browser menu. It is usually three dots at the edge of the screen.',
+      menuAdd: 'Choose "Add to Home screen" or "Install".',
+    },
     entry: 'For parents',
     who: 'Who plays',
     practice: 'Practice',

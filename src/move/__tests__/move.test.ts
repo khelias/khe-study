@@ -3,7 +3,7 @@ import { APP_KEY } from '../../games/data';
 import { EMPTY_CLIMB } from '../../engine/lallipall';
 import { createActiveLearnerProfile } from '../../stores/gameStoreHelpers';
 import { useGameStore, type SavedState } from '../../stores/gameStore';
-import { mergeSaves, takePasted } from '../merge';
+import { copyableSave, mergeSaves, takePasted } from '../merge';
 import { readSave } from '../readSave';
 
 function learner(id: string, rounds: number, name = id) {
@@ -121,5 +121,20 @@ describe('a pasted save', () => {
 
   it('reads an empty save as nothing here', () => {
     expect(readSave('{"s":null,"l":null}')).toEqual({ store: null, locale: null });
+  });
+});
+
+describe('copyableSave', () => {
+  it('is nothing before anyone has played, and is what takePasted reads', () => {
+    localStorage.clear();
+    useGameStore.getState().resetGame();
+    useGameStore.setState(save([learner('x', 0, 'Learner')]));
+    expect(copyableSave()).toBeNull();
+
+    useGameStore.setState(save([learner('a', 3)]));
+    const copied = copyableSave()!;
+    useGameStore.setState(save([learner('x', 0, 'Learner')]));
+    expect(takePasted(copied)).toBe(true);
+    expect(names(useGameStore.getState())).toEqual(['a:3']);
   });
 });

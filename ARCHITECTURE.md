@@ -58,7 +58,7 @@ src/
 ├── meta/                # Meta-progression: the path, the camps, theme catalog + purchase/apply rules (pure), themes/<id>/ data
 ├── hooks/               # Reusable React hooks (useGameEngine, useAnswerHandler, …)
 ├── i18n/                # Type-safe translations (see src/i18n/README.md)
-├── offline/             # Installed app: service worker, kill-switch, build plugin, registration
+├── offline/             # Installed app: service worker, kill-switch, build plugin, registration, how to install
 ├── pages/               # The pages a parent's search finds: texts, HTML, build plugin
 ├── stores/              # Zustand: gameStore (persistent) + playSessionStore (session)
 ├── types/               # Shared type definitions

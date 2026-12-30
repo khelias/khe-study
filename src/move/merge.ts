@@ -1,5 +1,5 @@
 import { joinClimbs } from '../engine/lallipall';
-import { LOCALE_KEY } from '../games/appKey';
+import { APP_KEY, LOCALE_KEY } from '../games/appKey';
 import type { LearnerProfile } from '../learner';
 import { savedState, useGameStore, type SavedState } from '../stores/gameStore';
 import { setLocale } from '../i18n';
@@ -73,7 +73,14 @@ function takeStore(stored: string): boolean {
   }
 }
 
-/** The save the parent pasted; the old address's page copies it. */
+/** The progress here for `takePasted` on another device or in the installed app; null when nothing was played. */
+export function copyableSave(): string | null {
+  const stored = localStorage.getItem(APP_KEY);
+  if (!stored || useGameStore.getState().learners.every(isUntouched)) return null;
+  return JSON.stringify({ s: stored, l: localStorage.getItem(LOCALE_KEY) });
+}
+
+/** The save the parent pasted; the old address's page or `copyableSave` made it. */
 export function takePasted(text: string): boolean {
   const save = readSave(text);
   if (!save?.store || !takeStore(save.store)) return false;
