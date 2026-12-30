@@ -1,8 +1,11 @@
+import { localDay } from '../src/meta/path';
 import {
   playNext,
   answerLetterMatch,
   expect,
   goHome,
+  learnerProfile,
+  onlyLearner,
   seedForPlay,
   test,
   type Page,
@@ -55,9 +58,14 @@ test('the list keeps its place, and a game from home goes home', async ({ page }
   await expect(page).toHaveURL(/\/choose/);
   expect(Math.abs((await last.boundingBox())!.y - top)).toBeLessThan(2);
 
+  // A fixed path, since one dealt for a random learner may begin with Lallipall, whose bar covers the menu.
+  const base = learnerProfile();
+  const slots = ['letter_match', 'robo_path', 'pattern'].map((gameId) => ({ gameId, done: false }));
+  const day = localDay(Date.now());
+  await seedForPlay(page, onlyLearner({ ...base, meta: { ...base.meta, path: { day, slots } } }));
   await page.goto('/');
   await playNext(page);
-  await expect(page).toHaveURL(/\/games\//);
+  await expect(page).toHaveURL(/\/games\/letter-match/);
   await goHome(page);
   await expect(page).toHaveURL(/\/(\?|$)/);
 });
