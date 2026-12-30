@@ -18,7 +18,7 @@ const URLS = byName(
 export const pictureUrl = (name: CarName | Loop): string => URLS[name] ?? '';
 export const carBox = (name: CarName): readonly number[] => places[name];
 
-export const RAILWAY = pictureSet([
+export const RAILWAY = pictureSet('pattern', [
   ...Object.values(URLS),
   ...SINGERS.flatMap((who) => [animalUrl(who), animalUrl(`${who}-right`)]),
   animalUrl('heap'),

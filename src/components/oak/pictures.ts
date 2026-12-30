@@ -22,7 +22,10 @@ export const CLEARING = {
   edge: 665,
 };
 
-export const OAK = pictureSet([...Object.values(URLS), ...SQUIRREL_URLS]);
+export const OAK = pictureSet(
+  ['word_builder', 'syllable_builder', 'letter_match'],
+  [...Object.values(URLS), ...SQUIRREL_URLS],
+);
 
 export const pieceBox = (name: PieceName): readonly number[] => places[name];
 

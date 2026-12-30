@@ -19,6 +19,8 @@ describe('Lallipall', () => {
       'Image',
       class {
         src = '';
+        complete = true;
+        naturalWidth = 10;
         decode = () => Promise.resolve();
       },
     );

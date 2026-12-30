@@ -6,7 +6,7 @@ const PATIENCE_MS = 6000;
 
 export interface PictureSet {
   /**
-   * Fetches every picture, once, and again those that failed. Called for every set when the app has
+   * Fetches every picture, once, and again those that failed. Called for every set after the app has
    * started, so a deploy while it sits open in the menu does not take them away (`sw.ts`).
    */
   fetch: () => HTMLImageElement[];
@@ -19,10 +19,65 @@ export interface PictureSet {
   useReady: () => boolean;
 }
 
-const sets: PictureSet[] = [];
+const sets: { set: PictureSet; mechanics: readonly string[] }[] = [];
 
-/** Every game's pictures; `main.tsx` calls it when the app has started. */
-export const fetchPictureSets = (): void => sets.forEach((set) => set.fetch());
+/** Until those a screen waits for now are here, nothing is fetched ahead of its turn. */
+let awaited: Promise<unknown> = Promise.resolve();
+async function nobodyWaits(): Promise<void> {
+  for (let last; last !== awaited;) {
+    last = awaited;
+    await last;
+  }
+}
+
+/** So long with no picture coming, and those still missing hold nothing up any more. */
+const STALLED_MS = 20_000;
+
+/** Every one has loaded or failed, or none comes any more; a slow line that still brings them is waited for. */
+const allArrived = (images: readonly HTMLImageElement[]): Promise<void> =>
+  new Promise((resolve) => {
+    const missing = new Set(images.filter((image) => !image.complete));
+    if (missing.size === 0) return resolve();
+    let stalled = setTimeout(resolve, STALLED_MS);
+    for (const image of missing) {
+      const comes = () => {
+        missing.delete(image);
+        clearTimeout(stalled);
+        if (missing.size === 0) resolve();
+        else stalled = setTimeout(resolve, STALLED_MS);
+      };
+      image.addEventListener('load', comes, { once: true });
+      image.addEventListener('error', comes, { once: true });
+    }
+  });
+
+/** What the page shows now is here. */
+export const shownArrived = (): Promise<void> => allArrived([...document.images]);
+
+/**
+ * Every game's pictures, one game after another, those of the mechanics on offer before the rest: all at
+ * once they are 10 MB in the way of what the child looks at or has pressed. `offered` is asked before each,
+ * since a child who says its class gets other games; `offeredHere` is called when theirs have come.
+ */
+export async function fetchPictureSets(
+  offered: () => readonly string[],
+  offeredHere: () => void,
+): Promise<void> {
+  const left = [...sets];
+  let told = false;
+  while (left.length > 0) {
+    await nobodyWaits();
+    const now = offered();
+    const at = left.findIndex(({ mechanics }) => mechanics.some((one) => now.includes(one)));
+    if (at < 0 && !told) {
+      told = true;
+      offeredHere();
+    }
+    const [next] = left.splice(Math.max(at, 0), 1);
+    if (next) await allArrived(next.set.fetch());
+  }
+  if (!told) offeredHere();
+}
 
 /** Every picture asked for, by its url; kept, so the browser does not drop one that is not on the stage yet. */
 const kept = new Map<string, HTMLImageElement>();
@@ -63,6 +118,7 @@ export function usePictures(urls: readonly string[]): boolean {
     let left = false;
     const patience = setTimeout(show, PATIENCE_MS);
     // happy-dom has no decode(); a browser without it shows the picture when it comes.
+    awaited = Promise.all([awaited, allArrived(images)]);
     void Promise.allSettled(images.map((image) => image.decode?.())).then(() => {
       clearTimeout(patience);
       if (!left) show();
@@ -75,7 +131,11 @@ export function usePictures(urls: readonly string[]): boolean {
   return shown === key;
 }
 
-export function pictureSet(urls: readonly string[]): PictureSet {
+/** `mechanics` are the games that wait for them (`getMechanicIdForGame`). */
+export function pictureSet(
+  mechanics: string | readonly string[],
+  urls: readonly string[],
+): PictureSet {
   const set: PictureSet = {
     fetch: () => fetchPictures(urls),
     image: (url) => {
@@ -84,7 +144,7 @@ export function pictureSet(urls: readonly string[]): PictureSet {
     },
     useReady: () => usePictures(urls),
   };
-  sets.push(set);
+  sets.push({ set, mechanics: [mechanics].flat() });
   return set;
 }
 

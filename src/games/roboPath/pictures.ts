@@ -28,4 +28,8 @@ export function robotAt(way: RoboWay, frame: RoboFrame): string {
   return `${((cell % COLUMNS) / (COLUMNS - 1)) * 100}% ${(Math.floor(cell / COLUMNS) / (ROWS - 1)) * 100}%`;
 }
 
-export const ROBO_PICTURES = pictureSet([...Object.values(URLS), MEADOW.url, TREES.url]);
+export const ROBO_PICTURES = pictureSet('robo_path', [
+  ...Object.values(URLS),
+  MEADOW.url,
+  TREES.url,
+]);

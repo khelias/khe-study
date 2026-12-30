@@ -66,4 +66,8 @@ export function pieceBox(name: PieceName, at = MARKS.foot, size = 1): Box {
   };
 }
 
-export const WORLD = pictureSet([BACKGROUND.url, ...Object.values(URLS), ...SQUIRREL_URLS]);
+export const WORLD = pictureSet('balance_scale', [
+  BACKGROUND.url,
+  ...Object.values(URLS),
+  ...SQUIRREL_URLS,
+]);

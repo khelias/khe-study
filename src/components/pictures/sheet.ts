@@ -66,7 +66,7 @@ function fetchSheet(sheet: Sheet): void {
 }
 
 /**
- * Both sheets, the one that home shows first. `main.tsx` calls it when the app has started, as it does
+ * Both sheets, the one that home shows first. `ahead.ts` calls it after the app has started, as it does
  * for the games' own pictures: after a deploy a page left open would no longer find them.
  */
 export const fetchPictures = (): void => [MAIN, MORE].forEach(fetchSheet);

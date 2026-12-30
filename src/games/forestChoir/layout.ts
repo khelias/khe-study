@@ -14,7 +14,7 @@ const URLS = byName(
     import: 'default',
   }),
 );
-export const CLEARINGS = pictureSet(Object.values(URLS));
+export const CLEARINGS = pictureSet('forest_choir', Object.values(URLS));
 
 export interface Spot {
   x: number;

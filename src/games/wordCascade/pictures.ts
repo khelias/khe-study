@@ -19,7 +19,7 @@ export const LEAVES = ['leaf-gold', 'leaf-orange', 'leaf-red', 'leaf-green'] as 
 export const pieceUrl = (name: FallPiece): string => URLS[name] ?? '';
 export const pieceBox = (name: FallPiece): readonly number[] => places[name];
 
-export const FALL_PICTURES = pictureSet([
+export const FALL_PICTURES = pictureSet('word_cascade', [
   ...Object.values(URLS),
   CLEARING.url,
   oakUrl('leaves'),

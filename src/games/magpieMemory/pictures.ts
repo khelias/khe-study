@@ -24,9 +24,12 @@ export const livingOf = (picture: string): Living | undefined =>
 export const voiceOf = (picture: string): Singer | undefined =>
   SINGERS.find((who) => who === livingOf(picture));
 
-export const CLEARING_PICTURES = pictureSet([
-  CLEARING.url,
-  animalUrl('squirrel-right'),
-  ...(['heap', 'leaf', 'sign', 'magpie'] as const).map(animalUrl),
-  ...Object.values(LIVING).map(animalUrl),
-]);
+export const CLEARING_PICTURES = pictureSet(
+  ['picture_pairs', 'memory_math'],
+  [
+    CLEARING.url,
+    animalUrl('squirrel-right'),
+    ...(['heap', 'leaf', 'sign', 'magpie'] as const).map(animalUrl),
+    ...Object.values(LIVING).map(animalUrl),
+  ],
+);

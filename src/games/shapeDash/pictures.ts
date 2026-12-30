@@ -17,7 +17,11 @@ const URLS = byName(
 
 type OakName = 'trunk' | 'nest';
 
-export const RUN = pictureSet([...Object.values(URLS), oakUrl('trunk'), oakUrl('nest')]);
+export const RUN = pictureSet('shape_dash', [
+  ...Object.values(URLS),
+  oakUrl('trunk'),
+  oakUrl('nest'),
+]);
 
 /** The canvas' pixels to a unit at most; the pictures have 3.5, and an old tablet draws this many. */
 export const PICTURE_PIXELS = 2.8;

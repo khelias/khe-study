@@ -18,7 +18,7 @@ export const THING_PICTURES: Record<MeadowThing, { url: string; box: PieceBox; s
   toadstool: { url: runUrl('mushroom'), box: runBox('mushroom'), size: 2.5 },
 };
 
-export const MEADOW = pictureSet([
+export const MEADOW = pictureSet('sentence_logic', [
   CLEARING.url,
   ...Object.values(THING_PICTURES).map(({ url }) => url),
   ...SQUIRREL_URLS,

@@ -23,7 +23,7 @@ export const stoneOf = (at: number) => {
 
 export const walkOf = (animal: RivalAnimal): AnimalName => `${animal}-walk-right`;
 
-export const RACE_PICTURES = pictureSet([
+export const RACE_PICTURES = pictureSet('fact_drill', [
   ...Object.values(URLS),
   MEADOW.url,
   TREES.url,
@@ -36,4 +36,7 @@ export const RACE_PICTURES = pictureSet([
   ...RIVALS.map(({ animal }) => animalUrl(walkOf(animal))),
 ]);
 /** How the rival stands at the finish; the race does not wait for it. */
-pictureSet(RIVALS.map(({ animal }) => animalUrl(`${animal}-right`)));
+pictureSet(
+  [],
+  RIVALS.map(({ animal }) => animalUrl(`${animal}-right`)),
+);

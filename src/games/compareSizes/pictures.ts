@@ -5,7 +5,7 @@ import { NUT_URL } from '../shapeDash/pictures';
 
 export { NUT_URL };
 
-export const RACE = pictureSet([
+export const RACE = pictureSet('compare_sizes', [
   CLEARING.url,
   NUT_URL,
   pieceUrl('stump'),

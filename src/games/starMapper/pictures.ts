@@ -43,7 +43,7 @@ const FIGURES = new Map(
 export const figurePicture = (id: string, glass = false): FigurePicture | undefined =>
   FIGURES.get(glass ? `${id}-glass` : id);
 
-export const STAR_PICTURES = pictureSet([...Object.values(URLS), HAND]);
+export const STAR_PICTURES = pictureSet('star_mapper', [...Object.values(URLS), HAND]);
 
 /** Its frames are at rest, halfway, all the way and a blink (`art/stars.py`). */
 const [REST, HALF, FULL, BLINK] = [0, 1, 2, 3];

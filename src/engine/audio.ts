@@ -84,8 +84,8 @@ function silenceOf(buffer: AudioBuffer): number {
 }
 
 /** Fetches and decodes one sound; an offline context needs no tap for it. */
-const decoded = (url: string): Promise<AudioBuffer> =>
-  fetch(url)
+const decoded = (url: string, priority: RequestPriority = 'auto'): Promise<AudioBuffer> =>
+  fetch(url, { priority })
     .then((response) => response.arrayBuffer())
     .then((bytes) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes))
     .then((buffer) => {
@@ -99,7 +99,8 @@ export function fetchSounds(): void {
   for (const url of Object.values(FILES)) {
     if (buffers.has(url) || onTheWay.has(url)) continue;
     onTheWay.add(url);
-    decoded(url)
+    // Ahead of its turn, and a picture is missed sooner.
+    decoded(url, 'low')
       .then((buffer) => buffers.set(url, buffer))
       .catch(() => undefined)
       .finally(() => onTheWay.delete(url));

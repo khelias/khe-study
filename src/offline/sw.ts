@@ -35,10 +35,32 @@ async function fetchFile(path: string): Promise<[string, Response]> {
   return [url, response];
 }
 
+// So many at once, and a game the child opens meanwhile still gets its own pictures.
+const AT_ONCE = 6;
+
+async function fetchFiles(paths: readonly string[]): Promise<[string, Response][]> {
+  const left = [...paths];
+  const files: [string, Response][] = [];
+  const work = async () => {
+    for (let path = left.shift(); path !== undefined; path = left.shift()) {
+      const [url, response] = await fetchFile(path);
+      // Read to its end, or the next one starts while this one is still coming.
+      files.push([url, new Response(await response.blob(), response)]);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: AT_ONCE }, work));
+  } finally {
+    // One that failed ends the install, so the rest are not asked for.
+    left.length = 0;
+  }
+  return files;
+}
+
 // All or nothing: a deploy deletes the previous build's hashed files, and a failed install must
 // leave the running worker and its cache as they were.
 async function precache(): Promise<void> {
-  const files = await Promise.all([...PRECACHE].map(fetchFile));
+  const files = await fetchFiles([...PRECACHE]);
   // A new toolchain can change this worker and not its version, and then the cache is the running one.
   const running = await caches.has(SHELL);
   try {
@@ -51,7 +73,7 @@ async function precache(): Promise<void> {
 }
 
 // A running game holds everything it needs in memory (the bundle, the sky's chunk once open, the lit
-// world's pictures soon after start, Oma mets' once its forest shows), so taking over
+// world's pictures once its game shows, Oma mets' once its forest does), so taking over
 // under it is safe: it plays on, and the next start opens the new build.
 self.addEventListener('install', (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));

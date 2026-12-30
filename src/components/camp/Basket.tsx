@@ -7,7 +7,7 @@ import basketUrl from './art/basket.webp';
 import { liesAt } from './liesAt';
 
 // Fetched when the app has started, so that the basket does not come without its picture.
-pictureSet([basketUrl]);
+pictureSet([], [basketUrl]);
 
 export const Basket: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="food-basket">

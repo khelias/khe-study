@@ -15,7 +15,7 @@ const URLS = byName(
 
 export const LAKE = { url: URLS['lake'] ?? '', width: 1700, height: 1300 };
 
-export const SHIPS = pictureSet([...Object.values(URLS), ...SQUIRREL_URLS]);
+export const SHIPS = pictureSet('battlelearn', [...Object.values(URLS), ...SQUIRREL_URLS]);
 
 export const pieceBox = (name: PieceName): readonly number[] => places[name];
 

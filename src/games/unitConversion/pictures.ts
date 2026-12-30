@@ -19,7 +19,7 @@ const URLS = byName(
 export const pieceUrl = (name: PieceName): string => URLS[name] ?? '';
 export const pieceBox = (name: PieceName): readonly number[] => places[name];
 
-export const BRIDGE = pictureSet([
+export const BRIDGE = pictureSet('unit_conversion', [
   BACKGROUND.url,
   ...Object.values(URLS),
   runUrl('pool-left'),

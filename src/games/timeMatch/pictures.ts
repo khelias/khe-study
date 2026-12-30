@@ -51,7 +51,7 @@ export const HAPPENINGS: Record<DayEventId, Happening> = {
 };
 
 export const HOME_URL = homeUrl;
-export const DAY_PICTURES = pictureSet([
+export const DAY_PICTURES = pictureSet('time_match', [
   homeUrl,
   ...Object.values(HAPPENINGS).flatMap(({ name, walk }) =>
     (walk ? [name, walk] : [name]).map(animalUrl),

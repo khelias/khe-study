@@ -37,10 +37,13 @@ export function headAt(angle: number, face: Face): string {
   return `${(column / (COLUMNS - 1)) * 100}% ${(row / (ROWS - 1)) * 100}%`;
 }
 
-export const SNAKE_PICTURES = pictureSet([
-  ...Object.values(URLS),
-  animalUrl('hedgehog-walk'),
-  animalUrl('hedgehog-walk-right'),
-  animalUrl('magpie'),
-  animalUrl('leaf'),
-]);
+export const SNAKE_PICTURES = pictureSet(
+  ['math_snake', 'shape_shift'],
+  [
+    ...Object.values(URLS),
+    animalUrl('hedgehog-walk'),
+    animalUrl('hedgehog-walk-right'),
+    animalUrl('magpie'),
+    animalUrl('leaf'),
+  ],
+);
