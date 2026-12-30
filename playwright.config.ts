@@ -31,6 +31,7 @@ export default defineConfig({
     // A headless browser draws WebGL on the processor, which on a Mac need not be so.
     launchOptions: process.platform === 'darwin' ? { args: ['--use-angle=metal'] } : {},
   },
+  // browser-tests.yml names each of them.
   projects: [
     {
       name: 'chromium',

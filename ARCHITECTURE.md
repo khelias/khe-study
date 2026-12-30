@@ -463,7 +463,7 @@ The eight `fact_drill` bindings (`src/games/factDrill/`): every right answer is 
 Four workflows in `.github/workflows/`:
 
 - **`ci.yml`**: quality gate on push to `main` and on PRs: lint, dead-code check, typecheck, format check, unit tests with coverage and build. PRs also get dependency review and the browser tests, which the required `e2e` job sums up.
-- **`browser-tests.yml`**: every Playwright test in eight parallel shards, called by the other two.
+- **`browser-tests.yml`**: every Playwright test, Chromium's in ten parallel shards and WebKit's beside them, called by the other two.
 - **`codeql.yml`**: CodeQL analysis on push to `main`, on PRs and weekly (see [ADR-0003](docs/decisions/0003-codeql-insecure-randomness.md)).
 - **`deploy.yml`**: on push to `main` or `workflow_dispatch`, lint, typecheck, unit tests and the browser tests, then commit to the branch `site` the app as `lallipall/` (lallipall.ee) and the hand-over page as `study/` (`games.khe.ee/study/`), which the homelab fetches every two minutes. It does not wait for CI. A run finishes before the next one starts, and of those waiting only the newest stays. `gh workflow run deploy.yml -f skip_browser_tests=true` publishes a fix that cannot wait for the browser tests.
 

@@ -1,7 +1,7 @@
 name: Browser tests
 
-# Every Playwright test in eight parallel shards. ci.yml calls it for a pull request, deploy.yml
-# before it publishes.
+# Every Playwright test: Chromium's in ten parallel shards, WebKit's beside them. ci.yml calls it for
+# a pull request, deploy.yml before it publishes.
 on:
   workflow_call:
 
@@ -10,17 +10,20 @@ permissions:
 
 jobs:
   shard:
-    name: shard (${{ matrix.shard }}/8)
+    name: tests (${{ matrix.part }})
     runs-on: ubuntu-latest
-    # Room for a slow mirror (the browsers' packages have taken 25 minutes) and for three tries of
-    # the longest test (e2e/run.spec.ts, 400 s each).
+    # Room for three tries of the longest test (e2e/run.spec.ts, 400 s each) and for WebKit's
+    # packages, which have taken half an hour from a slow mirror.
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, webkit]
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # The runner has what Chromium needs, so only WebKit fetches system packages.
+      BROWSER: ${{ matrix.part == 'webkit' && '--with-deps webkit' || 'chromium' }}
+      TESTS: ${{ matrix.part == 'webkit' && '--project=move-webkit' || format('--project=chromium --project=offline --project=pages --project=move --shard={0}/10', matrix.part) }}
 
     steps:
       - name: Checkout
@@ -39,18 +42,22 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ matrix.part == 'webkit' && 'webkit' || 'chromium' }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: |
+          # shellcheck disable=SC2086 # more than one word on purpose
+          npx playwright install $BROWSER
 
       - name: Run E2E tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
+        run: |
+          # shellcheck disable=SC2086 # more than one word on purpose
+          npm run test:e2e -- $TESTS
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.part }}
           path: playwright-report/
           retention-days: 7
