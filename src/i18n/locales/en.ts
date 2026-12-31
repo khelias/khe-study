@@ -1023,7 +1023,7 @@ export const en = {
     },
     syllable_builder: {
       5: 'words of three syllables, in small letters',
-      9: 'words of three and four syllables, and one syllable too many',
+      9: 'words of four syllables',
       17: 'two syllables too many',
     },
     robo_path: {

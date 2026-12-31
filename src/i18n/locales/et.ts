@@ -1025,7 +1025,7 @@ export const et = {
       3: 'pikemad sõnad',
       5: 'kolme silbiga sõnad ja väikesed tähed',
       7: 'pikemad kolme silbiga sõnad',
-      9: 'pikad sõnad ja üks üleliigne silp',
+      9: 'nelja silbiga sõnad',
       13: 'liitsõnad, mis on kahest sõnast kokku pandud',
       17: 'nelja silbiga liitsõnad ja kaks üleliigset silpi',
     },

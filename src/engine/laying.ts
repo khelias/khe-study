@@ -15,9 +15,13 @@ export function shuffleApart<T>(
   textOf: (block: T) => string,
   rng: RngFunction,
 ): T[] {
-  const loose = shuffle([...blocks], rng);
-  const isSpelled = blocks.slice(0, count).every((block, i) => textOf(block) === textOf(loose[i]!));
-  if (isSpelled) loose.push(loose.shift()!);
+  const isSpelled = (loose: readonly T[]) =>
+    blocks.slice(0, count).every((block, i) => textOf(block) === textOf(loose[i]!));
+  // Shuffled again rather than turned: a turn would make one layout twice as likely as the others,
+  // and a child who always taps it would win without reading.
+  let loose = shuffle([...blocks], rng);
+  for (let tries = 0; tries < 20 && isSpelled(loose); tries++) loose = shuffle([...blocks], rng);
+  if (isSpelled(loose)) loose.push(loose.shift()!);
   return loose;
 }
 

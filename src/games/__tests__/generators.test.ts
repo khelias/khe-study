@@ -336,7 +336,38 @@ describe('Generators', () => {
         }
     });
 
-    it('adds syllables of other words from level 9', () => {
+    it.each(['et', 'en'] as const)(
+      'at the two-syllable levels, no fixed order of taps lays the word unread (%s)',
+      (locale) => {
+        setLocale(locale);
+        // Each order of taps: the places of the loose blocks, left to right, in the order tapped.
+        const orders = [
+          [0, 1],
+          [1, 0],
+          [0, 2],
+          [2, 0],
+          [1, 2],
+          [2, 1],
+        ];
+        for (let level = 1; level <= 4; level++) {
+          const deals = Array.from({ length: 300 }, (_, seed) =>
+            generateSyllableBuilder(level, createRng(seed + 1)),
+          );
+          for (const { shuffled } of deals) expect(shuffled).toHaveLength(3);
+          for (const order of orders) {
+            const wins = deals.filter(({ syllables, shuffled }) =>
+              order.every((at, i) => shuffled[at]?.text === syllables[i]),
+            ).length;
+            // Fair is one in five: three blocks lie six ways, and the spelled one is never dealt.
+            expect(wins / deals.length, `level ${level}, taps ${order.join(',')}`).toBeLessThan(
+              0.3,
+            );
+          }
+        }
+      },
+    );
+
+    it('adds syllables of other words at levels 1-4 and from level 9', () => {
       const extra = (level: number) =>
         Array.from({ length: 40 }, (_, seed) => {
           const { syllables, shuffled } = generateSyllableBuilder(level, createRng(seed + 1));
@@ -345,6 +376,9 @@ describe('Generators', () => {
           for (const other of texts) expect(syllables).not.toContain(other);
           return texts.length;
         });
+      expect(new Set(extra(1))).toEqual(new Set([1]));
+      expect(new Set(extra(4))).toEqual(new Set([1]));
+      expect(new Set(extra(5))).toEqual(new Set([0]));
       expect(new Set(extra(8))).toEqual(new Set([0]));
       expect(new Set(extra(9))).toEqual(new Set([1]));
       expect(new Set(extra(17))).toEqual(new Set([2]));
