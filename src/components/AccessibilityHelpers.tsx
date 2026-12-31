@@ -30,15 +30,20 @@ interface FocusTrapProps {
 
 const FocusTrap: React.FC<FocusTrapProps> = ({ children, active = true, className }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  // Read at the first render, before a child can take the focus at mount.
+  const [opener] = React.useState(() => document.activeElement);
+  const restoring = React.useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!active || !container) return;
+    // A re-run on the same trap (StrictMode) is no closing.
+    restoring.current = false;
 
     // Looked up each time, since a dialog's controls come and go.
     const ends = (): [HTMLElement | undefined, HTMLElement | undefined] => {
       const controls = container.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       return [controls[0], controls[controls.length - 1]];
     };
@@ -57,8 +62,18 @@ const FocusTrap: React.FC<FocusTrapProps> = ({ children, active = true, classNam
 
     return () => {
       document.removeEventListener('keydown', handleTab);
+      restoring.current = true;
+      // Deferred: a trap or screen that took the focus in the same commit keeps it.
+      queueMicrotask(() => {
+        if (!restoring.current) return;
+        const now = document.activeElement;
+        const lost = !now || now === document.body || container.contains(now);
+        if (lost && opener instanceof HTMLElement && opener.isConnected) {
+          opener.focus({ preventScroll: true });
+        }
+      });
     };
-  }, [active]);
+  }, [active, opener]);
 
   return (
     <div ref={containerRef} className={className}>
