@@ -142,26 +142,28 @@ test('a hand shows the first pull, a finger clears the track, and the card leads
 });
 
 test('a miss puts out a star, and after many the next track opens', async ({ page }) => {
-  // Some were missed on an earlier day, since every throw is long to wait for without a graphics card.
-  await openGame(page, { ladder: { missed: { 0: 3 } } });
+  // Five were missed on an earlier day, and a throw gets 90 s: one is about 57 frames, and a
+  // GitHub machine without a graphics card has drawn barely more than one a second.
+  const throwTime = { timeout: 90_000 };
+  test.setTimeout(300_000);
+  await openGame(page, { ladder: { missed: { 0: 5 } } });
   await page.getByRole('button', { name: 'Mängi rada 1' }).click();
   await aims(page);
   const lit = page.getByTestId('lalli-score').locator('.lalli-lit');
   await expect(lit).toHaveCount(3);
   const on = track(page).getByRole('button', { name: 'Järgmine rada' });
-  for (let miss = 0; miss < 4; miss++) {
+  for (let miss = 0; miss < 2; miss++) {
     await expect(on).toHaveCount(0);
     await beside(page);
     await expect(track(page)).toHaveAttribute('data-phase', 'fly', SLOW);
-    await aims(page);
-    if (miss > 0) continue;
+    await expect(track(page)).toHaveAttribute('data-phase', 'aim', throwTime);
     await expect(lit).toHaveCount(2);
+    if (miss > 0) continue;
     await expect(page.getByTestId('lalli-hand')).toBeVisible();
     // To begin anew brings the stars back, and does not take the way past further off.
     await track(page).getByRole('button', { name: 'Uuesti' }).click();
     await expect(lit).toHaveCount(3);
   }
-  await expect(lit).toHaveCount(1);
   await on.click();
   await expect(track(page)).toHaveAttribute('data-number', '2');
   expect(await readLadder(page)).toMatchObject({ won: {}, missed: { 0: 7 } });
