@@ -171,7 +171,7 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 the dark theme that ended, 0005 rounds and
                 progress per learner, 0006 the backend language,
                 0007 the immersive play area and WebGL, 0008 the lit world,
-                0009 the shell in it
+                0009 the shell in it, 0010 what is played and on whose consent
 docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes or cuts the app's sounds, all by hand (art/README.md)
@@ -223,8 +223,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   achievements, high scores and owned themes into `LearnerProfile.meta`
   (store v11) and put the shop's free stars behind a settings switch, off by
   default. Run 6 added the path, the album and the parent's
-  focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
-  device-level salted hash. A finished path of three brings a pick for the
+  focus to `meta` (store v12; rules in `src/meta/path.ts`). A finished path of three brings a pick for the
   learner's `camps` (store v17, `src/meta/camps.ts`), which lie beside `meta`
   because an older build drops what it does not know inside it; a new thing
   needs its picture from `art/camp.py` (`src/components/camp/__tests__/`). Run 7's math quizzes have since

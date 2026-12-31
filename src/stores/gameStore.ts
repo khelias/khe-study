@@ -25,7 +25,7 @@ import { askOver, campNow, type Guest } from '../meta/guests';
 import { createRng } from '../engine/rng';
 import type { Food } from '../games/ownForest/foods';
 import { bestOf, withRecord, type KeptKind } from '../meta/records';
-import type { GamePath, LearnerMeta, ParentFocus, ParentPin } from '../meta/types';
+import type { GamePath, LearnerMeta, ParentFocus } from '../meta/types';
 import { completeSlot, localDay, pathAfterFocus, waitingPath, type SlotResult } from '../meta/path';
 import { forgetDrafts, readDraft } from '../utils/draft';
 import { pathCandidates } from '../games/pathCandidates';
@@ -64,8 +64,8 @@ export interface GameStore {
   hasSeenTutorial: boolean;
   /** The shop's free stars, for showing the app without playing (ADR 0005 point 5). */
   demoStarsEnabled: boolean;
-  /** The parent's PIN on this device, null until a parent sets one (ADR 0005 point 6). */
-  parentPin: ParentPin | null;
+  /** A parent allows one nameless line a round to our server (ADR 0010). This device's only. */
+  sharesPlay: boolean;
 
   // Actions
   updateStats: (updater: (stats: Stats) => Stats) => void;
@@ -116,6 +116,7 @@ export interface GameStore {
   /** The demo switch's free stars; refused while the switch is off. */
   buyStars: (count: number) => boolean;
   setDemoStarsEnabled: (enabled: boolean) => void;
+  setSharesPlay: (sharesPlay: boolean) => void;
   /** A round of Kujundite jooks brings its nuts to the active learner's nest. */
   addNestNuts: (count: number) => void;
   /** The hand has shown the active learner a game's first move. */
@@ -146,9 +147,6 @@ export interface GameStore {
   sailOn: () => void;
   /** The active learner's focus; the path's open rounds follow it at once. */
   setParentFocus: (focus: ParentFocus | null, now?: number) => void;
-  setParentPin: (pin: ParentPin) => void;
-  /** A forgotten PIN: the PIN and every learner's focus go, progress stays. */
-  clearParentPin: () => void;
   markTutorialSeen: () => void;
   /** Play at a level from 1 to the highest reached; a higher one is refused. */
   setLevel: (gameType: string, level: number) => void;
@@ -226,7 +224,7 @@ export const savedState = (state: GameStore) => ({
   soundEnabled: state.soundEnabled,
   hasSeenTutorial: state.hasSeenTutorial,
   demoStarsEnabled: state.demoStarsEnabled,
-  parentPin: state.parentPin,
+  sharesPlay: state.sharesPlay,
 });
 export type SavedState = ReturnType<typeof savedState>;
 
@@ -240,7 +238,7 @@ export const useGameStore = create<GameStore>()(
       soundEnabled: true,
       hasSeenTutorial: false,
       demoStarsEnabled: false,
-      parentPin: null,
+      sharesPlay: false,
 
       // Actions
       updateStats: (updater) => {
@@ -385,7 +383,7 @@ export const useGameStore = create<GameStore>()(
           soundEnabled: true,
           hasSeenTutorial: false,
           demoStarsEnabled: false,
-          parentPin: null,
+          sharesPlay: false,
         });
       },
 
@@ -523,36 +521,8 @@ export const useGameStore = create<GameStore>()(
         set(withMeta(state, { focus, path }));
       },
 
-      setParentPin: (pin) => {
-        set({ parentPin: pin });
-      },
-
-      clearParentPin: () => {
-        const state = get();
-        const day = localDay(Date.now());
-        const learners = state.learners.map((l) =>
-          l.meta.focus === null
-            ? l
-            : {
-                ...l,
-                meta: {
-                  ...l.meta,
-                  focus: null,
-                  path: pathAfterFocus(
-                    l.meta,
-                    { ...pathLearnerOf(l), focus: null },
-                    pathCandidates(),
-                    day,
-                  ),
-                },
-              },
-        );
-        set({
-          parentPin: null,
-          learners,
-          activeLearnerProfile:
-            learners.find((l) => l.id === state.activeLearnerId) ?? state.activeLearnerProfile,
-        });
+      setSharesPlay: (sharesPlay) => {
+        set({ sharesPlay });
       },
 
       markTutorialSeen: () => {
@@ -692,3 +662,10 @@ export const useGameStore = create<GameStore>()(
     },
   ),
 );
+
+// Consent taken back in one tab holds in every other, which would else go on sending and save its own yes again.
+window.addEventListener('storage', ({ key, newValue }) => {
+  if (key !== APP_KEY || !newValue || !useGameStore.getState().sharesPlay) return;
+  const { state } = JSON.parse(newValue) as { state?: { sharesPlay?: unknown } };
+  if (state?.sharesPlay === false) useGameStore.setState({ sharesPlay: false });
+});

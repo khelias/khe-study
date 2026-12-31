@@ -17,9 +17,9 @@ export const GameScreen: React.FC = () => {
   const leaveGame = useLeaveGame();
   // prettier-ignore
   const {
-    getLevelForGame, stars, soundEnabled, toggleSound, setLevel,
+    getLevelForGame, stars, soundEnabled, toggleSound,
     gameType, problem, round, notifications, addNotification,
-    removeNotification, startNextRound,
+    removeNotification,
   } = useGameScreenStores();
 
   // Composite hooks
@@ -28,6 +28,7 @@ export const GameScreen: React.FC = () => {
   const { playClick } = useGameAudio(soundEnabled);
   const { handleAnswer } = useAnswerHandler(engine);
   const { timeUp } = useRoundFlow();
+  const changeLevel = usePlaySessionStore((state) => state.changeLevel);
 
   const [dialog, setDialog] = useState<'menu' | 'description' | 'level' | null>(null);
   const setShowGameDescription = useCallback(
@@ -49,8 +50,7 @@ export const GameScreen: React.FC = () => {
   // Another level starts a new round at it.
   const handleLevelChange = (newLevel: number): void => {
     if (!gameType) return;
-    setLevel(gameType, newLevel);
-    startNextRound();
+    changeLevel(newLevel);
     setDialog(null);
   };
 

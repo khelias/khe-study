@@ -32,6 +32,7 @@ import type { Match } from './play';
 import { fetchCalls } from './sounds';
 import { useField } from './useField';
 import { usePortraits } from './usePortraits';
+import { useSitting } from './useSitting';
 import './lallipall.css';
 
 interface LallipallViewProps extends Omit<GameViewProps, 'problem'> {
@@ -79,6 +80,8 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
     typeof ahead === 'number' ? LADDER[ahead]!.choice : [],
   );
   const heldEnd = usePlaySessionStore((state) => state.heldEnd);
+  // The first throw of all is not told of: it comes before there is a parent to ask.
+  const sittingRef = useSitting(problem.type, typeof at === 'number' && !isFirst ? at : null);
 
   useEffect(fetchCalls, []);
   useGameLoop(
@@ -163,6 +166,7 @@ export const LallipallView: React.FC<LallipallViewProps> = ({
           climb={climb}
           hasEnd={heldEnd !== null}
           isFirstOfAll={isFirst}
+          sittingRef={sittingRef}
           onWon={(stars) => {
             if (isFirst) {
               // It is no round, so no end screen waits for it, but it is the first of the child's three games.

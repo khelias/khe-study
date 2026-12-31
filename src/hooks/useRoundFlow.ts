@@ -5,9 +5,10 @@
 
 import { useCallback } from 'react';
 import { useGameStore } from '../stores/gameStore';
-import { usePlaySessionStore } from '../stores/playSessionStore';
+import { toldLevel, usePlaySessionStore } from '../stores/playSessionStore';
 import { calculateStarReward } from '../engine/progression';
 import { playMoment } from '../engine/audio';
+import { tellPlayed } from '../engine/played';
 import {
   isRoundPastLevel,
   isRoundPerfect,
@@ -79,6 +80,16 @@ export function useRoundFlow(): UseRoundFlowResult {
     // Without levels, what an older build left stored brings no more stars.
     const level = goesOn ? 1 : game.getLevelForGame(gameType);
     const reached = round.status === 'reached';
+    // A game whose rounds go on tells of its own from its view.
+    if (!goesOn) {
+      const since = session.gameStartTime ?? Date.now();
+      tellPlayed(
+        gameType,
+        toldLevel(gameType, endless),
+        Date.now() - since,
+        reached ? 'reached' : 'lost',
+      );
+    }
     // The child's own way has no round better than another.
     const isPerfect = !goesOn && isRoundPerfect(round);
     const roundStars = reached ? calculateStarReward(gameType, level, isPerfect) : 0;

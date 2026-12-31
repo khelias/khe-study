@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EMPTY_CLIMB, firstOf, type Climb } from '../../../engine/lallipall';
 import { playCall, playCalls } from '../../../engine/audio';
@@ -256,6 +256,66 @@ describe('LallipallView', () => {
     await until(() => duel()?.phase === 'aim');
     expect(duel()?.turn).toBe('red');
     expect(crates()).toBe(played);
+  });
+
+  describe('once a parent allows telling what is played', () => {
+    const fetched = vi.fn(() => Promise.resolve(new Response()));
+    const lines = () => fetched.mock.calls.map((call) => String((call as unknown[])[0]));
+    beforeEach(() => {
+      vi.stubGlobal('fetch', fetched);
+      fetched.mockClear();
+      useGameStore.getState().setSharesPlay(true);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('tells a track looked at, one left after a throw, one won, and one played anew', async () => {
+      await play();
+      press('Tagasi');
+      await wait(0);
+      press(/^Mängi rada/);
+      await until(() => track()?.phase === 'aim');
+      await throwHim(AWAY);
+      await until(() => track()?.phase === 'aim');
+      press('Tagasi');
+      await wait(0);
+      press(/^Mängi rada/);
+      await until(() => track()?.phase === 'aim');
+      await clear();
+      await until(() => card() !== null);
+      fireEvent.click(within(card()!).getByRole('button', { name: 'Uuesti' }));
+      await until(() => track()?.phase === 'aim');
+      await throwHim(AWAY);
+      await until(() => track()?.phase === 'aim');
+      press('Tagasi');
+      await wait(0);
+      expect(lines().map((line) => line.replace(/\/\d+\/(\w+)$/, ' $1'))).toEqual([
+        '/played/lallipall/1 looked',
+        '/played/lallipall/1 left',
+        '/played/lallipall/1 reached',
+        '/played/lallipall/1 left',
+      ]);
+    });
+
+    it('keeps one sitting on a track while the phone takes the graphics away', async () => {
+      await play();
+      await throwHim(AWAY);
+      await until(() => track()?.phase === 'aim');
+      loseGraphics();
+      await until(() => track()?.phase === 'aim');
+      expect(fetched).not.toHaveBeenCalled();
+      press('Tagasi');
+      await wait(0);
+      expect(lines()).toEqual([expect.stringMatching(/^\/played\/lallipall\/1\/\d+\/left$/)]);
+    });
+
+    it('tells nothing of the first throw of all', async () => {
+      await show({}, '/games/lallipall?first');
+      await until(() => track()?.phase === 'aim');
+      await clear();
+      cleanup();
+      await wait(0);
+      expect(fetched).not.toHaveBeenCalled();
+    });
   });
 
   describe('at the first throw of a child who is new here', () => {

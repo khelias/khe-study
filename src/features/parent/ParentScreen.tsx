@@ -26,7 +26,7 @@ const LANGUAGES: { locale: SupportedLocale; name: string }[] = [
 const iconClass = 'flex h-14 w-14 shrink-0 items-center justify-center text-muted';
 
 type Dialog =
-  | { kind: 'stage' | 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' }
+  | { kind: 'stage' | 'focus' | 'stats' | 'tutorial' | 'add' | 'reset' | 'share' }
   | { kind: 'rename' | 'remove'; id: string; name: string };
 
 export const ParentScreen: React.FC = () => {
@@ -40,6 +40,7 @@ export const ParentScreen: React.FC = () => {
   const { focus, stats } = useGameStore((state) => state.activeLearnerProfile.meta);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const demoStarsEnabled = useGameStore((state) => state.demoStarsEnabled);
+  const sharesPlay = useGameStore((state) => state.sharesPlay);
   const { enriched } = useUnlockedAchievementCopies();
   const store = useGameStore.getState;
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -145,6 +146,17 @@ export const ParentScreen: React.FC = () => {
             onToggle={() => store().toggleSound()}
             className={`${rowClass} font-bold`}
           />
+          {MOVED && (
+            <Switch
+              label={formatText(t.parent.share)}
+              checked={sharesPlay}
+              // Off at once; on only once a parent has read what is told.
+              onToggle={() =>
+                sharesPlay ? store().setSharesPlay(false) : setDialog({ kind: 'share' })
+              }
+              className={`${rowClass} font-bold`}
+            />
+          )}
           <div className={rowClass} role="group" aria-label={formatText(t.menuSpecific.language)}>
             <span className="flex-1 font-bold">{formatText(t.menuSpecific.language)}</span>
             {LANGUAGES.map(({ locale: code, name }) => (
@@ -195,6 +207,21 @@ export const ParentScreen: React.FC = () => {
             store().markTutorialSeen();
             close();
           }}
+        />
+      )}
+      {dialog?.kind === 'share' && (
+        <InlinePrompt
+          variant="confirm"
+          title={formatText(t.parent.share)}
+          message={formatText(t.parent.shareBody)}
+          confirmLabel={formatText(t.parent.shareAllow)}
+          cancelLabel={formatText(t.common.cancel)}
+          stacked
+          onConfirm={() => {
+            store().setSharesPlay(true);
+            close();
+          }}
+          onCancel={close}
         />
       )}
       {dialog?.kind === 'add' && (

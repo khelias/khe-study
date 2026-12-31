@@ -238,7 +238,7 @@ test.describe('phone', () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("a parent's focus behind the PIN changes the path", async ({ page }) => {
+  test("a parent's focus changes the path", async ({ page }) => {
     await seedLearner(page, {});
     await page.goto('/');
     await expect(page.getByTestId('path-slot-2').locator('[data-thing]')).toBeVisible();
@@ -251,12 +251,6 @@ test.describe('desktop', () => {
     await page.getByRole('link', { name: 'Lapsevanemale' }).click();
     await page.getByRole('button', { name: /^Mida laps harjutab/ }).click();
     const dialog = page.getByTestId('parent-modal');
-    const type = async (pin: string) => {
-      for (const digit of pin)
-        await dialog.getByRole('button', { name: digit, exact: true }).click();
-    };
-    await type('1357');
-    await type('1357');
     await dialog.getByRole('radio', { name: 'Matemaatika' }).check();
     await expect(dialog.getByTestId('parent-preview')).toContainText('Harjutad: Matemaatika');
     await dialog.getByRole('button', { name: 'Sulge' }).click();
@@ -270,8 +264,6 @@ test.describe('desktop', () => {
     await page.getByTestId('learner-chip').click();
     await page.getByRole('link', { name: 'Lapsevanemale' }).click();
     await page.getByRole('button', { name: /^Mida laps harjutab/ }).click();
-    await expect(dialog.getByText('Sisesta PIN')).toBeVisible();
-    await type('1357');
     await expect(dialog.getByRole('radio', { name: 'Matemaatika' })).toBeChecked();
   });
 });

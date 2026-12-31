@@ -24,7 +24,7 @@ function save(learners: ReturnType<typeof learner>[], rest: Partial<SavedState> 
     soundEnabled: true,
     hasSeenTutorial: false,
     demoStarsEnabled: false,
-    parentPin: null,
+    sharesPlay: false,
     ...rest,
   };
 }
@@ -93,10 +93,18 @@ describe('mergeSaves', () => {
   });
 
   it('keeps the settings of a device that has been played on', () => {
-    const pin = { salt: 's', hash: 'h' };
-    const merged = mergeSaves(save([learner('a', 1)]), save([learner('b', 1)], { parentPin: pin }));
+    const merged = mergeSaves(
+      save([learner('a', 1)]),
+      save([learner('b', 1)], { soundEnabled: false }),
+    );
     expect(merged.activeLearnerId).toBe('a');
-    expect(merged.parentPin).toEqual(pin);
+    expect(merged.soundEnabled).toBe(true);
+  });
+
+  it("keeps this device's own answer about telling what is played", () => {
+    const allowed = save([learner('a', 3)], { sharesPlay: true });
+    expect(mergeSaves(save([learner('x', 0, 'Learner')]), allowed).sharesPlay).toBe(false);
+    expect(mergeSaves(allowed, save([learner('b', 1)])).sharesPlay).toBe(true);
   });
 
   it('keeps one learner when nobody has played', () => {

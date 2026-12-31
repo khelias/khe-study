@@ -9,6 +9,8 @@ interface InlineConfirmProps {
   cancelLabel: string;
   /** Style the confirm button as a destructive action. */
   destructive?: boolean;
+  /** The buttons one over the other, for a label that says a whole sentence. */
+  stacked?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -55,9 +57,10 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
     props.variant === 'confirm' && props.destructive ? 'ui-btn-bad' : 'ui-btn-primary';
 
   const disabled = props.variant === 'input' && !value.trim();
+  const stacked = props.variant === 'confirm' && props.stacked;
 
   return (
-    <AppModal labelledBy={titleId} onClose={props.onCancel} size="sm" scrollable={false}>
+    <AppModal labelledBy={titleId} onClose={props.onCancel} size="sm" scrollable={stacked}>
       <AppModalHeader
         title={props.title}
         titleId={titleId}
@@ -83,7 +86,7 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
             aria-labelledby={props.message ? messageId : titleId}
           />
         )}
-        <div className="flex gap-2.5">
+        <div className={`flex gap-2.5 ${stacked ? 'flex-col-reverse' : ''}`}>
           <button type="button" onClick={props.onCancel} className="ui-btn flex-1 px-3">
             {props.cancelLabel}
           </button>

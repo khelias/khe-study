@@ -68,6 +68,8 @@ Skill and content now live in `src/curriculum/` (Phase 1); meta-progression stat
 
 ---
 
+Since 2026-12-31 a parent can let the game send one nameless line a round ([ADR 0010](docs/decisions/0010-what-is-played.md)). After 30 days the numbers are read, and under 100 rounds the sending is proposed for removal.
+
 ## 2.1 Full-game QA baseline — 2026-04-27
 
 This baseline is the first point where the project can be evaluated as a whole product rather than as a set of migrated mechanics.
