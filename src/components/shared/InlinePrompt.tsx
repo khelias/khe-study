@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AppModal, AppModalHeader } from './AppModal';
 
 interface InlineConfirmProps {
@@ -37,7 +37,8 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
     if (props.variant === 'input') inputRef.current?.focus();
   }, [props.variant]);
 
-  const titleId = 'inline-prompt-title';
+  const titleId = useId();
+  const messageId = useId();
 
   const handleSubmit = (event: React.FormEvent): void => {
     event.preventDefault();
@@ -64,7 +65,11 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
         closeLabel={props.cancelLabel}
       />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5">
-        {props.message && <p className="text-[17px] text-ink-2">{props.message}</p>}
+        {props.message && (
+          <p id={messageId} className="text-[17px] text-ink-2">
+            {props.message}
+          </p>
+        )}
         {props.variant === 'input' && (
           <input
             ref={inputRef}
@@ -75,6 +80,7 @@ export const InlinePrompt: React.FC<InlinePromptProps> = (props) => {
             className="min-h-13 w-full rounded-full border-2 border-rule-strong bg-surface px-5 text-lg text-ink placeholder:text-muted"
             maxLength={40}
             autoComplete="off"
+            aria-labelledby={props.message ? messageId : titleId}
           />
         )}
         <div className="flex gap-2.5">
