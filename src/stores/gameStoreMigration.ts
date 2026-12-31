@@ -208,6 +208,7 @@ export function migrateGameStoreState(
     soundEnabled: true,
     hasSeenTutorial: false,
     demoStarsEnabled: false,
+    sharesPlay: false,
   };
 
   // `profile` field no longer exists; remove if present.
@@ -358,6 +359,7 @@ export function migrateGameStoreState(
   }
 
   if (typeof stateObj.demoStarsEnabled !== 'boolean') delete stateObj.demoStarsEnabled;
+  if (typeof stateObj.sharesPlay !== 'boolean') delete stateObj.sharesPlay;
   // v12 -> v13: the nest of Kujundite jooks starts empty the same way.
   // v11 -> v12: the path, the streak, the album and the focus start empty
   // through normalizeLearnerMeta; an achievement already unlocked has its

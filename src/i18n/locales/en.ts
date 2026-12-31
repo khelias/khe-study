@@ -949,6 +949,10 @@ export const en = {
       menu: 'Open the browser menu. It is usually three dots at the edge of the screen.',
       menuAdd: 'Choose "Add to Home screen" or "Install".',
     },
+    share: 'Help make the games better',
+    shareBody:
+      'If you allow it, the game tells us about each round: which game and level it was, how many minutes it was played and whether it was finished. It sends no name, age or answers. You can turn this off here at any time.',
+    shareAllow: 'I am a parent and I allow it',
     entry: 'For parents',
     who: 'Who plays',
     practice: 'Practice',

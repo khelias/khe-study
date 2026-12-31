@@ -75,6 +75,8 @@ export function mergeSaves(here: SavedState, arriving: SavedState): SavedState {
     activeLearnerId: active.id,
     activeLearnerProfile: active,
     hasSeenTutorial: here.hasSeenTutorial || arriving.hasSeenTutorial,
+    // No save carries a parent's consent.
+    sharesPlay: here.sharesPlay,
   };
 }
 

@@ -70,6 +70,22 @@ describe('ParentScreen', () => {
     expect(screen.getByRole('dialog', { name: 'Tulemused' })).toBeInTheDocument();
   });
 
+  it('allows telling what is played only after its message, and takes it back at once', () => {
+    renderParent();
+    const share = () => screen.getByRole('switch', { name: 'Aita mänge paremaks teha' });
+    const shares = () => useGameStore.getState().sharesPlay;
+    fireEvent.click(share());
+    expect(screen.getByRole('dialog')).toHaveTextContent('Nime, vanust ega vastuseid ta ei saada.');
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Tühista'));
+    expect(shares()).toBe(false);
+    fireEvent.click(share());
+    fireEvent.click(screen.getByRole('button', { name: 'Olen lapsevanem ja luban' }));
+    expect(shares()).toBe(true);
+    fireEvent.click(share());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(shares()).toBe(false);
+  });
+
   it('deletes the progress only after asking', () => {
     setLearnerMeta({ stars: 9 });
     renderParent();

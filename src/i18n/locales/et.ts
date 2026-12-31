@@ -948,6 +948,10 @@ export const et = {
       menu: 'Ava brauseri menüü. Enamasti on see kolm punkti ekraani servas.',
       menuAdd: 'Vali „Lisa avakuvale“ või „Installi“.',
     },
+    share: 'Aita mänge paremaks teha',
+    shareBody:
+      'Kui lubad, saadab mäng meile iga vooru kohta, mis mäng ja tase see oli, mitu minutit seda mängiti ja kas see sai läbi. Nime, vanust ega vastuseid ta ei saada. Loa saad siinsamas igal ajal tagasi võtta.',
+    shareAllow: 'Olen lapsevanem ja luban',
     entry: 'Lapsevanemale',
     who: 'Kes mängib',
     practice: 'Harjutamine',

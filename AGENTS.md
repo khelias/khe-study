@@ -171,7 +171,7 @@ docs/decisions/ 0001 bounded contexts, 0002 learner profile, 0003 CodeQL,
                 0004 the dark theme that ended, 0005 rounds and
                 progress per learner, 0006 the backend language,
                 0007 the immersive play area and WebGL, 0008 the lit world,
-                0009 the shell in it
+                0009 the shell in it, 0010 what is played and on whose consent
 docs/games/     a page per game with its next steps
 art/            draws the lit world's pictures in Blender, cuts the picture sheet
                 and the icons, and computes or cuts the app's sounds, all by hand (art/README.md)

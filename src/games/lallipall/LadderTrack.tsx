@@ -30,6 +30,7 @@ import type { Throw } from './stage/sim';
 import { SkillIcon } from './SkillIcon';
 import { StarRow } from './StarRow';
 import { useHeard, useLaying } from './useLaying';
+import type { useSitting } from './useSitting';
 import { useThrowing } from './useThrowing';
 import { WinCard } from './WinCard';
 
@@ -99,6 +100,8 @@ interface LadderTrackProps extends OnField {
   onMap: () => void;
   /** The first throw of all, before the child knows of the map: `onMap` and every way on lead home. */
   isFirstOfAll?: boolean;
+  /** What is told of this track. */
+  sittingRef: ReturnType<typeof useSitting>;
 }
 
 export const LadderTrack: React.FC<LadderTrackProps> = ({
@@ -111,6 +114,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   onOn,
   onMap,
   isFirstOfAll = false,
+  sittingRef,
   fieldRef,
   actRef,
   made,
@@ -145,10 +149,15 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
   const draggedRef = useRef(false);
   const { held, pad } = useThrowing({ fieldRef, soundEnabled, change });
 
+  useEffect(() => {
+    if (throws.length > 0) sittingRef.current?.sitting.threw();
+  }, [throws.length, sittingRef]);
+
   const crate = crateOf(climb, level);
   /** Until a track of the map is cleared, a hand shows how he is pulled on the one the child begins with. */
   const toShow = Object.keys(climb.won).length === 0 && number === nextOf(climb);
   const bring = () => {
+    sittingRef.current?.sitting.visit();
     fieldRef.current?.bring(comes!.who ?? comes!.hat);
     playSound('take', soundEnabled);
     change({ phase: 'falls' });
@@ -183,6 +192,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     field?.feast(stars === 3);
     playMoment(stars === 3 ? 'streak' : 'right', soundEnabled);
     callWin(soundEnabled);
+    sittingRef.current?.sitting.won();
     onWon(stars);
   };
   const lay = useLaying({
@@ -208,6 +218,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
     return () => clearTimeout(timer);
   }, [fieldRef, made, expected]);
   const again = () => {
+    sittingRef.current?.sitting.again();
     playSound('tap', soundEnabled);
     lay();
   };
@@ -319,11 +330,11 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
       field?.cover(0);
     };
   }, [covers, fieldRef, made]);
-  const isCleared = ['done', 'falls', 'shut', 'open', 'card'].includes(phase);
+  const cleared = ['done', 'falls', 'shut', 'open', 'card'].includes(phase);
   // What clearing it with the next throw would bring; once it is cleared, what it has brought.
   const lit = starsOf(gold, throws.length + (phase === 'aim' ? 1 : 0));
   /** Only a crate was come back for, so there are no stars to tell of. */
-  const isUnplayed = isCleared && throws.length === 0;
+  const isUnplayed = cleared && throws.length === 0;
   const open = () => {
     fieldRef.current?.open();
     playMoment('levelUp', soundEnabled);
@@ -430,7 +441,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
         phase={phase}
         who={who}
         // Another finger does not throw while a friend is carried to a stone.
-        off={paused || isCleared || drag !== null}
+        off={paused || cleared || drag !== null}
         pad={pad}
       />
       {chooses &&
@@ -479,7 +490,7 @@ export const LadderTrack: React.FC<LadderTrackProps> = ({
             type="button"
             className="ui-icon-btn shrink-0"
             aria-label={words.again}
-            disabled={throws.length === 0 || phase === 'fly' || isCleared}
+            disabled={throws.length === 0 || phase === 'fly' || cleared}
             onClick={({ currentTarget }) => {
               currentTarget.blur();
               again();

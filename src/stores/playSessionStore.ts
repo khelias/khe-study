@@ -4,8 +4,9 @@ import * as climbs from '../engine/climb';
 import type { Climb } from '../engine/climb';
 import * as rounds from '../engine/round';
 import type { RoundState } from '../engine/round';
+import { tellPlayed, type PlayEnd } from '../engine/played';
 import { createRng } from '../engine/rng';
-import { getMechanicIdForGame } from '../games/data';
+import { gameHasLevels, getMechanicIdForGame } from '../games/data';
 import { gameRegistry } from '../games/registry';
 import { getLocale } from '../i18n';
 import { bestOf, type RoundBest, type ShownRecord } from '../meta/records';
@@ -196,6 +197,8 @@ export interface PlaySessionStore {
   showHeldEnd: () => boolean;
   noteRoundAchievements: (unlocks: AchievementUnlock[]) => void;
   returnToMenu: () => void;
+  /** Another level, which begins a new round. */
+  changeLevel: (level: number) => void;
 
   // Notification actions
   addNotification: (notification: NotificationInput) => void;
@@ -284,15 +287,40 @@ const withLeft = (
   return left ? { ...others, [roundKey]: left } : others;
 };
 
+/** Whether anything has been done in the round. */
+const isBegun = ({ round, problem, kept }: PlaySessionStore): boolean =>
+  // A round of one answer has none until its end, so there what the view kept says it is begun.
+  !!round &&
+  (round.answered > 0 ||
+    round.lostLife ||
+    round.hinted ||
+    (round.spec.size === 1 && !!problem && kept.round?.on === problem.uid));
+
+/** The level as it is told: an endless game and one without levels have 0, not the child's school stage. */
+export const toldLevel = (gameType: string, endless: boolean): number =>
+  endless || !gameHasLevels(gameType) ? 0 : useGameStore.getState().getLevelForGame(gameType);
+
+/**
+ * Tells of the round being played (`played.ts`). A game whose rounds go on tells of its own from its
+ * view, and a round that has ended has been told of.
+ */
+const tell = (state: PlaySessionStore, end: PlayEnd): void => {
+  const { gameType, round, climb, gameStartTime } = state;
+  if (!gameType || !round || round.status !== 'playing' || round.spec.goesOn) return;
+  const level = toldLevel(gameType, climb !== null);
+  tellPlayed(gameType, level, gameStartTime ? Date.now() - gameStartTime : 0, end);
+};
+
+const tellLeaving = (state: PlaySessionStore): void =>
+  // A wrong try that cost no life is something done, though nothing to go on with later.
+  tell(state, isBegun(state) || state.misses > 0 ? 'left' : 'looked');
+
 /** The round to go on with later, or null when nothing in it is worth keeping or it cannot go on. */
 const leaveRound = (state: PlaySessionStore): LeftRound | null => {
   const { gameType, round, problem, taskDone, kept, gameStartTime, playedBeforeMs } = state;
   if (!gameType || !round || round.status !== 'playing' || !problem) return null;
   const viewKept = kept.round?.on === problem.uid;
-  // A round of one answer has none until its end, so there what the view kept says it is begun.
-  const begun =
-    round.answered > 0 || round.lostLife || round.hinted || (round.spec.size === 1 && viewKept);
-  if (rounds.isTimedRound(round.spec) || !begun) return null;
+  if (rounds.isTimedRound(round.spec) || !isBegun(state)) return null;
   const entry = gameRegistry.get(gameType);
   // A game that plays its whole round in one problem goes on only from what its view kept.
   const oneProblem = entry?.nextProblem !== undefined && round.spec.size > 1;
@@ -333,6 +361,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
         problemStartedAt: now,
         ...(left && { ...left.held, playedBeforeMs: left.playedMs }),
       });
+      if (left) tell(get(), 'resumed');
       return left !== undefined;
     },
 
@@ -484,7 +513,17 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       set((state) => ({ roundAchievements: [...state.roundAchievements, ...unlocks] }));
     },
 
+    changeLevel: (level) => {
+      const { gameType } = get();
+      if (!gameType) return;
+      // At the level it was played at, so before the new one is set.
+      tellLeaving(get());
+      useGameStore.getState().setLevel(gameType, level);
+      get().startNextRound();
+    },
+
     returnToMenu: () => {
+      tellLeaving(get());
       const left = leaveRound(get());
       // A new round without an answer yet takes no place from one left earlier.
       const keepsBefore = !left && get().round?.status === 'playing';

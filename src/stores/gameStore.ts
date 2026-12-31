@@ -64,6 +64,8 @@ export interface GameStore {
   hasSeenTutorial: boolean;
   /** The shop's free stars, for showing the app without playing (ADR 0005 point 5). */
   demoStarsEnabled: boolean;
+  /** A parent allows one nameless line a round to our server (ADR 0010). This device's only. */
+  sharesPlay: boolean;
 
   // Actions
   updateStats: (updater: (stats: Stats) => Stats) => void;
@@ -114,6 +116,7 @@ export interface GameStore {
   /** The demo switch's free stars; refused while the switch is off. */
   buyStars: (count: number) => boolean;
   setDemoStarsEnabled: (enabled: boolean) => void;
+  setSharesPlay: (sharesPlay: boolean) => void;
   /** A round of Kujundite jooks brings its nuts to the active learner's nest. */
   addNestNuts: (count: number) => void;
   /** The hand has shown the active learner a game's first move. */
@@ -221,6 +224,7 @@ export const savedState = (state: GameStore) => ({
   soundEnabled: state.soundEnabled,
   hasSeenTutorial: state.hasSeenTutorial,
   demoStarsEnabled: state.demoStarsEnabled,
+  sharesPlay: state.sharesPlay,
 });
 export type SavedState = ReturnType<typeof savedState>;
 
@@ -234,6 +238,7 @@ export const useGameStore = create<GameStore>()(
       soundEnabled: true,
       hasSeenTutorial: false,
       demoStarsEnabled: false,
+      sharesPlay: false,
 
       // Actions
       updateStats: (updater) => {
@@ -378,6 +383,7 @@ export const useGameStore = create<GameStore>()(
           soundEnabled: true,
           hasSeenTutorial: false,
           demoStarsEnabled: false,
+          sharesPlay: false,
         });
       },
 
@@ -513,6 +519,10 @@ export const useGameStore = create<GameStore>()(
         const who = { ...pathLearnerOf(learner), focus };
         const path = pathAfterFocus(learner.meta, who, pathCandidates(), day);
         set(withMeta(state, { focus, path }));
+      },
+
+      setSharesPlay: (sharesPlay) => {
+        set({ sharesPlay });
       },
 
       markTutorialSeen: () => {
@@ -652,3 +662,10 @@ export const useGameStore = create<GameStore>()(
     },
   ),
 );
+
+// Consent taken back in one tab holds in every other, which would else go on sending and save its own yes again.
+window.addEventListener('storage', ({ key, newValue }) => {
+  if (key !== APP_KEY || !newValue || !useGameStore.getState().sharesPlay) return;
+  const { state } = JSON.parse(newValue) as { state?: { sharesPlay?: unknown } };
+  if (state?.sharesPlay === false) useGameStore.setState({ sharesPlay: false });
+});

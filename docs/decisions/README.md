@@ -35,6 +35,7 @@ Lightweight Michael Nygard style. Every ADR has:
 | [0007](0007-immersive-play-area-and-webgl.md)   | An immersive play area, and WebGL in a lazy chunk                 | Accepted   |
 | [0008](0008-lit-world-in-pictures.md)           | The lit world is Blender pictures the browser moves               | Accepted   |
 | [0009](0009-nupukas-one-lit-shell.md)           | The app has a look of its own, light, in the lit world            | Accepted   |
+| [0010](0010-what-is-played.md)                  | What is played is told one nameless line a round, on consent      | Accepted   |
 
 ## Adding a new ADR
 
