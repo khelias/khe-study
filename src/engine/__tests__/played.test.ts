@@ -99,9 +99,13 @@ describe('what is played', () => {
   });
 
   it('gives a level change the level that was left', () => {
+    // Level 2 has to have been reached before it can be left or chosen.
+    const { recordRoundResult } = useGameStore.getState();
+    recordRoundResult('letter_match', 1, true, true);
+    useGameStore.getState().setLevel('letter_match', 2);
     begin();
     session().changeLevel(1);
-    expect(lines()).toEqual(['/played/letter_match/1/0/left']);
+    expect(lines()).toEqual(['/played/letter_match/2/0/left']);
   });
 
   it('gives an endless game the level 0', () => {

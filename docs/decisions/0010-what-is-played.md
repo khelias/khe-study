@@ -29,7 +29,8 @@ has no provision of its own for this (read in its wording in force from
    an endless game and one without levels, whose stored level would tell the
    child's school stage.
 3. The consent is this device's: no copied or moved save carries it, and
-   deleting the results takes it away.
+   deleting the results takes it away. Taken back in one tab, it is back in
+   every open one.
 4. The server logs those four fields alone and keeps them 30 days
    (khe-homelab `services/apps/games/nginx.conf`); a Grafana page reads them.
 
@@ -49,6 +50,8 @@ has no provision of its own for this (read in its wording in force from
 - No returning child and no answers. A tab closed in mid-round sends nothing, an
   idle open game counts as played, the two-player mode is not counted and anyone
   can post a false line. A board of Haraka mälumäng or summad counts as left
-  even when only the magpie's opening show was watched.
+  even when only the magpie's opening show was watched. A round left while the
+  switch is off and taken up once it is on sends `resumed` alone, which takes
+  one off that game's rounds.
 - The lines sit in the same log as the server's visit lines, which hold
   addresses, so on a quiet hour the time alone can tell whose round a line was.
