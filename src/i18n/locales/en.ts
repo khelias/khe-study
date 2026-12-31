@@ -958,19 +958,6 @@ export const en = {
     autoHint: 'The weaker skills',
     preview: '{name} sees on the home page',
     close: 'Close',
-    pinEnter: 'Enter the PIN',
-    pinSet: 'Choose a new PIN',
-    pinRepeat: 'Enter the PIN again',
-    pinMismatch: 'The PINs were not the same. Try again.',
-    pinWrong: 'Wrong PIN',
-    pinEntered_one: '{count} of four digits entered',
-    pinEntered_other: '{count} of four digits entered',
-    pinErase: 'Delete a digit',
-    forgot: 'Forgot the PIN?',
-    forgotBody:
-      "A PIN can't be recovered. You can set a new one by deleting the old PIN and the practice focus. The children's progress stays.",
-    forgotConfirm: 'Delete the PIN and focus',
-    forgotCancel: 'Try again',
   },
   // What a level brings that the one before had not, by mechanic; the round's end shows the next.
   news: {

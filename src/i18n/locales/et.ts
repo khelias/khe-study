@@ -957,19 +957,6 @@ export const et = {
     autoHint: 'Mis veel hästi välja ei tule',
     preview: 'Mida {name} avalehel näeb',
     close: 'Sulge',
-    pinEnter: 'Sisesta PIN',
-    pinSet: 'Vali uus PIN',
-    pinRepeat: 'Sisesta PIN uuesti',
-    pinMismatch: 'PIN-id ei olnud samad. Proovi uuesti.',
-    pinWrong: 'Vale PIN',
-    pinEntered_one: '{count} number neljast sisestatud',
-    pinEntered_other: '{count} numbrit neljast sisestatud',
-    pinErase: 'Kustuta number',
-    forgot: 'Unustasid PIN-i?',
-    forgotBody:
-      'Vana PIN-i ei saa enam teada, aga saad selle kustutada ja uue valida. Siis kaob ka valitud teema. Laste tulemused jäävad alles.',
-    forgotConfirm: 'Kustuta PIN ja teema',
-    forgotCancel: 'Proovin veel',
   },
   // What a level brings that the one before had not, by mechanic; the round's end shows the next.
   news: {

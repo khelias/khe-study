@@ -51,7 +51,7 @@ export interface LearnerMeta {
   streak: { days: number; lastDay: string | null };
   /** The stickers earned before the camps, oldest first; achievement stickers follow `achievements`. */
   album: AlbumSticker[];
-  /** What a parent set the path to practise, behind the device's PIN. */
+  /** What a parent set the path to practise. */
   focus: ParentFocus | null;
 }
 
@@ -81,9 +81,3 @@ export interface AlbumSticker {
 
 /** A subject of the picker (language, math, logic, memory) or one skill. */
 export type ParentFocus = { kind: 'subject'; subject: string } | { kind: 'skill'; skillId: string };
-
-/** The parent's four-digit PIN on this device, kept only as a salted hash. */
-export interface ParentPin {
-  salt: string;
-  hash: string;
-}

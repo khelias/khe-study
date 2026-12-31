@@ -208,7 +208,6 @@ export function migrateGameStoreState(
     soundEnabled: true,
     hasSeenTutorial: false,
     demoStarsEnabled: false,
-    parentPin: null,
   };
 
   // `profile` field no longer exists; remove if present.
@@ -363,10 +362,6 @@ export function migrateGameStoreState(
   // v11 -> v12: the path, the streak, the album and the focus start empty
   // through normalizeLearnerMeta; an achievement already unlocked has its
   // sticker, as the album draws one for each unlocked achievement.
-  const pin = stateObj.parentPin as { salt?: unknown; hash?: unknown } | null | undefined;
-  if (!pin || typeof pin.salt !== 'string' || typeof pin.hash !== 'string') {
-    delete stateObj.parentPin;
-  }
 
   return { ...defaults, ...stateObj };
 }

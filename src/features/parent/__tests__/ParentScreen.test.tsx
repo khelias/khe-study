@@ -61,10 +61,10 @@ describe('ParentScreen', () => {
     expect(screen.getByRole('switch', { name: 'Sound' })).toBeInTheDocument();
   });
 
-  it('opens the focus behind the PIN, and the statistics', () => {
+  it('opens the focus, and the statistics', () => {
     renderParent();
     fireEvent.click(screen.getByRole('button', { name: /^Mida laps harjutab/ }));
-    expect(screen.getByTestId('parent-modal')).toHaveTextContent('Vali uus PIN');
+    expect(screen.getByTestId('parent-modal')).toHaveTextContent('Lallipall valib ise');
     fireEvent.click(screen.getByRole('button', { name: 'Sulge' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tulemused' }));
     expect(screen.getByRole('dialog', { name: 'Tulemused' })).toBeInTheDocument();

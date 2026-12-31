@@ -24,7 +24,6 @@ function save(learners: ReturnType<typeof learner>[], rest: Partial<SavedState> 
     soundEnabled: true,
     hasSeenTutorial: false,
     demoStarsEnabled: false,
-    parentPin: null,
     ...rest,
   };
 }
@@ -93,10 +92,12 @@ describe('mergeSaves', () => {
   });
 
   it('keeps the settings of a device that has been played on', () => {
-    const pin = { salt: 's', hash: 'h' };
-    const merged = mergeSaves(save([learner('a', 1)]), save([learner('b', 1)], { parentPin: pin }));
+    const merged = mergeSaves(
+      save([learner('a', 1)]),
+      save([learner('b', 1)], { soundEnabled: false }),
+    );
     expect(merged.activeLearnerId).toBe('a');
-    expect(merged.parentPin).toEqual(pin);
+    expect(merged.soundEnabled).toBe(true);
   });
 
   it('keeps one learner when nobody has played', () => {

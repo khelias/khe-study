@@ -223,8 +223,7 @@ and the applied one are the learner's (`meta.ownedThemeIds`,
   achievements, high scores and owned themes into `LearnerProfile.meta`
   (store v11) and put the shop's free stars behind a settings switch, off by
   default. Run 6 added the path, the album and the parent's
-  focus to `meta` (store v12; rules in `src/meta/path.ts`), with the PIN as a
-  device-level salted hash. A finished path of three brings a pick for the
+  focus to `meta` (store v12; rules in `src/meta/path.ts`). A finished path of three brings a pick for the
   learner's `camps` (store v17, `src/meta/camps.ts`), which lie beside `meta`
   because an older build drops what it does not know inside it; a new thing
   needs its picture from `art/camp.py` (`src/components/camp/__tests__/`). Run 7's math quizzes have since
