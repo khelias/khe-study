@@ -236,14 +236,46 @@ describe('factDrill — buildFactForOperator', () => {
     const pool = buildFactPool(range);
     const rng = createRng(17);
     for (const pair of pool) {
-      const [q, d] = pair;
+      const [a, b] = pair;
       const problem = buildFactForOperator('÷', pair, range, rng);
       expect(problem.opSymbol).toBe('÷');
-      expect(problem.factorA).toBe(q * d);
-      expect(problem.factorB).toBe(d);
-      expect(problem.answer).toBe(q);
+      expect(problem.factorA).toBe(a * b);
+      expect([problem.answer, problem.factorB].sort((x, y) => x - y)).toEqual([a, b]);
       expect(Number.isInteger(problem.answer)).toBe(true);
       expect(problem.factorA % problem.factorB).toBe(0);
+    }
+  });
+
+  it('division: asks the whole table, both ways round, within the range', () => {
+    const range: [number, number] = [2, 10];
+    const rng = createRng(23);
+    const asked = new Set<string>();
+    for (let i = 0; i < 40; i += 1) {
+      for (const pair of buildFactPool(range)) {
+        const problem = buildFactForOperator('÷', pair, range, rng);
+        expect(problem.answer).toBeGreaterThanOrEqual(range[0]);
+        expect(problem.answer).toBeLessThanOrEqual(range[1]);
+        expect(problem.factorB).toBeGreaterThanOrEqual(range[0]);
+        expect(problem.factorB).toBeLessThanOrEqual(range[1]);
+        asked.add(problem.equation);
+      }
+    }
+    expect(asked).toContain('24 ÷ 3');
+    expect(asked).toContain('24 ÷ 8');
+    for (let d = 2; d <= 10; d += 1) {
+      for (let q = 2; q <= 10; q += 1) expect(asked).toContain(`${q * d} ÷ ${d}`);
+    }
+  });
+
+  it('division: never divides by 0', () => {
+    const range: [number, number] = [0, 3];
+    const rng = createRng(29);
+    for (let i = 0; i < 50; i += 1) {
+      for (const [a, b] of buildFactPool(range)) {
+        if (b === 0) continue;
+        expect(buildFactForOperator('÷', [a, b], range, rng).factorB).not.toBe(0);
+        expect(buildFactForOperator('÷', [b, a], range, rng).factorB).not.toBe(0);
+      }
     }
   });
 

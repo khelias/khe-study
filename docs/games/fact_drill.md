@@ -48,6 +48,7 @@ Played without an end there is no rival: the squirrel leaps on, the sums get har
 - 2026-12-27: played without an end (`?endless`, from the menu or a round's end), each task as hard as the answers so far make it. The operator tried the draft and had it put live. Worked, if a child starts a second one by itself.
 - 2026-12-27: a usual race asks first, among the rest, up to four sums that went wrong on an earlier day; for plus and minus nothing was kept before, and for times and division it was never found. Worked, if a sum missed yesterday is answered right today.
 - 2026-12-30: the race picks a sum the child always got wrong five times as often as one known, by its share of misses, and one not met yet twice as often; it had looked for them under another name than the one it kept them by, so it picked at random. Worked, if a sum missed often comes up more often than a known one.
+- 2026-12-31: division asks either factor as the divisor, so 24 ÷ 3 comes as well as 24 ÷ 8; before, a usual race never had an answer bigger than the divisor, so half the table never came. Worked, if a child answers both ways round.
 
 ## Next
 

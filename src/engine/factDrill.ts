@@ -162,9 +162,11 @@ export type FactOperator = '×' | '+' | '−' | '÷';
  * - `×`, `+`: commutative; orientation may swap.
  * - `−`: pool gives `(smaller, larger)`. Reversed to `larger − smaller` to keep
  *   the result non-negative; orientation fixed.
- * - `÷`: pool gives `(q, d)`. Built as `(q*d) ÷ d = q` so the dividend is an
- *   exact multiple of the divisor and the quotient stays integer; orientation
- *   fixed. Excludes nonsensical equations like "4 ÷ 5".
+ * - `÷`: pool gives `(a, b)`. Either one, at random, is the divisor `d` and
+ *   the other the quotient `q`, built as `(q*d) ÷ d = q`, so 24 ÷ 3 comes as
+ *   well as 24 ÷ 8. The dividend is an exact multiple of the divisor and the
+ *   quotient stays integer; a 0 is the divisor only of 0 ÷ 0. Excludes nonsensical
+ *   equations like "4 ÷ 5".
  */
 export function buildFactForOperator(
   opSymbol: FactOperator,
@@ -180,8 +182,10 @@ export function buildFactForOperator(
       return makeFact(a, b, '+', factorRange, rng, (x, y) => x + y);
     case '−':
       return makeFact(b, a, '−', factorRange, rng, (x, y) => x - y, false);
-    case '÷':
-      return makeFact(a * b, b, '÷', factorRange, rng, (x, y) => x / y, false);
+    case '÷': {
+      const [q, d] = b === 0 || (a !== 0 && rng() < 0.5) ? [b, a] : [a, b];
+      return makeFact(q * d, d, '÷', factorRange, rng, (x, y) => x / y, false);
+    }
   }
 }
 
