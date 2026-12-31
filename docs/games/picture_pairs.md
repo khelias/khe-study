@@ -24,7 +24,7 @@ A tap uncovers a heap, a second tap another; a pair goes to whoever found it, wh
 | 7                          | swaps every second turn (the news does not say so)                        | harder |
 | 12                         | twenty heaps                                                              | harder |
 | 13                         | swaps after every turn                                                    | harder |
-| 16                         | word variant only: the word and the same word in English                  | twist  |
+| 16                         | word variant in Estonian only: the word and the same word in English      | twist  |
 | 2-3, 6, 8-11, 14-15, 17-20 | nothing told; the magpie's memory grows up to level 12, words grow longer | flat   |
 
 ## Measured against

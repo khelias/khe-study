@@ -1162,7 +1162,6 @@ export const en = {
       5: 'sixteen heaps',
       12: 'twenty heaps',
       13: 'the magpie swaps every time',
-      16: 'a word and the same word in Estonian',
     },
     // With pictures alone no words come.
     'picture_pairs:emoji_only': {

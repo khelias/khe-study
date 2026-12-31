@@ -119,7 +119,7 @@ export function generateMemoryMath(
   return { type: 'memory_math', ...lay(level, next, rng) };
 }
 
-/** From here on a word goes with the same word in the other language. */
+/** From here on a word goes with the same word in English, in Estonian only: an English-speaking child does not know Estonian. */
 const TWO_LANGUAGES_FROM = 16;
 /** It shares a picture with a word of the other language that means something else. */
 const NOT_THE_SAME: readonly string[] = ['KOHV'];
@@ -154,7 +154,7 @@ export function generatePicturePairs(
   const { rested = nothingMet() } = context;
   /** The three boards of a round have different words while there are any. */
   const next = (some: readonly VocabularyWord[]) => restedFirst(some, ({ w }) => w, rested, rng);
-  const twoLanguages = withWords && level >= TWO_LANGUAGES_FROM;
+  const twoLanguages = withWords && level >= TWO_LANGUAGES_FROM && getLocale() === 'et';
   const abroad = new Map(
     twoLanguages
       ? single(getPackItemsForLocale<VocabularyWord>(LANGUAGE_VOCABULARY_SKILL.id, other)).map(
