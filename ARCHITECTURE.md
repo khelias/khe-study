@@ -372,7 +372,7 @@ Practical defaults, not premature optimization:
 
 WCAG 2.1 AA is the baseline:
 
-- Keyboard navigation (Escape closes modals, Enter/Space on interactive targets, Tab order audited).
+- Keyboard navigation (Escape and an Android phone's Back close modals (`useCloseRequest`), Enter/Space on interactive targets, Tab order audited).
 - ARIA labels on decorative and interactive elements; screen-reader-only text via `.sr-only`.
 - Focus trap in modals (`src/components/AccessibilityHelpers.tsx`).
 - `prefers-reduced-motion` respected by animated elements.

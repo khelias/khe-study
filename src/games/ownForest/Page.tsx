@@ -27,7 +27,8 @@ import { foodDrawing, look, lookYoung, signDrawing, soilOf, thingDrawing } from 
 import { Print } from './Print';
 import { trackOf } from './prints';
 import { about, large, nameOf, say, trailOf } from './words';
-import { FocusTrap, useKeyboardNavigation } from '../../components/AccessibilityHelpers';
+import { FocusTrap } from '../../components/AccessibilityHelpers';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 
 const ICONS: Readonly<Record<Part, typeof Users>> = {
   family: Users,
@@ -167,7 +168,7 @@ export const Book: React.FC<{ forest: Forest; season: Season; onClose: () => voi
   const { close } = useTranslation().games.own_forest;
   const text = useBook();
   const [open, setOpen] = useState<ForestAnimal | null>(null);
-  useKeyboardNavigation(open ? () => setOpen(null) : onClose);
+  useCloseRequest(open ? () => setOpen(null) : onClose);
   const { won, all } = countOf(forest);
   const known = (id: ForestAnimal) => forest.met.includes(id) || (forest.book[id]?.length ?? 0) > 0;
   return (

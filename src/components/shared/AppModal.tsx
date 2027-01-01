@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
 import { FocusTrap } from '../AccessibilityHelpers';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 import { Z_INDEX } from '../../utils/zIndex';
 
 type AppModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -52,16 +53,7 @@ export const AppModal: React.FC<AppModalProps> = ({
   testId,
   zIndex = Z_INDEX.MODALS,
 }) => {
-  useEffect(() => {
-    if (!onClose || !closeOnEscape) return undefined;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [closeOnEscape, onClose]);
+  useCloseRequest(closeOnEscape ? onClose : undefined);
 
   const panel = (
     <div

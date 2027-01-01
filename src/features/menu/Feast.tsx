@@ -6,7 +6,7 @@ import { liesAt } from '../../components/camp/liesAt';
 import { Nudge } from '../../components/FirstMove';
 import { markNudge } from '../../components/markFirst';
 import { usePictures } from '../../components/world/pictureSet';
-import { useKeyboardNavigation } from '../../components/AccessibilityHelpers';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 import { useDrag } from '../../components/oak/useDrag';
 import type { Food } from '../../games/ownForest/foods';
 import { foodDrawing } from '../../games/ownForest/pictures';
@@ -115,7 +115,7 @@ export const Feast: React.FC<{
 
   const after = first && !missed ? SHOWS_MS.first : SHOWS_MS.later;
   const { nudge } = useStillFor({ nudge: after, lamp: after }, !still, wanted);
-  useKeyboardNavigation(onClose);
+  useCloseRequest(onClose);
 
   /** What is on its way when the child leaves is not given. */
   const flight = useRef<Animation | null>(null);

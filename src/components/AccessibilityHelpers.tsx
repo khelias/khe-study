@@ -3,24 +3,6 @@ import React, { ReactNode, useEffect } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useProfileText } from '../hooks/useProfileText';
 
-// Keyboard navigation helper
-// eslint-disable-next-line react-refresh/only-export-components
-export const useKeyboardNavigation = (onEscape?: () => void, onEnter?: () => void): void => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && onEscape) {
-        onEscape();
-      }
-      if (e.key === 'Enter' && onEnter && !e.shiftKey) {
-        onEnter();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onEscape, onEnter]);
-};
-
 interface FocusTrapProps {
   /** What carries `data-first-focus` takes the focus at first, else the first control. */
   children: ReactNode;

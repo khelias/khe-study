@@ -11,7 +11,8 @@ import { look, lookYoung, piece } from './pictures';
 import { Print } from './Print';
 import { partName, taskText, taskTitle } from './words';
 import { SignButton } from '../../components/shared/Sign';
-import { FocusTrap, useKeyboardNavigation } from '../../components/AccessibilityHelpers';
+import { FocusTrap } from '../../components/AccessibilityHelpers';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 
 /** The helps whose bubble shows a piece of the forest's own. */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -64,7 +65,7 @@ export const TaskCard: React.FC<{
   onBegin: () => void;
 }> = ({ need, forest, season, onClose, onBegin }) => {
   const text = useTranslation().games.own_forest;
-  useKeyboardNavigation(onClose);
+  useCloseRequest(onClose);
   const title = taskTitle(need);
   const part = brings(forest, need);
   return (

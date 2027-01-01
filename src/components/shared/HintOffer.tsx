@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 import { useTranslation } from '../../i18n/useTranslation';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { Z_INDEX } from '../../utils/zIndex';
@@ -48,13 +49,7 @@ export const HintOffer: React.FC<HintOfferProps> = ({ hints, stars, beside, onTa
     return () => window.removeEventListener('resize', put);
   }, [beside]);
 
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', press);
-    return () => window.removeEventListener('keydown', press);
-  }, [onClose]);
+  useCloseRequest(onClose);
 
   return createPortal(
     <div className="fixed inset-0 font-sans" style={{ zIndex: Z_INDEX.MODALS }} onClick={onClose}>

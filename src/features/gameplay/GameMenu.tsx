@@ -1,7 +1,7 @@
 /** The running game's menu, over the game itself: sound, how to play, the level and the ways out. */
 
 import { picturePairsVariant } from '../../games/magpieMemory/variant';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FocusTrap } from '../../components/AccessibilityHelpers';
 import { Thing } from '../../components/pictures/Thing';
@@ -9,6 +9,7 @@ import { SignButton, Switch } from '../../components/shared';
 import { gameHasLevels, getMechanicIdForGame } from '../../games/data';
 import { menuObject } from '../../games/menuObject';
 import { hasEndless } from '../../games/registry';
+import { useCloseRequest } from '../../hooks/useCloseRequest';
 import { useProfileText } from '../../hooks/useProfileText';
 import { useTranslation } from '../../i18n/useTranslation';
 import { stageOf } from '../../learner';
@@ -63,13 +64,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
   };
   const withWords = picturePairsVariant(variant, stage) === 'emoji_word';
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useCloseRequest(onClose);
 
   return (
     <div
