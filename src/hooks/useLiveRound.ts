@@ -122,12 +122,16 @@ export function useLiveRound<World extends Sized, Aim, More extends object>(
       if (heldRef.current.delete(event.code)) latestRef.current.byKeys();
     };
     const hidden = () => document.hidden && latestRef.current.wait();
+    // Another window gets the key that is let go, so a held one would lead on without the child.
+    const away = () => heldRef.current.size > 0 && latestRef.current.wait();
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', hidden);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', away);
       document.removeEventListener('visibilitychange', hidden);
     };
   }, []);

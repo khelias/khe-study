@@ -1,9 +1,9 @@
 /** Someone calls unseen, and the child tells by the voice who it is; at last one is sought by its call alone. */
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { isLow } from '../../components/world/fit';
 import { FlatPiece } from '../../components/world/FlatPiece';
-import { fetchRecording, playMoment, playRecording, playSound } from '../../engine/audio';
+import { fetchRecording, playMoment, playSound } from '../../engine/audio';
 import { seasonOf, YEAR, type ForestAnimal, type Season } from '../../engine/ownForest';
 import { useTranslation } from '../../i18n/useTranslation';
 import { clamp } from '../../utils/clamp';
@@ -14,6 +14,7 @@ import { callOf } from './calls';
 import { member } from './cast';
 import { Fitted } from './Fitted';
 import { useEnd, useLater, useSaid, useStuck } from './go';
+import { useCall } from './useCall';
 import { GainContext, useDealt, useGoesWrong } from './Help';
 import { onGround } from './layout';
 import { look, thingDrawing, useLoaded } from './pictures';
@@ -43,48 +44,6 @@ const CAME = [0.5, 0.5] as const;
 const QUIET = 3200;
 /** While it calls, what the call means is there to be read, and a call is short. */
 const toldMs = (id: ForestAnimal) => Math.max(voiceMs(id), 3600);
-
-/** One voice at a time, and whose it is while it sounds; nobody calls while the page is out of sight. */
-function useCall(soundEnabled: boolean) {
-  const stop = useRef<() => void>(() => undefined);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [calling, setCalling] = useState<ForestAnimal | null>(null);
-  const [last, setLast] = useState<ForestAnimal | null>(null);
-  const [away, setAway] = useState(false);
-  const hush = useCallback(() => {
-    stop.current();
-    clearTimeout(timer.current);
-    setCalling(null);
-  }, []);
-  /** Whatever comes in the meantime takes the place of a call that waits its turn. */
-  const call = useCallback(
-    (id: ForestAnimal, after = 0) => {
-      hush();
-      const begin = () => {
-        stop.current = playRecording(voiceUrl(id), soundEnabled);
-        setCalling(id);
-        setLast(id);
-        timer.current = setTimeout(() => setCalling(null), voiceMs(id));
-      };
-      if (after) timer.current = setTimeout(begin, after);
-      else begin();
-    },
-    [hush, soundEnabled],
-  );
-  useEffect(() => {
-    const hide = () => {
-      setAway(document.hidden);
-      if (document.hidden) hush();
-    };
-    document.addEventListener('visibilitychange', hide);
-    return () => {
-      document.removeEventListener('visibilitychange', hide);
-      stop.current();
-      clearTimeout(timer.current);
-    };
-  }, [hush]);
-  return { calling, last, away, call };
-}
 
 /** The call as it is seen, for one who does not hear well too. */
 const Sounds: React.FC<{ x: number; y: number }> = ({ x, y }) => (
@@ -157,7 +116,7 @@ const Listen: React.FC<
   const [tried, setTried] = useState<readonly ForestAnimal[]>([]);
   /** Who was heard last behind its covert. */
   const [heard, setHeard] = useState<ForestAnimal | null>(null);
-  const { calling, last, away, call } = useCall(soundEnabled);
+  const { calling, last, away, call, callAgain } = useCall(soundEnabled);
   const [wrong, setWrong] = useSaid<ForestAnimal>(5200);
   const later = useLater();
   const seeks = round === 2;
@@ -176,9 +135,9 @@ const Listen: React.FC<
   // The one that is not seen calls again and again, until somebody has told who it is.
   useEffect(() => {
     if (seeks || found || calling || away) return;
-    const timer = setTimeout(() => call(meant), last === meant ? QUIET : 900);
+    const timer = setTimeout(() => callAgain(meant), last === meant ? QUIET : 900);
     return () => clearTimeout(timer);
-  }, [seeks, found, calling, away, call, meant, last]);
+  }, [seeks, found, calling, away, callAgain, meant, last]);
 
   const right = () => {
     setFound(true);

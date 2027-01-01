@@ -13,6 +13,7 @@ The child touches an animal with a bubble, reads or sees what it needs and plays
 - What is told of an animal is true and has a source in the nature pack, and calls are real recordings.
 - The forest and the book belong to the learner and never lose a part once won.
 - Nothing costs a life, and a child who does not read is asked no riddles.
+- After a wrong pick the picked animal's own call is heard, never the right one's in its place.
 
 ## Ladder
 

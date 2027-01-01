@@ -14,6 +14,7 @@ The finger (or mouse, or arrow keys) leads the squirrel. Spelling is in the move
 - After a wrong catch the whole word shows, so the mistake teaches.
 - Nothing is caught before the child has moved the squirrel, so a round never wins or loses by itself.
 - A letter still to be caught must look empty.
+- An arrow key held while another window is taken leads no further: the round waits.
 
 ## Ladder
 
