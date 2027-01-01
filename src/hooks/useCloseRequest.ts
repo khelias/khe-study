@@ -1,8 +1,13 @@
+import { openLayer } from '@khelias/ui/back';
 import { useEffect, useEffectEvent } from 'react';
+import { syncAddress } from '../i18n';
+
+/** What is open, the newest last. */
+const open: object[] = [];
 
 /**
- * Closes the newest window on Esc and on an Android phone's "Back", which otherwise leaves the page.
- * Where the browser has no CloseWatcher (Safari before 27.3), it is Esc alone.
+ * Closes the newest window on Esc and on the phone's "Back", which otherwise leaves the page. A window that
+ * goes a step back at first asks once for itself and once more for the step: each is good for one "Back".
  */
 export function useCloseRequest(onClose: (() => void) | undefined): void {
   const close = useEffectEvent(() => onClose?.());
@@ -10,23 +15,21 @@ export function useCloseRequest(onClose: (() => void) | undefined): void {
 
   useEffect(() => {
     if (!closes) return undefined;
-    if (typeof CloseWatcher === 'undefined') {
-      const press = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') close();
-      };
-      window.addEventListener('keydown', press);
-      return () => window.removeEventListener('keydown', press);
-    }
-    let watcher: CloseWatcher;
-    // One is good for one request, and a window may only go a step back at the first.
-    const watch = () => {
-      watcher = new CloseWatcher();
-      watcher.onclose = () => {
-        watch();
-        close();
-      };
+    const layer = {};
+    open.push(layer);
+    const closed = openLayer(() => {
+      // "Back" leads to the address from before the window, where another language may have been chosen.
+      syncAddress();
+      close();
+    });
+    const press = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && open[open.length - 1] === layer) close();
     };
-    watch();
-    return () => watcher.destroy();
+    window.addEventListener('keydown', press);
+    return () => {
+      window.removeEventListener('keydown', press);
+      open.splice(open.indexOf(layer), 1);
+      closed();
+    };
   }, [closes]);
 }

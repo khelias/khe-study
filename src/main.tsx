@@ -1,3 +1,4 @@
+import { wireRoomsMenu } from '@khelias/ui/back';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -13,6 +14,9 @@ import { takeWaitingArrival } from './move/merge';
 takeWaitingArrival();
 
 watchInstallOffer();
+
+// Before the router listens: "Back" goes past the step of a window that was closed before a reload.
+wireRoomsMenu();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');

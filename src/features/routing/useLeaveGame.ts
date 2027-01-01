@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { inPlaceOfPage, windowsOver } from './windowSteps';
 
 /** The state of a game's address when it was picked from the page of every game. */
 export const FROM_CHOOSE = { from: 'choose' } as const;
@@ -14,7 +15,7 @@ export function useLeaveGame(): () => void {
   return useCallback(() => {
     if (leftRef.current) return;
     leftRef.current = true;
-    if (picked) void navigate(-1);
-    else void navigate('/', { replace: true });
+    if (picked) void navigate(-1 - windowsOver());
+    else inPlaceOfPage(() => void navigate('/', { replace: true }));
   }, [navigate, picked]);
 }

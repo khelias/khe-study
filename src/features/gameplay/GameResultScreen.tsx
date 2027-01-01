@@ -34,6 +34,7 @@ import { chooseUrl, endlessUrl, pathRoundUrl } from '../../utils/gameSlug';
 import { setLine } from '../menu/gameTitle';
 import { PathTray } from '../menu/PathTray';
 import { useLeaveGame } from '../routing/useLeaveGame';
+import { inPlaceOfPage } from '../routing/windowSteps';
 import { WaitingBasket } from '../../components/camp/Basket';
 import { dinersIn, lyingFor } from '../../meta/food';
 import { campNow } from '../../meta/guests';
@@ -164,12 +165,12 @@ export const GameResultScreen: React.FC = () => {
   const handleNextRound = () => {
     playClick();
     if (after.kind === 'home') {
-      void navigate('/', { replace: true });
+      inPlaceOfPage(() => void navigate('/', { replace: true }));
     } else if (after.kind === 'slot') {
       // GameRoute starts the round, the same game included.
-      void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true });
+      inPlaceOfPage(() => void navigate(pathRoundUrl(after.gameId, after.slot), { replace: true }));
     } else if (after.kind === 'choose') {
-      void navigate(chooseUrl(after.slot), { replace: true });
+      inPlaceOfPage(() => void navigate(chooseUrl(after.slot), { replace: true }));
     } else {
       playRound(after.pathSlot);
     }
@@ -191,7 +192,10 @@ export const GameResultScreen: React.FC = () => {
   const handleEndless = () => {
     playClick();
     // Begun for the free place, it fills that one, unless this round has.
-    void navigate(endlessUrl(gameType, true, result.path ? null : pathSlot), { replace: true });
+    inPlaceOfPage(
+      () =>
+        void navigate(endlessUrl(gameType, true, result.path ? null : pathSlot), { replace: true }),
+    );
   };
 
   /** What waits at home for the animals of the camp. */

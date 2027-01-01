@@ -1,4 +1,4 @@
-import { expect, seedForPlay, test, type Page } from './fixtures';
+import { expect, goHome, seedForPlay, test, type Page } from './fixtures';
 
 const RACE = '/games/multiplication-fact-drill-1-5?endless&seed=3';
 const stone = (page: Page, correct: boolean) =>
@@ -43,4 +43,24 @@ test('the game menu leads to the endless game and back', async ({ page }) => {
   await expect(page).toHaveURL(/endless/);
   await page.getByRole('button', { name: 'Seaded' }).click();
   await expect(page.getByTestId('game-menu-endless')).toContainText('Tavaline mäng');
+});
+
+test('the back button finds no game again after leaving one for home from its windows', async ({
+  page,
+}) => {
+  await seedForPlay(page);
+  const menu = page.getByRole('button', { name: 'Seaded' });
+  const atHome = page.getByRole('button', { name: /^Mängi: / }).first();
+  await page.goto('/');
+  await page.goto('/games/addition-snake?seed=3');
+  await menu.click();
+  await page.getByTestId('game-menu-endless').click();
+  await expect(page).toHaveURL(/endless/);
+  await goHome(page);
+  await expect(atHome).toBeVisible();
+  await page.reload();
+  await expect(atHome).toBeVisible();
+  await page.goBack();
+  await expect(atHome).toBeVisible();
+  await expect(page).not.toHaveURL(/games/);
 });

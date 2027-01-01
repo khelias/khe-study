@@ -64,7 +64,8 @@ function syncUrlLocale(locale: SupportedLocale): void {
   const url = new URL(window.location.href);
   url.searchParams.set('lang', locale);
   url.searchParams.delete('locale');
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  // The state is the router's and, over an open window, that window's (useCloseRequest).
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function resolveInitialLocale(): SupportedLocale {
@@ -96,6 +97,11 @@ export function searchWithLocale(search: string): string | null {
   params.delete('locale');
   params.set('lang', currentLocale);
   return `?${params.toString()}`;
+}
+
+/** Names the current language in an address that names one, where the browser went back to another. */
+export function syncAddress(): void {
+  if (localeInUrl) syncUrlLocale(currentLocale);
 }
 
 // Locale change listeners

@@ -44,6 +44,28 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveTitle('Lallipall: õppemängud lastele');
   });
 
+  test('the back button closes an open window first, and one closed by hand holds nothing up', async ({
+    page,
+  }) => {
+    await page.goto('/choose');
+    await page.getByRole('button', { name: /^Kaalud - / }).click();
+    await expect(page.getByTestId('game-bar')).toBeVisible();
+    const menu = page.getByRole('dialog');
+    for (const way of ['back', 'Escape', 'back', 'Escape']) {
+      await page.getByRole('button', { name: 'Seaded' }).click();
+      await expect(menu).toBeVisible();
+      if (way === 'back') await page.goBack();
+      else await page.keyboard.press(way);
+      await expect(menu).toHaveCount(0);
+      await expect(page.getByTestId('game-bar')).toBeVisible();
+    }
+    // Nor after a reload.
+    await page.reload();
+    await expect(page.getByTestId('game-bar')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/choose$/);
+  });
+
   test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {
     await page.goto('/games/balance-scale');
 

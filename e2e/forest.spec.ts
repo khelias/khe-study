@@ -88,6 +88,16 @@ test('three helps fill the book and end the round, and the forest keeps them', a
   await expect(page.locator('[data-part="food"]')).toContainText('Siil sööb');
   await page.getByTestId('deed-page-back').click();
   await page.getByTestId('deed-book-close').click();
+  // The phone's "Back" turns the page back first, and then closes the book.
+  await page.getByTestId('deed-book').click();
+  await page.locator('[data-testid="deed-page"][data-who="hedgehog"]').click();
+  await expect(page.locator('[data-part="food"]')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('[data-part="food"]')).toHaveCount(0);
+  await expect(page.getByTestId('deed-pages')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('deed-pages')).toHaveCount(0);
+  await expect(page.getByTestId('deed-asks')).toHaveCount(2);
 
   for (const who of ['squirrel', 'moose']) {
     await goHelp(page, who);

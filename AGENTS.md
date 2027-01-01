@@ -67,8 +67,9 @@ are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
   khe-ui `AGENTS.md`), against `khe-design-lint-baseline.json`, which only
   shrinks; a departure decided on takes an opt-out on its line with the reason.
   `khe-design-lint.json` names what is content and exempt from the emoji,
-  palette and dash rules. `@khelias/ui` is here only for this check, pinned
-  exactly.
+  palette and dash rules. `@khelias/ui`, pinned exactly, is here for this check
+  and for `/back`, by which the phone's "Back" closes a window (`useCloseRequest`);
+  what takes the place of a game's page goes through `inPlaceOfPage`.
 - No page loads a statistics script: openings are counted in front of the site
   ([estate ADR-061](https://github.com/khelias/khe-architecture/blob/main/decisions/061-one-statistics-tool-counts-every-public-site-at-the-edge.md)),
   and what is played only on a parent's consent (ADR 0010).

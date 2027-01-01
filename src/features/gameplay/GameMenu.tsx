@@ -20,6 +20,7 @@ import { fill } from '../../utils/fill';
 import { endlessUrl } from '../../utils/gameSlug';
 import { Z_INDEX } from '../../utils/zIndex';
 import { gameTitle } from '../menu/gameTitle';
+import { inPlaceOfPage } from '../routing/windowSteps';
 
 interface GameMenuProps {
   gameType: string;
@@ -59,8 +60,10 @@ export const GameMenu: React.FC<GameMenuProps> = ({
   /** The other way to play; the round on the stage waits, as one left for home does. */
   const change = () => {
     const { pathSlot, returnToMenu } = usePlaySessionStore.getState();
-    returnToMenu();
-    void navigate(endlessUrl(gameType, !endless, pathSlot), { replace: true });
+    inPlaceOfPage(() => {
+      returnToMenu();
+      void navigate(endlessUrl(gameType, !endless, pathSlot), { replace: true });
+    });
   };
   const withWords = picturePairsVariant(variant, stage) === 'emoji_word';
 
