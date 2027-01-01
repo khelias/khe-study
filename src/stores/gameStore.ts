@@ -45,6 +45,8 @@ import {
   withSchoolStage,
 } from './gameStoreHelpers';
 import { GAME_STORE_VERSION, migrateGameStoreState } from './gameStoreMigration';
+import { shareUnchanged } from '../utils/shareUnchanged';
+import { deviceStorage, forgetUnread, keepUnread, takeNewer } from './deviceSave';
 
 export { GAME_STORE_VERSION };
 
@@ -216,21 +218,104 @@ function withStats(
   };
 }
 
-/** What of the store is saved. */
-export const savedState = (state: GameStore) => ({
-  learners: state.learners,
-  activeLearnerId: state.activeLearnerId,
-  activeLearnerProfile: state.activeLearnerProfile,
-  soundEnabled: state.soundEnabled,
-  hasSeenTutorial: state.hasSeenTutorial,
-  demoStarsEnabled: state.demoStarsEnabled,
-  sharesPlay: state.sharesPlay,
-});
+/** What of the store is saved; a child deleted while it plays (`takeSave`) is not saved again. */
+export const savedState = (state: GameStore) => {
+  const isHere = state.learners.some(({ id }) => id === state.activeLearnerId);
+  const active = isHere ? state.activeLearnerProfile : state.learners[0]!;
+  return {
+    learners: state.learners,
+    activeLearnerId: active.id,
+    activeLearnerProfile: active,
+    soundEnabled: state.soundEnabled,
+    hasSeenTutorial: state.hasSeenTutorial,
+    demoStarsEnabled: state.demoStarsEnabled,
+    sharesPlay: state.sharesPlay,
+  };
+};
 export type SavedState = ReturnType<typeof savedState>;
+
+/** Whether the save that could not be read says that a parent has taken the consent back. */
+let isConsentGone = false;
+
+/** Takes over what another tab has saved since this one last read or wrote the save. */
+export const takeNewerSave = (): void =>
+  takeNewer(() => {
+    isConsentGone = false;
+    void useGameStore.persist.rehydrate();
+    if (isConsentGone) useGameStore.setState({ sharesPlay: false });
+  });
+
+let held: { learnerId: string; mechanicId: string; level: number } | null = null;
+
+export const releaseLevel = (): void => {
+  held = null;
+};
+
+/** A round keeps the level it began at, whatever a save taken over says; it is not stored. */
+export const holdLevel = (gameType: string): void => {
+  releaseLevel();
+  const { activeLearnerId: learnerId, getLevelForGame } = useGameStore.getState();
+  const mechanicId = getMechanicIdForGame(gameType);
+  held = { learnerId, mechanicId, level: getLevelForGame(gameType) };
+};
+
+/** A child deleted while it played gives way, once its game has put away what it still had. */
+export const endDeleted = (): void => {
+  takeNewerSave();
+  const state = useGameStore.getState();
+  const { activeLearnerId, activeLearnerProfile } = savedState(state);
+  if (activeLearnerId !== state.activeLearnerId)
+    useGameStore.setState({ activeLearnerId, activeLearnerProfile });
+};
+
+/**
+ * The save over what is here. The child playing in this tab stays the one; where the save no longer has
+ * it, only until its round is left, so that nothing of the round goes to another child.
+ */
+function takeSave(saved: unknown, here: GameStore): GameStore {
+  const next = shareUnchanged(here, { ...here, ...(saved as Partial<SavedState> | undefined) });
+  const own = next.learners.find(({ id }) => id === here.activeLearnerId);
+  if (!own && !held) return next;
+  const { activeLearnerId, activeLearnerProfile } = here;
+  return { ...next, activeLearnerId, activeLearnerProfile: own ?? activeLearnerProfile };
+}
+
+/** An exception here would start an empty store, which the next write saves over the old one. */
+function migrateOrKeep(state: unknown, version: number): SavedState {
+  try {
+    return migrateGameStoreState(state, version, readDraft) as SavedState;
+  } catch (error) {
+    keepUnread();
+    isConsentGone = (state as Partial<SavedState> | null)?.sharesPlay === false;
+    throw error;
+  }
+}
+
+type Write = (patch: Partial<GameStore> | ((state: GameStore) => Partial<GameStore>)) => void;
+type Read = () => GameStore;
+
+/**
+ * The save is written whole, so every action begins from the newest one. What is read as a screen is
+ * drawn goes by `read`, since taking a save over changes the store.
+ */
+const fromNewest =
+  (make: (set: Write, get: Read, read: Read) => GameStore) =>
+  (write: Write, read: Read): GameStore =>
+    make(
+      (patch) => {
+        takeNewerSave();
+        write(patch);
+      },
+      () => {
+        takeNewerSave();
+        return read();
+      },
+      read,
+    );
 
 export const useGameStore = create<GameStore>()(
   persist(
-    (set, get) => ({
+    fromNewest((set, get, read) => ({
       // Initial state
       learners: [initialActiveLearner],
       activeLearnerId: initialActiveLearner.id,
@@ -296,7 +381,7 @@ export const useGameStore = create<GameStore>()(
       },
 
       getLevelProgress: (gameType: string) => {
-        return levelProgressOf(get().activeLearnerProfile, gameType);
+        return levelProgressOf(read().activeLearnerProfile, gameType);
       },
 
       recordMechanicLevelUp: (mechanicId: string, newLevel: number) => {
@@ -366,7 +451,10 @@ export const useGameStore = create<GameStore>()(
       },
 
       getLevelForGame: (gameType: string) => {
-        return levelProgressOf(get().activeLearnerProfile, gameType).level;
+        const { activeLearnerId, activeLearnerProfile } = read();
+        const isHeld =
+          held?.learnerId === activeLearnerId && held.mechanicId === getMechanicIdForGame(gameType);
+        return isHeld ? held!.level : levelProgressOf(activeLearnerProfile, gameType).level;
       },
 
       toggleSound: () => {
@@ -376,6 +464,7 @@ export const useGameStore = create<GameStore>()(
       resetGame: () => {
         const fresh = createActiveLearnerProfile();
         forgetDrafts(get().learners);
+        forgetUnread();
         set({
           learners: [fresh],
           activeLearnerId: fresh.id,
@@ -555,7 +644,7 @@ export const useGameStore = create<GameStore>()(
       },
 
       restedFor: (gameType) => {
-        return restedIn(get().activeLearnerProfile.seen[gameType] ?? {}, Date.now());
+        return restedIn(read().activeLearnerProfile.seen[gameType] ?? {}, Date.now());
       },
 
       noteAsked: (gameType, items) => {
@@ -642,6 +731,7 @@ export const useGameStore = create<GameStore>()(
         const remaining = state.learners.filter((l) => l.id !== id);
         if (remaining.length === state.learners.length) return;
         forgetDrafts([{ id }]);
+        forgetUnread(id);
         if (state.activeLearnerId === id) {
           const fallback = remaining[0]!;
           set({
@@ -653,19 +743,23 @@ export const useGameStore = create<GameStore>()(
           set({ learners: remaining });
         }
       },
-    }),
+    })),
     {
       name: APP_KEY,
       version: GAME_STORE_VERSION,
+      storage: deviceStorage<SavedState>(),
       partialize: savedState,
-      migrate: (state, version) => migrateGameStoreState(state, version, readDraft),
+      migrate: migrateOrKeep,
+      merge: takeSave,
     },
   ),
 );
 
-// Consent taken back in one tab holds in every other, which would else go on sending and save its own yes again.
-window.addEventListener('storage', ({ key, newValue }) => {
-  if (key !== APP_KEY || !newValue || !useGameStore.getState().sharesPlay) return;
-  const { state } = JSON.parse(newValue) as { state?: { sharesPlay?: unknown } };
-  if (state?.sharesPlay === false) useGameStore.setState({ sharesPlay: false });
+// So that this tab also shows what another has saved, and a consent taken back there holds here. A tab
+// that was asleep may not be told of a save, so it looks for itself as it is opened again.
+window.addEventListener('storage', ({ key }) => {
+  if (key === APP_KEY) takeNewerSave();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) takeNewerSave();
 });

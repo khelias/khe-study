@@ -230,13 +230,13 @@ describe('playSessionStore', () => {
       session().setProblem(word('first'));
       session().loseRoundLife();
       session().returnToMenu();
-      const { activeLearnerId } = useGameStore.getState();
-      useGameStore.setState({ activeLearnerId: 'sibling' });
+      const { activeLearnerId, addLearner, setActiveLearner } = useGameStore.getState();
+      setActiveLearner(addLearner({ displayName: 'Sibling' }));
       expect(session().startGame('word_builder')).toBe(false);
       session().setProblem(word('second'));
       expect(comeBack('word_builder')).toBe(false);
       session().returnToMenu();
-      useGameStore.setState({ activeLearnerId });
+      setActiveLearner(activeLearnerId);
       expect(session().startGame('word_builder')).toBe(true);
       expect(session()).toMatchObject({ problem: { uid: 'first' }, round: { lives: 2 } });
     });

@@ -54,7 +54,7 @@ describe('a song', () => {
     const again = withSong(songs, numbered(0))!;
     expect(again).toHaveLength(SHELF);
     expect(again[SHELF - 1]).toEqual(numbered(0));
-    expect(withoutSong(songs, 0)[0]).toEqual(numbered(1));
+    expect(withoutSong(songs, songs[0]!)[0]).toEqual(numbered(1));
   });
 
   it('starts empty from anything malformed', () => {

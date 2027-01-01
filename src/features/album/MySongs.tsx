@@ -52,7 +52,7 @@ export const MySongs: React.FC = () => {
   const changeSongs = useGameStore((state) => state.changeSongs);
   const soundEnabled = useGameStore((state) => state.soundEnabled);
   const { playing, play, stop } = useSongPlayer(soundEnabled);
-  const [asked, setAsked] = useState<number | null>(null);
+  const [asked, setAsked] = useState<MySong | null>(null);
   if (songs.length === 0) return null;
 
   const locale = getLocale();
@@ -101,7 +101,7 @@ export const MySongs: React.FC = () => {
                 aria-label={formatText(t.songs.remove)}
                 onClick={() => {
                   stop();
-                  setAsked(index);
+                  setAsked(song);
                 }}
                 className={button}
               >

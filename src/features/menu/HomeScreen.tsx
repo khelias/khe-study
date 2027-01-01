@@ -101,6 +101,12 @@ export const HomeScreen: React.FC = () => {
   const ensurePath = useGameStore((state) => state.ensurePath);
   useEffect(() => {
     ensurePath();
+    // Another tab may have finished the path. Not at once, since its end screen still shows that one.
+    const onShown = () => {
+      if (!document.hidden) ensurePath();
+    };
+    document.addEventListener('visibilitychange', onShown);
+    return () => document.removeEventListener('visibilitychange', onShown);
   }, [ensurePath, learnerId]);
   return isNew && !hasPassedStart(learnerId) && !lacksWebgl() ? <FirstStart /> : <CampHome />;
 };

@@ -15,7 +15,7 @@ import type { AchievementUnlock } from '../types/achievement';
 import type { Problem } from '../types/game';
 import type { Notification, NotificationInput } from '../types/notification';
 import { dealNextOn } from './dealing';
-import { useGameStore } from './gameStore';
+import { holdLevel, releaseLevel, useGameStore } from './gameStore';
 
 type GameState = 'menu' | 'playing' | 'round_over';
 
@@ -350,6 +350,7 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     // Actions
     startGame: (gameType, options) => {
       const endless = options?.endless ?? false;
+      holdLevel(gameType);
       const left = get().leftRounds[roundKeyOf(gameType, endless)];
       const now = Date.now();
       set({
@@ -401,12 +402,13 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
     startNextRound: (pathSlot) => {
       const { gameType } = get();
       // Without a slot (a level change, the drill's restart) the round keeps its own.
-      if (gameType)
-        set({
-          ...freshRound(gameType, get().climb !== null),
-          leftRounds: withLeft(get(), null),
-          pathSlot: pathSlot === undefined ? get().pathSlot : pathSlot,
-        });
+      if (!gameType) return;
+      holdLevel(gameType);
+      set({
+        ...freshRound(gameType, get().climb !== null),
+        leftRounds: withLeft(get(), null),
+        pathSlot: pathSlot === undefined ? get().pathSlot : pathSlot,
+      });
     },
 
     setAutoShowGameDescription: (value: boolean) => {
@@ -575,6 +577,10 @@ export const usePlaySessionStore = create<PlaySessionStore>((set, get) => {
       set({ notifications: [] });
     },
   };
+});
+
+usePlaySessionStore.subscribe(({ gameState }) => {
+  if (gameState !== 'playing') releaseLevel();
 });
 
 /** What a view kept about `on` before the child left the round, or null. */

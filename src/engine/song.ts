@@ -69,7 +69,8 @@ export function withSong(songs: Songs, song: MySong): Songs | null {
   const others = songs.filter((one) => !same(one, song));
   return others.length < SHELF ? [...others, song] : null;
 }
-export const withoutSong = (songs: Songs, at: number): Songs => songs.filter((_, i) => i !== at);
+export const withoutSong = (songs: Songs, song: MySong): Songs =>
+  songs.filter((one) => !same(one, song));
 
 function normalizeNote(value: unknown): Note | null {
   if (!isRecord(value)) return null;

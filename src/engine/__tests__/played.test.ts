@@ -34,7 +34,6 @@ describe('what is played', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('posts the game, level, minutes and ending, and no more than an hour', () => {
@@ -130,6 +129,7 @@ describe('what is played', () => {
 
   it('takes a consent back that another tab took back', () => {
     const saved = JSON.stringify({ state: { sharesPlay: false }, version: 23 });
+    localStorage.setItem(APP_KEY, saved);
     window.dispatchEvent(new StorageEvent('storage', { key: APP_KEY, newValue: saved }));
     expect(useGameStore.getState().sharesPlay).toBe(false);
   });

@@ -1,7 +1,8 @@
-import React, { useLayoutEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { Navigate, Outlet, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './engine/errorBoundary';
 import { ErrorPage } from './features/error/ErrorPage';
+import { endDeleted } from './stores/gameStore';
 import { usePlaySessionStore } from './stores/playSessionStore';
 import { ChooseScreen } from './features/menu/ChooseScreen';
 import { HomeScreen } from './features/menu/HomeScreen';
@@ -22,6 +23,9 @@ const OutsideGame: React.FC = () => {
   useLayoutEffect(() => {
     if (gameState !== 'menu') returnToMenu();
   }, [gameState, returnToMenu]);
+
+  // After the game's own cleanups, which write.
+  useEffect(endDeleted, []);
 
   return gameState === 'menu' ? <Outlet /> : null;
 };

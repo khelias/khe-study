@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePlaySessionStore } from '../../stores/playSessionStore';
 import { useGameStore } from '../../stores/gameStore';
@@ -45,6 +45,13 @@ export const GameRoute: React.FC = () => {
     return () => setDocumentTitle();
     // t: a language switch resets the title, also for a game named the same in both.
   }, [tabTitle, t]);
+
+  // A child deleted in another tab leaves its game.
+  const [playedBy] = useState(() => useGameStore.getState().activeLearnerId);
+  const isGone = useGameStore((state) => !state.learners.some(({ id }) => id === playedBy));
+  useEffect(() => {
+    if (isGone) void navigate('/', { replace: true });
+  }, [isGone, navigate]);
 
   // Start once per visit, so reaching round_over does not restart the game; a new game or another
   // round of the path starts again.

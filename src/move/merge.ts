@@ -1,7 +1,7 @@
 import { joinClimbs, type Climb } from '../engine/lallipall';
 import { APP_KEY, LOCALE_KEY } from '../games/appKey';
 import type { LearnerProfile } from '../learner';
-import { savedState, useGameStore, type SavedState } from '../stores/gameStore';
+import { savedState, takeNewerSave, useGameStore, type SavedState } from '../stores/gameStore';
 import { setLocale } from '../i18n';
 import { createActiveLearnerProfile, DEFAULT_LEARNER_NAME } from '../stores/gameStoreHelpers';
 import { migrateGameStoreState } from '../stores/gameStoreMigration';
@@ -85,6 +85,7 @@ function takeStore(stored: string): boolean {
   try {
     const { state, version } = JSON.parse(stored) as { state: unknown; version: number };
     const arriving = migrateGameStoreState(state, version) as SavedState;
+    takeNewerSave();
     useGameStore.setState(mergeSaves(savedState(useGameStore.getState()), arriving));
     return true;
   } catch {
