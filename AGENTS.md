@@ -321,10 +321,7 @@ GitHub-hosted runners, some 15 to 20 minutes, builds the app and the old address
 khe-homelab's shared `publish-site.yml`, pinned by commit; a failure stops the
 deploy. The homelab looks at that branch every two minutes and serves it
 ([estate ADR-001](https://github.com/khelias/khe-architecture/blob/main/decisions/001-repo-per-product.md)).
-Never commit to `site` by hand. While this repo's former homelab runner is
-still registered, a fork PR's run is approved as the workspace `AGENTS.md` says
-([estate ADR-023](https://github.com/khelias/khe-architecture/blob/main/decisions/023-agent-pushes-where-its-session-allows.md)
-point 5).
+Never commit to `site` by hand.
 A run finishes before the next starts, and only the newest waits; a fix that cannot wait goes out
 with `gh workflow run deploy.yml -f skip_browser_tests=true`. No runtime server; backend and sync are ROADMAP
 Phase 2.
