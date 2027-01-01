@@ -19,7 +19,8 @@ const games = [...new Set(Object.keys(GAME_CONFIG).map(getMechanicIdForGame))].s
 describe('the page of every game', () => {
   it('is there for each game, and for no game that is gone', () => {
     const pages = readdirSync(FOLDER)
-      .filter((file) => file !== 'README.md')
+      // only the pages: a folder a tool leaves here, such as the sandbox's .claude, is none
+      .filter((file) => file.endsWith('.md') && file !== 'README.md')
       .map((file) => file.replace(/\.md$/, ''));
     expect(pages.sort()).toEqual(games);
   });
