@@ -36,11 +36,6 @@ function pageValues(moved: boolean, siteOrigin: string, oldOrigin: string) {
     DESCRIPTION: SITE_DESCRIPTION,
     SITE_NAME: moved ? 'Lallipall' : 'KHE Games',
     PAGE_TITLE: moved ? et.menu.siteTitle : 'Lallipall | KHE Games',
-    // One Web Analytics site an address.
-    ANALYTICS_TOKEN: moved
-      ? 'cb92cc8f224a405a8aa0a6e46df16f30'
-      : '81aecd30e30c4e97a4d733334d88775b',
-    PRIVACY_URL: moved ? `${oldOrigin}/privacy` : '/privacy',
     JSON_LD: JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': moved ? [website, app] : [app],

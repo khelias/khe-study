@@ -7,7 +7,6 @@ import {
 import { gameIdToSlug } from '../src/utils/gameSlug';
 
 const GAME_STORE_KEY = 'smart_adv_v45_pro';
-const ANALYTICS_CONSENT_KEY = 'khe.analyticsConsent.v1';
 const LOCALE_STORAGE_KEY = 'app_locale';
 const GAME_IDS = Object.keys(GAME_CONFIG);
 
@@ -74,13 +73,11 @@ async function openVocabularyGame(
 
   await page.addInitScript(
     ({
-      analyticsConsentKey,
       locale,
       localeStorageKey,
       seededStore,
       storeKey,
     }: {
-      analyticsConsentKey: string;
       locale: Locale;
       localeStorageKey: string;
       seededStore: ReturnType<typeof seededStoreState>;
@@ -88,13 +85,8 @@ async function openVocabularyGame(
     }) => {
       window.localStorage.setItem(storeKey, JSON.stringify(seededStore));
       window.localStorage.setItem(localeStorageKey, locale);
-      window.localStorage.setItem(
-        analyticsConsentKey,
-        JSON.stringify({ value: 'denied', updatedAt: '2026-04-28T00:00:00.000Z' }),
-      );
     },
     {
-      analyticsConsentKey: ANALYTICS_CONSENT_KEY,
       locale,
       localeStorageKey: LOCALE_STORAGE_KEY,
       seededStore: seededStoreState(profile),

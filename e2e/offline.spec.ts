@@ -202,13 +202,6 @@ test('leaving a game comes back to the app’s own path, which reloads offline',
   await menuShown(page);
 });
 
-test('a consent script that never answers does not hold the app back', async ({ page }) => {
-  await openControlled(page);
-  await page.route('**/assets/analytics-consent.js', () => undefined);
-  await page.goto('/', { waitUntil: 'commit' });
-  await menuShown(page);
-});
-
 test('the kill-switch empties the app’s caches, unregisters and reloads the page once', async ({
   page,
 }) => {

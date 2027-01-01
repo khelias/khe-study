@@ -69,12 +69,9 @@ are in `src/components/SiteLinks.tsx`, at the foot of the parent's page alone.
   `khe-design-lint.json` names what is content and exempt from the emoji,
   palette and dash rules. `@khelias/ui` is here only for this check, pinned
   exactly.
-- The analytics consent banner is khe-sites', loaded unstamped from the
-  root of lallipall.ee, which serves the same file (`/assets/analytics-consent.js` in `index.html`, kept out of
-  the bundle by `vite-ignore`), proxied from games.khe.ee by the dev server and
-  stubbed by `e2e/fixtures.ts`, which ESLint makes every Playwright spec import;
-  `src/index.css` shows it on home only
-  ([estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)).
+- No page loads a statistics script: openings are counted in front of the site
+  ([estate ADR-061](https://github.com/khelias/khe-architecture/blob/main/decisions/061-one-statistics-tool-counts-every-public-site-at-the-edge.md)),
+  and what is played only on a parent's consent (ADR 0010).
 
 Every game takes the whole screen in the lit
 world ([ADR 0008](docs/decisions/0008-lit-world-in-pictures.md)): Kaalud,

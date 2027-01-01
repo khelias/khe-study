@@ -1,21 +1,10 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { ACHIEVEMENTS } from '../src/engine/achievements';
 import { createStats } from '../src/engine/stats';
 import { createLearnerProfileFromLegacyProgress } from '../src/learner';
 import { APP_KEY, GAME_CONFIG } from '../src/games/data';
 
-export { expect, type Page };
-
-// The dev server proxies the consent banner to games.khe.ee (estate ADR-019); an empty one keeps
-// every spec off the live site.
-export const test = base.extend({
-  context: async ({ context }, provide) => {
-    await context.route('**/assets/analytics-consent.js', (route) =>
-      route.fulfill({ contentType: 'application/javascript', body: '' }),
-    );
-    await provide(context);
-  },
-});
+export { expect, test, type Page };
 
 /**
  * Seeds the persisted game store, with one learner whose age is known, and the Estonian locale before every load of the page, or with

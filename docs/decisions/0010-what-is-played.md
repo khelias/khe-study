@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-12-30)
 - **Supersedes:** none
 - **Superseded by:** none
-- **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md), [estate ADR-019](https://github.com/khelias/khe-architecture/blob/main/decisions/019-consent-banner-from-the-origin-root.md)
+- **Related:** [ADR-0005](0005-rounds-and-progress-per-learner.md), [estate ADR-061](https://github.com/khelias/khe-architecture/blob/main/decisions/061-one-statistics-tool-counts-every-public-site-at-the-edge.md)
 
 ## Context
 

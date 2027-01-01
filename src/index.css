@@ -740,60 +740,6 @@
 }
 
 /*
- * The consent question of khe-sites (`analytics-consent.js`) opens at the foot of the screen, where this
- * app has its buttons. Here it is asked on home only, in one row under the name, and at the top where the
- * row has room for it. `data-theme` on <html> keeps it light.
- */
-body .khe-analytics-consent {
-  top: calc(var(--logo) * 0.46 + 1.25rem + env(safe-area-inset-top));
-  bottom: auto;
-}
-
-@media (min-width: 900px) and (min-height: 521px) {
-  body .khe-analytics-consent {
-    top: max(0.375rem, env(safe-area-inset-top));
-  }
-}
-
-/* Over the camp, not over the panel beside it. */
-@media (max-height: 520px) and (orientation: landscape) {
-  body .khe-analytics-consent {
-    left: calc(50% - 150px);
-  }
-}
-
-body:not(:has([data-home-bar])) .khe-analytics-consent,
-body:has([role='dialog'], [data-home-asks]) .khe-analytics-consent {
-  display: none;
-}
-
-/* khe-sites breaks it into two rows here. */
-@media (max-width: 359px) {
-  body .khe-analytics-consent {
-    flex-wrap: nowrap;
-    width: max-content;
-    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  body .khe-analytics-consent a {
-    flex-basis: auto;
-    margin: 0 0.25rem 0 0;
-  }
-
-  body .khe-analytics-consent button {
-    flex: none;
-    min-width: 0;
-    padding: 0 0.625rem;
-  }
-}
-
-body .khe-analytics-consent a {
-  min-height: 0;
-}
-
-/*
  * The feedback layer (board 3A): an answer marks itself where it is, a life lost empties its heart
  * in the bar, a streak is one line at the stage's top edge, a star won in play flies to its
  * counter, and the round's end sheet rises. Under reduced motion each of these fades instead.

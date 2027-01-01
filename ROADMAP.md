@@ -60,7 +60,7 @@ Skill and content now live in `src/curriculum/` (Phase 1); meta-progression stat
 
 - **Skill ≡ Mechanic ≡ Content welding: paid down.** Content moved into curriculum in Slices 1–17, and `generators.ts` / `validators.ts` are gone (Phase 1.6). A new skill or pack for an existing mechanic is data only, proven by `math_snake` and `fact_drill`; a new mechanic still needs its folder, a `Problem` union member and i18n keys. Meta-progression rules moved to `src/meta/` in Phase 3 slice 1; its state (stars, owned themes) is per learner since Phase 1.7 Run 4.
 - **No server.** No user identity beyond localStorage. No cross-device sync. No shared content distribution.
-- **No error reporting.** Runtime errors are caught by the root React error boundary; production has only consent-gated Cloudflare Web Analytics page stats.
+- **No error reporting.** Runtime errors are caught by the root React error boundary; production has only page counts taken in front of the site (estate ADR-061).
 - **Collection layer is local only.** Stars buy hints and themes (Phase 3 slice 1); owned themes and the wallet live in `localStorage`, with no server sync and nothing to stop tampering.
 - **Progression across games: there since Phase 1.7.** Every game plays in rounds with a level per three reached ones (Run 3), and across games go today's path of three (Run 6) and the camps, the raft's journey and the guests that grew out of it (`src/meta/`).
 - **Economy semantics partly open.** The earned vs. spendable split shipped 2026-04-27; the free star top-up in `ShopModal` stays until real purchases exist, and hint pricing against learning is unsettled.
@@ -564,7 +564,7 @@ What is missing: the stats are lifetime counters (the "rolling" stats never roll
 
 **First measurable step.** On top of A1's attempt log, a pure function that turns the log into per-fact curves, plus one stats card per closed-set skill showing first-week vs. latest-week accuracy and median response time for the facts seen in both. No data leaves the device.
 
-**Waits for.** A1's attempt log. The aggregate part waits for Phase 2, an explicit opt-in, and a privacy review: this is children's learning data, and today the only telemetry is consent-gated Cloudflare Web Analytics page stats.
+**Waits for.** A1's attempt log. The aggregate part waits for Phase 2, an explicit opt-in, and a privacy review: this is children's learning data, and today the only telemetry is page counts (estate ADR-061) and the rounds a parent allows (ADR 0010).
 
 **Risk and cost.** Without a control group and with few learners, this shows practice effects, not causal learning gains, and any write-up has to say so. The on-device card is cheap. The aggregate is expensive in consent, privacy and statistical care, and may never reach a sample worth publishing; that outcome is acceptable, because the local curves are useful on their own.
 

@@ -1,4 +1,4 @@
-import { expect, goHome, seedForPlay, test } from './fixtures';
+import { expect, seedForPlay, test } from './fixtures';
 
 for (const [width, height] of [
   [320, 568],
@@ -82,58 +82,4 @@ test('the bar, the first help and a tip fit the narrowest phone in every shape',
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   }
-});
-
-test('the statistics question is asked on home only and covers nothing there', async ({ page }) => {
-  await seedForPlay(page);
-  await page.goto('/games/letter-match?seed=4');
-  await expect(page.getByTestId('game-bar')).toBeVisible({ timeout: 10_000 });
-  // As khe-sites' script puts it there, which `fixtures.ts` stubs.
-  await page.addStyleTag({
-    content: `.khe-analytics-consent { position: fixed; left: 50%; bottom: 1rem; z-index: 10000;
-      width: min(318px, 100vw - 2rem); height: 54px; transform: translateX(-50%); }`,
-  });
-  await page.evaluate(() => {
-    const question = document.createElement('section');
-    question.className = 'khe-analytics-consent';
-    question.textContent = 'Kas lubad statistikat?';
-    document.body.append(question);
-  });
-  await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
-  await goHome(page);
-  await expect(page.getByTestId('game-bar')).toBeHidden();
-  for (const size of [
-    { width: 320, height: 568 },
-    { width: 375, height: 667 },
-    { width: 844, height: 390 },
-    { width: 932, height: 430 },
-    { width: 1024, height: 768 },
-  ]) {
-    await page.setViewportSize(size);
-    await expect(page.getByText('Kas lubad statistikat?')).toBeVisible();
-    const covered = () =>
-      page.evaluate(() => {
-        const question = document.querySelector('.khe-analytics-consent')!.getBoundingClientRect();
-        // It lies over the camp until it is answered, and the animals there are only for fun.
-        const parts = 'h1, a, button:not([data-camp-touch]), [data-testid^="path-slot-"] > *';
-        return Array.from(document.querySelectorAll<HTMLElement>(parts))
-          .filter((part) => {
-            const box = part.getBoundingClientRect();
-            return (
-              box.width > 1 &&
-              getComputedStyle(part).visibility === 'visible' &&
-              box.left < question.right &&
-              box.right > question.left &&
-              box.top < question.bottom &&
-              box.bottom > question.top
-            );
-          })
-          .map((part) => part.textContent || part.ariaLabel);
-      });
-    // The layout meets the new screen a frame later.
-    await expect.poll(covered).toEqual([]);
-  }
-  await page.getByRole('link', { name: 'Kõik mängud' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Mängud' })).toBeVisible();
-  await expect(page.getByText('Kas lubad statistikat?')).toBeHidden();
 });

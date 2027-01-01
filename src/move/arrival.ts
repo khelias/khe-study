@@ -11,7 +11,7 @@ export const TAKEN_KEY = 'lallipall_taken';
  * Runs inline, first in <head>, from its own source: it takes `#seis=` out of the address and
  * believes it only when the old address sent the visitor. With no save here it stores the arriving
  * one as it came, before the app reads its storage. Then the page loads again, since the browser's
- * navigation entry keeps the first address for any later script, the analytics one included.
+ * navigation entry keeps the first address for any later script.
  */
 export function takeArrival(
   read: typeof readSave,

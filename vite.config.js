@@ -36,10 +36,4 @@ export default defineConfig({
   ],
   // The default .vite/license.md is not published: the deploy's artifact skips dotfiles.
   build: { license: { fileName: LICENSE_FILE } },
-  // The consent banner is khe-sites', served by games.khe.ee and lallipall.ee at their root (estate ADR-019).
-  server: {
-    proxy: {
-      '/assets/analytics-consent.js': { target: 'https://games.khe.ee', changeOrigin: true },
-    },
-  },
 });
