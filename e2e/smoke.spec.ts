@@ -66,6 +66,16 @@ test.describe('smart games — smoke', () => {
     await expect(page).toHaveURL(/\/choose$/);
   });
 
+  test('the back button closes a window over home', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('learner-chip').click();
+    const window = page.getByRole('dialog', { name: 'Kes mängib?' });
+    await expect(window).toBeVisible();
+    await page.goBack();
+    await expect(window).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Mängi: / })).toHaveCount(3);
+  });
+
   test('balance_scale: a balanced scale records the answer in stats', async ({ page }) => {
     await page.goto('/games/balance-scale');
 
