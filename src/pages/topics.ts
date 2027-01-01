@@ -101,7 +101,11 @@ export const TOPICS: readonly Topic[] = [
     line: 'Sõnad silpidest kokku',
     gameId: 'syllable_builder',
     classes: [
-      { klass: 'lasteaed', level: 1, practises: 'Kahe silbiga lühikesed sõnad suurte tähtedega' },
+      {
+        klass: 'lasteaed',
+        level: 1,
+        practises: 'Kahe silbiga lühikesed sõnad suurte tähtedega, üks silp on üle',
+      },
       { klass: '1', level: 5, practises: 'Kolme silbiga sõnad väikeste tähtedega' },
       { klass: '2', level: 9, practises: 'Pikad sõnad, üks silp on üle' },
       { klass: '3', level: 13, practises: 'Liitsõnad' },
