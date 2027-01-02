@@ -274,6 +274,7 @@ describe('the sounds', () => {
       await vi.advanceTimersByTimeAsync(30_000);
       expect(started).toEqual([]);
       context.state = 'running';
+      vi.spyOn(context, 'currentTime', 'get').mockImplementation(() => Date.now() / 1000);
       await vi.advanceTimersByTimeAsync(400);
       expect(names()).toEqual(['wolf', 'owl']);
       expect(started[1]!.at - started[0]!.at).toBeCloseTo(1);

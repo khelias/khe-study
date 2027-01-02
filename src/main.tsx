@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
-import { isAudioAwake, wakeAudio } from './engine/audio';
+import { wakeOnTouch } from './engine/audio';
 import { fetchAhead } from './offline/ahead';
 import { watchInstallOffer } from './offline/install';
 import { useGameStore } from './stores/gameStore';
@@ -29,13 +29,6 @@ createRoot(rootElement).render(
   </StrictMode>,
 );
 
-// A phone takes a moment to open its sound, so it is made ready as the finger comes down, before the click.
-window.addEventListener(
-  'pointerdown',
-  () => {
-    if (useGameStore.getState().soundEnabled && !isAudioAwake()) wakeAudio();
-  },
-  { capture: true },
-);
+wakeOnTouch(() => useGameStore.getState().soundEnabled);
 
 window.addEventListener('load', () => void fetchAhead());

@@ -4,6 +4,9 @@
  */
 import { OWN_HEIGHT, rateOf as noteRateOf, type Note } from './song';
 import type { Singer } from './songTrain';
+import { getAudioContext, isAudioAwake, isAudioLost, wakeContext } from './soundClock';
+
+export { isAudioAwake };
 
 /** What a game does. */
 export type SoundType =
@@ -70,7 +73,6 @@ const SOUND_FILES: Record<SoundType, string> = {
 const VOLUME = 0.45;
 const buffers = new Map<string, AudioBuffer>();
 const onTheWay = new Set<string>();
-let audioContext: AudioContext | null = null;
 
 /** Seconds of silence a sound begins with, which its start leaves out: a call a tenth of a second late feels slow. */
 const silences = new WeakMap<AudioBuffer, number>();
@@ -107,33 +109,28 @@ export function fetchSounds(): void {
   }
 }
 
-/** iOS mutes a page by the phone's silent switch unless it says that it plays media, which also stops other music. */
-function playsMedia(): void {
-  const session = (navigator as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'playback';
-}
-
-function getAudioContext(): AudioContext | null {
-  if (!audioContext && window.AudioContext) {
-    playsMedia();
-    audioContext = new AudioContext();
-  }
-  return audioContext;
-}
-
 /** Readies the sound within a tap, for what sounds only later: iOS lets a page begin in a tap alone. */
 export function wakeAudio(): void {
   fetchSounds();
   try {
-    const ctx = getAudioContext();
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => undefined);
+    wakeContext();
   } catch {
     // No sound here - ignore silently
   }
 }
 
-/** Whether a sound would be heard at once; until a page's first tap none is. */
-export const isAudioAwake = (): boolean => audioContext?.state === 'running';
+/**
+ * A phone takes a moment to open its sound, so it is made ready as the finger comes down. iOS takes only its lifting
+ * for a touch, which a drag may end without a click; the click is there for a screen reader.
+ */
+const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as const;
+/** From now on every touch brings back a sound that has stopped. */
+export function wakeOnTouch(isOn: () => boolean): void {
+  const wake = () => {
+    if (isOn() && !isAudioAwake()) wakeAudio();
+  };
+  for (const touch of TOUCHES) window.addEventListener(touch, wake, { capture: true });
+}
 
 /** Sends a sound off, `delay` seconds from now. */
 function start(
@@ -161,8 +158,7 @@ function play(name: string, active: boolean, { delay = 0, rate = 1, volume = 1 }
   if (!active) return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+    if (!ctx || isAudioLost()) return;
     const buffer = buffers.get(urlOf(name));
     if (!buffer) {
       fetchSounds();
@@ -190,7 +186,7 @@ export const playMoment = (moment: Moment, active = true, delay = 0): void =>
 /** Whether a singer's voice is here to be heard. */
 export const canSing = (who: Singer): boolean => {
   try {
-    return buffers.has(urlOf(who)) && getAudioContext() !== null;
+    return buffers.has(urlOf(who)) && getAudioContext() !== undefined;
   } catch {
     return false;
   }
@@ -247,13 +243,12 @@ let stopRecording = (): void => undefined;
 /** Plays a recording as soon as it is here, one at a time; what it gives back stops it, also before it has begun. */
 export function playRecording(url: string, active = true): () => void {
   stopRecording();
-  const ctx = active ? getAudioContext() : null;
-  if (!ctx) return () => undefined;
-  if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
+  if (!active || !getAudioContext()) return () => undefined;
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
   void fetchRecording(url).then((buffer) => {
-    if (!buffer || stopped) return;
+    const ctx = getAudioContext();
+    if (!ctx || !buffer || stopped || isAudioLost()) return;
     source = start(ctx, buffer, LISTENED);
   });
   stopRecording = () => {
@@ -265,10 +260,10 @@ export function playRecording(url: string, active = true): () => void {
 }
 
 /**
- * When the last call ends, by the audio clock. Not by its `ended` event: a phone call or another app may
+ * When the last call ends, by the clock of the context it sounds in. Not by its `ended` event: a phone call or another app may
  * swallow that, and he would never speak again.
  */
-let callsUntil = 0;
+const callsUntil = new WeakMap<AudioContext, number>();
 /**
  * Plays a short call to its end: while one sounds no other begins, so none is ever cut. One that is not
  * here yet is fetched for the next time, since late it would belong to something else.
@@ -283,9 +278,9 @@ export function playCalls(urls: readonly string[], active = true, volume = 1): v
   if (!active) return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
-    if (ctx.currentTime < callsUntil) return;
+    if (!ctx || isAudioLost()) return;
+    let until = callsUntil.get(ctx) ?? 0;
+    if (ctx.currentTime < until) return;
     const here = urls.flatMap((url) => {
       const buffer = buffers.get(url);
       if (!buffer) void fetchRecording(url);
@@ -294,8 +289,9 @@ export function playCalls(urls: readonly string[], active = true, volume = 1): v
     here.forEach((buffer, i) => {
       const delay = i * VOICES_APART;
       start(ctx, buffer, LISTENED * volume, { delay });
-      callsUntil = Math.max(callsUntil, ctx.currentTime + delay + buffer.duration);
+      until = Math.max(until, ctx.currentTime + delay + buffer.duration);
     });
+    callsUntil.set(ctx, until);
   } catch {
     // No sound, and the game goes on
   }
@@ -320,19 +316,21 @@ const ASLEEP = 150;
  * Recordings that call over one another, again and again, as soon as all are here. What it gives back stops them.
  */
 export function playChoir(parts: readonly ChoirPart[], long: number, active = true): () => void {
-  const ctx = active && parts.length > 0 ? getAudioContext() : null;
-  if (!ctx) return () => undefined;
+  if (!active || parts.length === 0 || !getAudioContext()) return () => undefined;
   const sounding = new Set<AudioBufferSourceNode>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
-  if (ctx.state !== 'running') ctx.resume().catch(() => undefined);
   const loud = loudOf(parts.length);
   void Promise.all(parts.map(({ url }) => fetchRecording(url))).then((here) => {
     if (stopped) return;
     /** Puts the bar that begins at `begins` on the clock, and then the next one. */
     const play = (begins: number) => {
       // Until the page is touched the clock stands, and all that is put on it would sound at once.
-      if (ctx.state !== 'running') {
+      const ctx = getAudioContext();
+      if (!ctx || !isAudioAwake()) {
+        // The rest of a bar that was cut short would sound over the new one.
+        for (const source of sounding) source.stop();
+        sounding.clear();
         timer = setTimeout(() => play(performance.now() + SOON), ASLEEP);
         return;
       }

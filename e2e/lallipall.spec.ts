@@ -429,6 +429,38 @@ test('with the hair of Liisu he is steered by a finger that stays, and falls wit
   }
 });
 
+test('a sound that the phone stopped without a word comes back with the next throw', async ({
+  page,
+}) => {
+  // As an iPhone does after a lock or an alarm: it says `running`, and the clock stands until it was suspended.
+  await page.addInitScript(() => {
+    const own = AudioContext.prototype;
+    const clock = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!;
+    const suspend = Object.getOwnPropertyDescriptor(own, 'suspend')!.value as () => Promise<void>;
+    let stoodAt: number | undefined;
+    Object.defineProperty(own, 'currentTime', {
+      get(this: AudioContext) {
+        const now = clock.get!.call(this) as number;
+        if (document.documentElement.dataset.sound === 'stops') return (stoodAt ??= now);
+        return now;
+      },
+    });
+    own.suspend = function (this: AudioContext) {
+      document.documentElement.dataset.sound = 'back';
+      return suspend.call(this);
+    };
+  });
+  await openGame(page);
+  await page.getByRole('button', { name: 'Mängi rada 1' }).click();
+  await aims(page);
+  const html = page.locator('html');
+  await html.evaluate((one) => (one.dataset.sound = 'stops'));
+  // The clock is looked at once a second.
+  await page.waitForTimeout(2500);
+  await pull(page, 60);
+  await expect(html).toHaveAttribute('data-sound', 'back');
+});
+
 test('plays with little movement and no sound', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGame(page, { soundEnabled: false });

@@ -160,6 +160,7 @@ Pure, deterministic modules in `src/engine/`. All are UI-independent, ~76% test 
 | `race.ts`           | Its race: the rivals, leaps and stumbles, whom the child meets next.                                         |
 | `battlelearn.ts`    | BattleLearn ship placement, cones, shot resolution, sunk and win checks.                                     |
 | `audio.ts`          | The sounds (`src/assets/sounds/`, made by `art/sounds.py`), by name or by moment.                            |
+| `soundClock.ts`     | The audio context, and how the next touch brings it back after the phone stopped it.                         |
 | `errorBoundary.tsx` | React error boundary used in root composition.                                                               |
 
 ## Custom hooks
